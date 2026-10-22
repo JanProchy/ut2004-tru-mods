@@ -10,7 +10,8 @@ var int RandState;
 var int Dir;
 var float SegEnd, StuckTime;
 var vector Anchor, Perp;
-var int Dodges, Jumps;
+var int Dodges, Jumps, Resets;
+var float HiddenTime;
 
 function Init(NBMut InM)
 {
@@ -82,7 +83,7 @@ function DoDodge()
 
 function Tick(float DeltaTime)
 {
-    local vector Look;
+    local vector Look, Along;
     local rotator R;
 
     if (Pawn == None || M == None)
@@ -103,7 +104,27 @@ function Tick(float DeltaTime)
     else
         StuckTime = 0;
 
-    Pawn.Acceleration = Perp * Dir * Pawn.AccelRate;
+    // stay on the strafe line: steer back towards it when pushed off along the shooter axis
+    Along = (Anchor - Pawn.Location) - Perp * ((Anchor - Pawn.Location) dot Perp);
+    Along.Z = 0;
+    if (VSize(Along) > 60)
+        Pawn.Acceleration = Normal(Perp * Dir + 0.7 * Normal(Along)) * Pawn.AccelRate;
+    else
+        Pawn.Acceleration = Perp * Dir * Pawn.AccelRate;
+
+    // out of the shooter's sight (or fell off) for too long: back to the spot
+    if (M.ShooterPawn != None && !FastTrace(Pawn.Location, M.ShooterPawn.Location + M.ShooterPawn.EyePosition()))
+        HiddenTime += DeltaTime;
+    else
+        HiddenTime = 0;
+    if (HiddenTime > 3.0 || VSize(Along) > 300)
+    {
+        HiddenTime = 0;
+        Resets++;
+        Pawn.SetLocation(Anchor);
+        Pawn.Velocity = vect(0,0,0);
+        Log("NBMOVE reset t="$Level.TimeSeconds$" resets="$Resets);
+    }
 
     if (M.ShooterPawn != None)
         Look = M.ShooterPawn.Location;

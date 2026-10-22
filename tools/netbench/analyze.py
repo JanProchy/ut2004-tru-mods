@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Summarises one TRUNetBench run: client shots (NBSHOT) against server hits (NBHIT), the NewNet shot
+telemetry (TRUNET), server tick rate and ping. Prints a text summary and writes result.json (the "result"
+object of the status feed, see README). Usage: python3 -I analyze.py <run directory>"""
+import json
+import math
+import statistics
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+KV = re.compile(r"(\w+)=(\S*)")
+
+
+def lines(path, tag):
+    p = Path(path)
+    if not p.exists():
+        return []
+    out = []
+    for l in p.read_text(encoding="latin-1", errors="replace").splitlines():
+        i = l.find(tag + " ")
+        if i >= 0:
+            out.append(dict(KV.findall(l[i + len(tag) + 1:])))
+    return out
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
+
+
+def pct(k, n):
+    if n == 0:
+        return "n/a"
+    lo, hi = wilson(k, n)
+    return f"{100 * k / n:.1f} % ({k}/{n}, 95% CI {100 * lo:.1f}-{100 * hi:.1f} %)"
+
+
+def mean(xs):
+    return sum(xs) / len(xs) if xs else float("nan")
+
+
+def result(d):
+    """The machine-readable summary (status feed "result" object)."""
+    d = Path(d)
+    shots = lines(d / "client.log", "NBSHOT")
+    cstat = lines(d / "client.log", "NBCSTAT")
+    hits = lines(d / "server.log", "NBHIT")
+    sstat = lines(d / "server.log", "NBSTAT")
+    tel = lines(d / "server.log", "TRUNET")
+    r1 = lambda x: None if x is None else round(x, 1)
+    # the client fires only when its trace is on the target (and the head), so every logged shot is a
+    # believed hit; body/head in NBSHOT are re-checked a frame later and miss when the shooter moves
+    body = len(shots)
+    if not shots and tel:   # client log lost: fall back to the shots the client reported to the server
+        body = sum(1 for t in tel if t.get("bel") == "1")
+    n_hits = len(hits)
+    out = {"shots": body, "hits": n_hits, "unreg_pct": None, "unreg_ci": None,
+           "head_shots": None, "head_lost_pct": None, "head_lost_ci": None, "tel": None,
+           "ping_ms": None, "tick": None, "client_fps": None, "moving_pct": None}
+    if body:
+        k = max(0, body - n_hits)
+        out["unreg_pct"] = r1(100 * k / body)
+        out["unreg_ci"] = [r1(100 * x) for x in wilson(k, body)]
+    if any(s.get("aimhead") == "1" for s in shots):
+        nh = len(shots)
+        k = max(0, nh - sum(1 for h in hits if h.get("head") == "1"))
+        out["head_shots"] = nh
+        if nh:
+            out["head_lost_pct"] = r1(100 * k / nh)
+            out["head_lost_ci"] = [r1(100 * x) for x in wilson(k, nh)]
+    if tel:
+        res = Counter(t.get("res") for t in tel)
+        out["tel"] = {k: res[k] for k in ("HIT", "FIX", "UNREG", "GHOST", "REV", "MISS") if res[k]}
+        out["tel"]["rep0_pct"] = r1(100 * sum(1 for t in tel if t.get("rep") == "0") / len(tel))
+        out["moving_pct"] = r1(100 * sum(1 for t in tel if int(t.get("sv", 0)) > 50) / len(tel))
+    out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0
+    pings = [int(s["ping"]) for s in sstat if "ping" in s]
+    ticks = [float(s["tick"]) for s in sstat if "tick" in s]
+    fps = [float(c["fps"]) for c in cstat if "fps" in c]
+    if pings:
+        out["ping_ms"] = round(statistics.median(pings))
+    if ticks:
+        out["tick"] = r1(mean(ticks))
+    if fps:
+        out["client_fps"] = round(mean(fps))
+    return out
+
+
+def main(d):
+    d = Path(d)
+    info = (d / "run.txt").read_text() if (d / "run.txt").exists() else ""
+    shots = lines(d / "client.log", "NBSHOT")
+    cstat = lines(d / "client.log", "NBCSTAT")
+    hits = lines(d / "server.log", "NBHIT")
+    sstat = lines(d / "server.log", "NBSTAT")
+    tel = lines(d / "server.log", "TRUNET")
+
+    print(info.strip())
+    aimhead = any(s.get("aimhead") == "1" for s in shots)
+    body_bel = shots
+    head_bel = shots if any(s.get("aimhead") == "1" for s in shots) else []
+    n_hits = len(hits)
+    n_head = sum(1 for h in hits if h.get("head") == "1")
+    print(f"client shots: {len(shots)} (client saw body hit {len(body_bel)}, head {len(head_bel)})")
+    print(f"server hits:  {n_hits} (headshots {n_head})")
+    n = len(body_bel)
+    print(f"UNREG (client saw a hit, server none): {pct(max(0, n - n_hits), n)}")
+    if aimhead:
+        nh = len(head_bel)
+        print(f"HEADSHOT LOST (client saw head, server no headshot): {pct(max(0, nh - n_head), nh)}")
+    if tel:
+        res = Counter(t.get("res") for t in tel)
+        print("NewNet telemetry:", dict(res))
+        bel = [t for t in tel if t.get("bel") == "1"]
+        print(f"  server-side unreg (bel=1, res=UNREG): {pct(res['UNREG'], len(bel))}")
+        print(f"  saved by the +-rewind search (FIX):   {pct(res['FIX'], len(bel))}")
+        belh = [t for t in tel if t.get("belh") == "1"]
+        if belh:
+            lost = sum(1 for t in belh if t.get("head") != "1")
+            print(f"  headshot lost (belh=1, head=0):       {pct(lost, len(belh))}")
+        norep = sum(1 for t in tel if t.get("rep") == "0")
+        print(f"  shots with client eye/aim rejected (rep=0): {pct(norep, len(tel))}")
+        fixes = Counter(t.get("fix") for t in tel if t.get("fix") not in (None, "0"))
+        if fixes:
+            print("  rewind offsets of fixes (ms):", dict(sorted(fixes.items(), key=lambda x: int(x[0]))))
+        pdt = [int(t["pdt"]) for t in tel if "pdt" in t]
+        print(f"  rewind (pdt) mean {mean(pdt):.0f} ms, min {min(pdt)} max {max(pdt)}")
+        un = [t for t in tel if t.get("res") == "UNREG"]
+        if un:
+            print("  unreg victim physics:", dict(Counter(t.get("vph") for t in un)),
+                  "speed mean", f"{mean([int(t['vv']) for t in un]):.0f}")
+    ticks = [float(s["tick"]) for s in sstat if "tick" in s]
+    pings = [int(s["ping"]) for s in sstat if "ping" in s]
+    if ticks:
+        print(f"server tick: mean {mean(ticks):.1f}, min {min(ticks):.1f}; shooter ping (server) mean {mean(pings):.0f} ms, max {max(pings)}")
+    fps = [float(c["fps"]) for c in cstat if "fps" in c]
+    if fps:
+        print(f"client fps: mean {mean(fps):.0f}, min {min(fps):.0f}; anims seen: {dict(Counter(c.get('anim') for c in cstat))}")
+    if tel:
+        mv = [t for t in tel if int(t.get("sv", 0)) > 50]
+        print(f"shooter moving at {len(mv)}/{len(tel)} shots; unreg moving {sum(1 for t in mv if t.get('res') == 'UNREG')}, "
+              f"standing {sum(1 for t in tel if t not in mv and t.get('res') == 'UNREG')}")
+    ph = Counter(s.get("ph") for s in body_bel)
+    if ph:
+        print("target physics at client shots:", dict(ph))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
+    (Path(sys.argv[1]) / "result.json").write_text(json.dumps(result(sys.argv[1])) + "\n")

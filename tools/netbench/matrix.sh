@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Runs a set of benchmark scenarios one after another (run.sh), prints the summary of each and keeps the
+# status feed for ut-admin up to date (status.py: <OUT>/sets/<set id>/status.json, copied to netcup).
+# Usage: bash matrix.sh <seconds per run> [scenario file]
+# Scenario file: one run per line: <label> <newnet|stock> <body|head> "<netem options or empty>" [seed] [UTComp package] [shooter move seed]
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SECS="${1:-300}"; FILE="${2:-$HERE/scenarios.txt}"
+OUTDIR="${OUT:-$HOME/netbench-results}"
+SET="$OUTDIR/sets/$(date -u +%Y%m%d-%H%M%S)"
+python3 -I "$HERE/status.py" init "$SET" "$FILE" "$SECS"
+trap 'python3 -I "$HERE/status.py" finish "$SET" aborted; exit 130' INT TERM
+i=0
+while IFS= read -r line; do
+  [[ -z "$line" || "$line" == \#* ]] && continue
+  eval "set -- $line"
+  echo "=== $1"
+  RUN="$OUTDIR/$(date +%Y%m%d-%H%M%S)-$1"
+  python3 -I "$HERE/status.py" run "$SET" "$i" running "$RUN"
+  RUN_DIR="$RUN" PU="${6:-${PU:-TRUUTComp_t23}}" MOVE="${7:-}" \
+    bash "$HERE/run.sh" "$1" "$2" "$3" "$SECS" "${4:-}" "${5:-1}" </dev/null 2>&1 | sed -n '/^label=/,$p'
+  if [[ -s "$RUN/result.json" ]]; then st=done; else st=failed; fi
+  python3 -I "$HERE/status.py" run "$SET" "$i" "$st" "$RUN"
+  i=$((i + 1))
+done < "$FILE"
+python3 -I "$HERE/status.py" finish "$SET" done

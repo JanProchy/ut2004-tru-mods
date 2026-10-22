@@ -9,6 +9,8 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) a [zenakuten/W
 | `skin/ws3spn/`, `skin/wsutcomp/` | assety Real Unreal, které build přepíše přes upstream (rank ikony `Rank1..30.tga` a `srank-*.dds`, `ScoreBoard.dds`, `Shield.dds`, styly menu); generují je skripty v `brand/ingame/` |
 | `patches/ws3spn/0002-real-unreal-skin.patch` | názvy ranků (Meat … Real Unreal), záložka Ranks i s Elo písmeny, barvy scoreboardu a menu |
 | `patches/ws3spn/0001-admin-menu-save-applies-and-persists.patch` | F7 admin menu: *Save* nastavení hned aplikuje, uloží (`SaveConfig`) a propíše do GRI; upstream je jen odložil a nikdy neuložil |
+| `patches/wsutcomp/0002-shot-telemetry.patch` | telemetrie každé rány LG s NewNetem (řádky `TRUNET` v logu serveru, popis polí v `tools/netbench/README.md`); klient hlásí i viděný headshot. Netcode beze změny (v benchmarku WSUTComp+ = oficiální WSUTComp) |
+| `patches-wip/` | rozpracované úpravy netcode, build je nebere: `0003-delayed-shot-keeps-client-aim.patch` = TRUnet v2, bez měřitelného přínosu |
 
 ## Ověřeno 22. 10. 2026
 

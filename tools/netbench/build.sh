@@ -5,7 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 P="${1:?název balíčku, např. TRUNetBench_t1}"
-B=/srv/ut-build-bench
+B="${BUILD_DIR:-/srv/ut-build-bench}"
 [[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
 [[ "$P" =~ ^TRUNetBench[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku (TRUNetBench…)." >&2; exit 1; }
 

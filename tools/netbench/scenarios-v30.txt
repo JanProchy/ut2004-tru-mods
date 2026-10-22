@@ -1,0 +1,6 @@
+# official UTComp NewNet (WSUTComp_V30, untouched): client-side numbers only, no TRUNET telemetry
+# label             mode    aim   netem                                                  seed  UTComp package
+v30-body-0          newnet  body  ""                                                     1     WSUTComp_V30
+v30-body-jit        newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"         3     WSUTComp_V30
+v30-head-0          newnet  head  ""                                                     2     WSUTComp_V30
+v30-head-jit        newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"         5     WSUTComp_V30

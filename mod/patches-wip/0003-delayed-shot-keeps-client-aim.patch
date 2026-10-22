@@ -1,0 +1,68 @@
+diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
+index b57b0af..b56c789 100644
+--- a/Classes/NewNet_SniperFire.uc
++++ b/Classes/NewNet_SniperFire.uc
+@@ -28,6 +28,9 @@ var Actor TelFirst;       // what the trace hit at the computed rewind time, bef
+ var float TelFix;         // rewind offset (s) at which the +-search changed the result, 0 = none
+ var bool TelHead;         // the server applied headshot damage
+ var bool TelDone;
++var bool bShotDelayed;     // the server held the shot until its refire timer ran out
++var float DelayStamp;      // server timestamp when the delayed shot arrived
++var float ShotDelay;       // how long the server held it (s)
+ //var vector BelievedHLDelta;
+ 
+ function PlayFiring()
+@@ -185,6 +188,13 @@ function DoFireEffect()
+     Instigator.MakeNoise(1.0);
+ 
+     bShotRep = bUseReplicatedInfo;
++    ShotDelay = 0;
++    if(bShotDelayed && DelayStamp > 0 && NewNet_SniperRifle(Weapon).M != None)
++    {
++        ShotDelay = NewNet_SniperRifle(Weapon).M.ClientTimeStamp - DelayStamp;
++        PingDT += ShotDelay;
++        DelayStamp = 0;
++    }
+     if(bUseReplicatedInfo)
+     {
+         StartTrace=savedVec;
+@@ -592,7 +602,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+         Err = Sqrt(ShotClErr);
+ 
+     Log("TRUNET shot t="$Level.TimeSeconds$" pid="$PRI.PlayerID$" ping="$(4 * PRI.Ping)$" pdt="$int(1000 * PingDT)$" adt="$int(1000 * AverDT)
+-        $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
++        $" rep="$int(bShotRep)$" dly="$int(bShotDelayed)$" dlyms="$int(1000 * ShotDelay)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
+         $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" vid="$VID
+         $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
+         $" vv="$VV$" vph="$VPh$" name="$PRI.PlayerName);
+diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
+index 977db74..2cf8782 100644
+--- a/Classes/NewNet_SniperRifle.uc
++++ b/Classes/NewNet_SniperRifle.uc
+@@ -211,6 +211,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     }
+     NewNet_SniperFire(FireMode[Mode]).bBelievesHead = bBelievesHit && bBelievesHead;
+     NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
++    NewNet_SniperFire(FireMode[Mode]).bShotDelayed = false;
+     NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
+     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
+     if ( (FireMode[Mode].NextFireTime <= Level.TimeSeconds + FireMode[Mode].PreFireTime)
+@@ -237,6 +238,18 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     else if ( FireMode[Mode].AllowFire() )
+     {
+         FireMode[Mode].bServerDelayStartFire = true;
++        // Real Unreal: the shot arrived a moment before the server's refire timer (client fired as soon as
++        // it could). Upstream then fired it from the server's own eye and aim; keep the client's instead.
++        NewNet_SniperFire(FireMode[Mode]).SavedVec.X = V.X;
++        NewNet_SniperFire(FireMode[Mode]).SavedVec.Y = V.Y;
++        NewNet_SniperFire(FireMode[Mode]).SavedVec.Z = V.Z;
++        NewNet_SniperFire(FireMode[Mode]).SavedRot.Yaw = R.Yaw;
++        NewNet_SniperFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
++        NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=IsReasonable(NewNet_SniperFire(FireMode[Mode]).SavedVec);
++        NewNet_SniperFire(FireMode[Mode]).ShotClErr = LastClErr;
++        NewNet_SniperFire(FireMode[Mode]).bShotDelayed = true;
++        // the trace runs later; DoFireEffect lengthens the rewind by the wait so it still targets the moment the client fired
++        NewNet_SniperFire(FireMode[Mode]).DelayStamp = M.ClientTimeStamp;
+ 	}
+ 	else
+ 		ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));

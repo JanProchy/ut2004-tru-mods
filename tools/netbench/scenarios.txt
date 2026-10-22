@@ -1,0 +1,12 @@
+# label               mode    aim   netem (client->server, on top of the real ~17 ms path)   seed  UTComp package   shooter move seed
+# t23 = upstream NewNet + our telemetry, t22 = + delayed shots keep the client's aim (patch 0003)
+stock-body-0          stock   body  ""                                                       1
+newnet-body-0         newnet  body  ""                                                       1     TRUUTComp_t23
+stock-body-jit        stock   body  "delay 25ms 8ms distribution normal loss 0.5%"           3
+newnet-body-jit       newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"           3     TRUUTComp_t23
+stock-head-0          stock   head  ""                                                       2
+newnet-head-0         newnet  head  ""                                                       2     TRUUTComp_t23
+newnet-head-jit       newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"           5     TRUUTComp_t23
+stock-body-jit-move   stock   body  "delay 25ms 8ms distribution normal loss 0.5%"           6     ""               7
+newnet-body-jit-move  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"           6     TRUUTComp_t23    7
+fork-body-jit-move    newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"           6     TRUUTComp_t22    7

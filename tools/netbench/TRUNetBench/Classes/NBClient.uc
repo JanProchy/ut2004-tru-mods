@@ -8,6 +8,8 @@
 class NBClient extends Info;
 
 var bool bHead;
+var int MoveSeed;
+var NBMoveInteraction Mover;
 
 var float LastNFT, FireHold, StatStart, NextSwitch;
 var int Frames, Shots;
@@ -18,7 +20,40 @@ var Weapon LastW;
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bHead;
+        bHead, MoveSeed;
+}
+
+// Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns. Same math here,
+// using the bones of the animation the client is showing.
+simulated function bool ClientHeadShot(Pawn P, vector Loc, vector Ray)
+{
+    local coords C;
+    local vector HeadLoc, M, Diff;
+    local float T, DotMM;
+
+    if (P == None || P.HeadBone == '')
+        return false;
+    C = P.GetBoneCoords(P.HeadBone);
+    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
+    M = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
+    Diff = HeadLoc - Loc;
+    T = M dot Diff;
+    if (T > 0)
+    {
+        DotMM = M dot M;
+        if (T < DotMM)
+            Diff = Diff - (T / DotMM) * M;
+        else
+            Diff -= M;
+    }
+    return VSize(Diff) < P.HeadRadius * P.HeadScale;
+}
+
+simulated function int AmmoNow(Weapon W)
+{
+    if (W == None)
+        return -1;
+    return W.AmmoAmount(0);
 }
 
 simulated function Tick(float DeltaTime)
@@ -50,8 +85,24 @@ simulated function Tick(float DeltaTime)
                 T = X;
         if (T != None)
             T.GetAnimParams(0, Seq, Frame, Rate);
-        Log("t="$Level.TimeSeconds$" fps="$(Frames * Level.TimeDilation / (Level.TimeSeconds - StatStart))
-            $" ping="$(4 * PC.PlayerReplicationInfo.Ping)$" shots="$Shots$" anim="$Seq$" frame="$Frame, 'NBCSTAT');
+        W = None;
+        if (PC.Pawn != None)
+            W = PC.Pawn.Weapon;
+        if (W != None)
+            W.SuperMaxOutAmmo();
+        Log("NBCSTAT t="$Level.TimeSeconds$" fps="$(Frames * Level.TimeDilation / (Level.TimeSeconds - StatStart))
+            $" ping="$(4 * PC.PlayerReplicationInfo.Ping)$" shots="$Shots$" anim="$Seq$" frame="$Frame
+            $" weapon="$W$" ammo="$AmmoNow(W)$" ready="$int(W != None && W.ReadyToFire(0))$" onbody="$int(bOnBody)$" hold="$int(FireHold > 0)$" sv="$int(VSize(PC.Pawn.Velocity * vect(1,1,0))));
+        if (bHead && T != None)
+        {
+            C = T.GetBoneCoords(T.HeadBone);
+            Eye = PC.Pawn.Location + PC.Pawn.EyePosition();
+            AimAt = C.Origin + T.HeadHeight * T.HeadScale * C.XAxis;
+            A = Trace(HL, HN, Eye + 20000 * Normal(AimAt - Eye), Eye, true);
+            Log("NBHEADDBG bone="$T.HeadBone$" org="$(C.Origin - T.Location)$" x="$C.XAxis$" aim="$(AimAt - T.Location)
+                $" hit="$A$" hl="$(HL - T.Location)$" hh="$T.HeadHeight$" hr="$T.HeadRadius$" hs="$T.HeadScale
+                $" isHead="$int(A == T && ClientHeadShot(T, HL, Normal(AimAt - Eye)))$" ch="$T.CollisionHeight$" cr="$T.CollisionRadius);
+        }
         Frames = 0;
         StatStart = Level.TimeSeconds;
         T = None;
@@ -69,6 +120,14 @@ simulated function Tick(float DeltaTime)
             NextSwitch = Level.TimeSeconds + 1.0;
         }
         return;
+    }
+
+    if (MoveSeed != 0 && Mover == None && PC.Player != None && PC.Player.InteractionMaster != None)
+    {
+        Mover = NBMoveInteraction(PC.Player.InteractionMaster.AddInteraction(string(class'NBMoveInteraction'), PC.Player));
+        if (Mover != None)
+            Mover.Init(MoveSeed, 3.0);
+        Log("NBCSTAT mover="$Mover$" seed="$MoveSeed);
     }
 
     if (W != LastW)
@@ -96,7 +155,7 @@ simulated function Tick(float DeltaTime)
 
     A = Trace(HL, HN, Eye + 20000 * vector(R), Eye, true);
     bOnBody = (A == T);
-    bOnHead = bOnBody && T.IsHeadShot(HL, vector(R), 1.0);
+    bOnHead = bOnBody && ClientHeadShot(T, HL, vector(R));
     AimDist = VSize(AimAt - Eye);
 
     // the weapon fired on this client: NextFireTime moves forward
@@ -105,8 +164,8 @@ simulated function Tick(float DeltaTime)
         if (FireHold > 0)
         {
             Shots++;
-            Log("t="$Level.TimeSeconds$" n="$Shots$" body="$int(bOnBody)$" head="$int(bOnHead)$" aimhead="$int(bHead)
-                $" dist="$int(AimDist)$" tv="$int(VSize(T.Velocity))$" ph="$GetEnum(enum'EPhysics', T.Physics), 'NBSHOT');
+            Log("NBSHOT t="$Level.TimeSeconds$" n="$Shots$" body="$int(bOnBody)$" head="$int(bOnHead)$" aimhead="$int(bHead)
+                $" dist="$int(AimDist)$" tv="$int(VSize(T.Velocity))$" ph="$GetEnum(enum'EPhysics', T.Physics));
         }
         LastNFT = W.GetFireMode(0).NextFireTime;
         PC.bFire = 0;

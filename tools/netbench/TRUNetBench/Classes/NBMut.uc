@@ -8,6 +8,7 @@
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7 …):
 //   Aim       body | head    what the shooter aims at
 //   Seed      target movement sequence (same seed = same movement)
+//   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
 //   Leash     how far the target strafes from its spot (uu)
 //   MinDist, MaxDist, PreferDist   shooter-target distance (uu)
 //   DodgeChance, JumpChance, MinSeg, MaxSeg   target movement pattern
@@ -16,6 +17,7 @@ class NBMut extends Mutator config(TRUNetBench);
 
 var config string Aim;
 var config int Seed;
+var config int MoveSeed;
 var config float Leash, MinDist, MaxDist, PreferDist;
 var config float DodgeChance, JumpChance, MinSeg, MaxSeg;
 
@@ -29,6 +31,8 @@ var array<NBClient> Clients;
 var int Frames;
 var float StatStart;
 var int Hits, HeadHits;
+var int ShooterResets;
+var float ShooterHidden;
 
 function PreBeginPlay()
 {
@@ -44,9 +48,9 @@ function PreBeginPlay()
         Level.Game.GameRulesModifiers.AddGameRules(Rules);
 
     PickSpots();
-    Log("cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" leash="$int(Leash)
+    Log("NBCFG cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" move="$MoveSeed$" leash="$int(Leash)
         $" dodge="$DodgeChance$" jump="$JumpChance$" seg="$MinSeg$"-"$MaxSeg
-        $" tickmax="$ConsoleCommand("get IpDrv.TcpNetDriver NetServerMaxTickRate"), 'NBCFG');
+        $" tickmax="$ConsoleCommand("get IpDrv.TcpNetDriver NetServerMaxTickRate"));
 }
 
 function ReadOptions()
@@ -63,6 +67,7 @@ function ReadOptions()
     S = Level.Game.ParseOption(URL, "NBDodge");     if (S != "") DodgeChance = float(S);
     S = Level.Game.ParseOption(URL, "NBJump");      if (S != "") JumpChance = float(S);
     S = Level.Game.ParseOption(URL, "NBDist");      if (S != "") PreferDist = float(S);
+    S = Level.Game.ParseOption(URL, "NBMove");      if (S != "") MoveSeed = int(S);
 }
 
 function bool IsSpot(NavigationPoint N)
@@ -124,11 +129,11 @@ function PickSpots()
     }
     if (TargetSpot == None)
     {
-        Log("no spot pair found", 'NBERR');
+        Log("NBERR no spot pair found");
         return;
     }
-    Log("shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize(TargetSpot.Location - ShooterSpot.Location))
-        $" open="$int(FMin(OpenSpace(TargetSpot.Location, Perp, ShooterSpot.Location), OpenSpace(TargetSpot.Location, -Perp, ShooterSpot.Location))), 'NBSPOT');
+    Log("NBSPOT shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize(TargetSpot.Location - ShooterSpot.Location))
+        $" open="$int(FMin(OpenSpace(TargetSpot.Location, Perp, ShooterSpot.Location), OpenSpace(TargetSpot.Location, -Perp, ShooterSpot.Location))));
 }
 
 function ModifyPlayer(Pawn Other)
@@ -153,6 +158,7 @@ function ModifyPlayer(Pawn Other)
     {
         C = Spawn(class'NBClient', Other.Controller);
         C.bHead = (Aim ~= "head");
+        C.MoveSeed = MoveSeed;
         Clients[Clients.Length] = C;
     }
     if (Target == None)
@@ -173,15 +179,18 @@ function Timer()
     P = Spawn(PawnClass,,, TargetSpot.Location, rotator(ShooterSpot.Location - TargetSpot.Location));
     if (P == None)
     {
-        Log("target pawn spawn failed at "$TargetSpot.Name, 'NBERR');
+        Log("NBERR target pawn spawn failed at "$TargetSpot.Name);
         Target.Destroy();
         Target = None;
         return;
     }
     Target.Possess(P);
     P.SetMovementPhysics();
+    P.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection, every hit must reach NBRules
+    // the usual respawn hook: UTComp creates the pawn's collision copy for ping compensation here
+    Level.Game.BaseMutator.ModifyPlayer(P);
     Target.Init(self);
-    Log("target spawned pawn="$P.Class$" seed="$Seed, 'NBCFG');
+    Log("NBCFG target spawned pawn="$P.Class$" seed="$Seed);
 }
 
 function LogHit(int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation, class<DamageType> DamageType)
@@ -192,9 +201,31 @@ function LogHit(int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation,
     Hits++;
     if (bHeadHit)
         HeadHits++;
-    Log("t="$Level.TimeSeconds$" dmg="$Damage$" type="$DamageType.Name$" head="$int(bHeadHit)
+    Log("NBHIT t="$Level.TimeSeconds$" dmg="$Damage$" type="$DamageType.Name$" head="$int(bHeadHit)
         $" dist="$int(VSize(Injured.Location - ShooterSpot.Location))$" tv="$int(VSize(Injured.Velocity))
-        $" ph="$GetEnum(enum'EPhysics', Injured.Physics)$" hz="$int(HitLocation.Z - Injured.Location.Z), 'NBHIT');
+        $" ph="$GetEnum(enum'EPhysics', Injured.Physics)$" hz="$int(HitLocation.Z - Injured.Location.Z));
+}
+
+// a moving shooter (bench client with a move seed) must stay near its spot and keep the target in sight
+function KeepShooter(float DeltaTime)
+{
+    local vector D;
+
+    if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None)
+        return;
+    if (Target != None && Target.Pawn != None && !FastTrace(Target.Pawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+        ShooterHidden += DeltaTime;
+    else
+        ShooterHidden = 0;
+    D = (ShooterPawn.Location - ShooterSpot.Location) * vect(1,1,0);
+    if (VSize(D) > 450 || ShooterHidden > 2.0 * Level.TimeDilation || ShooterPawn.Location.Z < ShooterSpot.Location.Z - 150)
+    {
+        ShooterResets++;
+        ShooterPawn.SetLocation(ShooterSpot.Location);
+        ShooterPawn.Velocity = vect(0,0,0);
+        ShooterHidden = 0;
+        Log("NBMOVE shooter reset t="$Level.TimeSeconds$" resets="$ShooterResets$" d2="$int(VSize(D))$" dz="$int(ShooterPawn.Location.Z - ShooterSpot.Location.Z)$" hidden="$ShooterHidden);
+    }
 }
 
 function Tick(float DeltaTime)
@@ -203,6 +234,7 @@ function Tick(float DeltaTime)
 
     Frames++;
     Now = Level.TimeSeconds;
+    KeepShooter(DeltaTime);
     if (StatStart == 0)
         StatStart = Now;
     if (Now - StatStart < 2.0 * Level.TimeDilation)
@@ -210,8 +242,8 @@ function Tick(float DeltaTime)
     if (ShooterPawn != None && ShooterPawn.Weapon != None)
         ShooterPawn.Weapon.SuperMaxOutAmmo();
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
-        Log("t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
-            $" hits="$Hits$" head="$HeadHits, 'NBSTAT');
+        Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
+            $" hits="$Hits$" head="$HeadHits$" sresets="$ShooterResets);
     Frames = 0;
     StatStart = Now;
 }

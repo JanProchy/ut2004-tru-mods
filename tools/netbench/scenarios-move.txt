@@ -1,0 +1,6 @@
+# moving shooter, jitter: upstream NewNet (t23) vs fork with fixed delayed shots (t24), plus stock; each also standing for reference
+# label                mode    aim   netem                                                  seed  UTComp package   move seed
+newnet-body-jit-move   newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"         6     TRUUTComp_t23    7
+fork-body-jit-move     newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"         6     TRUUTComp_t24    7
+fork-body-jit          newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"         3     TRUUTComp_t24
+stock-body-jit-move    stock   body  "delay 25ms 8ms distribution normal loss 0.5%"         6     ""               7
