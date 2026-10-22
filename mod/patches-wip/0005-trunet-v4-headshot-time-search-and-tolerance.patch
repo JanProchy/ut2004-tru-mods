@@ -1,0 +1,132 @@
+diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
+index b57b0af..daa3348 100644
+--- a/Classes/NewNet_SniperFire.uc
++++ b/Classes/NewNet_SniperFire.uc
+@@ -28,6 +28,9 @@ var Actor TelFirst;       // what the trace hit at the computed rewind time, bef
+ var float TelFix;         // rewind offset (s) at which the +-search changed the result, 0 = none
+ var bool TelHead;         // the server applied headshot damage
+ var bool TelDone;
++var float TelHeadFix;     // TRUnet v3: rewind offset (s) at which the head search found the headshot, 0 = none
++var float TelHeadDist;    // TRUnet v4: distance of the ray from the server's head estimate (uu), -1 = not checked
++var float TRUHeadTolerance;   // TRUnet v4: a headshot the client saw counts within this many head radii
+ //var vector BelievedHLDelta;
+ 
+ function PlayFiring()
+@@ -281,6 +284,8 @@ function DoTrace(Vector Start, Rotator Dir)
+     TelFix = 0;
+     TelHead = false;
+     TelDone = false;
++    TelHeadFix = 0;
++    TelHeadDist = -1;
+ 
+     TimeTravel(pingDT);
+ 
+@@ -455,7 +460,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                     if (HeadShotPawn != None)
+                         HeadShotPawn.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
+ 					else if ( (Pawn(Other) != None) && (arcsRemaining == NumArcs)
+-						&& Pawn(Other).IsHeadShot(PawnHitLocation, X, 1.0) )
++						&& TRUIsHeadShot(Pawn(Other), PawnHitLocation, X, Start, End) )
+                         {
+                             TelHead = true;
+                             bPerfectShot = Pawn(Other).IsHeadShot(PawnHitLocation, X, PerfectShotScale);
+@@ -529,6 +534,84 @@ function DoTrace(Vector Start, Rotator Dir)
+     UnTimeTravel();
+ }
+ 
++// Real Unreal (TRUnet v3): WSUTComp searches +-time around the rewind only when the client saw a hit
++// and the server found none. When the client saw a headshot and the server found only the body (a jump,
++// a dodge or the running bob puts the head a few ms elsewhere), search the same window for a moment
++// at which the ray goes through the head of the same pawn. Shots the client did not see as headshots
++// are judged as before.
++function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector End)
++{
++    local float F;
++    local Actor AltOther;
++    local vector AltHitLocation, AltHitNormal, AltPawnHitLocation;
++    local bool bFound;
++
++    if (P.IsHeadShot(Loc, Ray, 1.0))
++        return true;
++    if (!bBelievesHead)
++        return false;
++    // IsHeadShot just put the pawn into the server's pose estimate (cached for this tick)
++    TelHeadDist = TRUHeadDist(P, Loc, Ray);
++    if (TelHeadDist < P.HeadRadius * P.HeadScale * TRUHeadTolerance)
++        return true;
++    if (PingDT <= 0.0)
++        return false;
++
++    F = 0.01;
++    while (Abs(F) < (0.04 + 2.0 * AverDT) && !bFound)
++    {
++        TimeTravel(PingDT - TelFix - F);
++        if (PingDT - TelFix - F <= 0.0)
++            AltOther = Weapon.Trace(AltHitLocation, AltHitNormal, End, Start, true);
++        else
++            AltOther = DoTimeTravelTrace(AltHitLocation, AltHitNormal, End, Start);
++        if (AltOther != None && AltOther.IsA('PawnCollisionCopy') && PawnCollisionCopy(AltOther).CopiedPawn == P)
++        {
++            AltPawnHitLocation = AltHitLocation + P.Location - AltOther.Location;
++            if (P.IsHeadShot(AltPawnHitLocation, Ray, 1.0))
++            {
++                bFound = true;
++                TelHeadFix = F;
++            }
++        }
++        else if (AltOther == P && P.IsHeadShot(AltHitLocation, Ray, 1.0))
++        {
++            bFound = true;
++            TelHeadFix = F;
++        }
++        if (F > 0.0)
++            F = -F;
++        else
++            F = -F + 0.01;
++    }
++    // back to the rewind the rest of this shot uses
++    TimeTravel(PingDT - TelFix);
++    return bFound;
++}
++
++// distance of the shot line from the centre of the head in the pawn's current skeleton (Pawn.IsHeadShot math)
++function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff);
++}
++
+ function string TelClass(Actor A)
+ {
+     if (A == None)
+@@ -593,7 +676,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+ 
+     Log("TRUNET shot t="$Level.TimeSeconds$" pid="$PRI.PlayerID$" ping="$(4 * PRI.Ping)$" pdt="$int(1000 * PingDT)$" adt="$int(1000 * AverDT)
+         $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
+-        $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" vid="$VID
++        $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" vid="$VID
+         $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
+         $" vv="$VV$" vph="$VPh$" name="$PRI.PlayerName);
+ }
+@@ -674,4 +757,5 @@ function UnTimeTravel()
+ 
+ DefaultProperties
+ {
++    TRUHeadTolerance=1.5
+ }

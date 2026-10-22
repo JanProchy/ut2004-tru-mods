@@ -141,6 +141,9 @@ simulated function Tick(float DeltaTime)
             T = X;
     if (T == None)
         return;
+    // the null renderer never draws the target, and a stock xPawn stops animating when it is not drawn;
+    // a real shooter looking at it sees it animate (UTComp's ModernPawn does the same trick)
+    T.LastRenderTime = Level.TimeSeconds;
 
     Eye = P.Location + P.EyePosition();
     if (bHead)

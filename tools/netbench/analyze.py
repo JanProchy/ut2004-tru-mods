@@ -125,6 +125,14 @@ def main(d):
         if belh:
             lost = sum(1 for t in belh if t.get("head") != "1")
             print(f"  headshot lost (belh=1, head=0):       {pct(lost, len(belh))}")
+        hd = sorted(int(t["hd"]) for t in tel if int(t.get("hd", -1)) >= 0)
+        if hd:   # TRUnet v4+: distance of the ray from the server's head estimate for headshots the client saw
+            print(f"  head distance of claimed headshots the estimate missed (uu, head radius 9): {hd}")
+            for tol in (1.5, 2.0, 2.5):
+                print(f"    within {tol}x radius: {sum(1 for x in hd if x < 9 * tol)}/{len(hd)}")
+        hfix = [t for t in tel if t.get("hfix") not in (None, "0")]
+        if hfix:
+            print(f"  headshots found by the +-time head search (hfix): {len(hfix)}")
         norep = sum(1 for t in tel if t.get("rep") == "0")
         print(f"  shots with client eye/aim rejected (rep=0): {pct(norep, len(tel))}")
         fixes = Counter(t.get("fix") for t in tel if t.get("fix") not in (None, "0"))

@@ -5,7 +5,7 @@
 # Does not touch the live server or the test instance.
 #
 # On the server as root:
-#   bash server-bench.sh start <newnet|stock> <UTComp package> <NetBench package> [tick] [map] [URL options]
+#   bash server-bench.sh start <newnet|stock> <UTComp package | Package.MutatorClass> <NetBench package> [tick] [map] [URL options]
 #     e.g. bash server-bench.sh start newnet TRUUTComp_t13 TRUNetBench_t1 90 DM-Rankin "NBAim=head?NBSeed=3"
 #   bash server-bench.sh stop
 # Packages are taken from /srv/ut-build-*/System (newest), official ones from /opt/ut2004/System. Log: /opt/ut2004-bench/System/bench.log
@@ -22,6 +22,8 @@ if [[ "${1:-}" == stop ]]; then
 fi
 [[ "${1:-}" == start ]] || { sed -n '2,13p' "$0"; exit 1; }
 MODE="$2"; PU="$3"; PB="$4"; TICK="${5:-90}"; MAP="${6:-DM-Rankin}"; EXTRA="${7:-}"
+# "Package.Class" = another netcode mutator (e.g. a third-party NewNet), otherwise a UTComp package (<pkg>.MutUTComp)
+PKG="${PU%%.*}"; NETMUT="$PU.MutUTComp"; [[ "$PU" == *.* ]] && NETMUT="$PU"
 [[ "$MODE" == newnet || "$MODE" == stock ]] || { echo "mode: newnet | stock" >&2; exit 1; }
 [[ "$PU$PB$TICK$MAP" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid argument." >&2; exit 1; }
 
@@ -36,20 +38,22 @@ if [[ ! -d $T/System ]]; then
 fi
 rm -f "$T/System/"*.log
 
-for p in "$PU" "$PB"; do
-  src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1)
-  [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null)   # official packages (WSUTComp_V30) from the live install
+for p in "$PKG" "$PB"; do
+  src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
+  [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
+  [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
   [[ -n "$src" ]] || { echo "Package $p not found in /srv/ut-build-*/System or $L/System" >&2; exit 1; }
   for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
-    [[ -f "$f" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/"
+    [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/"
   done
   [[ -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
 
 NET=True; [[ $MODE == stock ]] && NET=False
-python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PU" "$PB" "$NET" <<'PY'
+python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" <<'PY'
 import sys
-src, dst, port, tick, pu, pb, net = sys.argv[1:]
+src, dst, port, tick, pu, pb, net, netmut, extra = sys.argv[1:]
+import os
 lines = open(src, encoding="latin-1").read().split("\n")
 out, sec = [], None
 for l in lines:
@@ -74,13 +78,16 @@ for l in lines:
     out.append(l)
     if sec == "[Engine.GameEngine]" and s == "ServerPackages=AssaultBP":
         out += [f"ServerPackages={pu}", f"ServerPackages={pb}"]
-out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
+if "." not in netmut:
+    out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
+if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut2004-bench/extra-ini/<package>.ini
+    out += [""] + open(extra, encoding="latin-1").read().split("\n")
 open(dst, "w", encoding="latin-1").write("\n".join(out))
 PY
 chown ut2004:ut2004 "$T/System/BenchServer.ini"
 grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPackages not added (no AssaultBP line?)" >&2; exit 1; }
 
-MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$PU.MutUTComp,$PB.NBMut"
+MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"
 URL="$MAP?game=XGame.xDeathMatch?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
 [[ -n "$EXTRA" ]] && URL="$URL?$EXTRA"
 ufw allow $PORT/udp comment "UT2004 bench server" >/dev/null

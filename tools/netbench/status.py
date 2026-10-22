@@ -22,7 +22,13 @@ REMOTE = "/var/lib/ut-netbench/status.json"
 NETCODE = {"": "Stock", "WSUTComp_V30": "WSUTComp",
            "TRUUTComp_t23": "WSUTComp+",    # official WSUTComp netcode, our rebuild with telemetry
            "TRUUTComp_t22": "TRUnet v1",    # 0003 v1 (delayed shot keeps client aim), broken
-           "TRUUTComp_t24": "TRUnet v2"}    # 0003 v2 (+ rewind lengthened by the delay)
+           "TRUUTComp_t24": "TRUnet v2",    # 0003 v2 (+ rewind lengthened by the delay)
+           "TRUUTComp_t27": "TRUnet v3",    # 0004: +-time search for headshots the client saw (body found, head missed)
+           "TRUUTComp_t28": "TRUnet v4",    # 0005: v3 + a headshot the client saw counts within 1.5 head radii
+           # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
+           "MiA_NewNetv4.NewNetMut": "MiA NewNet",
+           "TRUUTComp_t30": "TUS Legacy", "TRUUTComp_t31": "TUS Legacy + search",
+           "TRUUTComp_t32": "TUS Clamp", "TRUUTComp_t33": "TUS Clamp + search"}
 
 
 def now():
@@ -56,6 +62,7 @@ def scenarios(path):
     for r in runs:
         if r["package"] in NETCODE:
             r["netcode"] = NETCODE[r["package"]]
+        r["package"] = r["package"].split(".")[0]   # "Package.MutatorClass" (third-party netcode) -> package name
     return runs
 
 
