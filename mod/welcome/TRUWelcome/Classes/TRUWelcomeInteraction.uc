@@ -1,17 +1,14 @@
 // Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 6 s right after joining, plus the tune (15 s).
 // Shown again only after RepeatMinutes, so map changes do not repeat it.
-// Player settings in TRUWelcome.ini:  bShowWelcome, bPlayTune, RepeatMinutes.
-class TRUWelcomeInteraction extends Interaction
-    config(TRUWelcome);
+// Player settings in TRUWelcome.ini, [Player TRUWelcomeSettings]: bShowWelcome, bPlayTune, RepeatMinutes
+// (version-free section, also switched from the F7 menu of the fork).
+class TRUWelcomeInteraction extends Interaction;
 
 #exec TEXTURE IMPORT NAME=Emblem FILE=Textures\Emblem.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
 #exec TEXTURE IMPORT NAME=Title FILE=Textures\Title.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
 #exec AUDIO IMPORT FILE=Sounds\Welcome.wav NAME=Welcome GROUP=Welcome
 
-var config bool bShowWelcome;
-var config bool bPlayTune;
-var config int RepeatMinutes;
-var config int LastShown;      // client clock in minutes, see ClockMinutes
+var TRUWelcomeSettings Settings;
 
 var Texture EmblemTex, TitleTex, WhiteTex;
 var Sound WelcomeSound;
@@ -28,7 +25,8 @@ static function int ClockMinutes(LevelInfo L)
 
 event Initialized()
 {
-    if (ViewportOwner == None || ViewportOwner.Actor == None || !bShowWelcome)
+    Settings = new(None, "Player") class'TRUWelcomeSettings';
+    if (ViewportOwner == None || ViewportOwner.Actor == None || !Settings.bShowWelcome)
         bDone = true;
 }
 
@@ -38,11 +36,11 @@ function bool ShouldShow(LevelInfo L)
     local int Now, Ago;
 
     Now = ClockMinutes(L);
-    Ago = Now - LastShown;
-    if (!bAlwaysShow && LastShown != 0 && Ago >= 0 && Ago < RepeatMinutes)
+    Ago = Now - Settings.LastShown;
+    if (!bAlwaysShow && Settings.LastShown != 0 && Ago >= 0 && Ago < Settings.RepeatMinutes)
         return false;
-    LastShown = Now;
-    SaveConfig();
+    Settings.LastShown = Now;
+    Settings.SaveConfig();
     return true;
 }
 
@@ -93,7 +91,7 @@ function PostRender(Canvas C)
         StartTime = PC.Level.TimeSeconds;
         // played on the PlayerController, not the view target, so a pawn dying mid-tune does not cut it off;
         // not attenuated, so it sounds the same wherever the player is
-        if (bPlayTune && WelcomeSound != None)
+        if (Settings.bPlayTune && WelcomeSound != None)
             PC.PlaySound(WelcomeSound,, 1.0, false, 100000.0, 1.0, false);
     }
     T = PC.Level.TimeSeconds - StartTime;
@@ -179,9 +177,6 @@ function PostRender(Canvas C)
 
 defaultproperties
 {
-    bShowWelcome=True
-    bPlayTune=True
-    RepeatMinutes=60
     Duration=6.0
     bVisible=True
     bActive=False

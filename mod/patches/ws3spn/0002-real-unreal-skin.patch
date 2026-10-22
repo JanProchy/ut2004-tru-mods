@@ -52,79 +52,81 @@ index 2f1c0cf..e932cf0 100644
      TabC = wsGUITabControl(Controls[2]);
  	InfoTab = Menu_TabInfo(TabC.AddStyledTab("WSButton", "Info", "WS3SPN.Menu_TabInfo",, "General Information", DefaultToInfoTab));
 diff --git a/Classes/Menu_Settings.uc b/Classes/Menu_Settings.uc
-index 65df0f8..8280996 100644
+index 65df0f8..e969b26 100644
 --- a/Classes/Menu_Settings.uc
 +++ b/Classes/Menu_Settings.uc
-@@ -12,6 +12,10 @@ var automated moComboBox AbortNecro;
+@@ -12,6 +12,9 @@ var automated moComboBox AbortNecro;
  var automated moCheckBox ShowSpectators;
  var automated moCheckBox KillingSpreeCheers;
  var automated moCheckBox UseEloScoreboard;
-+// Real Unreal: switches for the TRUWelcome splash (separate package, set through its config class)
++// Real Unreal: switches for the TRUWelcome splash (stored in [Player TRUWelcomeSettings], see TRUWelcomeSettings)
 +var automated moCheckBox WelcomeScreen;
 +var automated moCheckBox WelcomeTune;
-+var config string WelcomeClassName;
  
  ///////////////////////////////
  
-@@ -84,6 +88,17 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+@@ -45,6 +48,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+ {
+ 	local bool OldDirty;
+     local TAM_GRI GRI;
++    local TRUWelcomeSettings WS;
+ 
+ 	Super.InitComponent(myController,MyOwner);	 
+ 	 
+@@ -84,6 +88,10 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
      KillingSpreeCheers.Checked(class'Misc_Player'.default.bKillingSpreeCheers);
      UseEloScoreboard.Checked(class'Misc_Player'.default.bUseEloScoreboard);
  
-+    if(WelcomeClass() != None)
-+    {
-+        WelcomeScreen.Checked(bool(PlayerOwner().ConsoleCommand("get" @ WelcomeClassName @ "bShowWelcome")));
-+        WelcomeTune.Checked(bool(PlayerOwner().ConsoleCommand("get" @ WelcomeClassName @ "bPlayTune")));
-+    }
-+    else
-+    {
-+        WelcomeScreen.SetVisibility(false);
-+        WelcomeTune.SetVisibility(false);
-+    }
++    WS = new(None, "Player") class'TRUWelcomeSettings';
++    WelcomeScreen.Checked(WS.bShowWelcome);
++    WelcomeTune.Checked(WS.bPlayTune);
 +
      ////////////////////
  
      DisableTeamInfo.Checked(!class'Misc_Player'.default.bShowTeamInfo);
-@@ -110,6 +125,24 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+@@ -110,6 +118,18 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
  	class'Menu_Menu3SPN'.default.SettingsDirty = OldDirty;
  }
  
-+function class<Object> WelcomeClass()
++function SetWelcome(bool bScreen, bool bValue)
 +{
-+    if(WelcomeClassName == "")
-+        return None;
-+    return class<Object>(DynamicLoadObject(WelcomeClassName, class'Class', true));
-+}
++    local TRUWelcomeSettings WS;
 +
-+function SetWelcome(string Prop, bool bValue)
-+{
-+    local class<Object> WC;
-+
-+    WC = WelcomeClass();
-+    if(WC == None)
-+        return;
-+    PlayerOwner().ConsoleCommand("set" @ WelcomeClassName @ Prop @ bValue);
-+    WC.static.StaticSaveConfig();
++    WS = new(None, "Player") class'TRUWelcomeSettings';
++    if(bScreen)
++        WS.bShowWelcome = bValue;
++    else
++        WS.bPlayTune = bValue;
++    WS.SaveConfig();
 +}
 +
  function InternalOnChange( GUIComponent C )
  {
      Switch(C)
-@@ -157,6 +190,14 @@ function InternalOnChange( GUIComponent C )
+@@ -157,6 +177,14 @@ function InternalOnChange( GUIComponent C )
  			class'Misc_Player'.default.bUseEloScoreboard = UseEloScoreboard.IsChecked();
              break;
  
 +        case WelcomeScreen:
-+            SetWelcome("bShowWelcome", WelcomeScreen.IsChecked());
++            SetWelcome(true, WelcomeScreen.IsChecked());
 +            break;
 +
 +        case WelcomeTune:
-+            SetWelcome("bPlayTune", WelcomeTune.IsChecked());
++            SetWelcome(false, WelcomeTune.IsChecked());
 +            break;
 +
          case DisableTeamInfo:
              class'Misc_Player'.default.bShowTeamInfo = !DisableTeamInfo.IsChecked();
              break;
-@@ -207,7 +248,8 @@ function bool InternalOnClick(GUIComponent C)
+@@ -184,6 +212,7 @@ function InternalOnChange( GUIComponent C )
+ 	
+     Misc_Player(PlayerOwner()).ReloadDefaults();
+     class'Misc_Player'.Static.StaticSaveConfig();	
++    Misc_Player(PlayerOwner()).TRUExportSettings();   // Real Unreal: keep a version-free copy
+ 	class'Menu_Menu3SPN'.default.SettingsDirty = true;
+ }
+ 
+@@ -207,7 +236,8 @@ function bool InternalOnClick(GUIComponent C)
  defaultproperties
  {
      Begin Object class=GUIImage name=SPNLogo
@@ -134,7 +136,7 @@ index 65df0f8..8280996 100644
           ImageRenderStyle=MSTY_Alpha
  		WinWidth=0.375000
  		WinHeight=0.125000
-@@ -295,6 +337,27 @@ defaultproperties
+@@ -295,6 +325,26 @@ defaultproperties
       End Object
       UseEloScoreboard=wsCheckBox'WS3SPN.Menu_Settings.UseEloScoreboardCheckBox'
  
@@ -157,7 +159,6 @@ index 65df0f8..8280996 100644
 +         OnChange=Menu_Settings.InternalOnChange
 +     End Object
 +     WelcomeTune=wsCheckBox'WS3SPN.Menu_Settings.WelcomeTuneCheckBox'
-+     WelcomeClassName="TRUWelcome_v4.TRUWelcomeInteraction"
 +
  
       /////////////////////////////////////////////
@@ -283,6 +284,136 @@ index 4046d13..58b8ab0 100644
 +     SRankTitle(6)="Elo F - Fail"
 +     RankTitle(29)="30. Real Unreal"
  }
+diff --git a/Classes/Misc_Player.uc b/Classes/Misc_Player.uc
+index 58daeaf..d72d68d 100644
+--- a/Classes/Misc_Player.uc
++++ b/Classes/Misc_Player.uc
+@@ -115,6 +115,7 @@ var int NumSpectators;
+ var config bool bShowSpectators;
+ var config bool bKillingSpreeCheers;
+ var config bool bUseEloScoreboard;
++var config bool bTRUSettingsImported;   // Real Unreal: settings of this package version taken from TRU_PlayerSettings
+ var bool bOverlayInitialized;
+ 
+ replication
+@@ -619,6 +620,9 @@ simulated function InitInputSystem()
+ 	local PlayerController C;
+ 
+ 	Super.InitInputSystem();
++
++	TRUImportSettings();
++	ReloadDefaults();
+ 	
+ 	C = Level.GetLocalPlayerController();
+ 	if(C != None)
+@@ -1431,8 +1435,107 @@ exec function ToggleTeamInfo()
+ {
+     class'Misc_Player'.default.bShowTeamInfo = !class'Misc_Player'.default.bShowTeamInfo;
+     class'Misc_Player'.static.StaticSaveConfig();
++    TRUExportSettings();
++}
++
++// ---- Real Unreal: settings that survive package versions (see TRU_PlayerSettings) ----
++
++// Sound reference from the version-free store: our own package (any TRUTAM_vN / upstream name)
++// is mapped to the current one; a missing sound keeps the current default.
++simulated function Sound TRUSound(string Path, Sound Current)
++{
++    local string Pkg;
++    local Sound Snd;
++
++    if(Path == "" || Path == "None")
++        return Current;
++    Pkg = string(class'Misc_Player');
++    Pkg = Left(Pkg, InStr(Pkg, "."));
++    // TRUTAM_vN or the upstream WS3SPN_Vnn (written split, the build renames the whole word)
++    if(Left(Path, 6) == "TRUTAM" || Left(Path, 6) == ("WS3" $ "SPN"))
++        Path = Pkg $ Mid(Path, InStr(Path, "."));
++    Snd = Sound(DynamicLoadObject(Path, class'Sound', true));
++    if(Snd == None)
++        return Current;
++    return Snd;
++}
++
++// Writes the current settings into the version-free store.
++simulated function TRUExportSettings()
++{
++    local TRU_PlayerSettings S;
++
++    S = new(None, "Player") class'TRU_PlayerSettings';
++    S.bShowCombos = class'Misc_Player'.default.bShowCombos;
++    S.bDisableRadar = class'Misc_Player'.default.bDisableRadar;
++    S.bDisableAmmoRegen = class'Misc_Player'.default.bDisableAmmoRegen;
++    S.bShowTeamInfo = class'Misc_Player'.default.bShowTeamInfo;
++    S.bExtendedInfo = class'Misc_Player'.default.bExtendedInfo;
++    S.bDisableAnnouncement = class'Misc_Player'.default.bDisableAnnouncement;
++    S.bAutoScreenShot = class'Misc_Player'.default.bAutoScreenShot;
++    S.bAnnounceOverkill = class'Misc_Player'.default.bAnnounceOverkill;
++    S.bDisableEndCeremonySound = class'Misc_Player'.default.bDisableEndCeremonySound;
++    S.bConfigureNetSpeed = class'Misc_Player'.default.bConfigureNetSpeed;
++    S.bShowSpectators = class'Misc_Player'.default.bShowSpectators;
++    S.bKillingSpreeCheers = class'Misc_Player'.default.bKillingSpreeCheers;
++    S.bUseEloScoreboard = class'Misc_Player'.default.bUseEloScoreboard;
++    S.DamageIndicatorType = class'Misc_Player'.default.DamageIndicatorType;
++    S.SoundAloneVolume = class'Misc_Player'.default.SoundAloneVolume;
++    S.ShowInitialMenu = class'Misc_Player'.default.ShowInitialMenu;
++    S.ConfigureNetSpeedValue = class'Misc_Player'.default.ConfigureNetSpeedValue;
++    S.ReceiveAwardType = class'Misc_Player'.default.ReceiveAwardType;
++    S.AbortNecroSoundType = class'Misc_Player'.default.AbortNecroSoundType;
++    S.Menu3SPNKey = class'Misc_Player'.default.Menu3SPNKey;
++    S.SoundAlone = string(class'Misc_Player'.default.SoundAlone);
++    S.SoundTMDeath = string(class'Misc_Player'.default.SoundTMDeath);
++    S.SoundUnlock = string(class'Misc_Player'.default.SoundUnlock);
++    S.SoundSpawnProtection = string(class'Misc_Player'.default.SoundSpawnProtection);
++    S.bPlayOwnLandings = class'Misc_Pawn'.default.bPlayOwnLandings;
++    S.bSaved = true;
++    S.SaveConfig();
++}
++
++// First start of a new package version: take the settings saved by the previous one.
++simulated function TRUImportSettings()
++{
++    local TRU_PlayerSettings S;
++
++    S = new(None, "Player") class'TRU_PlayerSettings';
++    if(!class'Misc_Player'.default.bTRUSettingsImported && S.bSaved)
++    {
++        class'Misc_Player'.default.bShowCombos = S.bShowCombos;
++        class'Misc_Player'.default.bDisableRadar = S.bDisableRadar;
++        class'Misc_Player'.default.bDisableAmmoRegen = S.bDisableAmmoRegen;
++        class'Misc_Player'.default.bShowTeamInfo = S.bShowTeamInfo;
++        class'Misc_Player'.default.bExtendedInfo = S.bExtendedInfo;
++        class'Misc_Player'.default.bDisableAnnouncement = S.bDisableAnnouncement;
++        class'Misc_Player'.default.bAutoScreenShot = S.bAutoScreenShot;
++        class'Misc_Player'.default.bAnnounceOverkill = S.bAnnounceOverkill;
++        class'Misc_Player'.default.bDisableEndCeremonySound = S.bDisableEndCeremonySound;
++        class'Misc_Player'.default.bConfigureNetSpeed = S.bConfigureNetSpeed;
++        class'Misc_Player'.default.bShowSpectators = S.bShowSpectators;
++        class'Misc_Player'.default.bKillingSpreeCheers = S.bKillingSpreeCheers;
++        class'Misc_Player'.default.bUseEloScoreboard = S.bUseEloScoreboard;
++        class'Misc_Player'.default.DamageIndicatorType = S.DamageIndicatorType;
++        class'Misc_Player'.default.SoundAloneVolume = S.SoundAloneVolume;
++        class'Misc_Player'.default.ShowInitialMenu = S.ShowInitialMenu;
++        class'Misc_Player'.default.ConfigureNetSpeedValue = S.ConfigureNetSpeedValue;
++        class'Misc_Player'.default.ReceiveAwardType = ReceiveAwardTypes(S.ReceiveAwardType);
++        class'Misc_Player'.default.AbortNecroSoundType = AbortNecroSounds(S.AbortNecroSoundType);
++        class'Misc_Player'.default.Menu3SPNKey = EInputKey(S.Menu3SPNKey);
++        class'Misc_Player'.default.SoundAlone = TRUSound(S.SoundAlone, class'Misc_Player'.default.SoundAlone);
++        class'Misc_Player'.default.SoundTMDeath = TRUSound(S.SoundTMDeath, class'Misc_Player'.default.SoundTMDeath);
++        class'Misc_Player'.default.SoundUnlock = TRUSound(S.SoundUnlock, class'Misc_Player'.default.SoundUnlock);
++        class'Misc_Player'.default.SoundSpawnProtection = TRUSound(S.SoundSpawnProtection, class'Misc_Player'.default.SoundSpawnProtection);
++        class'Misc_Pawn'.default.bPlayOwnLandings = S.bPlayOwnLandings;
++        class'Misc_Pawn'.static.StaticSaveConfig();
++    }
++    class'Misc_Player'.default.bTRUSettingsImported = true;
++    class'Misc_Player'.static.StaticSaveConfig();
++    TRUExportSettings();
+ }
+ 
++
+ // The 1p-only rule is about players on foot, and a vehicle is the one case where third
+ // person is the normal way to drive rather than an advantage: stock hands it out on entry
+ // by itself, since Vehicle defaults bDesiredBehindView to True and Possess asks the pawn
 diff --git a/Classes/TAM_Scoreboard.uc b/Classes/TAM_Scoreboard.uc
 index 22f2362..b659de4 100644
 --- a/Classes/TAM_Scoreboard.uc
@@ -451,3 +582,59 @@ index 574f4f9..66c3069 100644
  
  	SpecBoxX = C.ClipX * 0.42;
  	SpecBoxY = C.ClipY * 0.915;
+diff --git a/Classes/TRUWelcomeSettings.uc b/Classes/TRUWelcomeSettings.uc
+new file mode 100644
+index 0000000..5ad88e4
+--- /dev/null
++++ b/Classes/TRUWelcomeSettings.uc
+@@ -0,0 +1,18 @@
++// Real Unreal: switches for the TRUWelcome splash. The same class (name, config file, fields)
++// exists in the TRUWelcome package; both read and write [Player TRUWelcomeSettings] in
++// TRUWelcome.ini, a section without a package name, so neither version bump resets it.
++class TRUWelcomeSettings extends Object
++    config(TRUWelcome)
++    PerObjectConfig;
++
++var config bool bShowWelcome;
++var config bool bPlayTune;
++var config int RepeatMinutes;
++var config int LastShown;
++
++defaultproperties
++{
++    bShowWelcome=True
++    bPlayTune=True
++    RepeatMinutes=60
++}
+diff --git a/Classes/TRU_PlayerSettings.uc b/Classes/TRU_PlayerSettings.uc
+new file mode 100644
+index 0000000..a3e815c
+--- /dev/null
++++ b/Classes/TRU_PlayerSettings.uc
+@@ -0,0 +1,26 @@
++// Real Unreal: the player's F7 (3SPN) settings kept in a section without the package name
++// ([Player TRU_PlayerSettings] in TRUTAM.ini, PerObjectConfig), so they survive new package
++// versions (TRUTAM_v2 -> TRUTAM_v3). Misc_Player's own config section is per version; on the
++// first start of a new version Misc_Player.TRUImportSettings copies the values from here.
++class TRU_PlayerSettings extends Object
++    config(TRUTAM)
++    PerObjectConfig;
++
++var config bool bSaved;
++
++var config bool bShowCombos, bDisableRadar, bDisableAmmoRegen, bShowTeamInfo, bExtendedInfo;
++var config int DamageIndicatorType;
++var config byte ReceiveAwardType, AbortNecroSoundType, Menu3SPNKey;
++var config bool bDisableAnnouncement, bAutoScreenShot, bAnnounceOverkill;
++// sounds as "Package.Group.Name"; our own package is rewritten to the current version on import
++var config string SoundAlone, SoundTMDeath, SoundUnlock, SoundSpawnProtection;
++var config float SoundAloneVolume;
++var config int ShowInitialMenu;
++var config bool bDisableEndCeremonySound, bConfigureNetSpeed;
++var config int ConfigureNetSpeedValue;
++var config bool bShowSpectators, bKillingSpreeCheers, bUseEloScoreboard;
++var config bool bPlayOwnLandings;   // Misc_Pawn
++
++defaultproperties
++{
++}

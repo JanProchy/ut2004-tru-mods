@@ -8,7 +8,7 @@ Malý klientský balíček: hned po vstupu na server ztmaví obraz, ukáže logo
 | `TRUWelcomeLink` | replikuje se jen svému hráči; na klientu přidá interakci (jednou) |
 | `TRUWelcomeInteraction` | kreslí uvítání v `PostRender`, pustí znělku, pak se odebere |
 
-Hráč si to nastaví v `System/TRUWelcome.ini` (sekce `[TRUWelcome_vN.TRUWelcomeInteraction]`): `bShowWelcome`, `bPlayTune`, `RepeatMinutes=60` (uvítání se zopakuje až po hodině, střídání map ho nespouští), `LastShown` (čas posledního zobrazení podle hodin klienta). Přepínač v F7 přibude s forkem.
+Hráč si to nastaví v F7 nebo v `System/TRUWelcome.ini`, od `_v5` v sekci `[Player TRUWelcomeSettings]` (bez verze, třída `TRUWelcomeSettings`, stejná je ve forku; do `_v4` `[TRUWelcome_vN.TRUWelcomeInteraction]`): `bShowWelcome`, `bPlayTune`, `RepeatMinutes=60` (uvítání se zopakuje až po hodině, střídání map ho nespouští), `LastShown` (čas posledního zobrazení podle hodin klienta). Přepínač v F7 přibude s forkem.
 
 Zdroje assetů: znělka viz výše a `brand/ingame/welcome_textures.py` (`Emblem.dds` 512×512 a `Title.dds` 1024×256 s nápisem THE REAL UNREAL, DXT5, z `brand/logo`). Vygenerované soubory jsou v `TRUWelcome/Textures` a `TRUWelcome/Sounds`, build je nepotřebuje přegenerovat.
 

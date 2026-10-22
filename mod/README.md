@@ -47,3 +47,17 @@ bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # návrat na upstream
 ```
 
 Skript přejmenuje v `TAMServer.ini` všechny odkazy na dosavadní balíčky (sekce `[…TeamArenaMaster]`, `[…TAM_Mutator]`, `[…MutUTComp]`, GameConfig, maplisty), nastaví `ShortName=The Real Unreal` a `UT_GAME` v `server.env`. Zálohy `*.bak-<čas>` a snapshoty konfigurace před i po. ut-agent bere balíček z `UT_GAME` (od verze 0.8.1 i pool map). Statistiky `WS3SPN_Stats.ini` se nepřejmenovávají (název configu není celé slovo `WS3SPN`), hodnocení hráčů zůstává.
+
+## Nastavení hráčů přes verze balíčků
+
+UnrealScript ukládá config do sekce `[Balíček.Třída]`, takže každá nová verze (`TRUTAM_v2` → `_v3`) by hráčům nastavení vyresetovala. Proto (od patche 0002 z 22. 10. 2026, zatím nenasazeno):
+
+| Co | Kde (klient) | Jak přežije novou verzi |
+|---|---|---|
+| F5 UTComp (skiny, hitsounds, zaměřovače, HUD…) | `TRUUTComp.ini`, `[ClientSettings UTComp_Settings]`, `[ClientHUDSettings UTComp_HUDSettings]` | `build-ws3spn.sh` dává `Config(WSUTComp)` stálý název bez verze; sekce jsou PerObjectConfig bez názvu balíčku |
+| F7 3SPN (24 voleb `Misc_Player` + `Misc_Pawn.bPlayOwnLandings`) | `TRUTAM.ini`, `[Player TRU_PlayerSettings]` | kopie při každé změně (`TRUExportSettings`); nová verze si je při prvním startu načte (`TRUImportSettings`, příznak `bTRUSettingsImported`); zvuky z vlastního balíčku se přemapují na aktuální verzi |
+| Uvítání (F7 přepínače, `LastShown`) | `TRUWelcome.ini`, `[Player TRUWelcomeSettings]` | stejná třída `TRUWelcomeSettings` ve forku i v TRUWelcome (od `TRUWelcome_v5`) |
+
+Ověřeno klientem bez monitoru: změna ve `t14` (toggleteaminfo, setsavedspectatespeed 1234, F7 vypnuté uvítání) → `t15` má vše zachované. Přechod z `v2` (staré sekce) se jednorázově nepřenese.
+
+⚠️ Fork s touto změnou nasazovat **spolu s `TRUWelcome_v5`**: F7 přepínače už zapisují do `[Player TRUWelcomeSettings]`, které `TRUWelcome_v4` nečte. `build-ws3spn.sh` má navíc `BUILD_DIR=…` pro build vedle jiného (výchozí `/srv/ut-build-mod`).

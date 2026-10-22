@@ -11,7 +11,7 @@
 
 set -euo pipefail
 S3="$1"; SU="$2"; P3="$3"; PU="$4"
-B=/srv/ut-build-mod
+B="${BUILD_DIR:-/srv/ut-build-mod}"   # BUILD_DIR=… pro paralelní build vedle jiného
 [[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
 [[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
 
@@ -31,6 +31,11 @@ copy_pkg() {  # src dst-name
 }
 copy_pkg "$S3" "$P3"
 copy_pkg "$SU" "$PU"
+# Klientský config UTComp (Config(WSUTComp): F5 nastavení hráčů) dostane stálý název bez verze
+# (TRUUTComp_v2 → TRUUTComp.ini), jinak by si hráči s každou novou verzí balíčku nastavení vyresetovali.
+# Sekce v něm jsou PerObjectConfig ([ClientSettings UTComp_Settings]) a název balíčku neobsahují.
+PU_CFG="${PU%_[vVtT][0-9]*}"
+find "$B/$PU/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/([Cc]onfig\s*\(\s*)WSUTComp(\s*\))/\${1}$PU_CFG\${2}/g"
 # rename package references (whole word only, so WS3SPN_V30-like names are not touched twice)
 find "$B/$P3/Classes" "$B/$PU/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/\bWS3SPN\b/$P3/g; s/\bWSUTComp\b/$PU/g"
 
