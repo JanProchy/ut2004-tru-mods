@@ -1,0 +1,46 @@
+diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
+index 21a59ee..90e5349 100644
+--- a/Classes/ArenaMaster.uc
++++ b/Classes/ArenaMaster.uc
+@@ -1827,8 +1827,16 @@ function AnnounceSurvivors()
+ 
+ function SetMapString(Misc_Player Sender, string s)
+ {
+-    if(Level.NetMode == NM_Standalone || Sender.PlayerReplicationInfo.bAdmin)
+-        NextMapString = s;
++    if(Level.NetMode != NM_Standalone && !Sender.PlayerReplicationInfo.bAdmin)
++        return;
++
++    // Real Unreal: apply and save admin menu settings right away. Upstream only queued them in
++    // NextMapString and applied them in ResetDefaults() to the game that was about to be destroyed,
++    // with saveconfig() commented out, so the menu's Save button never persisted anything.
++    ParseOptions(s);
++    SaveConfig();
++    InitGameReplicationInfo();
++    Sender.ClientMessage("Settings saved on the server.");
+ }
+ 
+ function EndGame(PlayerReplicationInfo PRI, string Reason)
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index a56c1a9..8e80c23 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -4206,8 +4206,16 @@ function AnnounceWinners()
+ 
+ function SetMapString(Misc_Player Sender, string s)
+ {
+-    if(Level.NetMode == NM_Standalone || Sender.PlayerReplicationInfo.bAdmin)
+-        NextMapString = s;
++    if(Level.NetMode != NM_Standalone && !Sender.PlayerReplicationInfo.bAdmin)
++        return;
++
++    // Real Unreal: apply and save admin menu settings right away. Upstream only queued them in
++    // NextMapString and applied them in ResetDefaults() to the game that was about to be destroyed,
++    // with saveconfig() commented out, so the menu's Save button never persisted anything.
++    ParseOptions(s);
++    SaveConfig();
++    InitGameReplicationInfo();
++    Sender.ClientMessage("Settings saved on the server.");
+ }
+ 
+ function EndGame(PlayerReplicationInfo PRI, string Reason)
