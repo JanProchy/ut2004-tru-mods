@@ -18,6 +18,7 @@ var Sound WelcomeSound;
 var float Duration;
 var float StartTime;
 var bool bStarted, bDone;
+var bool bAlwaysShow;    // set by TRUWelcomeLink from the server option
 
 // Rough minute counter from the local clock (31-day months); only differences of minutes or hours matter.
 static function int ClockMinutes(LevelInfo L)
@@ -27,22 +28,22 @@ static function int ClockMinutes(LevelInfo L)
 
 event Initialized()
 {
+    if (ViewportOwner == None || ViewportOwner.Actor == None || !bShowWelcome)
+        bDone = true;
+}
+
+// Called once right before the splash starts (bAlwaysShow is only known after Initialized).
+function bool ShouldShow(LevelInfo L)
+{
     local int Now, Ago;
 
-    if (ViewportOwner == None || ViewportOwner.Actor == None || !bShowWelcome)
-    {
-        bDone = true;
-        return;
-    }
-    Now = ClockMinutes(ViewportOwner.Actor.Level);
+    Now = ClockMinutes(L);
     Ago = Now - LastShown;
-    if (LastShown != 0 && Ago >= 0 && Ago < RepeatMinutes)
-    {
-        bDone = true;
-        return;
-    }
+    if (!bAlwaysShow && LastShown != 0 && Ago >= 0 && Ago < RepeatMinutes)
+        return false;
     LastShown = Now;
     SaveConfig();
+    return true;
 }
 
 function Tick(float DeltaTime)
@@ -83,6 +84,11 @@ function PostRender(Canvas C)
         return;
     if (!bStarted)
     {
+        if (!ShouldShow(PC.Level))
+        {
+            bDone = true;
+            return;
+        }
         bStarted = true;
         StartTime = PC.Level.TimeSeconds;
         // played on the PlayerController, not the view target, so a pawn dying mid-tune does not cut it off;

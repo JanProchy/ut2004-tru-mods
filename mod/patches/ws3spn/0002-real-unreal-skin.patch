@@ -52,7 +52,7 @@ index 2f1c0cf..e932cf0 100644
      TabC = wsGUITabControl(Controls[2]);
  	InfoTab = Menu_TabInfo(TabC.AddStyledTab("WSButton", "Info", "WS3SPN.Menu_TabInfo",, "General Information", DefaultToInfoTab));
 diff --git a/Classes/Menu_Settings.uc b/Classes/Menu_Settings.uc
-index 65df0f8..fb029d3 100644
+index 65df0f8..1ad78b4 100644
 --- a/Classes/Menu_Settings.uc
 +++ b/Classes/Menu_Settings.uc
 @@ -12,6 +12,10 @@ var automated moComboBox AbortNecro;
@@ -147,7 +147,7 @@ index 65df0f8..fb029d3 100644
 +         OnChange=Menu_Settings.InternalOnChange
 +     End Object
 +     WelcomeTune=wsCheckBox'WS3SPN.Menu_Settings.WelcomeTuneCheckBox'
-+     WelcomeClassName="TRUWelcome_v2.TRUWelcomeInteraction"
++     WelcomeClassName="TRUWelcome_v3.TRUWelcomeInteraction"
 +
  
       /////////////////////////////////////////////

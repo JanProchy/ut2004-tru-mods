@@ -1,7 +1,12 @@
 // Server actor: spawns a TRUWelcomeLink for every newly connected human player.
 // Run it with  ServerActors=<package>.TRUWelcome  and list the package in ServerPackages,
 // clients download it (~1 MB) and show the welcome splash with the tune.
-class TRUWelcome extends Info;
+class TRUWelcome extends Info
+    config;
+
+// Server option ([<package>.TRUWelcome] in the server ini): show the splash on every join,
+// ignoring the players' RepeatMinutes (used on the test instance).
+var config bool bAlwaysShow;
 
 var array<PlayerController> Greeted;
 
@@ -17,6 +22,7 @@ function Timer()
     local PlayerController PC;
     local int i;
     local bool bFound;
+    local TRUWelcomeLink Link;
 
     for (i = Greeted.Length - 1; i >= 0; i--)
         if (Greeted[i] == None)
@@ -38,7 +44,9 @@ function Timer()
         if (bFound)
             continue;
         Greeted[Greeted.Length] = PC;
-        Spawn(class'TRUWelcomeLink', PC);
+        Link = Spawn(class'TRUWelcomeLink', PC);
+        if (Link != None)
+            Link.bAlwaysShow = bAlwaysShow;
     }
 }
 
