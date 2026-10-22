@@ -16,10 +16,12 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) a [zenakuten/W
 
 ## ⚠️ Pravidla
 
-- **Nikdy nenasazovat vlastní build pod upstream názvem** (`WS3SPN_V30` apod.). GUID se liší a klient s oficiálním balíčkem by dostal chybu nesouladu verzí. Každý náš build má vlastní název s verzí (`RUTAM_v1`, `RUTAM_v2`, …).
+- **Nikdy nenasazovat vlastní build pod upstream názvem** (`WS3SPN_V30` apod.). GUID se liší a klient s oficiálním balíčkem by dostal chybu nesouladu verzí. Každý náš build má vlastní název s verzí (`TRUTAM_v1`, `TRUTAM_v2`, …).
 - Zdroje jsou Latin-1 (`.vscode/settings.json` upstreamu). Patche tak i ukládat.
 
-## Nasazení (zatím neproběhlo, čeká na rozhodnutí o názvu)
+## Nasazení (zatím neproběhlo)
+
+Názvy: `TRUTAM_vN` a `TRUUTComp_vN` (TRU = The Real Unreal; samotné „RU“ v názvu balíčku hráči čtou jako Rusko). Testovací buildy `…_tN` na testovací instanci (`server/test/`).
 
 1. `bash build-fork.sh V30 <WS3SPN název> <WSUTComp název>`
 2. `.u`, `.ucl`, `.int` do `/opt/ut2004/System`, `.u.uz2` na redirect (klienti si jednorázově stáhnou ~13 MB).

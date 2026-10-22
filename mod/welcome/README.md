@@ -1,0 +1,44 @@
+# TRUWelcome: uvítání po připojení
+
+Malý klientský balíček: hned po vstupu na server ztmaví obraz, ukáže znak, nápis *THE REAL UNREAL* a řádek `WELCOME, <jméno> - <hra> - <mapa>`; obraz trvá 7 s a hraní neblokuje. Znělka *The Black Gate* (15 s, dodal Morte, `brand/ingame/welcome-the-black-gate-15s.wav`, na konci přidaný 0,6 s fade-out) hraje dál přes hru. Nepotřebuje fork WS3SPN, jde nasadit na současný V30.
+
+| Třída | Co dělá |
+|---|---|
+| `TRUWelcome` | ServerActor; každých 0,5 s najde nové hráče (jen síťové, ne boty a WebAdmin) a každému spawne `TRUWelcomeLink` |
+| `TRUWelcomeLink` | replikuje se jen svému hráči; na klientu přidá interakci (jednou) |
+| `TRUWelcomeInteraction` | kreslí uvítání v `PostRender`, pustí znělku, pak se odebere |
+
+Hráč si to nastaví v `System/TRUWelcome.ini` (sekce `[TRUWelcome_vN.TRUWelcomeInteraction]`): `bShowWelcome`, `bPlayTune`, `RepeatMinutes=60` (uvítání se zopakuje až po hodině, střídání map ho nespouští), `LastShown` (čas posledního zobrazení podle hodin klienta). Přepínač v F7 přibude s forkem.
+
+Zdroje assetů: znělka viz výše a `brand/ingame/welcome_textures.py` (`Emblem.dds` 512×512 a `Title.dds` 1024×256 s nápisem THE REAL UNREAL, DXT5, z `brand/logo`). Vygenerované soubory jsou v `TRUWelcome/Textures` a `TRUWelcome/Sounds`, build je nepotřebuje přegenerovat.
+
+```bash
+# assety (lokálně, Docker)
+# znělka: ffmpeg afade=t=out (posledních 0,6 s) z brand/ingame/welcome-the-black-gate-15s.wav → Sounds/Welcome.wav
+docker run --rm -v $PWD/brand:/brand:ro -v $PWD/mod/welcome/TRUWelcome/Textures:/out python:3.12-slim \
+  sh -c 'pip -q install "pillow>=11.2"; python -I /brand/ingame/welcome_textures.py /brand/logo /out; chown -R '$(id -u):$(id -g)' /out'
+# build na serveru jako root
+bash mod/welcome/build.sh TRUWelcome_v1      # → /srv/ut-build-welcome/System/TRUWelcome_v1.u (+ .uz2)
+```
+
+## Nasazení na živý server
+
+```bash
+bash mod/welcome/install.sh TRUWelcome_v1   # jen když je server prázdný (jinak --force); restartuje ho
+```
+
+Nahraje `.u` do `System`, `.uz2` na redirect, v `TAMServer.ini` nastaví `ServerActors=<balíček>.TRUWelcome` a `ServerPackages=<balíček>` (starší TRUWelcome nahradí a jejich soubory smaže), před a po udělá snapshot konfigurace.
+
+**Nasazeno 22. 10. 2026: `TRUWelcome_v1`** (obraz 7 s, znělka 15 s), server byl prázdný.
+
+## Názvy
+
+- Testovací buildy `TRUWelcome_t1`, `_t2`, …: každý build má jiné GUID, klient s balíčkem stejného jména v cache by dostal chybu nesouladu verzí. Proto každá iterace dostane nové číslo.
+- Produkce `TRUWelcome_v1`, `_v2`, … Nikdy ne `RU…`, viz rozhodnutí o prefixu TRU.
+- Velikost `_t2`: `.u` 3,2 MB, `.uz2` 2,6 MB (znělka 15 s stereo 44,1 kHz má 2,6 MB a skoro se nekomprimuje; OGG engine umí jen pro hudbu, ne pro zvuky).
+
+## Ověřeno 22. 10. 2026
+
+- `ucc-bin make` na 3374 Linuxu: 0 chyb, 0 varování. DDS (DXT5) i WAV se importují.
+- Interaction není Actor, takže v ní nejsou vidět výčty z `Actor` (`ERenderStyle`, `ESoundSlot`): styl se nastavuje číslem (`5` = STY_Alpha, `1` = STY_Normal) a slot zvuku zůstává výchozí.
+- `_t2` běžel na testovací instanci (`server/test/setup.sh`), Morte ho schválil; `_v1` jen prodloužilo obraz z 5 na 7 s.
