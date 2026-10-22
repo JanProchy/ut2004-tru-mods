@@ -1,0 +1,233 @@
+//-----------------------------------------------------------
+// TRUNetBench: measures how many Lightning Gun hits the client saw that the server registered.
+// Server side: picks a shooter spot and a target spot with open space for strafing, spawns
+// a scripted target (NBTarget), gives the human shooter an LG with endless ammo, zeroes all
+// damage (NBRules) and logs every hit on the target. The client side (NBClient) aims and fires.
+// Test servers only, never on the live server.
+//
+// Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7 …):
+//   Aim       body | head    what the shooter aims at
+//   Seed      target movement sequence (same seed = same movement)
+//   Leash     how far the target strafes from its spot (uu)
+//   MinDist, MaxDist, PreferDist   shooter-target distance (uu)
+//   DodgeChance, JumpChance, MinSeg, MaxSeg   target movement pattern
+//-----------------------------------------------------------
+class NBMut extends Mutator config(TRUNetBench);
+
+var config string Aim;
+var config int Seed;
+var config float Leash, MinDist, MaxDist, PreferDist;
+var config float DodgeChance, JumpChance, MinSeg, MaxSeg;
+
+var NavigationPoint ShooterSpot, TargetSpot;
+var vector Perp;
+var NBTarget Target;
+var NBRules Rules;
+var Pawn ShooterPawn;
+var array<NBClient> Clients;
+
+var int Frames;
+var float StatStart;
+var int Hits, HeadHits;
+
+function PreBeginPlay()
+{
+    Super.PreBeginPlay();
+    AddToPackageMap();
+    ReadOptions();
+
+    Rules = Spawn(class'NBRules');
+    Rules.M = self;
+    if (Level.Game.GameRulesModifiers == None)
+        Level.Game.GameRulesModifiers = Rules;
+    else
+        Level.Game.GameRulesModifiers.AddGameRules(Rules);
+
+    PickSpots();
+    Log("cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" leash="$int(Leash)
+        $" dodge="$DodgeChance$" jump="$JumpChance$" seg="$MinSeg$"-"$MaxSeg
+        $" tickmax="$ConsoleCommand("get IpDrv.TcpNetDriver NetServerMaxTickRate"), 'NBCFG');
+}
+
+function ReadOptions()
+{
+    local string URL, S;
+
+    URL = Level.GetLocalURL();
+    if (InStr(URL, "?") < 0)
+        return;
+    URL = Mid(URL, InStr(URL, "?"));
+    S = Level.Game.ParseOption(URL, "NBAim");       if (S != "") Aim = S;
+    S = Level.Game.ParseOption(URL, "NBSeed");      if (S != "") Seed = int(S);
+    S = Level.Game.ParseOption(URL, "NBLeash");     if (S != "") Leash = float(S);
+    S = Level.Game.ParseOption(URL, "NBDodge");     if (S != "") DodgeChance = float(S);
+    S = Level.Game.ParseOption(URL, "NBJump");      if (S != "") JumpChance = float(S);
+    S = Level.Game.ParseOption(URL, "NBDist");      if (S != "") PreferDist = float(S);
+}
+
+function bool IsSpot(NavigationPoint N)
+{
+    return N.IsA('PathNode') || N.IsA('PlayerStart');
+}
+
+// how far (up to Leash+100) the target can strafe from L along P, visible from Eye, with floor under it
+function float OpenSpace(vector L, vector P, vector Eye)
+{
+    local float S;
+    local vector X, HL, HN;
+
+    for (S = 50; S <= Leash + 100; S += 50)
+    {
+        X = L + P * S;
+        if (!FastTrace(X, L))
+            break;
+        if (Trace(HL, HN, X - vect(0,0,140), X, false) == None)
+            break;
+        if (!FastTrace(X, Eye) || !FastTrace(X + vect(0,0,30), Eye))
+            break;
+    }
+    return S - 50;
+}
+
+function PickSpots()
+{
+    local NavigationPoint A, B;
+    local float D, Score, Best, Open;
+    local vector Dir, P;
+
+    Best = -1;
+    for (A = Level.NavigationPointList; A != None; A = A.NextNavigationPoint)
+    {
+        if (!IsSpot(A))
+            continue;
+        for (B = Level.NavigationPointList; B != None; B = B.NextNavigationPoint)
+        {
+            if (B == A || !IsSpot(B))
+                continue;
+            D = VSize(B.Location - A.Location);
+            if (D < MinDist || D > MaxDist || Abs(B.Location.Z - A.Location.Z) > 250)
+                continue;
+            if (!FastTrace(B.Location, A.Location))
+                continue;
+            Dir = Normal((B.Location - A.Location) * vect(1,1,0));
+            P = Dir cross vect(0,0,1);
+            Open = FMin(OpenSpace(B.Location, P, A.Location), OpenSpace(B.Location, -P, A.Location));
+            Score = FMin(Open, Leash) * 100 - Abs(D - PreferDist);
+            if (Score > Best)
+            {
+                Best = Score;
+                ShooterSpot = A;
+                TargetSpot = B;
+                Perp = P;
+            }
+        }
+    }
+    if (TargetSpot == None)
+    {
+        Log("no spot pair found", 'NBERR');
+        return;
+    }
+    Log("shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize(TargetSpot.Location - ShooterSpot.Location))
+        $" open="$int(FMin(OpenSpace(TargetSpot.Location, Perp, ShooterSpot.Location), OpenSpace(TargetSpot.Location, -Perp, ShooterSpot.Location))), 'NBSPOT');
+}
+
+function ModifyPlayer(Pawn Other)
+{
+    local NBClient C;
+    local int i;
+
+    Super.ModifyPlayer(Other);
+    if (PlayerController(Other.Controller) == None || TargetSpot == None)
+        return;
+
+    ShooterPawn = Other;
+    Other.SetLocation(ShooterSpot.Location);
+    Other.SetRotation(rotator(TargetSpot.Location - ShooterSpot.Location));
+    Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterSpot.Location));
+    Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.SniperRifle"));
+
+    for (i = 0; i < Clients.Length; i++)
+        if (Clients[i] != None && Clients[i].Owner == Other.Controller)
+            C = Clients[i];
+    if (C == None)
+    {
+        C = Spawn(class'NBClient', Other.Controller);
+        C.bHead = (Aim ~= "head");
+        Clients[Clients.Length] = C;
+    }
+    if (Target == None)
+        SetTimer(2.0, false);
+}
+
+function Timer()
+{
+    local class<Pawn> PawnClass;
+    local Pawn P;
+
+    if (Target != None)
+        return;
+    Target = Spawn(class'NBTarget');
+    Target.PlayerReplicationInfo.SetPlayerName("Target");
+    Target.PlayerReplicationInfo.CharacterName = "Jakob";
+    PawnClass = class<Pawn>(DynamicLoadObject(Level.Game.DefaultPlayerClassName, class'Class'));
+    P = Spawn(PawnClass,,, TargetSpot.Location, rotator(ShooterSpot.Location - TargetSpot.Location));
+    if (P == None)
+    {
+        Log("target pawn spawn failed at "$TargetSpot.Name, 'NBERR');
+        Target.Destroy();
+        Target = None;
+        return;
+    }
+    Target.Possess(P);
+    P.SetMovementPhysics();
+    Target.Init(self);
+    Log("target spawned pawn="$P.Class$" seed="$Seed, 'NBCFG');
+}
+
+function LogHit(int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation, class<DamageType> DamageType)
+{
+    local bool bHeadHit;
+
+    bHeadHit = InStr(Caps(string(DamageType.Name)), "HEAD") >= 0;
+    Hits++;
+    if (bHeadHit)
+        HeadHits++;
+    Log("t="$Level.TimeSeconds$" dmg="$Damage$" type="$DamageType.Name$" head="$int(bHeadHit)
+        $" dist="$int(VSize(Injured.Location - ShooterSpot.Location))$" tv="$int(VSize(Injured.Velocity))
+        $" ph="$GetEnum(enum'EPhysics', Injured.Physics)$" hz="$int(HitLocation.Z - Injured.Location.Z), 'NBHIT');
+}
+
+function Tick(float DeltaTime)
+{
+    local float Now;
+
+    Frames++;
+    Now = Level.TimeSeconds;
+    if (StatStart == 0)
+        StatStart = Now;
+    if (Now - StatStart < 2.0 * Level.TimeDilation)
+        return;
+    if (ShooterPawn != None && ShooterPawn.Weapon != None)
+        ShooterPawn.Weapon.SuperMaxOutAmmo();
+    if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
+        Log("t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
+            $" hits="$Hits$" head="$HeadHits, 'NBSTAT');
+    Frames = 0;
+    StatStart = Now;
+}
+
+defaultproperties
+{
+    FriendlyName="TRU NetBench"
+    Description="Measures Lightning Gun hit registration with a scripted target. Test servers only."
+    Aim="body"
+    Seed=1
+    Leash=450
+    MinDist=900
+    MaxDist=3500
+    PreferDist=1600
+    DodgeChance=0.30
+    JumpChance=0.15
+    MinSeg=0.25
+    MaxSeg=1.0
+}

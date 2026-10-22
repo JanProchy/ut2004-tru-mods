@@ -29,7 +29,7 @@ bash mod/welcome/install.sh TRUWelcome_v2   # jen když je server prázdný (jin
 
 Nahraje `.u` do `System`, `.uz2` na redirect, v `TAMServer.ini` nastaví `ServerActors=<balíček>.TRUWelcome` a `ServerPackages=<balíček>` (starší TRUWelcome nahradí a jejich soubory smaže), před a po udělá snapshot konfigurace.
 
-**Nasazeno 22. 10. 2026: `TRUWelcome_v2`** (nové logo, obraz 6 s, znělka 15 s), server byl prázdný. Předtím `_v1` (starý znak, 7 s).
+**Nasazeno 22. 10. 2026: `TRUWelcome_v4`** (textury TGA bez otřepů, volba serveru `bAlwaysShow`), předtím `_v2` (nové logo, 6 s) a `_v1` (starý znak, 7 s). Server option: `[TRUWelcome_vN.TRUWelcome] bAlwaysShow=True` ukáže uvítání při každém připojení (zapnuto jen na testu).
 
 ## Názvy
 
@@ -43,4 +43,4 @@ Nahraje `.u` do `System`, `.uz2` na redirect, v `TAMServer.ini` nastaví `Server
 - Interaction není Actor, takže v ní nejsou vidět výčty z `Actor` (`ERenderStyle`, `ESoundSlot`): styl se nastavuje číslem (`5` = STY_Alpha, `1` = STY_Normal) a slot zvuku zůstává výchozí.
 - `_t2` běžel na testovací instanci (`server/test/setup.sh`), Morte ho schválil; `_v1` jen prodloužilo obraz z 5 na 7 s.
 - `_v2` ověřeno online vlastním klientem bez monitoru (`tools/client-shots/`): stažení z redirectu, uvítání s novým logem.
-- F7 přepínač uvítání ve forku (`Menu_Settings.WelcomeClassName`) ukazuje na `TRUWelcome_v2`; při nové verzi uvítání upravit i patch 0002.
+- F7 přepínač uvítání ve forku (`Menu_Settings.WelcomeClassName`) ukazuje na `TRUWelcome_v4`; při nové verzi uvítání upravit i patch 0002.
