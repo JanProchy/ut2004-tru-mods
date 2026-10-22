@@ -9,6 +9,7 @@ class NBClient extends Info;
 
 var bool bHead;
 var int MoveSeed;
+var bool bTargetRole;        // this client is the BenchTarget: it only moves and faces the shooter
 var NBMoveInteraction Mover;
 
 var float LastNFT, FireHold, StatStart, NextSwitch;
@@ -20,7 +21,7 @@ var Weapon LastW;
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bHead, MoveSeed;
+        bHead, MoveSeed, bTargetRole;
 }
 
 // Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns. Same math here,
@@ -111,6 +112,25 @@ simulated function Tick(float DeltaTime)
     P = PC.Pawn;
     if (P == None)
         return;
+    if (MoveSeed != 0 && Mover == None && PC.Player != None && PC.Player.InteractionMaster != None)
+    {
+        Mover = NBMoveInteraction(PC.Player.InteractionMaster.AddInteraction(string(class'NBMoveInteraction'), PC.Player));
+        if (Mover != None && bTargetRole)
+            Mover.InitTarget(MoveSeed, 1.0);
+        else if (Mover != None)
+            Mover.Init(MoveSeed, 3.0);
+        Log("NBCSTAT mover="$Mover$" seed="$MoveSeed$" target="$bTargetRole);
+    }
+
+    if (bTargetRole)
+    {
+        // face the shooter, like a player fighting back
+        foreach DynamicActors(class'xPawn', X)
+            if (X != P && !X.bDeleteMe)
+                PC.SetRotation(rotator(X.Location - (P.Location + P.EyePosition())));
+        return;
+    }
+
     W = P.Weapon;
     if (W == None || !W.IsA('SniperRifle'))
     {
@@ -120,14 +140,6 @@ simulated function Tick(float DeltaTime)
             NextSwitch = Level.TimeSeconds + 1.0;
         }
         return;
-    }
-
-    if (MoveSeed != 0 && Mover == None && PC.Player != None && PC.Player.InteractionMaster != None)
-    {
-        Mover = NBMoveInteraction(PC.Player.InteractionMaster.AddInteraction(string(class'NBMoveInteraction'), PC.Player));
-        if (Mover != None)
-            Mover.Init(MoveSeed, 3.0);
-        Log("NBCSTAT mover="$Mover$" seed="$MoveSeed);
     }
 
     if (W != LastW)

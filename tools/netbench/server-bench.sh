@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Bench instance for TRUNetBench: its own copy in /opt/ut2004-bench, port 7807/udp, not on master servers,
+# Bench instance for TRUNetBench: its own copy in /opt/ut2004-bench (instance 1, port 7807/udp; see BENCH_INSTANCE), not on master servers,
 # no WebAdmin/AdminLink/welcome. Runs DeathMatch with the TRUNetBench mutator, with or without UTComp NewNet.
 # Does not touch the live server or the test instance.
 #
@@ -10,10 +10,14 @@
 #   bash server-bench.sh stop
 # Packages are taken from /srv/ut-build-*/System (newest), official ones from /opt/ut2004/System. Log: /opt/ut2004-bench/System/bench.log
 set -euo pipefail
-T=/opt/ut2004-bench
+# several benches can run at once: BENCH_INSTANCE=1,2,3 -> /opt/ut2004-bench, -bench2, -bench3, ports 7807/7817/7827
+I="${BENCH_INSTANCE:-1}"
+[[ "$I" =~ ^[1-9]$ ]] || { echo "BENCH_INSTANCE 1-9" >&2; exit 1; }
+SUF=""; [[ "$I" != 1 ]] && SUF="$I"
+T=/opt/ut2004-bench$SUF
 L=/opt/ut2004
-PORT=7807
-UNIT=ut2004-bench
+PORT=$((7797 + 10 * I))
+UNIT=ut2004-bench$SUF
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 
 if [[ "${1:-}" == stop ]]; then
@@ -35,6 +39,12 @@ if [[ ! -d $T/System ]]; then
   for d in Animations Maps Music Sounds StaticMeshes Textures KarmaData Speech Web Help ForceFeedback; do
     [[ -e $L/$d ]] && ln -s "$L/$d" "$T/$d"
   done
+  if [[ "$I" != 1 && -d /opt/ut2004-bench/extra-ini ]]; then   # bench-only packages placed by hand in instance 1
+    cp -a /opt/ut2004-bench/extra-ini "$T/"
+    for f in /opt/ut2004-bench/extra-ini/*.ini; do
+      p=$(basename "$f" .ini); [[ -f /opt/ut2004-bench/System/$p.u ]] && install -o ut2004 -g ut2004 -m 644 /opt/ut2004-bench/System/$p.u "$T/System/" || true
+    done
+  fi
 fi
 rm -f "$T/System/"*.log
 
@@ -44,7 +54,7 @@ for p in "$PKG" "$PB"; do
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
   [[ -n "$src" ]] || { echo "Package $p not found in /srv/ut-build-*/System or $L/System" >&2; exit 1; }
   for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
-    [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/"
+    [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" || true
   done
   [[ -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
@@ -90,7 +100,7 @@ grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPacka
 MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"
 URL="$MAP?game=XGame.xDeathMatch?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
 [[ -n "$EXTRA" ]] && URL="$URL?$EXTRA"
-ufw allow $PORT/udp comment "UT2004 bench server" >/dev/null
+ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null
 systemd-run --quiet --unit="$UNIT" --collect -p User=ut2004 -p Group=ut2004 -p WorkingDirectory="$T/System" \
   -p NoNewPrivileges=true -p PrivateTmp=true \
   "$T/System/ucc-bin" server "$URL" ini=BenchServer.ini userini=TAMUser.ini -nohomedir log=bench.log

@@ -14,8 +14,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import os
 HOST = "ut2004"
-REMOTE = "/var/lib/ut-netbench/status.json"
+# one feed per bench instance (parallel benches): status.json, status-2.json, status-3.json
+_BI = os.environ.get("BENCH_INSTANCE", "1")
+REMOTE = "/var/lib/ut-netbench/status.json" if _BI == "1" else f"/var/lib/ut-netbench/status-{_BI}.json"
 # display names for ut-admin ("netcode" field): Stock, WSUTComp (official), WSUTComp+ (our rebuild with
 # telemetry, netcode unchanged), TRUnet vN = our modified WSUTComp
 # netcode (TRUUTComp test builds). A new build gets the next TRUnet version here.
@@ -53,17 +56,26 @@ def scenarios(path):
     for line in Path(path).read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        f = shlex.split(line) + [""] * 7
+        f = shlex.split(line) + [""] * 8
         mode = f[1]
         runs.append({"label": f[0], "mode": mode, "aim": f[2], "netem": f[3],
                      "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
-                     "move": f[6], "secs": 0, "state": "pending",
+                     "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "secs": 0, "state": "pending",
                      "started": None, "finished": None, "result": None})
     for r in runs:
         if r["package"] in NETCODE:
             r["netcode"] = NETCODE[r["package"]]
         r["package"] = r["package"].split(".")[0]   # "Package.MutatorClass" (third-party netcode) -> package name
     return runs
+
+
+def bench_default():
+    """Bench package run.sh will use (env PB, else run.sh's default)."""
+    import os, re
+    if os.environ.get("PB"):
+        return os.environ["PB"]
+    m = re.search(r'PB="\$\{PB:-(\w+)\}"', (Path(__file__).parent / "run.sh").read_text())
+    return m.group(1) if m else ""
 
 
 def main(argv):
@@ -73,7 +85,8 @@ def main(argv):
         runs = scenarios(argv[3])
         for r in runs:
             r["secs"] = int(argv[4])
-        st = {"schema": 1, "set_id": setdir.name, "state": "running", "started": now(),
+            r["bench"] = bench_default()
+        st = {"schema": 1, "set_id": setdir.name, "bench_instance": int(_BI), "state": "running", "started": now(),
               "updated": None, "runs": runs}
         save(setdir, st)
         return
@@ -88,6 +101,11 @@ def main(argv):
         if len(argv) > 5:
             r["dir"] = argv[5]
             res = Path(argv[5]) / "result.json"
+            info = Path(argv[5]) / "run.txt"
+            if info.exists():
+                for tok in info.read_text().split():
+                    if tok.startswith("pb="):
+                        r["bench"] = tok[3:]
             if argv[4] == "done" and res.exists():
                 r["result"] = json.loads(res.read_text())
     elif cmd == "finish":

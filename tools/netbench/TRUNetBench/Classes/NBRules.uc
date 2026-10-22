@@ -10,7 +10,7 @@ function int NetDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn Instig
 {
     if (NextGameRules != None)
         Damage = NextGameRules.NetDamage(OriginalDamage, Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType);
-    if (M != None && M.Target != None && Injured == M.Target.Pawn && InstigatedBy != None && InstigatedBy != Injured)
+    if (M != None && M.TargetPawn != None && Injured == M.TargetPawn && InstigatedBy != None && InstigatedBy != Injured)
         M.LogHit(OriginalDamage, Injured, InstigatedBy, HitLocation, DamageType);
     Momentum = vect(0,0,0);
     return 0;

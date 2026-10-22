@@ -81,6 +81,10 @@ def result(d):
         out["tel"]["rep0_pct"] = r1(100 * sum(1 for t in tel if t.get("rep") == "0") / len(tel))
         out["moving_pct"] = r1(100 * sum(1 for t in tel if int(t.get("sv", 0)) > 50) / len(tel))
     out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0
+    tp = [int(x["tping"]) for x in sstat if int(x.get("tping", -1)) >= 0]
+    if tp:   # target is a second client
+        out["target_ping_ms"] = round(statistics.median(tp))
+        out["target_resets"] = int(sstat[-1].get("tresets", 0))
     pings = [int(s["ping"]) for s in sstat if "ping" in s]
     ticks = [float(s["tick"]) for s in sstat if "tick" in s]
     fps = [float(c["fps"]) for c in cstat if "fps" in c]

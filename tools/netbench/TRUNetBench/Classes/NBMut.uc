@@ -8,6 +8,7 @@
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7 …):
 //   Aim       body | head    what the shooter aims at
 //   Seed      target movement sequence (same seed = same movement)
+//   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
 //   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
 //   Leash     how far the target strafes from its spot (uu)
 //   MinDist, MaxDist, PreferDist   shooter-target distance (uu)
@@ -18,12 +19,14 @@ class NBMut extends Mutator config(TRUNetBench);
 var config string Aim;
 var config int Seed;
 var config int MoveSeed;
+var config bool bHumanTarget;
 var config float Leash, MinDist, MaxDist, PreferDist;
 var config float DodgeChance, JumpChance, MinSeg, MaxSeg;
 
 var NavigationPoint ShooterSpot, TargetSpot;
 var vector Perp;
 var NBTarget Target;
+var Pawn TargetPawn;           // the bot's pawn or the BenchTarget client's pawn
 var NBRules Rules;
 var Pawn ShooterPawn;
 var array<NBClient> Clients;
@@ -31,7 +34,7 @@ var array<NBClient> Clients;
 var int Frames;
 var float StatStart;
 var int Hits, HeadHits;
-var int ShooterResets;
+var int ShooterResets, TargetResets;
 var float ShooterHidden;
 
 function PreBeginPlay()
@@ -48,7 +51,7 @@ function PreBeginPlay()
         Level.Game.GameRulesModifiers.AddGameRules(Rules);
 
     PickSpots();
-    Log("NBCFG cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" move="$MoveSeed$" leash="$int(Leash)
+    Log("NBCFG cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" move="$MoveSeed$" humantarget="$bHumanTarget$" leash="$int(Leash)
         $" dodge="$DodgeChance$" jump="$JumpChance$" seg="$MinSeg$"-"$MaxSeg
         $" tickmax="$ConsoleCommand("get IpDrv.TcpNetDriver NetServerMaxTickRate"));
 }
@@ -68,6 +71,7 @@ function ReadOptions()
     S = Level.Game.ParseOption(URL, "NBJump");      if (S != "") JumpChance = float(S);
     S = Level.Game.ParseOption(URL, "NBDist");      if (S != "") PreferDist = float(S);
     S = Level.Game.ParseOption(URL, "NBMove");      if (S != "") MoveSeed = int(S);
+    S = Level.Game.ParseOption(URL, "NBHumanTarget"); if (S != "") bHumanTarget = bool(S);
 }
 
 function bool IsSpot(NavigationPoint N)
@@ -139,11 +143,24 @@ function PickSpots()
 function ModifyPlayer(Pawn Other)
 {
     local NBClient C;
-    local int i;
 
     Super.ModifyPlayer(Other);
     if (PlayerController(Other.Controller) == None || TargetSpot == None)
         return;
+
+    if (bHumanTarget && Other.PlayerReplicationInfo != None && Other.PlayerReplicationInfo.PlayerName ~= "BenchTarget")
+    {
+        TargetPawn = Other;
+        Other.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection
+        Other.SetLocation(TargetSpot.Location);
+        Other.SetRotation(rotator(ShooterSpot.Location - TargetSpot.Location));
+        Other.Controller.ClientSetRotation(rotator(ShooterSpot.Location - TargetSpot.Location));
+        C = ClientFor(Other.Controller);
+        C.bTargetRole = true;
+        C.MoveSeed = Seed;
+        Log("NBCFG human target pawn="$Other.Class$" seed="$Seed);
+        return;
+    }
 
     ShooterPawn = Other;
     Other.SetLocation(ShooterSpot.Location);
@@ -151,18 +168,27 @@ function ModifyPlayer(Pawn Other)
     Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterSpot.Location));
     Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.SniperRifle"));
 
+    C = ClientFor(Other.Controller);
+    C.bHead = (Aim ~= "head");
+    C.MoveSeed = MoveSeed;
+    if (Target == None && !bHumanTarget)
+        SetTimer(2.0, false);
+}
+
+function NBClient ClientFor(Controller PC)
+{
+    local NBClient C;
+    local int i;
+
     for (i = 0; i < Clients.Length; i++)
-        if (Clients[i] != None && Clients[i].Owner == Other.Controller)
+        if (Clients[i] != None && Clients[i].Owner == PC)
             C = Clients[i];
     if (C == None)
     {
-        C = Spawn(class'NBClient', Other.Controller);
-        C.bHead = (Aim ~= "head");
-        C.MoveSeed = MoveSeed;
+        C = Spawn(class'NBClient', PC);
         Clients[Clients.Length] = C;
     }
-    if (Target == None)
-        SetTimer(2.0, false);
+    return C;
 }
 
 function Timer()
@@ -185,12 +211,34 @@ function Timer()
         return;
     }
     Target.Possess(P);
+    TargetPawn = P;
     P.SetMovementPhysics();
     P.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection, every hit must reach NBRules
     // the usual respawn hook: UTComp creates the pawn's collision copy for ping compensation here
     Level.Game.BaseMutator.ModifyPlayer(P);
     Target.Init(self);
     Log("NBCFG target spawned pawn="$P.Class$" seed="$Seed);
+}
+
+// a client joining after the match started waits for a click to spawn; the bench clients never click
+function SpawnWaiting()
+{
+    local Controller C;
+
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+        if (PlayerController(C) != None && C.Pawn == None && C.PlayerReplicationInfo != None
+            && !C.PlayerReplicationInfo.bOnlySpectator && !C.IsInState('Dead') && Level.Game.bGameEnded == false)
+        {
+            Log("NBCFG spawning waiting player "$C.PlayerReplicationInfo.PlayerName);
+            Level.Game.RestartPlayer(C);
+        }
+}
+
+function int TargetPing()
+{
+    if (bHumanTarget && TargetPawn != None && TargetPawn.PlayerReplicationInfo != None)
+        return 4 * TargetPawn.PlayerReplicationInfo.Ping;
+    return -1;
 }
 
 function LogHit(int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation, class<DamageType> DamageType)
@@ -213,7 +261,7 @@ function KeepShooter(float DeltaTime)
 
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None)
         return;
-    if (Target != None && Target.Pawn != None && !FastTrace(Target.Pawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    if (TargetPawn != None && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;
@@ -228,6 +276,23 @@ function KeepShooter(float DeltaTime)
     }
 }
 
+// a player-controlled target must stay on its strafe line too
+function KeepHumanTarget()
+{
+    local vector D;
+
+    if (!bHumanTarget || TargetPawn == None || TargetPawn.Health <= 0)
+        return;
+    D = (TargetPawn.Location - TargetSpot.Location) * vect(1,1,0);
+    if (VSize(D) > 650 || TargetPawn.Location.Z < TargetSpot.Location.Z - 200)
+    {
+        TargetResets++;
+        TargetPawn.SetLocation(TargetSpot.Location);
+        TargetPawn.Velocity = vect(0,0,0);
+        Log("NBMOVE target reset t="$Level.TimeSeconds$" resets="$TargetResets$" d2="$int(VSize(D)));
+    }
+}
+
 function Tick(float DeltaTime)
 {
     local float Now;
@@ -235,15 +300,17 @@ function Tick(float DeltaTime)
     Frames++;
     Now = Level.TimeSeconds;
     KeepShooter(DeltaTime);
+    KeepHumanTarget();
     if (StatStart == 0)
         StatStart = Now;
     if (Now - StatStart < 2.0 * Level.TimeDilation)
         return;
+    SpawnWaiting();
     if (ShooterPawn != None && ShooterPawn.Weapon != None)
         ShooterPawn.Weapon.SuperMaxOutAmmo();
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
-            $" hits="$Hits$" head="$HeadHits$" sresets="$ShooterResets);
+            $" hits="$Hits$" head="$HeadHits$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
     Frames = 0;
     StatStart = Now;
 }
