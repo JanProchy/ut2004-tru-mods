@@ -1,0 +1,439 @@
+diff --git a/Classes/STY_WSButton.uc b/Classes/STY_WSButton.uc
+index d481a6c..7eb4795 100644
+--- a/Classes/STY_WSButton.uc
++++ b/Classes/STY_WSButton.uc
+@@ -14,10 +14,10 @@ class STY_WSButton extends STY2SquareButton;
+ defaultproperties
+ {
+ 	KeyName="WSButton"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=200)
+ 	ImgColors(1)=(B=200,G=200,R=200,A=170)
+diff --git a/Classes/STY_WSButtonActive.uc b/Classes/STY_WSButtonActive.uc
+index d9e2a1f..d3ee6dc 100644
+--- a/Classes/STY_WSButtonActive.uc
++++ b/Classes/STY_WSButtonActive.uc
+@@ -8,7 +8,7 @@ class STY_WSButtonActive extends STY_WSButton;
+ defaultproperties
+ {
+ 	KeyName="WSButtonActive"
+-	FontColors(0)=(R=0,G=255,B=255)
++	FontColors(0)=(R=255,G=90,B=60)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=170)
+ 	Images(0)=Texture'WSUTComp.GUI.WSWatch'
+ }
+diff --git a/Classes/STY_WSCheckBox.uc b/Classes/STY_WSCheckBox.uc
+index 776d36a..01aeaec 100644
+--- a/Classes/STY_WSCheckBox.uc
++++ b/Classes/STY_WSCheckBox.uc
+@@ -10,9 +10,9 @@ class STY_WSCheckBox extends STY2CheckBox;
+ defaultproperties
+ {
+     KeyName="WSCheckBox"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)    
+ }
+\ No newline at end of file
+diff --git a/Classes/STY_WSEditBox.uc b/Classes/STY_WSEditBox.uc
+index a9b6e88..2f65c5c 100644
+--- a/Classes/STY_WSEditBox.uc
++++ b/Classes/STY_WSEditBox.uc
+@@ -15,10 +15,10 @@ class STY_WSEditBox extends STY2SquareButton;
+ defaultproperties
+ {
+ 	KeyName="WSEditBox"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=200)
+ 	ImgColors(1)=(B=200,G=200,R=200,A=170)
+diff --git a/Classes/STY_WSLabel.uc b/Classes/STY_WSLabel.uc
+index ecb301e..8e9bfc5 100644
+--- a/Classes/STY_WSLabel.uc
++++ b/Classes/STY_WSLabel.uc
+@@ -10,9 +10,9 @@ class STY_WSLabel extends STY2TextLabel;
+ defaultproperties
+ {
+ 	KeyName="WSLabel"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ }
+\ No newline at end of file
+diff --git a/Classes/STY_WSLabelWhite.uc b/Classes/STY_WSLabelWhite.uc
+index 9bb7c18..572bdc9 100644
+--- a/Classes/STY_WSLabelWhite.uc
++++ b/Classes/STY_WSLabelWhite.uc
+@@ -10,7 +10,7 @@ class STY_WSLabelWhite extends STY2TextLabel;
+ defaultproperties
+ {
+ 	KeyName="WSLabelWhite"
+-	FontColors(0)=(R=255,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
+ 	FontColors(1)=(R=255,G=255,B=255)
+ 	FontColors(2)=(R=255,G=255,B=255)
+ 	FontColors(3)=(R=255,G=255,B=255)
+diff --git a/Classes/STY_WSListBox.uc b/Classes/STY_WSListBox.uc
+index 81c3bfd..a770dd2 100644
+--- a/Classes/STY_WSListBox.uc
++++ b/Classes/STY_WSListBox.uc
+@@ -12,10 +12,10 @@ class STY_WSListBox extends STY2ListBox;
+ defaultproperties
+ {
+ 	KeyName="WSListBox"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=255,G=255,R=255,A=255)
+ 	ImgColors(1)=(B=255,G=255,R=255,A=255)
+diff --git a/Classes/STY_WSSliderBar.uc b/Classes/STY_WSSliderBar.uc
+index 3bb3e6f..3e5dcea 100644
+--- a/Classes/STY_WSSliderBar.uc
++++ b/Classes/STY_WSSliderBar.uc
+@@ -15,10 +15,10 @@ class STY_WSSliderBar extends STY2SliderBar;
+ defaultproperties
+ {
+ 	KeyName="WSSliderBar"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=255,G=255,R=255,A=255)
+ 	ImgColors(1)=(B=255,G=255,R=255,A=255)
+diff --git a/Classes/STY_WSSliderCaption.uc b/Classes/STY_WSSliderCaption.uc
+index 24d725c..f39cd95 100644
+--- a/Classes/STY_WSSliderCaption.uc
++++ b/Classes/STY_WSSliderCaption.uc
+@@ -15,10 +15,10 @@ class STY_WSSliderCaption extends STY2SliderCaption;
+ defaultproperties
+ {
+ 	KeyName="WSSliderCaption"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=200)
+ 	ImgColors(1)=(B=200,G=200,R=200,A=170)
+diff --git a/Classes/STY_WSSpinner.uc b/Classes/STY_WSSpinner.uc
+index 2019772..b7eabc2 100644
+--- a/Classes/STY_WSSpinner.uc
++++ b/Classes/STY_WSSpinner.uc
+@@ -13,10 +13,10 @@ class STY_WSSpinner extends STY2Spinner;
+ defaultproperties
+ {
+     KeyName="WSSpinner"
+-    FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++    FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(R=255,G=255,B=255,A=255)
+ 	ImgColors(1)=(R=255,G=255,B=255,A=255)
+diff --git a/Classes/STY_WSVertDownButton.uc b/Classes/STY_WSVertDownButton.uc
+index 5084a28..b2ecf8d 100644
+--- a/Classes/STY_WSVertDownButton.uc
++++ b/Classes/STY_WSVertDownButton.uc
+@@ -14,10 +14,10 @@ class STY_WSVertDownButton extends STY2VertDownButton;
+ defaultproperties
+ {
+ 	KeyName="WSVertDownButton"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=200)
+ 	ImgColors(1)=(B=200,G=200,R=200,A=170)
+diff --git a/Classes/STY_WSVertUpButton.uc b/Classes/STY_WSVertUpButton.uc
+index 1f99b31..21bc194 100644
+--- a/Classes/STY_WSVertUpButton.uc
++++ b/Classes/STY_WSVertUpButton.uc
+@@ -14,10 +14,10 @@ class STY_WSVertUpButton extends STY2VertUpButton;
+ defaultproperties
+ {
+ 	KeyName="WSVertUpButton"
+-	FontColors(0)=(R=255,G=255,B=255)
+-	FontColors(1)=(R=0,G=255,B=255)
+-	FontColors(2)=(R=0,G=255,B=255)
+-	FontColors(3)=(R=0,G=255,B=255)
++	FontColors(0)=(R=216,G=198,B=161)
++	FontColors(1)=(R=255,G=90,B=60)
++	FontColors(2)=(R=255,G=90,B=60)
++	FontColors(3)=(R=255,G=90,B=60)
+ 	FontColors(4)=(R=140,G=140,B=140)
+ 	ImgColors(0)=(B=200,G=200,R=200,A=200)
+ 	ImgColors(1)=(B=200,G=200,R=200,A=170)
+diff --git a/Classes/UTComp_Menu_AdrenMenu.uc b/Classes/UTComp_Menu_AdrenMenu.uc
+index 1fe1c1e..532d514 100644
+--- a/Classes/UTComp_Menu_AdrenMenu.uc
++++ b/Classes/UTComp_Menu_AdrenMenu.uc
+@@ -37,7 +37,7 @@ DefaultProperties
+ {
+     Begin Object Class=GUILabel Name=AdrenLabel
+         Caption="----Adrenaline Combo Settings----"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.250000
+diff --git a/Classes/UTComp_Menu_AutoDemoSS.uc b/Classes/UTComp_Menu_AutoDemoSS.uc
+index 2423185..e580709 100644
+--- a/Classes/UTComp_Menu_AutoDemoSS.uc
++++ b/Classes/UTComp_Menu_AutoDemoSS.uc
+@@ -133,7 +133,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=SSHeadingLabel
+         Caption="Auto Screenshot"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.225000
+@@ -143,7 +143,7 @@ defaultproperties
+ 
+      Begin Object class=GUILabel Name=DemnoHeadingLabel
+         Caption="Auto Demo Recording"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.225000
+diff --git a/Classes/UTComp_Menu_HitSounds.uc b/Classes/UTComp_Menu_HitSounds.uc
+index aa41ac5..8fe2a79 100644
+--- a/Classes/UTComp_Menu_HitSounds.uc
++++ b/Classes/UTComp_Menu_HitSounds.uc
+@@ -171,7 +171,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=VolumeLabel
+          Caption="Hitsound Volume"
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.390000
+          WinLeft=0.250000
+      End Object
+@@ -179,7 +179,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=PitchLabel
+          Caption="CPMA Pitch Modifier"
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.540000
+          WinLeft=0.250000
+      End Object
+diff --git a/Classes/UTComp_Menu_Miscellaneous.uc b/Classes/UTComp_Menu_Miscellaneous.uc
+index 0a9a784..4d8dfea 100644
+--- a/Classes/UTComp_Menu_Miscellaneous.uc
++++ b/Classes/UTComp_Menu_Miscellaneous.uc
+@@ -198,7 +198,7 @@ defaultproperties
+ 
+     Begin Object Class=GUILabel Name=ScoreboardLabel
+         Caption="Scoreboard"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+         WinWidth=1.000000
+         WinHeight=0.060000
+         WinLeft=0.200000
+@@ -252,7 +252,7 @@ defaultproperties
+ 
+     Begin Object Class=GUILabel Name=AdrenLabel
+         Caption="Adrenaline Combos"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+         WinWidth=0.500000
+         WinHeight=0.060000
+         WinLeft=0.500000
+@@ -306,7 +306,7 @@ defaultproperties
+ 
+     Begin Object Class=GUILabel Name=GenericLabel
+         Caption="Generic UT2004 Settings"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+         WinWidth=1.000000
+         WinHeight=0.060000
+         WinLeft=0.200000
+@@ -364,7 +364,7 @@ defaultproperties
+ 
+     Begin Object Class=GUILabel Name=NewNetLabel
+         Caption="Net Code"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+         WinWidth=0.500000
+         WinHeight=0.060000
+         WinLeft=0.500000
+@@ -398,7 +398,7 @@ defaultproperties
+ 
+     Begin Object Class=GUILabel Name=Cm360Label
+         Caption="cm/360:"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+         WinWidth=0.480000
+         WinHeight=0.030000
+         WinLeft=0.500000
+diff --git a/Classes/UTComp_Menu_OpenedMenu.uc b/Classes/UTComp_Menu_OpenedMenu.uc
+index 72cfb54..e984e09 100644
+--- a/Classes/UTComp_Menu_OpenedMenu.uc
++++ b/Classes/UTComp_Menu_OpenedMenu.uc
+@@ -181,7 +181,7 @@ DefaultProperties
+ 		WinHeight=0.049485
+ 		WinLeft=0.000000
+ 		WinTop=0.454433
+-		TextColor=(B=255,G=255,R=0)
++		TextColor=(B=133,G=189,R=224)
+         Caption = "------Server Settings------"
+          TextAlign=TXTA_Center
+      End Object
+@@ -216,9 +216,9 @@ DefaultProperties
+ 		 WinLeft=0.000000
+ 		 WinTop=0.727502
+          TextAlign=TXTA_Center
+-         Caption="Visit https://github.com/zenakuten/WSUTComp for new versions."
++         Caption="THE REAL UNREAL  -  based on Wicked Sick UTComp by zenakuten (GPL-3.0)"
+      End Object
+      l_Mode(4)=GUILabel'NewVersions'
+ 
+-     BlueColor=(B=255,G=255,R=0)
++     BlueColor=(B=133,G=189,R=224)
+ }
+diff --git a/Classes/UTComp_Menu_TeamOverlay.uc b/Classes/UTComp_Menu_TeamOverlay.uc
+index 636ceeb..ef01cf2 100644
+--- a/Classes/UTComp_Menu_TeamOverlay.uc
++++ b/Classes/UTComp_Menu_TeamOverlay.uc
+@@ -478,7 +478,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=BGColorLabel
+          Caption="Background Color"
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.475000
+          WinLeft=0.120000
+      End Object
+@@ -486,7 +486,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=NameColorLabel
+          Caption="Name color"
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.615000
+          WinLeft=0.520000
+      End Object
+@@ -494,7 +494,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=LocColorLabel
+          Caption="Location color"
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.615000
+          WinLeft=0.120000
+      End Object
+diff --git a/Classes/UTComp_Menu_VoteInProgress.uc b/Classes/UTComp_Menu_VoteInProgress.uc
+index e24fc04..fc9375d 100644
+--- a/Classes/UTComp_Menu_VoteInProgress.uc
++++ b/Classes/UTComp_Menu_VoteInProgress.uc
+@@ -145,7 +145,7 @@ defaultproperties
+ 
+      Begin Object Class=GUILabel Name=VoteLabel0
+          TextAlign=TXTA_Center
+-         TextColor=(B=255,G=255,R=0)
++         TextColor=(B=133,G=189,R=224)
+          WinTop=0.350000
+          Caption="Vote in progress"
+      End Object
+diff --git a/Classes/UTComp_Menu_Voting.uc b/Classes/UTComp_Menu_Voting.uc
+index 6c582e4..7c20a65 100644
+--- a/Classes/UTComp_Menu_Voting.uc
++++ b/Classes/UTComp_Menu_Voting.uc
+@@ -86,7 +86,7 @@ defaultproperties
+ 
+      Begin Object class=GUILabel Name=DemnoHeadingLabel
+         Caption="Select your voting type"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.315625
+diff --git a/Classes/UTComp_Menu_Voting_Settings.uc b/Classes/UTComp_Menu_Voting_Settings.uc
+index a144b78..aab11c1 100644
+--- a/Classes/UTComp_Menu_Voting_Settings.uc
++++ b/Classes/UTComp_Menu_Voting_Settings.uc
+@@ -260,7 +260,7 @@ defaultproperties
+ 
+       Begin Object class=GUILabel Name=DemnoHeadingLabel
+         Caption="These settings require a map reload to take effect"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.160125
+@@ -270,7 +270,7 @@ defaultproperties
+ 
+     Begin Object class=GUILabel Name=RestartLabel
+         Caption="These settings are applied instantly after the vote passes"
+-        TextColor=(B=255,G=255,R=0)
++        TextColor=(B=133,G=189,R=224)
+ 		WinWidth=1.000000
+ 		WinHeight=0.060000
+ 		WinLeft=0.162000
+diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
+index 0294278..fe611fb 100644
+--- a/Classes/UTComp_ScoreBoard.uc
++++ b/Classes/UTComp_ScoreBoard.uc
+@@ -131,7 +131,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
+     // TCM Logo
+     C.SetPos(0,0);
+ //    C.DrawTile(material'UTCompLogo',(512*0.75)*Scale,(128*0.75)*Scale,0,0,256,64);
+-     C.DrawTile(material'UTCompLogo',(512*0.5)*Scale,(128*0.5)*Scale,0,0,256,64);
++     C.DrawTile(material'UTCompLogo',(512*0.5)*Scale,(128*0.5)*Scale,0,0,512,128);
+ 
+ }
+ simulated function DrawTeamInfoBox(Canvas C,float StartX, float StartY,int TeamNum, float scale, int mPlayerCount)

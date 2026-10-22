@@ -1,0 +1,22 @@
+# výchozí vzhled: hra s boty, scoreboard, F7 (3SPN) a UTComp menu
+wait 40
+key F5
+wait 1
+click 1
+wait 25
+shot 01-ingame
+cmd showscores
+wait 3
+shot 02-scoreboard
+cmd showscores
+wait 2
+cmd menu3spn
+wait 5
+shot 03-menu3spn
+key Escape
+wait 3
+cmd mymenu
+wait 5
+shot 04-utcomp
+key Escape
+log

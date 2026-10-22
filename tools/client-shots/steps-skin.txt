@@ -1,0 +1,25 @@
+# vzhled: scoreboard, F7 (Settings + Ranks), UTComp menu. Souřadnice pro 1600×900.
+wait 40
+click 1
+wait 2
+cmd ready
+wait 30
+shot 01-ingame
+cmd showscores
+wait 3
+shot 02-scoreboard
+cmd showscores
+wait 2
+cmd menu3spn
+wait 5
+shot 03-menu3spn
+clickat 262 137
+wait 3
+shot 04-ranks
+key Escape
+wait 3
+cmd mymenu
+wait 5
+shot 05-utcomp
+key Escape
+log

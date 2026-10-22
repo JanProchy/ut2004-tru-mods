@@ -6,6 +6,8 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) a [zenakuten/W
 |---|---|
 | `build-ws3spn.sh` | sestaví oba balíčky ze zdrojáků pod zvolenými názvy (`ucc-bin make` na serveru, kopie `/srv/ut-build-mod`) |
 | `build-fork.sh` | stáhne upstream na tagu, aplikuje `patches/`, zavolá `build-ws3spn.sh` |
+| `skin/ws3spn/`, `skin/wsutcomp/` | assety Real Unreal, které build přepíše přes upstream (rank ikony `Rank1..30.tga` a `srank-*.dds`, `ScoreBoard.dds`, `Shield.dds`, styly menu); generují je skripty v `brand/ingame/` |
+| `patches/ws3spn/0002-real-unreal-skin.patch` | názvy ranků (Meat … Real Unreal), záložka Ranks i s Elo písmeny, barvy scoreboardu a menu |
 | `patches/ws3spn/0001-admin-menu-save-applies-and-persists.patch` | F7 admin menu: *Save* nastavení hned aplikuje, uloží (`SaveConfig`) a propíše do GRI; upstream je jen odložil a nikdy neuložil |
 
 ## Ověřeno 22. 10. 2026

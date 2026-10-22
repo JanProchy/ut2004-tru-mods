@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # Fork WS3SPN/WSUTComp pro Real Unreal: stáhne upstream (zenakuten, GPL-3.0) na daném tagu,
-# aplikuje patche z patches/ a sestaví pod našimi názvy balíčků (build-ws3spn.sh).
+# aplikuje patche z patches/, přepíše assety ze skin/ (rank ikony, scoreboard, menu) a sestaví pod našimi názvy balíčků (build-ws3spn.sh).
 # Na serveru jako root ze složky mod/:
-#   bash build-fork.sh V30 RUTAM_v1 RUUTComp_v1
+#   bash build-fork.sh V30 TRUTAM_v1 TRUUTComp_v1
 # Výsledek: /srv/ut-build-mod/System/<název>.{u,u.uz2,ucl,int}. Nic se nenasazuje.
 
 set -euo pipefail
@@ -20,5 +20,10 @@ for repo in ws3spn:s3 wsutcomp:su; do
     git -C "$SRC/${repo##*:}" apply --whitespace=nowarn "$p"
     echo "patch: $(basename "$p")"
   done
+done
+for repo in ws3spn:s3 wsutcomp:su; do
+  dir="$HERE/skin/${repo%%:*}"; [[ -d "$dir" ]] || continue
+  cp -r "$dir"/. "$SRC/${repo##*:}/"
+  echo "skin: ${repo%%:*} ($(find "$dir" -type f | wc -l) souborů)"
 done
 bash "$HERE/build-ws3spn.sh" "$SRC/s3" "$SRC/su" "$P3" "$PU"

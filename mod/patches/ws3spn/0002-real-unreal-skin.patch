@@ -1,0 +1,323 @@
+diff --git a/Classes/AM_Scoreboard.uc b/Classes/AM_Scoreboard.uc
+index 4c3ebaa..e25d188 100644
+--- a/Classes/AM_Scoreboard.uc
++++ b/Classes/AM_Scoreboard.uc
+@@ -95,7 +95,7 @@ simulated function DrawLabelsBar(Canvas C, int BarX, int BarY, int BarW, int Bar
+ 	// PING
+ 	
+ 	C.Font = PlayerController(Owner).MyHUD.GetFontSizeIndex(C, -2);
+-	C.DrawColor = HUDClass.default.CyanColor * 0.5;
++	C.DrawColor = class'Canvas'.static.MakeColor(224, 189, 133, 255); // Real Unreal: beige instead of cyan
+ 	C.DrawColor.B = 150;
+ 	C.DrawColor.R = 20;
+ 	name = "Ping";
+@@ -313,7 +313,7 @@ simulated function DrawPlayerBar(Canvas C, int BarX, int BarY, int BarW, int Bar
+ 	// PING
+ 	
+ 	C.Font = PlayerController(Owner).MyHUD.GetFontSizeIndex(C, -2);
+-	C.DrawColor = HUDClass.default.CyanColor * 0.5;
++	C.DrawColor = class'Canvas'.static.MakeColor(224, 189, 133, 255); // Real Unreal: beige instead of cyan
+ 	C.DrawColor.B = 150;
+ 	C.DrawColor.R = 20;
+ 	name = string(Min(999, PRI.Ping *4));
+@@ -325,7 +325,7 @@ simulated function DrawPlayerBar(Canvas C, int BarX, int BarY, int BarW, int Bar
+ 	
+ 	C.Font = PlayerController(Owner).MyHUD.GetFontSizeIndex(C, -4);
+ 	//C.Font = PlayerController(Owner).MyHUD.GetFontSizeIndex(C, -3);
+-	C.DrawColor = HUDClass.default.CyanColor * 0.5;
++	C.DrawColor = class'Canvas'.static.MakeColor(224, 189, 133, 255); // Real Unreal: beige instead of cyan
+ 	C.DrawColor.B = 150;
+ 	C.DrawColor.R = 20;
+ 	name = string(PRI.PacketLoss);
+@@ -387,7 +387,7 @@ simulated function DrawPlayerTotalsBar(Canvas C, int BarX, int BarY, int BarW, i
+ 
+ 	// PING
+ 	
+-	C.DrawColor = HUDClass.default.CyanColor * 0.5;
++	C.DrawColor = class'Canvas'.static.MakeColor(224, 189, 133, 255); // Real Unreal: beige instead of cyan
+ 	C.DrawColor.B = 150;
+ 	C.DrawColor.R = 20;
+ 
+diff --git a/Classes/Menu_Menu3SPN.uc b/Classes/Menu_Menu3SPN.uc
+index 2f1c0cf..e932cf0 100644
+--- a/Classes/Menu_Menu3SPN.uc
++++ b/Classes/Menu_Menu3SPN.uc
+@@ -37,7 +37,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+ 
+     bAdmin = PlayerOwner().PlayerReplicationInfo!=None && (PlayerOwner().PlayerReplicationInfo.bAdmin || PlayerOwner().Level.NetMode == NM_Standalone);
+ 	
+-	GUITitleBar(Controls[1]).Caption = class'Misc_BaseGRI'.default.VersionName$" 3SPN "@class'Misc_BaseGRI'.default.VersionNumber@"Configuration";	
++	GUITitleBar(Controls[1]).Caption = "THE REAL UNREAL  -  TAM settings  (" $ class'Misc_BaseGRI'.default.VersionName $ " 3SPN " $ class'Misc_BaseGRI'.default.VersionNumber $ ")";	
+ 		
+     TabC = wsGUITabControl(Controls[2]);
+ 	InfoTab = Menu_TabInfo(TabC.AddStyledTab("WSButton", "Info", "WS3SPN.Menu_TabInfo",, "General Information", DefaultToInfoTab));
+diff --git a/Classes/Menu_Settings.uc b/Classes/Menu_Settings.uc
+index 65df0f8..fb029d3 100644
+--- a/Classes/Menu_Settings.uc
++++ b/Classes/Menu_Settings.uc
+@@ -12,6 +12,10 @@ var automated moComboBox AbortNecro;
+ var automated moCheckBox ShowSpectators;
+ var automated moCheckBox KillingSpreeCheers;
+ var automated moCheckBox UseEloScoreboard;
++// Real Unreal: switches for the TRUWelcome splash (separate package, set through its config class)
++var automated moCheckBox WelcomeScreen;
++var automated moCheckBox WelcomeTune;
++var config string WelcomeClassName;
+ 
+ ///////////////////////////////
+ 
+@@ -84,6 +88,17 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+     KillingSpreeCheers.Checked(class'Misc_Player'.default.bKillingSpreeCheers);
+     UseEloScoreboard.Checked(class'Misc_Player'.default.bUseEloScoreboard);
+ 
++    if(WelcomeClass() != None)
++    {
++        WelcomeScreen.Checked(bool(PlayerOwner().ConsoleCommand("get" @ WelcomeClassName @ "bShowWelcome")));
++        WelcomeTune.Checked(bool(PlayerOwner().ConsoleCommand("get" @ WelcomeClassName @ "bPlayTune")));
++    }
++    else
++    {
++        WelcomeScreen.SetVisibility(false);
++        WelcomeTune.SetVisibility(false);
++    }
++
+     ////////////////////
+ 
+     DisableTeamInfo.Checked(!class'Misc_Player'.default.bShowTeamInfo);
+@@ -110,6 +125,24 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+ 	class'Menu_Menu3SPN'.default.SettingsDirty = OldDirty;
+ }
+ 
++function class<Object> WelcomeClass()
++{
++    if(WelcomeClassName == "")
++        return None;
++    return class<Object>(DynamicLoadObject(WelcomeClassName, class'Class', true));
++}
++
++function SetWelcome(string Prop, bool bValue)
++{
++    local class<Object> WC;
++
++    WC = WelcomeClass();
++    if(WC == None)
++        return;
++    PlayerOwner().ConsoleCommand("set" @ WelcomeClassName @ Prop @ bValue);
++    WC.static.StaticSaveConfig();
++}
++
+ function InternalOnChange( GUIComponent C )
+ {
+     Switch(C)
+@@ -157,6 +190,14 @@ function InternalOnChange( GUIComponent C )
+ 			class'Misc_Player'.default.bUseEloScoreboard = UseEloScoreboard.IsChecked();
+             break;
+ 
++        case WelcomeScreen:
++            SetWelcome("bShowWelcome", WelcomeScreen.IsChecked());
++            break;
++
++        case WelcomeTune:
++            SetWelcome("bPlayTune", WelcomeTune.IsChecked());
++            break;
++
+         case DisableTeamInfo:
+             class'Misc_Player'.default.bShowTeamInfo = !DisableTeamInfo.IsChecked();
+             break;
+@@ -295,6 +336,27 @@ defaultproperties
+      End Object
+      UseEloScoreboard=wsCheckBox'WS3SPN.Menu_Settings.UseEloScoreboardCheckBox'
+ 
++     Begin Object Class=wsCheckBox Name=WelcomeScreenCheckBox
++         Caption="Welcome screen on join:"
++         OnCreateComponent=WelcomeScreenCheckBox.InternalOnCreateComponent
++         WinTop=0.53
++         WinLeft=0.000000
++         WinWidth=0.400000
++         OnChange=Menu_Settings.InternalOnChange
++     End Object
++     WelcomeScreen=wsCheckBox'WS3SPN.Menu_Settings.WelcomeScreenCheckBox'
++
++     Begin Object Class=wsCheckBox Name=WelcomeTuneCheckBox
++         Caption="Welcome tune:"
++         OnCreateComponent=WelcomeTuneCheckBox.InternalOnCreateComponent
++         WinTop=0.58
++         WinLeft=0.000000
++         WinWidth=0.400000
++         OnChange=Menu_Settings.InternalOnChange
++     End Object
++     WelcomeTune=wsCheckBox'WS3SPN.Menu_Settings.WelcomeTuneCheckBox'
++     WelcomeClassName="TRUWelcome_v2.TRUWelcomeInteraction"
++
+ 
+      /////////////////////////////////////////////
+ 
+diff --git a/Classes/Menu_TabRanks.uc b/Classes/Menu_TabRanks.uc
+index 4046d13..58b8ab0 100644
+--- a/Classes/Menu_TabRanks.uc
++++ b/Classes/Menu_TabRanks.uc
+@@ -7,13 +7,14 @@ var automated GUIVertScrollBar ScrollBar;
+ 
+ var Texture RankTex[30];
+ var string RankTitle[30];
++var string SRankTitle[7];
+ var int Offset;
+ 
+ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+ {
+ 	Super.InitComponent(MyController, MyOwner);
+ 	
+-	ScrollBar.ItemCount=30;
++	ScrollBar.ItemCount=37; // 30 levels + 7 Elo letters
+ }
+ 
+ delegate PositionChanged(int NewPos)
+@@ -42,15 +43,24 @@ delegate OnRender(Canvas C)
+ 	
+ 	iconY = 0;
+ 	
+-	for(i=0; i<30; ++i)
++	for(i=0; i<37; ++i)
+ 	{		
+ 		if(Offset>i)
+ 			continue;
+ 			
+ 		C.SetPos(0,iconY);
+-		C.DrawTile(RankTex[i], 64,64, 0,0,64,64);
+-		C.SetPos(128,iconY+16);
+-		C.DrawText(RankTitle[i]);
++		if(i < 30)
++		{
++			C.DrawTile(RankTex[i], 64,64, 0,0,64,64);
++			C.SetPos(128,iconY+16);
++			C.DrawText(RankTitle[i]);
++		}
++		else
++		{
++			C.DrawTile(class'TAM_ScoreboardEx'.default.SRankTex[i-30], 64,64, 0,0,64,64);
++			C.SetPos(128,iconY+16);
++			C.DrawText(SRankTitle[i-30]);
++		}
+ 		
+ 		iconY += 64;
+ 		
+@@ -114,34 +124,41 @@ defaultproperties
+      RankTex(27)=Texture'WS3SPN.textures.Rank28'
+      RankTex(28)=Texture'WS3SPN.textures.Rank29'
+      RankTex(29)=Texture'WS3SPN.textures.Rank30'
+-     RankTitle(0)="1. Recruit"
+-     RankTitle(1)="2. Private"
+-     RankTitle(2)="3. Gefreiter"
+-     RankTitle(3)="4. Corporal"
+-     RankTitle(4)="5. Master Corporal"
+-     RankTitle(5)="6. Sergeant"
+-     RankTitle(6)="7. Staff Sergeant"
+-     RankTitle(7)="8. Master Sergeant"
+-     RankTitle(8)="9. First Sergeant"
+-     RankTitle(9)="10. Sergeant Major"
+-     RankTitle(10)="11. Warrant Officer 1"
+-     RankTitle(11)="12. Warrant Officer 2"
+-     RankTitle(12)="13. Warrant Officer 3"
+-     RankTitle(13)="14. Warrant Officer 4"
+-     RankTitle(14)="15. Warrant Officer 5"
+-     RankTitle(15)="16. Third Lieutenant"
+-     RankTitle(16)="17. Second Lieutenant"
+-     RankTitle(17)="18. First Lieutenant"
+-     RankTitle(18)="19. Captain"
+-     RankTitle(19)="20. Major"
+-     RankTitle(20)="21. Lieutenant Colonel"
+-     RankTitle(21)="22. Colonel"
+-     RankTitle(22)="23. Brigadier"
+-     RankTitle(23)="24. Major General"
+-     RankTitle(24)="25. Lieutenant General"
+-     RankTitle(25)="26. General"
+-     RankTitle(26)="27. Marshall"
+-     RankTitle(27)="28. Field Marshall"
+-     RankTitle(28)="29. Commander"
+-     RankTitle(29)="30. Generalissimo"
++     RankTitle(0)="1. Meat I"
++     RankTitle(1)="2. Meat II"
++     RankTitle(2)="3. Meat III"
++     RankTitle(3)="4. Meat IV"
++     RankTitle(4)="5. Meat V"
++     RankTitle(5)="6. Noob I"
++     RankTitle(6)="7. Noob II"
++     RankTitle(7)="8. Noob III"
++     RankTitle(8)="9. Noob IV"
++     RankTitle(9)="10. Noob V"
++     RankTitle(10)="11. Scrub I"
++     RankTitle(11)="12. Scrub II"
++     RankTitle(12)="13. Scrub III"
++     RankTitle(13)="14. Scrub IV"
++     RankTitle(14)="15. Scrub V"
++     RankTitle(15)="16. Grunt I"
++     RankTitle(16)="17. Grunt II"
++     RankTitle(17)="18. Grunt III"
++     RankTitle(18)="19. Grunt IV"
++     RankTitle(19)="20. Grunt V"
++     RankTitle(20)="21. Slayer I"
++     RankTitle(21)="22. Slayer II"
++     RankTitle(22)="23. Slayer III"
++     RankTitle(23)="24. Slayer IV"
++     RankTitle(24)="25. Slayer V"
++     RankTitle(25)="26. Demon I"
++     RankTitle(26)="27. Demon II"
++     RankTitle(27)="28. Demon III"
++     RankTitle(28)="29. Demon IV"
++     SRankTitle(0)="Elo S - Sick"
++     SRankTitle(1)="Elo A - Ace"
++     SRankTitle(2)="Elo B - Brute"
++     SRankTitle(3)="Elo C - Casual"
++     SRankTitle(4)="Elo D - Dummy"
++     SRankTitle(5)="Elo E - Easy"
++     SRankTitle(6)="Elo F - Fail"
++     RankTitle(29)="30. Real Unreal"
+ }
+diff --git a/Classes/TAM_ScoreboardEx.uc b/Classes/TAM_ScoreboardEx.uc
+index 574f4f9..d5f097a 100644
+--- a/Classes/TAM_ScoreboardEx.uc
++++ b/Classes/TAM_ScoreboardEx.uc
+@@ -199,16 +199,16 @@ simulated function DrawHeader (Canvas C, int BarX, int BarY, int BarW, int BarH)
+     Name = Name $ "0";
+   }
+   Name = Name $ string(Level.Second);
+-  C.DrawColor.R = 243;
+-  C.DrawColor.G = 246;
+-  C.DrawColor.B = 165;
++  C.DrawColor.R = 224;
++  C.DrawColor.G = 189;
++  C.DrawColor.B = 133;
+   C.StrLen(Name,XL,YL);
+   DateTimeLX = int(BarX + DateTimeX - XL);
+   C.SetPos(DateTimeLX,BarY + DateTimeY);
+   C.DrawTextClipped(Name);
+-  C.DrawColor.R = 243;
+-  C.DrawColor.G = 246;
+-  C.DrawColor.B = 165;
++  C.DrawColor.R = 224;
++  C.DrawColor.G = 189;
++  C.DrawColor.B = 133;
+   if ( UnrealPlayer(Owner).bDisplayLoser )
+   {
+     Name = Class'Team_HUDBase'.Default.YouveLostTheMatch @ Spacer @ Spacer $ Class'GameInfo'.static.MakeColorCode(C.DrawColor) @ GetExtraInfo() @ Misc_BaseGRI(GRI).onoff() ;
+@@ -1262,14 +1262,14 @@ simulated event UpdateScoreBoard(Canvas C)
+ 	local Color RedBackgroundCol;
+ 	local Color BlueBackgroundCol;
+ 	
+-	RedBackgroundCol.R = 255;
+-	RedBackgroundCol.G = 50;
+-	RedBackgroundCol.B = 0;
++	RedBackgroundCol.R = 175;   // Real Unreal: blood instead of 255,50,0
++	RedBackgroundCol.G = 38;
++	RedBackgroundCol.B = 28;
+ 	RedBackgroundCol.A = BaseAlpha * 0.75;
+ 	
+-	BlueBackgroundCol.R = 50;
+-	BlueBackgroundCol.G = 178;
+-	BlueBackgroundCol.B = 255;
++	BlueBackgroundCol.R = 60;   // Real Unreal: steel blue instead of 50,178,255
++	BlueBackgroundCol.G = 110;
++	BlueBackgroundCol.B = 150;
+ 	BlueBackgroundCol.A = BaseAlpha * 0.75;
+ 		
+ 	if(GRI==None)

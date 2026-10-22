@@ -1,4 +1,4 @@
-// Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 7 s right after joining, plus the tune (15 s).
+// Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 6 s right after joining, plus the tune (15 s).
 // Shown again only after RepeatMinutes, so map changes do not repeat it.
 // Player settings in TRUWelcome.ini:  bShowWelcome, bPlayTune, RepeatMinutes.
 class TRUWelcomeInteraction extends Interaction
@@ -76,6 +76,10 @@ function PostRender(Canvas C)
         return;
     PC = ViewportOwner.Actor;
     if (PC == None)
+        return;
+    // wait until the map is really on screen: during loading and precaching (LevelAction != LEVACT_None = 0)
+    // the loading screen covers everything and the 6 seconds would be wasted
+    if (!bStarted && PC.Level.LevelAction != 0)
         return;
     if (!bStarted)
     {
@@ -172,7 +176,7 @@ defaultproperties
     bShowWelcome=True
     bPlayTune=True
     RepeatMinutes=60
-    Duration=7.0
+    Duration=6.0
     bVisible=True
     bActive=False
     bRequiresTick=True
