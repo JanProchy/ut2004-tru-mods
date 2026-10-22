@@ -273,10 +273,50 @@ index 4046d13..58b8ab0 100644
 +     SRankTitle(6)="Elo F - Fail"
 +     RankTitle(29)="30. Real Unreal"
  }
+diff --git a/Classes/TAM_Scoreboard.uc b/Classes/TAM_Scoreboard.uc
+index 22f2362..b659de4 100644
+--- a/Classes/TAM_Scoreboard.uc
++++ b/Classes/TAM_Scoreboard.uc
+@@ -1211,10 +1211,11 @@ simulated event UpdateScoreBoard(Canvas C)
+ 	ScoreBoardY = C.ClipY * 0.23;
+ 	ScoreBoardW = C.ClipX * 0.40;
+ 	
+-	TeamScoreX = C.ClipX * 0.4;
+-	TeamScoreY = C.ClipY * 0.4;
+-	TeamScoreW = C.ClipX * 0.2;
++	// Real Unreal: square box, the round score shield must not stretch on 16:9/21:9
++	TeamScoreW = C.ClipY * 0.2;
+ 	TeamScoreH = C.ClipY * 0.2;
++	TeamScoreX = C.ClipX * 0.5 - TeamScoreW * 0.5;
++	TeamScoreY = C.ClipY * 0.4;
+ 
+ 	SpecBoxX = C.ClipX * 0.42;
+ 	SpecBoxY = C.ClipY * 0.915;
 diff --git a/Classes/TAM_ScoreboardEx.uc b/Classes/TAM_ScoreboardEx.uc
-index 574f4f9..d5f097a 100644
+index 574f4f9..e73af06 100644
 --- a/Classes/TAM_ScoreboardEx.uc
 +++ b/Classes/TAM_ScoreboardEx.uc
+@@ -43,13 +43,13 @@ class TAM_ScoreboardEx extends TAM_Scoreboard;
+ #exec TEXTURE IMPORT NAME=hoast2 FILE=Textures\hoast2.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=5
+ #exec TEXTURE IMPORT NAME=gouda FILE=Textures\gouda.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=5
+ #exec TEXTURE IMPORT NAME=tcprs FILE=Textures\tcprs.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=5
+-#exec TEXTURE IMPORT NAME=SRankS FILE=Textures\srank-s.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankA FILE=Textures\srank-a.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankB FILE=Textures\srank-b.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankC FILE=Textures\srank-c.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankD FILE=Textures\srank-d.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankE FILE=Textures\srank-e.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
+-#exec TEXTURE IMPORT NAME=SRankF FILE=Textures\srank-f.dds GROUP=Textures MIPS=Off ALPHA=1 DXT=1
++#exec TEXTURE IMPORT NAME=SRankS FILE=Textures\srank-s.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankA FILE=Textures\srank-a.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankB FILE=Textures\srank-b.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankC FILE=Textures\srank-c.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankD FILE=Textures\srank-d.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankE FILE=Textures\srank-e.tga GROUP=Textures MIPS=Off ALPHA=1
++#exec TEXTURE IMPORT NAME=SRankF FILE=Textures\srank-f.tga GROUP=Textures MIPS=Off ALPHA=1
+ 
+ /* 
+ var int LastUpdateTime;
 @@ -199,16 +199,16 @@ simulated function DrawHeader (Canvas C, int BarX, int BarY, int BarW, int BarH)
      Name = Name $ "0";
    }
@@ -300,7 +340,50 @@ index 574f4f9..d5f097a 100644
    if ( UnrealPlayer(Owner).bDisplayLoser )
    {
      Name = Class'Team_HUDBase'.Default.YouveLostTheMatch @ Spacer @ Spacer $ Class'GameInfo'.static.MakeColorCode(C.DrawColor) @ GetExtraInfo() @ Misc_BaseGRI(GRI).onoff() ;
-@@ -1262,14 +1262,14 @@ simulated event UpdateScoreBoard(Canvas C)
+@@ -575,6 +575,7 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
+     local int KillsX, KillsY;
+ 	local int DeathsX, DeathsY;
+     local int RankX, RankY, RankW, RankH, cronex, crony;
++    local float IconS;
+ 	local int EloX, EloY;
+ 	local string name;
+ 	local float XL, YL;
+@@ -841,18 +842,22 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
+ 	// SRANK
+ 	// The fixed pixel nudges that stack rank/elo/level/appr inside the cell must
+ 	// scale with RowScale too, or they overshoot into neighbouring rows when compressed.
+-    DrawPlayerSRank(C, BarX + RankX - RankW/2 - 16*RowScale, BarY + RankY + (-8 + 4)*RowScale, RankW, RankH, Misc_PRI(PRI).GetSRank(Misc_BaseGRI(GRI)));
++    // Real Unreal: icons sized and stacked by the bar height (upstream used fixed pixel offsets
++    // that overlapped above 1080p): Elo letter in the top half, level in the bottom half,
++    // their values to the right of the icons.
++    IconS = BarH * 0.46;
++    DrawPlayerSRank(C, BarX + RankX - IconS, BarY + BarH * 0.03, IconS, IconS, Misc_PRI(PRI).GetSRank(Misc_BaseGRI(GRI)));
+ 
+ 	// ELO
+ 	C.Font = PlayerController(Owner).MyHUD.GetFontSizeIndex(C, -5);
+ 	C.DrawColor = HUDClass.default.WhiteColor * 0.55;
+ 	name = " "$class'Misc_PRI'.static.GetFormattedPPR(Misc_PRI(PRI).ScaledElo());
+ 	C.StrLen(name, XL, YL);
+-	C.SetPos(BarX + EloX + 16*RowScale - (XL * 0.5), BarY + EloY - 24*RowScale);
++	C.SetPos(BarX + RankX + IconS * 0.15, BarY + BarH * 0.26 - YL * 0.5);
+ 	C.DrawText(name);
+ 
+     // PlayerLevel
+-	DrawPlayerLevel(C, BarX + RankX - RankW/2 - 16*RowScale, BarY + RankY + (16 + 4 + 2)*RowScale, RankW, RankH, Misc_PRI(PRI).Rank);
++	DrawPlayerLevel(C, BarX + RankX - IconS, BarY + BarH * 0.51, IconS, IconS, Misc_PRI(PRI).Rank);
+ 
+     // AVG PPR2
+ 	if((Misc_BaseGRI(GRI).ServerLinkStatus != 1))
+@@ -861,7 +866,7 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
+ 		C.DrawColor = HUDClass.default.WhiteColor * 0.55;
+ 		name = " "$class'Misc_PRI'.static.GetFormattedPPR(Misc_PRI(PRI).AvgPPR);
+ 		C.StrLen(name, XL, YL);
+-		C.SetPos(BarX + EloX + 16*RowScale - (XL * 0.5), BarY + EloY + 2*RowScale);
++		C.SetPos(BarX + RankX + IconS * 0.15, BarY + BarH * 0.74 - YL * 0.5);
+ 		C.DrawText(name);
+ 	}
+ 
+@@ -1262,14 +1267,14 @@ simulated event UpdateScoreBoard(Canvas C)
  	local Color RedBackgroundCol;
  	local Color BlueBackgroundCol;
  	
@@ -321,3 +404,18 @@ index 574f4f9..d5f097a 100644
  	BlueBackgroundCol.A = BaseAlpha * 0.75;
  		
  	if(GRI==None)
+@@ -1352,10 +1357,11 @@ simulated event UpdateScoreBoard(Canvas C)
+ 	ScoreBoardY = C.ClipY * 0.23;
+ 	ScoreBoardW = C.ClipX * 0.40;
+ 	
+-	TeamScoreX = C.ClipX * 0.4;
+-	TeamScoreY = C.ClipY * 0.4;
+-	TeamScoreW = C.ClipX * 0.2;
++	// Real Unreal: square box, the round score shield must not stretch on 16:9/21:9
++	TeamScoreW = C.ClipY * 0.2;
+ 	TeamScoreH = C.ClipY * 0.2;
++	TeamScoreX = C.ClipX * 0.5 - TeamScoreW * 0.5;
++	TeamScoreY = C.ClipY * 0.4;
+ 
+ 	SpecBoxX = C.ClipX * 0.42;
+ 	SpecBoxY = C.ClipY * 0.915;
