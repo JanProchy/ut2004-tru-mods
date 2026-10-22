@@ -35,6 +35,10 @@ var int Frames;
 var float StatStart;
 var int Hits, HeadHits;
 var int ShooterResets, TargetResets;
+var int ServerShots;            // shooter's LG shots seen by the server (any netcode, also without TRUNET)
+var float LastShotNFT;
+var Weapon LastShotW;
+var float LastShotTime;
 var float ShooterHidden;
 
 function PreBeginPlay()
@@ -276,6 +280,32 @@ function KeepShooter(float DeltaTime)
     }
 }
 
+// every shot moves the weapon's next fire time forward on the server too
+function CountShots()
+{
+    local Weapon W;
+
+    if (ShooterPawn == None || ShooterPawn.Weapon == None)
+        return;
+    W = ShooterPawn.Weapon;
+    if (W != LastShotW)
+    {
+        LastShotW = W;
+        LastShotNFT = W.GetFireMode(0).NextFireTime;
+        return;
+    }
+    if (W.GetFireMode(0).NextFireTime != LastShotNFT)
+    {
+        LastShotNFT = W.GetFireMode(0).NextFireTime;
+        // one LG shot can move the timer more than once (HexedNET); the LG refires every 1.6 s
+        if (W.IsA('SniperRifle') && Level.TimeSeconds - LastShotTime > 0.5 * Level.TimeDilation)
+        {
+            ServerShots++;
+            LastShotTime = Level.TimeSeconds;
+        }
+    }
+}
+
 // a player-controlled target must stay on its strafe line too
 function KeepHumanTarget()
 {
@@ -299,6 +329,7 @@ function Tick(float DeltaTime)
 
     Frames++;
     Now = Level.TimeSeconds;
+    CountShots();
     KeepShooter(DeltaTime);
     KeepHumanTarget();
     if (StatStart == 0)
@@ -310,7 +341,7 @@ function Tick(float DeltaTime)
         ShooterPawn.Weapon.SuperMaxOutAmmo();
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
-            $" hits="$Hits$" head="$HeadHits$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
+            $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
     Frames = 0;
     StatStart = Now;
 }

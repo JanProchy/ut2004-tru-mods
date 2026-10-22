@@ -17,6 +17,7 @@ var int Frames, Shots;
 var bool bOnBody, bOnHead;
 var float AimDist;
 var Weapon LastW;
+var float LastShotTime;   // some netcodes move the fire timer several times per shot (HexedNET)
 
 replication
 {
@@ -176,8 +177,9 @@ simulated function Tick(float DeltaTime)
     // the weapon fired on this client: NextFireTime moves forward
     if (W.GetFireMode(0).NextFireTime != LastNFT)
     {
-        if (FireHold > 0)
+        if (FireHold > 0 && Level.TimeSeconds - LastShotTime > 0.5 * Level.TimeDilation)
         {
+            LastShotTime = Level.TimeSeconds;
             Shots++;
             Log("NBSHOT t="$Level.TimeSeconds$" n="$Shots$" body="$int(bOnBody)$" head="$int(bOnHead)$" aimhead="$int(bHead)
                 $" dist="$int(AimDist)$" tv="$int(VSize(T.Velocity))$" ph="$GetEnum(enum'EPhysics', T.Physics));

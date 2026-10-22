@@ -1,0 +1,2 @@
+# 10-minute test: HexedNET v10rc1 vs TRUnet v4 vs WSUTComp+ (part 1/3), player target with jitter, same seed
+wsplus-pl-body-jit-hx2  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  1  TRUUTComp_t23  ""  "delay 25ms 8ms distribution normal loss 0.5%"

@@ -30,6 +30,7 @@ NETCODE = {"": "Stock", "WSUTComp_V30": "WSUTComp",
            "TRUUTComp_t28": "TRUnet v4",    # 0005: v3 + a headshot the client saw counts within 1.5 head radii
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet",
+           "HexedNETv10rc1.MutHexedNET": "HexedNET",
            "TRUUTComp_t30": "TUS Legacy", "TRUUTComp_t31": "TUS Legacy + search",
            "TRUUTComp_t32": "TUS Clamp", "TRUUTComp_t33": "TUS Clamp + search"}
 

@@ -1,0 +1,2 @@
+# 10-minute test of three parallel benches (part 2/3), player target with jitter
+mia-pl-body-jit-test  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  1  MiA_NewNetv4.NewNetMut  ""  "delay 25ms 8ms distribution normal loss 0.5%"

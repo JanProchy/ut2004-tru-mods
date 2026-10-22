@@ -81,6 +81,8 @@ def result(d):
         out["tel"]["rep0_pct"] = r1(100 * sum(1 for t in tel if t.get("rep") == "0") / len(tel))
         out["moving_pct"] = r1(100 * sum(1 for t in tel if int(t.get("sv", 0)) > 50) / len(tel))
     out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0
+    if sstat and "shots" in sstat[-1]:   # bench t15+: shots the server saw, for any netcode
+        out["server_shots"] = int(sstat[-1]["shots"])
     tp = [int(x["tping"]) for x in sstat if int(x.get("tping", -1)) >= 0]
     if tp:   # target is a second client
         out["target_ping_ms"] = round(statistics.median(tp))
