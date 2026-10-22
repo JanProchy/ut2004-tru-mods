@@ -25,7 +25,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) a [zenakuten/W
 
 ## Nasazení
 
-**Na živém serveru od 22. 10. 2026: `TRUTAM_v2` + `TRUUTComp_v2`** (v1 téhož večera, v2 opravuje oříznutý název ve štítu skóre). Upstream `WS3SPN_V30`/`WSUTComp_V30` zůstávají v `System` pro návrat.
+**Na živém serveru od 23. 10. 2026 00:35: `TRUTAM_v3` + `TRUUTComp_v3`** = v2 + jen telemetrie `wsutcomp/0002-shot-telemetry.patch` (sestaveno ze stavu nasazení v2, commit `e103e84`; nastavení hráčů přes verze a TRUWelcome_v5 v něm nejsou). Předtím od 22. 10. `TRUTAM_v2` + `TRUUTComp_v2` (v1 téhož večera, v2 opravuje oříznutý název ve štítu skóre). Upstream `WS3SPN_V30`/`WSUTComp_V30` zůstávají v `System` pro návrat, stejně jako v2 (`deploy-fork.sh TRUTAM_v2 TRUUTComp_v2`).
 
 Původní ruční postup (dnes ho dělá `deploy-fork.sh`):
 
@@ -60,6 +60,6 @@ UnrealScript ukládá config do sekce `[Balíček.Třída]`, takže každá nov�
 | F7 3SPN (24 voleb `Misc_Player` + `Misc_Pawn.bPlayOwnLandings`) | `TRUTAM.ini`, `[Player TRU_PlayerSettings]` | kopie při každé změně (`TRUExportSettings`); nová verze si je při prvním startu načte (`TRUImportSettings`, příznak `bTRUSettingsImported`); zvuky z vlastního balíčku se přemapují na aktuální verzi |
 | Uvítání (F7 přepínače, `LastShown`) | `TRUWelcome.ini`, `[Player TRUWelcomeSettings]` | stejná třída `TRUWelcomeSettings` ve forku i v TRUWelcome (od `TRUWelcome_v5`) |
 
-Ověřeno klientem bez monitoru: změna ve `t14` (toggleteaminfo, setsavedspectatespeed 1234, F7 vypnuté uvítání) → `t15` má vše zachované. Přechod z `v2` (staré sekce) se jednorázově nepřenese.
+Ověřeno klientem bez monitoru: změna ve `t14` (toggleteaminfo, setsavedspectatespeed 1234, F7 vypnuté uvítání) → `t15` má vše zachované. Přechod z `v2`/`v3` (staré sekce) se jednorázově nepřenese.
 
 ⚠️ Fork s touto změnou nasazovat **spolu s `TRUWelcome_v5`**: F7 přepínače už zapisují do `[Player TRUWelcomeSettings]`, které `TRUWelcome_v4` nečte. `build-ws3spn.sh` má navíc `BUILD_DIR=…` pro build vedle jiného (výchozí `/srv/ut-build-mod`).
