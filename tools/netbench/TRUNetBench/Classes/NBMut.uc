@@ -342,8 +342,22 @@ function Tick(float DeltaTime)
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
             $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
+    LogNetcodeInfo();
     Frames = 0;
     StatStart = Now;
+}
+
+// third-party netcode diagnostics: HexedNET's per-player RTT estimate (read by property name, no package dependency)
+function LogNetcodeInfo()
+{
+    local Actor A;
+    local string S;
+
+    foreach DynamicActors(class'Actor', A)
+        if (A.IsA('HxNTClient'))
+            S = S$" ["$A.Owner$" rtt="$A.GetPropertyText("AvgRTT")$" cdt="$A.GetPropertyText("ClientAvgDT")$" pings="$A.GetPropertyText("PingCount")$"]";
+    if (S != "")
+        Log("NBNET hexed"$S);
 }
 
 defaultproperties

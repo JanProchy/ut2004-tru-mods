@@ -16,7 +16,9 @@ FPS="${FPS:-120}"; NETSPEED="${NETSPEED:-25000}"
 HOST=ut2004; IP=159.195.136.120
 BI="${BENCH_INSTANCE:-1}"; SUF=""; [[ "$BI" != 1 ]] && SUF="$BI"
 PORT=$((7797 + 10 * BI)); TB="/opt/ut2004-bench$SUF"; NB="/tmp/netbench$SUF"
-UT=~/ut2004-client
+# each bench instance has its own client copy (~/ut2004-client-b<N>: hardlinked data, own ini files): parallel runs
+# rewrote the shared ini files and packages while another instance's client was loading (broke HexedNET)
+UT="${UTDIR:-$HOME/ut2004-client-b${BENCH_INSTANCE:-1}}"; [[ -d "$UT/System" ]] || UT="$HOME/ut2004-client"
 DIR="${RUN_DIR:-${OUT:-$HOME/netbench-results}/$(date +%Y%m%d-%H%M%S)-$LABEL}"
 mkdir -p "$DIR"
 
