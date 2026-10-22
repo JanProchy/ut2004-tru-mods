@@ -321,10 +321,10 @@ index 0a9a784..4d8dfea 100644
          WinHeight=0.030000
          WinLeft=0.500000
 diff --git a/Classes/UTComp_Menu_OpenedMenu.uc b/Classes/UTComp_Menu_OpenedMenu.uc
-index 72cfb54..e984e09 100644
+index 72cfb54..f1cc65d 100644
 --- a/Classes/UTComp_Menu_OpenedMenu.uc
 +++ b/Classes/UTComp_Menu_OpenedMenu.uc
-@@ -181,7 +181,7 @@ DefaultProperties
+@@ -181,14 +181,15 @@ DefaultProperties
  		WinHeight=0.049485
  		WinLeft=0.000000
  		WinTop=0.454433
@@ -333,7 +333,16 @@ index 72cfb54..e984e09 100644
          Caption = "------Server Settings------"
           TextAlign=TXTA_Center
       End Object
-@@ -216,9 +216,9 @@ DefaultProperties
+      l_Mode(6)=GUILabel'ServerSetLabel'
+ 
+      Begin Object class=GUIImage name=UTCompLogo
+-     ImageStyle=ISTY_Scaled
++     ImageStyle=ISTY_Justified
++     ImageAlign=IMGA_Center
+          ImageRenderStyle=MSTY_Alpha
+ 		WinWidth=0.375000
+ 		WinHeight=0.125000
+@@ -216,9 +217,9 @@ DefaultProperties
  		 WinLeft=0.000000
  		 WinTop=0.727502
           TextAlign=TXTA_Center
@@ -425,7 +434,7 @@ index a144b78..aab11c1 100644
  		WinHeight=0.060000
  		WinLeft=0.162000
 diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
-index 0294278..fe611fb 100644
+index 0294278..b03dff9 100644
 --- a/Classes/UTComp_ScoreBoard.uc
 +++ b/Classes/UTComp_ScoreBoard.uc
 @@ -131,7 +131,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
@@ -433,7 +442,7 @@ index 0294278..fe611fb 100644
      C.SetPos(0,0);
  //    C.DrawTile(material'UTCompLogo',(512*0.75)*Scale,(128*0.75)*Scale,0,0,256,64);
 -     C.DrawTile(material'UTCompLogo',(512*0.5)*Scale,(128*0.5)*Scale,0,0,256,64);
-+     C.DrawTile(material'UTCompLogo',(512*0.5)*Scale,(128*0.5)*Scale,0,0,512,128);
++     C.DrawTile(material'UTCompLogo',(512*0.5)*Scale,(128*0.5)*Scale,0,0,1024,256);
  
  }
  simulated function DrawTeamInfoBox(Canvas C,float StartX, float StartY,int TeamNum, float scale, int mPlayerCount)

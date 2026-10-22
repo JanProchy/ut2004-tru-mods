@@ -52,7 +52,7 @@ index 2f1c0cf..e932cf0 100644
      TabC = wsGUITabControl(Controls[2]);
  	InfoTab = Menu_TabInfo(TabC.AddStyledTab("WSButton", "Info", "WS3SPN.Menu_TabInfo",, "General Information", DefaultToInfoTab));
 diff --git a/Classes/Menu_Settings.uc b/Classes/Menu_Settings.uc
-index 65df0f8..1ad78b4 100644
+index 65df0f8..8280996 100644
 --- a/Classes/Menu_Settings.uc
 +++ b/Classes/Menu_Settings.uc
 @@ -12,6 +12,10 @@ var automated moComboBox AbortNecro;
@@ -124,7 +124,17 @@ index 65df0f8..1ad78b4 100644
          case DisableTeamInfo:
              class'Misc_Player'.default.bShowTeamInfo = !DisableTeamInfo.IsChecked();
              break;
-@@ -295,6 +336,27 @@ defaultproperties
+@@ -207,7 +248,8 @@ function bool InternalOnClick(GUIComponent C)
+ defaultproperties
+ {
+     Begin Object class=GUIImage name=SPNLogo
+-     ImageStyle=ISTY_Scaled
++     ImageStyle=ISTY_Justified
++     ImageAlign=IMGA_Center
+          ImageRenderStyle=MSTY_Alpha
+ 		WinWidth=0.375000
+ 		WinHeight=0.125000
+@@ -295,6 +337,27 @@ defaultproperties
       End Object
       UseEloScoreboard=wsCheckBox'WS3SPN.Menu_Settings.UseEloScoreboardCheckBox'
  
@@ -147,7 +157,7 @@ index 65df0f8..1ad78b4 100644
 +         OnChange=Menu_Settings.InternalOnChange
 +     End Object
 +     WelcomeTune=wsCheckBox'WS3SPN.Menu_Settings.WelcomeTuneCheckBox'
-+     WelcomeClassName="TRUWelcome_v3.TRUWelcomeInteraction"
++     WelcomeClassName="TRUWelcome_v4.TRUWelcomeInteraction"
 +
  
       /////////////////////////////////////////////

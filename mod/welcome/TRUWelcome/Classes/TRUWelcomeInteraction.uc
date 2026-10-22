@@ -4,8 +4,8 @@
 class TRUWelcomeInteraction extends Interaction
     config(TRUWelcome);
 
-#exec TEXTURE IMPORT NAME=Emblem FILE=Textures\Emblem.dds GROUP=Welcome MIPS=Off ALPHA=1 DXT=5 LODSET=LODSET_Interface
-#exec TEXTURE IMPORT NAME=Title FILE=Textures\Title.dds GROUP=Welcome MIPS=Off ALPHA=1 DXT=5 LODSET=LODSET_Interface
+#exec TEXTURE IMPORT NAME=Emblem FILE=Textures\Emblem.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
+#exec TEXTURE IMPORT NAME=Title FILE=Textures\Title.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
 #exec AUDIO IMPORT FILE=Sounds\Welcome.wav NAME=Welcome GROUP=Welcome
 
 var config bool bShowWelcome;
