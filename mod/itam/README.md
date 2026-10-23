@@ -22,7 +22,7 @@ Pravidla navíc proti TAM:
 - Friendly fire 0 (s instagibem by každý zásah spoluhráče zabil).
 - **Přechod do druhého týmu uprostřed kola = vyřazení** jako v TAM (jinak by hráč přešel ke silnějšímu týmu se zbytkem životů). `PlayerController.ServerChangeTeam` zabije pawna až po `ChangeTeam`, proto se pamatuje kdo a kdy přešel.
 
-Nastavení v `TAMServer.ini`, sekce `[TRUiTAM_vN.iTeamArenaMaster]` (při instalaci kopie TAM sekce): `LivesPerRound=5`, `RespawnDelay=1.0`, `RespawnProtection=2.0`, `bSuddenDeathOvertime=True`, plus všechna TAM nastavení (`SecsPerRound`, `GoalScore`, kempování …). URL volby `?Lives=N` a `?iTAMDebug=1` (= `bDebugLog=True`). Server log: `iTAM: <hráč> lost a life, N left`, `… respawned at <místo>`, `… is out`, `round N: 5 lives each`.
+Nastavení v `TAMServer.ini`, sekce `[TRUiTAM_vN.iTeamArenaMaster]` (při instalaci kopie TAM sekce): `LivesPerRound=5`, `RespawnDelay=1.0`, `RespawnProtection=2.0`, `bSuddenDeathOvertime=True`, plus všechna TAM nastavení (`SecsPerRound`, `GoalScore`, kempování …). Životy a spawn protection (i pravidla zápasu a anti-camp z téže sekce) jdou měnit v ut-admin, Rules → záložka **iTAM** (ut-agent od 0.12.7, helper `rules iTAM`). URL volby `?Lives=N` a `?iTAMDebug=1` (= `bDebugLog=True`). Server log: `iTAM: <hráč> lost a life, N left`, `… respawned at <místo>`, `… is out`, `round N: 5 lives each`.
 
 ```bash
 sudo bash mod/itam/build.sh TRUiTAM_v1     # → /srv/ut-build-itam/System, překládá se proti nasazenému forku (UT_GAME)
