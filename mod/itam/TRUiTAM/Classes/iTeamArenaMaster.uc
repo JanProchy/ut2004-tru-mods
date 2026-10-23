@@ -10,6 +10,7 @@ var config int   LivesPerRound;          // lives per player per round (1 = plai
 var config float RespawnDelay;           // seconds from a death to the respawn
 var config float RespawnProtection;      // seconds of spawn protection after a respawn (ends on firing)
 var config bool  bSuddenDeathOvertime;   // in overtime a death is final, so overtime ends the round
+var config bool  bDebugLog;              // extra log lines (respawn spots, protection, round ends), URL ?iTAMDebug=1
 
 struct PendingRespawn
 {
@@ -22,11 +23,14 @@ struct SpawnShield
 {
     var Misc_Pawn P;
     var float Until;
+    var float Start;
 };
 var array<SpawnShield> Shields;
 
 var array<iTAM_Lives> LivesList;
 
+var Controller ChangedTeam;  // the last player to switch sides with a pawn, and when: PlayerController.ServerChangeTeam
+var float ChangedTeamTime;   // kills the pawn right after ChangeTeam returns, and that death is final
 var Controller LosingLife;   // during Super.Killed: the player whose death only costs a life
 var bool bLifeRespawn;       // during RestartPlayer for a respawn: RatePlayerStart picks a respawn spot
 
@@ -40,6 +44,10 @@ event InitGame(string Options, out string Error)
     if(InOpt != "")
         LivesPerRound = int(InOpt);
     LivesPerRound = Clamp(LivesPerRound, 1, 99);
+
+    InOpt = ParseOption(Options, "iTAMDebug");
+    if(InOpt != "")
+        bDebugLog = bool(InOpt);
 
     bDisableNecro = true;
     bDisableNecroMessage = true;
@@ -127,6 +135,7 @@ function bool LosesOnlyALife(Controller C, iTAM_Lives L)
 {
     return L != None && L.Lives > 1
         && C.PlayerReplicationInfo != None && !C.PlayerReplicationInfo.bOnlySpectator && C.GetTeamNum() != 255
+        && !(C == ChangedTeam && Level.TimeSeconds == ChangedTeamTime)
         && !bRespawning && !bEndOfRound && EndOfRoundTime == 0 && !InWarmup()
         && !(bRoundOT && bSuddenDeathOvertime);
 }
@@ -136,6 +145,8 @@ function Killed(Controller Killer, Controller Killed, Pawn KilledPawn, class<Dam
     local iTAM_Lives L;
 
     L = GetLives(Killed);
+    if(bDebugLog && Killed != None && Killed.PlayerReplicationInfo != None)
+        DebugDeath(Killer, Killed, KilledPawn, DamageType, L);
     if(Killed != None && LosesOnlyALife(Killed, L))
     {
         L.SetLives(L.Lives - 1);
@@ -164,6 +175,21 @@ function Killed(Controller Killer, Controller Killed, Pawn KilledPawn, class<Dam
         L.SetLives(0);
         Log(Killed.PlayerReplicationInfo.PlayerName@"is out", 'iTAM');
     }
+}
+
+function bool ChangeTeam(Controller Other, int Num, bool bNewTeam)
+{
+    local bool bChanged;
+
+    // switching sides mid-round puts the player out for the round, as in TAM, instead of
+    // costing one life and carrying the rest over to the other team
+    bChanged = Super.ChangeTeam(Other, Num, bNewTeam);
+    if(bChanged && Other != None && Other.Pawn != None)
+    {
+        ChangedTeam = Other;
+        ChangedTeamTime = Level.TimeSeconds;
+    }
+    return bChanged;
 }
 
 function ScoreKill(Controller Killer, Controller Other)
@@ -226,6 +252,8 @@ function RestartPlayer(Controller C)
         ProtectRespawned(Misc_Pawn(C.Pawn));
         if(C.Pawn != None)
             Log(C.PlayerReplicationInfo.PlayerName@"respawned at"@C.StartSpot, 'iTAM');
+        if(bDebugLog && C.Pawn != None)
+            DebugSpot(C);
         return;
     }
 
@@ -239,11 +267,15 @@ function StartNewRound()
 {
     local Controller C;
     local iTAM_Lives L;
+    local int OldRound;
+
+    OldRound = CurrentRound;
+    Super.StartNewRound();
+    if(CurrentRound == OldRound)
+        return;     // not started (warmup countdown)
 
     Pending.Length = 0;
     Shields.Length = 0;
-
-    Super.StartNewRound();
 
     for(C = Level.ControllerList; C != None; C = C.NextController)
     {
@@ -274,6 +306,7 @@ function ProtectRespawned(Misc_Pawn P)
     Shields.Length = Shields.Length + 1;
     Shields[Shields.Length - 1].P = P;
     Shields[Shields.Length - 1].Until = Level.TimeSeconds + RespawnProtection;
+    Shields[Shields.Length - 1].Start = Level.TimeSeconds;
 }
 
 event Tick(float DeltaTime)
@@ -287,6 +320,12 @@ event Tick(float DeltaTime)
     {
         if(Shields[i].P == None || Shields[i].P.bDeleteMe)
             Shields.Remove(i, 1);
+        else if(!Shields[i].P.SpawnProtectionEnabled)
+        {
+            if(bDebugLog)
+                Log("debug: protection of"@PawnName(Shields[i].P)@"ended early after"@(Level.TimeSeconds - Shields[i].Start)@"s (fired)", 'iTAM');
+            Shields.Remove(i, 1);
+        }
         else if(Level.TimeSeconds >= Shields[i].Until)
         {
             if(Shields[i].P.SpawnProtectionEnabled)
@@ -294,6 +333,8 @@ event Tick(float DeltaTime)
                 // a timer value other than the default makes Misc_Pawn announce the end
                 Shields[i].P.SpawnProtectionTimer = 1;
                 Shields[i].P.DeactivateSpawnProtection();
+                if(bDebugLog)
+                    Log("debug: protection of"@PawnName(Shields[i].P)@"ended after"@(Level.TimeSeconds - Shields[i].Start)@"s", 'iTAM');
             }
             Shields.Remove(i, 1);
         }
@@ -316,6 +357,128 @@ event Tick(float DeltaTime)
     }
 }
 
+/* debug checks (bDebugLog) */
+
+function string PawnName(Pawn P)
+{
+    if(P != None && P.PlayerReplicationInfo != None)
+        return P.PlayerReplicationInfo.PlayerName;
+    return string(P);
+}
+
+function DebugSpot(Controller C)
+{
+    local Controller O;
+    local int Seen, Spots, Open;
+    local float Dist, NearestEnemy, NearestMate;
+    local vector Eye;
+    local NavigationPoint N;
+
+    NearestEnemy = 100000;
+    NearestMate = 100000;
+    for(O = Level.ControllerList; O != None; O = O.NextController)
+    {
+        if(O == C || !O.bIsPlayer || O.Pawn == None || O.Pawn.Health <= 0)
+            continue;
+        Dist = VSize(O.Pawn.Location - C.Pawn.Location);
+        if(O.GetTeamNum() == C.GetTeamNum())
+            NearestMate = FMin(NearestMate, Dist);
+        else
+        {
+            NearestEnemy = FMin(NearestEnemy, Dist);
+            Eye = O.Pawn.Location;
+            Eye.Z += O.Pawn.BaseEyeHeight;
+            if(FastTrace(C.StartSpot.Location, Eye))
+                Seen++;
+        }
+    }
+
+    // how many candidate spots were out of every enemy's sight
+    for(N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+    {
+        if(N == C.StartSpot || N.PhysicsVolume.bWaterVolume)
+            continue;
+        if(!((N.IsA('PathNode') && bSpawnAtPathNodes) || (N.IsA('JumpSpot') && bSpawnatJumpSpots) || N.IsA('PlayerStart')))
+            continue;
+        Spots++;
+        if(EnemiesSeeing(N, C) == 0)
+            Open++;
+    }
+
+    Log("debug: spot for"@C.PlayerReplicationInfo.PlayerName$": seen by"@Seen@"enemies, nearest enemy"@int(NearestEnemy)
+        $", nearest mate"@int(NearestMate)$", unseen spots"@Open$"/"$Spots, 'iTAM');
+    if(Seen > 0 && Open > 0)
+        Log("debug: VIOLATION spawned in enemy sight although"@Open@"unseen spots existed", 'iTAM');
+}
+
+function int EnemiesSeeing(NavigationPoint N, Controller C)
+{
+    local Controller O;
+    local vector Eye;
+    local int Seen;
+
+    for(O = Level.ControllerList; O != None; O = O.NextController)
+    {
+        if(O == C || !O.bIsPlayer || O.Pawn == None || O.Pawn.Health <= 0 || O.GetTeamNum() == C.GetTeamNum())
+            continue;
+        Eye = O.Pawn.Location;
+        Eye.Z += O.Pawn.BaseEyeHeight;
+        if(FastTrace(N.Location, Eye))
+            Seen++;
+    }
+    return Seen;
+}
+
+function DebugDeath(Controller Killer, Controller Killed, Pawn KilledPawn, class<DamageType> DamageType, iTAM_Lives L)
+{
+    local string KillerName;
+
+    KillerName = "nobody";
+    if(Killer != None && Killer.PlayerReplicationInfo != None)
+        KillerName = Killer.PlayerReplicationInfo.PlayerName;
+
+    if(Misc_Pawn(KilledPawn) != None && Misc_Pawn(KilledPawn).SpawnProtectionEnabled && Killer != None && Killer != Killed)
+        Log("debug: VIOLATION"@Killed.PlayerReplicationInfo.PlayerName@"killed by"@KillerName@"while protected ("$DamageType$")", 'iTAM');
+
+    if(bRoundOT && L != None)
+        Log("debug: overtime death of"@Killed.PlayerReplicationInfo.PlayerName@"with"@L.Lives@"lives, final ="@!LosesOnlyALife(Killed, L), 'iTAM');
+}
+
+function EndRound(PlayerReplicationInfo Scorer)
+{
+    local Controller C;
+    local iTAM_Lives L;
+    local int t, i, Alive[2], Waiting[2], Lives[2];
+    local string Winner;
+
+    if(bDebugLog)
+    {
+        for(C = Level.ControllerList; C != None; C = C.NextController)
+        {
+            t = C.GetTeamNum();
+            if(t > 1 || C.PlayerReplicationInfo == None || C.PlayerReplicationInfo.bOnlySpectator)
+                continue;
+            if(C.Pawn != None && C.Pawn.Health > 0)
+                Alive[t]++;
+            for(i = 0; i < Pending.Length; i++)
+                if(Pending[i].C == C)
+                    Waiting[t]++;
+            L = GetLives(C);
+            if(L != None)
+                Lives[t] += L.Lives;
+        }
+        Winner = "tie";
+        if(Scorer != None && Scorer.Team != None)
+            Winner = string(Scorer.Team.TeamIndex);
+        Log("debug: round"@CurrentRound@"ends, winner team"@Winner$", OT"@bRoundOT$": red alive"@Alive[0]@"waiting"@Waiting[0]@"lives"@Lives[0]
+            $" | blue alive"@Alive[1]@"waiting"@Waiting[1]@"lives"@Lives[1], 'iTAM');
+        if((Alive[0] + Waiting[0] > 0) && (Alive[1] + Waiting[1] > 0))
+            Log("debug: VIOLATION round ended with both teams still in", 'iTAM');
+    }
+
+    Super.EndRound(Scorer);
+}
+
 /* respawn spot: near the own team, away from and out of sight of the enemy */
 
 function float RatePlayerStart(NavigationPoint N, byte Team, Controller Player)
@@ -335,7 +498,7 @@ function float RateRespawnStart(NavigationPoint N, Controller Player)
     if(N == None || N.PhysicsVolume.bWaterVolume || Player == None)
         return -10000000;
 
-    Score = 1000000.0;
+    Score = 10000000.0;      // high enough that spots seen by many enemies still rank by distance
     NearestEnemy = 3000.0;      // caps: beyond these distances it makes no difference
     NearestMate = 4000.0;
 
@@ -356,7 +519,7 @@ function float RateRespawnStart(NavigationPoint N, Controller Player)
             Eye = C.Pawn.Location;
             Eye.Z += C.Pawn.BaseEyeHeight;
             if(FastTrace(N.Location, Eye))
-                Score -= 60000.0;     // an enemy sees the spot: only if nothing else is left
+                Score -= 200000.0;    // an enemy sees the spot: more than the distances can make up, so only if nothing else is left
         }
     }
 

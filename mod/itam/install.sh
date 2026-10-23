@@ -57,6 +57,10 @@ cp -p "$INI" "$INI.bak-$ts"
 if [[ "$P" != "--remove" ]]; then
   for f in "$B/$P.u" "$B/$P.ucl" "$B/$P.int"; do [[ -f "$f" ]] && install -m 644 -o ut2004 -g ut2004 "$f" "$SYS/"; done
   install -m 644 "$B/$P.u.uz2" "$REDIRECT/"
+  # older versions out before the start, otherwise the map list manager registers them again from their .ucl
+  for f in "$SYS"/TRUiTAM_*.u; do
+    [[ -e "$f" && "$(basename "$f")" != "$P.u" ]] && rm -f "$f" "${f%.u}.ucl" "${f%.u}.int"
+  done
 fi
 python3 -I - "$INI" "$P" "$P3" <<'PY'
 import re, sys
@@ -82,6 +86,15 @@ if pkg == "--remove":
     vh[1] = [l for l in vh[1] if not re.match(r"\s*GameConfig=\(GameClass=\"TRUiTAM_", l)]
 else:
     # upgrade: older TRUiTAM_* references follow the new package
+    # map list manager records of another iTAM version registered next to this one (Default iTAM0 …)
+    def stale(x):
+        return x[0] and x[0].endswith(" MaplistRecord") and any(
+            re.match(r"\s*DefaultGameType=TRUiTAM_", l) and pkg not in l for l in x[1])
+    stale_titles = {l.split("=", 1)[1].strip() for x in secs if stale(x) for l in x[1] if l.startswith("DefaultTitle=")}
+    secs[:] = [x for x in secs if not stale(x)]
+    for x in secs:
+        x[1] = [l for l in x[1] if not (re.match(r'\s*Games=\(GameType="TRUiTAM_', l) and f'"{pkg}.' not in l
+                                         and any(f'"{t}"' in l for t in stale_titles))]
     for x in secs:
         if x[0]:
             x[0] = re.sub(r"\bTRUiTAM_[A-Za-z0-9]+\b", pkg, x[0])
@@ -132,7 +145,4 @@ systemctl start ut2004
 sleep 12
 systemctl is-active ut2004
 grep -an "TRUiTAM\|ForGames" "$INI" | grep -v "^.*Maps=" | head -20 || true
-for f in "$SYS"/TRUiTAM_*.u; do
-  [[ -e "$f" && "$(basename "$f")" != "$P.u" ]] && rm -f "$f" "${f%.u}.ucl" "${f%.u}.int"
-done
 /usr/local/sbin/ut-config-snapshot "iTAM $P" || true
