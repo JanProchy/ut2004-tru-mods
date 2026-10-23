@@ -77,7 +77,7 @@ def result(d):
             out["head_lost_ci"] = [r1(100 * x) for x in wilson(k, nh)]
     if tel:
         res = Counter(t.get("res") for t in tel)
-        out["tel"] = {k: res[k] for k in ("HIT", "FIX", "UNREG", "GHOST", "REV", "MISS") if res[k]}
+        out["tel"] = {k: res[k] for k in ("HIT", "FIX", "TOL", "UNREG", "GHOST", "REV", "MISS") if res[k]}
         out["tel"]["rep0_pct"] = r1(100 * sum(1 for t in tel if t.get("rep") == "0") / len(tel))
         out["moving_pct"] = r1(100 * sum(1 for t in tel if int(t.get("sv", 0)) > 50) / len(tel))
     out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Pooled analysis of every NetBench t16 run (night 22./23. 10., morning, equalize set): per netcode x scenario
+rates, paired comparisons, TRUNET reasons for unregs (md, victim physics) and for lost headshots (hd)."""
+import collections, glob, json, math, os, re, sys
+
+ROOT = os.path.expanduser('~/netbench-results')
+NAME = {'TRUUTComp_t23': 'WSUTComp+', 'TRUUTComp_t28': 'TRUnet v4', 'TRUUTComp_t29': 'TRUnet v5', 'TRUUTComp_t34': 'TRUnet v6',
+        'TRUUTComp_t30': 'TUS Legacy', 'TRUUTComp_t31': 'TUS Legacy + search', 'TRUUTComp_t32': 'TUS Clamp', 'TRUUTComp_t33': 'TUS Clamp + search',
+        'MiA_NewNetv4.NewNetMut': 'MiA NewNet', 'WSUTComp_V30': 'WSUTComp'}
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return (0, 0)
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (100 * max(0, c - h), 100 * min(1, c + h))
+
+
+def kv(line):
+    return dict(re.findall(r'(\w+)=(\S+)', line))
+
+
+# only the runs of the night, morning and equalize sets (set ids >= 20261022-2349)
+DIRS = set()
+for f in glob.glob(ROOT + '/sets/*/status.json'):
+    if os.path.basename(os.path.dirname(f)) >= '20261022-2349':
+        DIRS |= {r.get('dir') for r in json.load(open(f))['runs'] if r.get('dir')}
+runs = []
+for d in sorted(DIRS):
+    try:
+        txt = open(d + '/run.txt').read()
+        res = json.load(open(d + '/result.json'))
+    except OSError:
+        continue
+    info = kv(txt.replace('\n', ' '))
+    if info.get('pb') != 'TRUNetBench_t16' or int(info.get('secs', 0)) < 540:
+        continue
+    if 'smoke' in info.get('label', ''):
+        continue
+    netem = re.search(r'netem=(.*?) seed=', txt).group(1).strip()
+    target = re.search(r'target=(.*?) bench_instance', txt)
+    target = target.group(1).strip() if target else 'bot'
+    pkg = info.get('pu', '')
+    if info.get('mode') == 'stock':
+        nc = 'Stock'
+    elif 'Hexed' in pkg or 'hexed' in info.get('label', ''):
+        nc = 'HexedNET'
+    else:
+        nc = NAME.get(pkg, pkg)
+    if nc in ('TRUUTComp_t22', 'TRUUTComp_t24', 'TRUUTComp_t27'):
+        continue
+    net = 'none' if not netem else 'bad' if 'pareto' in netem else 'jitter'
+    scen = f"{info['aim']} · {net} · {'moving' if info.get('move') else 'still'} · {'bot' if target in ('', 'bot') else 'player'} · {info.get('tick', 90)} Hz"
+    shots = [kv(l) for l in open(d + '/server.log', errors='replace') if 'TRUNET shot' in l]
+    runs.append({'dir': d, 'nc': nc, 'scen': scen, 'aim': info['aim'], 'res': res, 'tel': shots})
+
+print(f'{len(runs)} runs\n')
+
+# ---------------------------------------------------------------- pooled per netcode x scenario
+agg = collections.defaultdict(lambda: [0, 0, 0, 0, 0])  # runs, shots, unreg, head shots, head lost
+for r in runs:
+    s = r['res']
+    a = agg[(r['scen'], r['nc'])]
+    a[0] += 1
+    a[1] += s['shots']
+    a[2] += round(s['shots'] * s['unreg_pct'] / 100) if s.get('unreg_pct') is not None else 0
+    if r['aim'] == 'head' and s.get('head_shots'):
+        a[3] += s['head_shots']
+        a[4] += round(s['head_shots'] * s['head_lost_pct'] / 100)
+
+scens = sorted({k[0] for k in agg})
+ncs = sorted({k[1] for k in agg})
+for metric in ('unreg', 'head'):
+    print(f'== {metric} (pooled, % [95 % CI], runs)')
+    for sc in scens:
+        if metric == 'head' and not sc.startswith('head'):
+            continue
+        print(' ', sc)
+        rows = []
+        for nc in ncs:
+            a = agg.get((sc, nc))
+            if not a:
+                continue
+            k, n = (a[2], a[1]) if metric == 'unreg' else (a[4], a[3])
+            if n == 0:
+                continue
+            lo, hi = wilson(k, n)
+            rows.append((100 * k / n, nc, k, n, lo, hi, a[0]))
+        for v, nc, k, n, lo, hi, c in sorted(rows):
+            print(f'    {nc:22s} {v:5.2f} % [{lo:4.1f}-{hi:4.1f}]  {k}/{n}  ({c} runs)')
+    print()
+
+# ---------------------------------------------------------------- overall pooled over the scenarios every compared netcode has
+def pooled(metric, group, scen_filter):
+    common = None
+    for nc in group:
+        have = {sc for (sc, n) in agg if n == nc and scen_filter(sc)}
+        common = have if common is None else common & have
+    print(f'== {metric}: pooled over the {len(common)} scenarios shared by {", ".join(group)}')
+    for sc in sorted(common):
+        print('    ', sc)
+    out = []
+    for nc in group:
+        k = n = 0
+        for sc in common:
+            a = agg[(sc, nc)]
+            k += a[2] if metric == 'unreg' else a[4]
+            n += a[1] if metric == 'unreg' else a[3]
+        lo, hi = wilson(k, n)
+        out.append((100 * k / n, nc, k, n, lo, hi))
+    for v, nc, k, n, lo, hi in sorted(out):
+        print(f'    {nc:22s} {v:5.2f} % [{lo:4.2f}-{hi:4.2f}]  {k}/{n}')
+    print()
+
+
+ours = ['WSUTComp+', 'TRUnet v4', 'TRUnet v5', 'TRUnet v6']
+others = ['HexedNET', 'MiA NewNet', 'TUS Legacy', 'TUS Legacy + search', 'TUS Clamp', 'TUS Clamp + search']
+pooled('unreg', ours, lambda sc: sc.endswith('90 Hz'))
+pooled('head', ours, lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
+pooled('unreg', ours + [o for o in others if any(n == o for (_, n) in agg)], lambda sc: sc.endswith('90 Hz'))
+pooled('head', ours + [o for o in others if any(n == o for (_, n) in agg)], lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
+
+# ---------------------------------------------------------------- TRUNET: why shots were lost
+print('== TRUNET reasons (our builds)')
+for nc in ours:
+    tel = [t for r in runs if r['nc'] == nc for t in r['tel']]
+    if not tel:
+        continue
+    res = collections.Counter(t.get('res') for t in tel)
+    print(f'  {nc}: {len(tel)} shots, res {dict(res)}')
+    un = [t for t in tel if t.get('res') == 'UNREG']
+    if un:
+        md = sorted(int(t.get('md', -1)) for t in un)
+        print(f'    unregs: md {md}  victim phys {dict(collections.Counter(t.get("vph") for t in un))}  first {dict(collections.Counter(t.get("first") for t in un))}  rep {dict(collections.Counter(t.get("rep") for t in un))}')
+    lost = [t for t in tel if t.get('belh') == '1' and t.get('head') == '0' and t.get('res') in ('HIT', 'FIX', 'TOL')]
+    if lost:
+        hd = sorted(int(t.get('hd', -1)) for t in lost)
+        q = lambda p: hd[min(len(hd) - 1, int(p * len(hd)))]
+        print(f'    lost headshots {len(lost)}: hd median {q(.5)}, p25 {q(.25)}, p75 {q(.75)}, p90 {q(.9)}, max {hd[-1]}; hd<=18 {sum(1 for x in hd if 0 <= x <= 18)}, 18-27 {sum(1 for x in hd if 18 < x <= 27)}, >27 {sum(1 for x in hd if x > 27)}, -1 {hd.count(-1)}')
+        print(f'      victim phys {dict(collections.Counter(t.get("vph") for t in lost))}')
+    saved = [t for t in tel if t.get('belh') == '1' and t.get('head') == '1' and int(t.get('hd', -1)) >= 0]
+    if saved:
+        hd = sorted(int(t['hd']) for t in saved)
+        print(f'    headshots given by the tolerance (hd>=0, head=1): {len(saved)}, hd max {hd[-1]}, median {hd[len(hd)//2]}')

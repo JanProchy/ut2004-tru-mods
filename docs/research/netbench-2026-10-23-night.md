@@ -57,11 +57,51 @@ Registrace zásahů Lightning Gunem u osmi netcode, měřeno současně na čty�
 | **Stock vs WSUTComp+, hráč jako cíl** | Stock: unreg **13,1 %** (jitter), **13,6 %** (špatná síť), **18,6 %** (střelec v pohybu), 0,7 % (bez latence); míření na hlavu: 19,1 % ran ztraceno, **68,5 % headshotů ztraceno**. WSUTComp+ ve stejné chvíli: 0,0–1,2 %, headshoty 22,5 %. |
 | **Tick 120 vs 90** (WSUTComp+, tělo) | 120 Hz: 1 unreg z 1 638 ran (0,06 %); 90 Hz: 8 z 1 644 (0,5 %). Podíl „odložených“ ran (`rep0`) klesl z ~97 % na ~45 %. Headshoty beze změny (25,6 % vs 22,5 %). Slibné, malý počet ran, CPU serveru při 16 hráčích neověřeno. |
 | **TRUnet v4 (1,5 poloměru) vs v5 (2,0)**, headshoty | v5 ztrácí méně: hráč/jitter 1,7 % vs 5,1 %, hráč v pohybu 4,4 % vs 5,9 %, špatná síť 3,7 % vs 6,4 %, bot 6,9 % vs 11,8 %. Tělo beze změny. Větší tolerance = víc důvěry klientovi. |
-| **TRUnet v6 (tolerance pro tělo) vs WSUTComp+** | v6: 0 unregů z 2 051 ran, WSUTComp+: 7 z 2 046. Tolerance se ale **ani jednou neuplatnila** (žádný `TOL`, žádná rána k přeměření), takže rozdíl je náhoda a v6 se zatím od v4 neliší. Headshoty v6 4,6–8,1 % (jako v4). |
+| **TRUnet v6 (tolerance pro tělo) vs WSUTComp+** | v6: 0 unregů z 2 051 ran, WSUTComp+: 7 z 2 046. ~~Tolerance se ani jednou neuplatnila~~ **Oprava (dopoledne):** uplatnila se 7× (`res=TOL` v logu serveru); `analyze.py` výsledek `TOL` do souhrnu nepočítal, proto chyběl v reportu i v ut-admin. Viz vyrovnávací sada níže. Headshoty v6 4,6–8,1 % (jako v4). |
 
 ### Co z toho plyne pro živý server
 
 1. **Ping kompenzace je zásadní**: bez ní (Stock) s hráčem a jitterem 13–19 % unregů a 68 % ztracených headshotů.
 2. **Tick 120 vypadá jako levné zlepšení** těla (méně odložených ran); ověřit delším během a zátěží CPU se 16 hráči.
 3. **Headshoty**: TRUnet v4 (ověřeno, 6–12 % ztrát) nebo v5 (2–7 %, víc důvěry klientovi). Rozhodnutí o míře důvěry je na provozovateli.
-4. TRUnet v6 nepřináší měřitelný efekt; tělové unregy na WSUTComp jsou tak vzácné, že by bylo potřeba řádově víc ran nebo horší síť.
+4. ~~TRUnet v6 nepřináší měřitelný efekt~~ (chybný závěr kvůli chybějícímu `TOL` v souhrnu, viz níže).
+
+## Vyrovnávací sada (10:58–12:22, 4 části současně) a souhrn všech dat
+
+Cíl: stejné množství dat pro všechny netcode. 31 běhů po 600 s (0 chybných): TRUnet v6 a v5 doplněny na 2 běhy v každém ze 7 společných scénářů, headshot scénáře „špatná síť“ a „střelec v pohybu“ na 2 běhy pro v4, v5, v6 a WSUTComp+. Stock vynechán (jasně nejhorší), TRUnet v1–v3 ignorovány. Data celkem: noc + ráno + dopoledne, 183 běhů s bench `TRUNetBench_t16`; souhrn skriptem `tools/netbench/pooled.py`.
+
+### Sdružené výsledky (95% interval)
+
+Unreg, 9 scénářů společných pro naše buildy (90 Hz):
+
+| netcode | unreg | ran |
+|---|---|---|
+| **TRUnet v6** | **0,05 %** [0,02–0,14] | 7 371 |
+| TRUnet v4 | 0,33 % [0,23–0,47] | 8 596 |
+| TRUnet v5 | 0,35 % [0,24–0,52] | 7 377 |
+| WSUTComp+ | 0,38 % [0,29–0,50] | 13 111 |
+
+Headshot ztracen, 4 headshot scénáře společné pro naše buildy:
+
+| netcode | headshot ztracen | headshotů |
+|---|---|---|
+| **TRUnet v5** | **4,5 %** [3,8–5,2] | 3 272 |
+| TRUnet v6 | 7,9 % [7,0–8,8] | 3 266 |
+| TRUnet v4 | 8,2 % [7,4–9,1] | 4 083 |
+| WSUTComp+ | 23,6 % [22,4–24,9] | 4 489 |
+
+Všech 10 netcode, scénáře, které mají všechny (unreg 7, headshot 2): unreg v6 0,05 %, TUS Clamp+s 0,31 %, v5 0,33 %, v4 0,37 %, TUS Legacy+s 0,38 %, WSUTComp+ 0,39 %, HexedNET 0,95 %, MiA 1,24 %, TUS Legacy 1,92 %, TUS Clamp 3,11 %. Headshot ztracen: v5 5,4 %, v6 8,9 %, v4 9,4 %, WSUTComp+ 26,2 %, TUS Clamp(+s) 31,5 %, HexedNET 32,0 %, TUS Legacy 34,3 %, TUS Legacy+s 37,1 %, MiA 46,2 %.
+
+### Proč (telemetrie TRUNET)
+
+- **Tělo**: ve v6 tolerance 10 uu zachránila **22 ran** (`TOL`), zbyly 3 unregy s nejbližším minutím (`md`) 13, 141 a 154 uu. v4/v5/WSUTComp+ mají 23–48 unregů, všechny s prvním zásahem do světa (`first=W`), cíl napůl na zemi, napůl ve vzduchu. Tolerance tedy chytá většinu zbylých unregů; zbytek je daleko a větší tolerance by ho nezachránila (jen 13 uu by stálo za úvahu).
+- **Hlava**: ztracené headshoty ve v4 mají vzdálenost paprsku od odhadu hlavy (`hd`) medián 18 uu, polovina by prošla s tolerancí 2,0 poloměru, a to přesně v5 ukazuje (4,5 % vs 8,2 %). Ve v5 zbylé ztráty mají medián 23 uu, 2/3 cíl ve vzduchu; další zvětšování tolerance už znamená uznat hlavu paprsku, který jde vedle hlavy, a riziko zneužití roste rychleji než přínos.
+- Tolerance hlavy (v5) a těla (v6) jsou na sobě nezávislé (různé větve kódu, obě jen pro rány, které klient viděl jako zásah), takže se efekty mají sčítat.
+
+### Doporučení
+
+1. **Postavit TRUnet v7 = v4 + tolerance hlavy 2,0 poloměru (v5, patch 0006) + tolerance těla 10 uu (v6, patch 0007).** Očekávání: unreg ~0,05 %, ztracené headshoty ~4,5 % (WSUTComp dnes 0,4 % a 24 %).
+2. **Ověřit v7 jednou sadou** (~1 h, 4 benche): v7 v 9 scénářích × 2 a WSUTComp+ jako reference ve stejnou chvíli. Projít `TOL` a `hd` v telemetrii.
+3. **Před nasazením na živý server**: tolerance věří tvrzení klienta („viděl jsem zásah“), upravený klient by ho mohl posílat vždy. Hranice je pevná (10 uu od těla, 2 poloměry hlavy), ale na živém serveru sledovat podíl `TOL` a tolerančních headshotů na hráče v ut-admin (bench: `TOL` ~0,3 % ran); výrazně vyšší podíl u jednoho hráče = podezření.
+4. **Zátěž**: bench je 1 na 1. Před nasazením krátký test se zaplněným serverem (CPU, tick) a delší ověření ticku 120 (zatím jen 1 běh na scénář, slibné na tělo, CPU neověřeno).
+5. **Ukončit**: Stock, MiA, TUS a HexedNET jsou změřené dost (všechny horší než WSUTComp na headshoty, bez dohledávání ±čas i na tělo); v5 a v6 samostatně dál netestovat, jen v7.
