@@ -105,3 +105,37 @@ Všech 10 netcode, scénáře, které mají všechny (unreg 7, headshot 2): unre
 3. **Před nasazením na živý server**: tolerance věří tvrzení klienta („viděl jsem zásah“), upravený klient by ho mohl posílat vždy. Hranice je pevná (10 uu od těla, 2 poloměry hlavy), ale na živém serveru sledovat podíl `TOL` a tolerančních headshotů na hráče v ut-admin (bench: `TOL` ~0,3 % ran); výrazně vyšší podíl u jednoho hráče = podezření.
 4. **Zátěž**: bench je 1 na 1. Před nasazením krátký test se zaplněným serverem (CPU, tick) a delší ověření ticku 120 (zatím jen 1 běh na scénář, slibné na tělo, CPU neověřeno).
 5. **Ukončit**: Stock, MiA, TUS a HexedNET jsou změřené dost (všechny horší než WSUTComp na headshoty, bez dohledávání ±čas i na tělo); v5 a v6 samostatně dál netestovat, jen v7.
+
+## Ověřovací sada TRUnet v7 (13:21–17:11)
+
+**TRUnet v7** = v6 s tolerancí hlavy 2,0 poloměru, tedy tolerance hlavy z v5 + tolerance těla 10 uu z v6 (`mod/patches-wip/0008-trunet-v7-head-2.0-body-tolerance.patch`, bench build `TRUUTComp_t35`).
+
+- 88 běhů po 600 s, 0 chybných. 11 scénářů (dosavadních 9 + špatná síť se střelcem v pohybu, tělo i hlava) × 2 nové seedy.
+- V každém kole běžely **současně** v7, v6, v5 a WSUTComp+ (= netcode dnešního živého serveru), netcode se mezi bench instancemi střídaly. Na netcode ~9 000 ran, ~4 100 headshotů.
+- **Ztracené poškození** (nový celkový ukazatel, i v ut-admin jako „overall“): podíl poškození, které klient viděl a server neudělil; LG tělo 70, hlava 140, unreg ztratí celou ránu, ztracený headshot polovinu: (unregy + ztracené headshoty) / (viděné zásahy + viděné headshoty).
+
+| netcode | unreg | headshot ztracen | ztracené poškození |
+|---|---|---|---|
+| **TRUnet v7** | **0,17 %** [0,10–0,27] | **4,9 %** [4,3–5,6] | **1,64 %** [1,44–1,87] |
+| TRUnet v5 | 0,36 % [0,25–0,50] | 4,2 % [3,6–4,8] | 1,54 % [1,35–1,77] |
+| TRUnet v6 | 0,13 % [0,08–0,23] | 6,9 % [6,2–7,7] | 2,24 % [2,00–2,51] |
+| WSUTComp+ (live) | 0,48 % [0,35–0,64] | 27,0 % [25,6–28,4] | 8,74 % [8,27–9,24] |
+
+Se všemi daty dne (271 běhů, 9 společných scénářů): unreg v6 0,09 %, v7 0,14 %, v4 0,33 %, v5 0,35 %, WSUTComp+ 0,41 %; headshot ztracen v5 4,3 %, v7 4,9 %, v6 7,5 %, v4 8,2 %, WSUTComp+ 24,8 %; ztracené poškození v5 1,57 %, v7 1,61 %, v6 2,37 %, v4 2,87 %, WSUTComp+ 7,11 %.
+
+### Závěr
+
+1. **v7 je jediný build v nejlepší skupině v obou ukazatelích**: unregy jako v6 (polovina oproti v5 a WSUTComp+), headshoty jako v5 (intervaly se překrývají). V žádném z 11 scénářů není jasně horší než v5, v6 ani WSUTComp+.
+2. **Proti dnešnímu živému serveru** (WSUTComp+): ztracené poškození **5,3× nižší** (1,6 % vs 8,7 %), ztracené headshoty 27 % → 5 %, unregy 0,48 % → 0,17 %.
+3. Celkově (ztracené poškození) je v7 statisticky stejně dobrý jako v5: ukazatel táhnou headshoty, unregy jsou malá část. v7 navíc proti v5 odstraní zhruba polovinu unregů (celá ztracená rána, nejvíc frustrující případ).
+4. Headshoty v7 vycházejí o 0,6–0,7 pp hůř než v5, v obou datových sadách, ale v rámci šumu (z ≈ 1,6). Mechanismus v kódu není: tolerance těla se volá jen když server nenašel žádný zásah, rány trefující tělo místo hlavy neovlivní.
+5. Zbylé unregy ve v7 (11): minutí 10–36 uu (6) a 120–300 uu (5), vždy první trace do světa (`first=W`); větší tolerance těla by přidala jen pár ran a víc důvěry klientovi.
+
+### Doporučení pro živý server
+
+**Nasadit TRUnet v7** (živý název `TRUUTComp_v4`, sestavený ze stavu dnešního nasazení v3 + patch 0008). Před nasazením / s ním:
+
+1. **Sledování zneužití**: obě tolerance věří tvrzení klienta („viděl jsem zásah“). Hranice je pevná (10 uu od těla, 2 poloměry hlavy), ale upravený klient by tvrzení mohl posílat vždy. Live telemetrie v ut-admin zatím `TOL` ani toleranční headshoty nepočítá → doplnit podíl `TOL` a tolerančních headshotů na hráče (bench v7: `TOL` 0,36 % ran; headshoty uznané až dodatečnou kontrolou, `hd` ≥ 0, ~24 % viděných headshotů) a upozornit na výrazné odchylky.
+2. **Zátěž**: bench je 1 na 1; po nasazení sledovat tick a CPU serveru při plném serveru (tolerance těla přidává ~13 přetočení a výpočtů vzdálenosti, bez trace, jen u ran, které server nenašel, tj. < 1 % ran).
+3. **Návrat**: `deploy-fork.sh TRUTAM_v3 TRUUTComp_v3` (stejný postup jako dosud).
+4. Dál netestovat v4–v6 samostatně; další benchmark až s novým nápadem (např. tick 120 delším během).

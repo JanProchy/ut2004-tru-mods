@@ -23,10 +23,12 @@ def kv(line):
     return dict(re.findall(r'(\w+)=(\S+)', line))
 
 
-# only the runs of the night, morning and equalize sets (set ids >= 20261022-2349)
+# only the runs of the night, morning and later sets (set ids >= 20261022-2349); SINCE=<set id> narrows it,
+# e.g. SINCE=20261023-1121 = the TRUnet v7 validation set alone (all four netcodes measured at the same time)
+SINCE = os.environ.get('SINCE', '20261022-2349')
 DIRS = set()
 for f in glob.glob(ROOT + '/sets/*/status.json'):
-    if os.path.basename(os.path.dirname(f)) >= '20261022-2349':
+    if os.path.basename(os.path.dirname(f)) >= SINCE:
         DIRS |= {r.get('dir') for r in json.load(open(f))['runs'] if r.get('dir')}
 runs = []
 for d in sorted(DIRS):
@@ -95,6 +97,8 @@ for metric in ('unreg', 'head'):
 
 # ---------------------------------------------------------------- overall pooled over the scenarios every compared netcode has
 def pooled(metric, group, scen_filter):
+    if metric == 'dmg':
+        return pooled_dmg(group, scen_filter)
     common = None
     for nc in group:
         have = {sc for (sc, n) in agg if n == nc and scen_filter(sc)}
@@ -116,12 +120,37 @@ def pooled(metric, group, scen_filter):
     print()
 
 
+def pooled_dmg(group, scen_filter):
+    """Damage lost (LG body 70, head 140): (unregs + lost headshots) / (seen hits + seen headshots)."""
+    common = None
+    for nc in group:
+        have = {sc for (sc, n) in agg if n == nc and scen_filter(sc)}
+        common = have if common is None else common & have
+    print(f'== damage lost (overall): pooled over the {len(common)} scenarios shared by {", ".join(group)}')
+    out = []
+    for nc in group:
+        k = n = 0
+        for sc in common:
+            a = agg[(sc, nc)]
+            k += a[2] + a[4]
+            n += a[1] + a[3]
+        lo, hi = wilson(k, n)
+        out.append((100 * k / n, nc, k, n, lo, hi))
+    for v, nc, k, n, lo, hi in sorted(out):
+        print(f'    {nc:22s} {v:5.2f} % [{lo:4.2f}-{hi:4.2f}]  lost {k} of {n} damage units (70 each)')
+    print()
+
+
 ours = ['WSUTComp+', 'TRUnet v4', 'TRUnet v5', 'TRUnet v6', 'TRUnet v7']
 others = ['HexedNET', 'MiA NewNet', 'TUS Legacy', 'TUS Legacy + search', 'TUS Clamp', 'TUS Clamp + search']
+ours = [n for n in ours if any(x == n for (_, x) in agg)]
 pooled('unreg', ours, lambda sc: sc.endswith('90 Hz'))
+pooled('dmg', ours, lambda sc: sc.endswith('90 Hz'))
 pooled('head', ours, lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
-pooled('unreg', ours + [o for o in others if any(n == o for (_, n) in agg)], lambda sc: sc.endswith('90 Hz'))
-pooled('head', ours + [o for o in others if any(n == o for (_, n) in agg)], lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
+present = [o for o in others if any(n == o for (_, n) in agg)]
+if present:
+    pooled('unreg', ours + present, lambda sc: sc.endswith('90 Hz'))
+    pooled('head', ours + present, lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
 
 # ---------------------------------------------------------------- TRUNET: why shots were lost
 print('== TRUNET reasons (our builds)')
