@@ -80,6 +80,15 @@ def result(d):
         out["tel"] = {k: res[k] for k in ("HIT", "FIX", "TOL", "UNREG", "GHOST", "REV", "MISS") if res[k]}
         out["tel"]["rep0_pct"] = r1(100 * sum(1 for t in tel if t.get("rep") == "0") / len(tel))
         out["moving_pct"] = r1(100 * sum(1 for t in tel if int(t.get("sv", 0)) > 50) / len(tel))
+        # TRUnet v6+: hits the server accepted only because the client claimed them (the trust a modified client could
+        # abuse): body tolerance (res=TOL) per seen hit, head tolerance (headshot given with hd >= 0 and no time fix)
+        # per seen headshot. ut-admin compares the live players with these.
+        if any("hd" in t for t in tel):
+            bel = [t for t in tel if t.get("bel") == "1"]
+            belh = [t for t in tel if t.get("belh") == "1"]
+            out["trust"] = {"tol": sum(1 for t in bel if t.get("res") == "TOL"), "seen": len(bel),
+                            "head_tol": sum(1 for t in belh if t.get("head") == "1" and int(t.get("hd", -1)) >= 0 and t.get("hfix", "0") == "0"),
+                            "head_seen": len(belh)}
     out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0
     if sstat and "shots" in sstat[-1]:   # bench t15+: shots the server saw, for any netcode
         out["server_shots"] = int(sstat[-1]["shots"])
