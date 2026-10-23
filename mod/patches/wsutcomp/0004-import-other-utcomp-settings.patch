@@ -1,5 +1,5 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 221e0e5..49bfb35 100644
+index 221e0e5..76ffcba 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
 @@ -175,6 +175,11 @@ var sound HeadshotSound;
@@ -14,21 +14,30 @@ index 221e0e5..49bfb35 100644
  var string PendingLeaveCommand; // client: command to run once the server has dropped us
  var float LeaveRequestTime;     // client: when ServerLeaving was sent
  var bool bServerLeaving;        // server: ServerLeaving already handled
-@@ -748,7 +753,12 @@ simulated function InitializeClient()
+@@ -748,18 +753,13 @@ simulated function InitializeClient()
      {
          Settings.bFirstRun=False;
          ConsoleCommand("Set Input f5 MyMenu");
 -        if(!class'DeathMatch'.default.bForceDefaultCharacter)
 +        if(TRUImportOtherUTComp())
-+        {
+         {
+-           Settings.bRedTeammateModelsForced=False;
+-           Settings.bBlueEnemyModelsForced=False;
+-           class'UTComp_xPawn'.Static.StaticSaveConfig();
 +            // keep the imported forced models, they are what the player is used to
 +            SetInitialColoredName();
-+        }
-+        else if(!class'DeathMatch'.default.bForceDefaultCharacter)
-         {
-            Settings.bRedTeammateModelsForced=False;
-            Settings.bBlueEnemyModelsForced=False;
-@@ -768,6 +778,94 @@ simulated function InitializeClient()
+         }
+         else
+-        {
+-            Settings.BlueEnemyModelName=class'xGame.xPawn'.default.PlacedCharacterName;
+-            Settings.RedTeammateModelName=class'xGame.xPawn'.default.PlacedCharacterName;
+-            class'UTComp_xPawn'.static.staticsaveconfig();
+-        }
++            TRUSetTUSLikeSkins();
+         SaveSettings();
+     }
+ 
+@@ -768,6 +768,115 @@ simulated function InitializeClient()
      GetMapList();
  }
  
@@ -98,6 +107,27 @@ index 221e0e5..49bfb35 100644
 +    return false;
 +}
 +
++// Nothing to import: most of our players come from TUS (TAMv45), whose settings live in
++// [TAMv45_Alpha.PlayerSettings] and cannot be read from here (the section is named after their
++// package). Start with what a new TUS player sees instead (TUS defaults: ES_Relative, unlit, enemies
++// + green (CustomEnemySkinColor G=127), teammates + their own team color, teammates as Gorge).
++simulated function TRUSetTUSLikeSkins()
++{
++    Settings.bEnemyBasedSkins = True;
++    Settings.ClientSkinModeBlueEnemy = 3;           // UTComp style: DM skin + colour, unlit
++    Settings.BlueEnemyUTCompSkinColor.R = 0;
++    Settings.BlueEnemyUTCompSkinColor.G = 127;
++    Settings.BlueEnemyUTCompSkinColor.B = 0;
++    Settings.BlueEnemyUTCompSkinColor.A = 255;
++    Settings.ClientSkinModeRedTeammate = 2;         // brighter epic: own team colour, unlit
++    Settings.bEnemyBasedModels = True;
++    Settings.bRedTeammateModelsForced = True;
++    Settings.RedTeammateModelName = "Gorge";
++    Settings.bBlueEnemyModelsForced = False;
++    class'UTComp_xPawn'.static.StaticSaveConfig();
++    log("TRUCompImport: nothing to import, TUS-like brightskins", 'UTComp');
++}
++
 +simulated function bool TRUImportIsCustom(TRUCompSource S)
 +{
 +    local int k;
@@ -123,7 +153,7 @@ index 221e0e5..49bfb35 100644
  simulated function InitializeScoreboard()
  {
      local class<Scoreboard> ScoreboardClass;
-@@ -5525,6 +5623,10 @@ function MaybeSendCamOffsetToServer()
+@@ -5525,6 +5634,10 @@ function MaybeSendCamOffsetToServer()
  
  defaultproperties
  {

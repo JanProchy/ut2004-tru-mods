@@ -23,10 +23,25 @@ sudo bash mod/compimport/build.sh       # → /srv/ut-build-compimport/System, n
 
 Nasazení se forkem (v5): `.u` do `/opt/ut2004/System`, `.u.uz2` na redirect, do `ServerPackages` **ne**.
 
+## Bez importu: výchozí vzhled jako na TUS
+
+Většina hráčů přichází z TUS (TAM v4.5, balíček `TAMv45_Alpha`). TUS má nastavení v `User.ini`, sekce `[TAMv45_Alpha.PlayerSettings]` (brightskiny, nahrazené modely) a `[TAMv45_Alpha.RePlayer]` (barevná jména, stejný formát jako UTComp). Sekce nese název jejich balíčku, takže přečíst by ji šlo jen balíčkem jménem `TAMv45_Alpha`: to neděláme (hráč s jejich balíčkem v `System` by dostal nesoulad verzí a k nám se nepřipojil, a byl by to cizí název). `get ini:…` čte jen vlastnosti tříd, ne libovolné hodnoty (a špatná syntaxe shodí klienta: `Assertion failed: Key != Section`).
+
+Kdo nemá co importovat, dostane proto při prvním spuštění vzhled nového hráče na TUS (`BS_xPlayer.TRUSetTUSLikeSkins`, log `TRUCompImport: nothing to import, TUS-like brightskins`). Výchozí hodnoty TUS vyčtené z jejich `PlayerSettings` (commandlet + `StaticSaveConfig` v kopii buildu, balíček není v repu ani na serveru): `CustomSkinType=ES_Relative`, `bUnlitCharacters=True`, ambient glow 255, nepřátelé + zelená (`CustomEnemySkinColor` G=127), spoluhráči + barva vlastního týmu (`StandardTeamSkinColor`, vlastní barva spoluhráče 0 = vypnutá), spoluhráči jako Gorge (`bReplaceTeammateCharacters=True`), nepřátelé bez náhrady. Na TUS je tělo skin + konstantní barva (`Combiner CO_Add`), tedy totéž co UTComp styl.
+
+| TUS | UTComp (TRUUTComp) |
+|---|---|
+| relativní barvy | `bEnemyBasedSkins=True`, `bEnemyBasedModels=True` |
+| nepřátelé + zelená, unlit | `ClientSkinModeBlueEnemy=3` (UTComp style), `BlueEnemyUTCompSkinColor=(R=0,G=127,B=0)` |
+| spoluhráči + barva týmu, unlit | `ClientSkinModeRedTeammate=2` (Brighter Epic: jasná červená/modrá podle týmu) |
+| spoluhráči jako Gorge | `bRedTeammateModelsForced=True`, `RedTeammateModelName=Gorge`, `bBlueEnemyModelsForced=False` |
+
+Server musí povolit UTComp styl (`EnableBrightSkinsMode=3` v `[…MutUTComp]`, živě ano). Kdo si na TUS nastavil něco jiného, upraví si to jednou v F5.
+
 ## Nepokryto
 
 - **3SPN v3223 / v3225PIG / vSoL** (`User.ini`, `[<balíček>.Misc_Player]`): barevná jména mají stejný formát, brightskiny jiné schéma (`bUseBrightSkins`, `RedOrEnemy` …). Sekce nese název balíčku, čtečka by musela mít stejný název balíčku.
-- **HexedUT**, **UTComp 1.6/1.7a** (jiné schéma, resp. sekce s názvem balíčku), **TUS TAM v4.5** (zdroj není veřejný, formát neznámý).
+- **HexedUT**, **UTComp 1.6/1.7a** (jiné schéma, resp. sekce s názvem balíčku). **TUS** viz výše.
 
 ## Gotchas (ověřeno commandletem na serveru)
 
@@ -37,3 +52,5 @@ Nasazení se forkem (v5): `.u` do `/opt/ut2004/System`, `.u.uz2` na redirect, do
 ## Ověřeno 24. 10. 2026
 
 Testovací instance, `TRUTAM_t39` + `TRUUTComp_t39` (živý v4 + patche v repu), balíčky jen v `System` (ne v `ServerPackages`), headless klient se smazaným `TRUUTComp.ini` a upraveným `WSUTComp.ini` (skin mode 3, zelení nepřátelé, vynucený Gorge, barevné jméno): klient stáhl všechny 4 balíčky, `TRUUTComp_v4.ini` přeskočil (jen výchozí), import z WSUTComp, vše uložené v `TRUUTComp.ini`, jméno ve scoreboardu barevné.
+
+`TRUTAM_t40` + `TRUUTComp_t40` (navíc výchozí vzhled jako TUS): klient bez jiného UTCompu → `nothing to import, TUS-like brightskins`, hodnoty v `TRUUTComp.ini` podle tabulky; offline s boty ve 3rd person vlastní pawn i spoluhráč jako Gorge, jasně červení, unlit. Spectator v warmupu modely nevynucuje (model se volí při spawnu pawna podle týmu diváka, ten je 255 = všichni nepřátelé).
