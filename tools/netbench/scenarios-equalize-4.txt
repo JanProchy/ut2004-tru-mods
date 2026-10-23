@@ -1,0 +1,10 @@
+# equalize set part 4/4 (23. 10. 2026): fills the netcodes with too little data (TRUnet v6, v5; v4/WSUTComp+ head scenarios) to 2 runs per scenario
+# like the others (Stock left out: clearly the worst already). The 4 parts run together, run k of part p = run 4k+p of one ordered list, so neighbours share a scenario
+# label  mode  aim  netem  seed  package  move  target  tick
+trunet5-pl-body-0-r2  newnet  body  ""  13  "TRUUTComp_t29"  ""  "none"  90
+trunet5-pl-body-jit-move-r1  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  6  "TRUUTComp_t29"  "7"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet5-bot-body-jit-r1  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  3  "TRUUTComp_t29"  ""  "bot"  90
+trunet5-pl-body-jit-r2  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  11  "TRUUTComp_t29"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet6-pl-head-jit-r2  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  12  "TRUUTComp_t34"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet4-pl-head-bad-r2  newnet  head  "delay 30ms 15ms distribution pareto loss 1% 25%"  18  "TRUUTComp_t28"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet6-pl-head-jit-move-r2  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  16  "TRUUTComp_t34"  "17"  "delay 25ms 8ms distribution normal loss 0.5%"  90
