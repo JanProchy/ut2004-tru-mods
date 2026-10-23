@@ -1,0 +1,13 @@
+# morning set part 4/4 (bench instance 4): no ping compensation with a player target: Stock vs WSUTComp+
+# all 4 parts run at the same time, same scenario order and seeds
+# label  mode  aim  netem  seed  package  move  target  tick
+stock-pl-body-jit  stock  body  "delay 25ms 8ms distribution normal loss 0.5%"  1  ""  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+wsplusB-pl-body-jit  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  1  "TRUUTComp_t23"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+stock-pl-body-bad  stock  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  4  ""  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+wsplusB-pl-body-bad  newnet  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  4  "TRUUTComp_t23"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+stock-pl-body-jit-move  stock  body  "delay 25ms 8ms distribution normal loss 0.5%"  6  ""  "7"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+wsplusB-pl-body-jit-move  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  6  "TRUUTComp_t23"  "7"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+stock-pl-body-0  stock  body  ""  3  ""  ""  "none"  90
+wsplusB-pl-body-0  newnet  body  ""  3  "TRUUTComp_t23"  ""  "none"  90
+stock-pl-head-jit  stock  head  "delay 25ms 8ms distribution normal loss 0.5%"  2  ""  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+wsplusB-pl-head-jit  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  2  "TRUUTComp_t23"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90

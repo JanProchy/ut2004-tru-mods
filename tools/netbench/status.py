@@ -28,6 +28,7 @@ NETCODE = {"": "Stock", "WSUTComp_V30": "WSUTComp",
            "TRUUTComp_t24": "TRUnet v2",    # 0003 v2 (+ rewind lengthened by the delay)
            "TRUUTComp_t27": "TRUnet v3",    # 0004: +-time search for headshots the client saw (body found, head missed)
            "TRUUTComp_t28": "TRUnet v4",    # 0005: v3 + a headshot the client saw counts within 1.5 head radii
+           "TRUUTComp_t29": "TRUnet v5",    # 0006: v4 with the head tolerance at 2.0 radii
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet",
            "HexedNETv10rc1.MutHexedNET": "HexedNET",
@@ -57,11 +58,12 @@ def scenarios(path):
     for line in Path(path).read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        f = shlex.split(line) + [""] * 8
+        f = shlex.split(line) + [""] * 9
         mode = f[1]
         runs.append({"label": f[0], "mode": mode, "aim": f[2], "netem": f[3],
                      "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
-                     "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "secs": 0, "state": "pending",
+                     "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "tick": int(f[8] or 90),
+                     "secs": 0, "state": "pending",
                      "started": None, "finished": None, "result": None})
     for r in runs:
         if r["package"] in NETCODE:
