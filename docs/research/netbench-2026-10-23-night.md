@@ -49,3 +49,19 @@ Registrace zásahů Lightning Gunem u osmi netcode, měřeno současně na čty�
 - Střelec míří dokonale na to, co klient zobrazuje; skutečný hráč chybuje víc, unregy se ale počítají jen z ran, které klient viděl jako zásah.
 - Všichni klienti vidí stejný model hráče jako server; vynucené modely (UTComp) headshoty v reálu zhorší, zatím neměřeno.
 - `TUS Clamp`/`Legacy` jsou vzorce z TAMv45 přenesené na WSUTComp+, ne samotný balíček TUS.
+
+## Navazující ranní sada (06:45–08:34, 4 části současně, ~410 ran na běh)
+
+| otázka | výsledek |
+|---|---|
+| **Stock vs WSUTComp+, hráč jako cíl** | Stock: unreg **13,1 %** (jitter), **13,6 %** (špatná síť), **18,6 %** (střelec v pohybu), 0,7 % (bez latence); míření na hlavu: 19,1 % ran ztraceno, **68,5 % headshotů ztraceno**. WSUTComp+ ve stejné chvíli: 0,0–1,2 %, headshoty 22,5 %. |
+| **Tick 120 vs 90** (WSUTComp+, tělo) | 120 Hz: 1 unreg z 1 638 ran (0,06 %); 90 Hz: 8 z 1 644 (0,5 %). Podíl „odložených“ ran (`rep0`) klesl z ~97 % na ~45 %. Headshoty beze změny (25,6 % vs 22,5 %). Slibné, malý počet ran, CPU serveru při 16 hráčích neověřeno. |
+| **TRUnet v4 (1,5 poloměru) vs v5 (2,0)**, headshoty | v5 ztrácí méně: hráč/jitter 1,7 % vs 5,1 %, hráč v pohybu 4,4 % vs 5,9 %, špatná síť 3,7 % vs 6,4 %, bot 6,9 % vs 11,8 %. Tělo beze změny. Větší tolerance = víc důvěry klientovi. |
+| **TRUnet v6 (tolerance pro tělo) vs WSUTComp+** | v6: 0 unregů z 2 051 ran, WSUTComp+: 7 z 2 046. Tolerance se ale **ani jednou neuplatnila** (žádný `TOL`, žádná rána k přeměření), takže rozdíl je náhoda a v6 se zatím od v4 neliší. Headshoty v6 4,6–8,1 % (jako v4). |
+
+### Co z toho plyne pro živý server
+
+1. **Ping kompenzace je zásadní**: bez ní (Stock) s hráčem a jitterem 13–19 % unregů a 68 % ztracených headshotů.
+2. **Tick 120 vypadá jako levné zlepšení** těla (méně odložených ran); ověřit delším během a zátěží CPU se 16 hráči.
+3. **Headshoty**: TRUnet v4 (ověřeno, 6–12 % ztrát) nebo v5 (2–7 %, víc důvěry klientovi). Rozhodnutí o míře důvěry je na provozovateli.
+4. TRUnet v6 nepřináší měřitelný efekt; tělové unregy na WSUTComp jsou tak vzácné, že by bylo potřeba řádově víc ran nebo horší síť.
