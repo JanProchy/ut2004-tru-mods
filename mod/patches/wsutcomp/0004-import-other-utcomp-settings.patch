@@ -1,0 +1,172 @@
+diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
+index 221e0e5..49bfb35 100644
+--- a/Classes/BS_xPlayer.uc
++++ b/Classes/BS_xPlayer.uc
+@@ -175,6 +175,11 @@ var sound HeadshotSound;
+ var bool bIsTempSpec;
+ 
+ // Leave hook (see Disconnect/Reconnect/Exit/Quit below).
++// First run of TRUUTComp: brightskins, forced models and colored names come from the UTComp the
++// player already set up on other servers (readers in mod/compimport, added to the package map by MutUTComp).
++// In order of preference: our own per-version ini from before v5, WSUTComp, UTCompOmni, UTComp 1.8c.
++var string TRUImportSources[4];
++
+ var string PendingLeaveCommand; // client: command to run once the server has dropped us
+ var float LeaveRequestTime;     // client: when ServerLeaving was sent
+ var bool bServerLeaving;        // server: ServerLeaving already handled
+@@ -748,7 +753,12 @@ simulated function InitializeClient()
+     {
+         Settings.bFirstRun=False;
+         ConsoleCommand("Set Input f5 MyMenu");
+-        if(!class'DeathMatch'.default.bForceDefaultCharacter)
++        if(TRUImportOtherUTComp())
++        {
++            // keep the imported forced models, they are what the player is used to
++            SetInitialColoredName();
++        }
++        else if(!class'DeathMatch'.default.bForceDefaultCharacter)
+         {
+            Settings.bRedTeammateModelsForced=False;
+            Settings.bBlueEnemyModelsForced=False;
+@@ -768,6 +778,94 @@ simulated function InitializeClient()
+     GetMapList();
+ }
+ 
++// Copies the brightskin, forced model and colored name settings from the first source that has them.
++// A source counts when that UTComp ran on this PC (bFirstRun=False there) and the settings differ from
++// our defaults; otherwise our own pre-v5 ini (saved with defaults by everyone who joined) would win.
++simulated function bool TRUImportOtherUTComp()
++{
++    local int i, j, k;
++    local class<TRUCompSource> SourceClass;
++    local TRUCompSource S;
++
++    for(i = 0; i < ArrayCount(TRUImportSources); i++)
++    {
++        SourceClass = class<TRUCompSource>(DynamicLoadObject(TRUImportSources[i], class'Class', true));
++        if(SourceClass == None)
++        {
++            log("TRUCompImport:"@TRUImportSources[i]@"not available", 'UTComp');
++            continue;
++        }
++        // outer None: with another outer the per-object config is not read
++        S = new(None, "ClientSettings") SourceClass;
++        if(S == None || S.bFirstRun)
++        {
++            log("TRUCompImport:"@TRUImportSources[i]@"never ran on this PC", 'UTComp');
++            continue;
++        }
++        if(!TRUImportIsCustom(S))
++        {
++            log("TRUCompImport:"@TRUImportSources[i]@"has only default settings", 'UTComp');
++            continue;
++        }
++
++        Settings.bEnemyBasedSkins = S.bEnemyBasedSkins;
++        Settings.ClientSkinModeRedTeammate = S.ClientSkinModeRedTeammate;
++        Settings.ClientSkinModeBlueEnemy = S.ClientSkinModeBlueEnemy;
++        Settings.PreferredSkinColorRedTeammate = S.PreferredSkinColorRedTeammate;
++        Settings.PreferredSkinColorBlueEnemy = S.PreferredSkinColorBlueEnemy;
++        Settings.BlueEnemyUTCompSkinColor = S.BlueEnemyUTCompSkinColor;
++        Settings.RedTeammateUTCompSkinColor = S.RedTeammateUTCompSkinColor;
++        Settings.SpawnProtectedUTCompSkinColor = S.SpawnProtectedUTCompSkinColor;
++        Settings.SpawnProtectedUTCompSkinColorTeam = S.SpawnProtectedUTCompSkinColorTeam;
++        Settings.bBlueEnemyModelsForced = S.bBlueEnemyModelsForced;
++        Settings.bRedTeammateModelsForced = S.bRedTeammateModelsForced;
++        Settings.BlueEnemyModelName = S.BlueEnemyModelName;
++        Settings.RedTeammateModelName = S.RedTeammateModelName;
++        Settings.bEnableDarkSkinning = S.bEnableDarkSkinning;
++        Settings.bEnemyBasedModels = S.bEnemyBasedModels;
++
++        Settings.bEnableColoredNamesOnEnemies = S.bEnableColoredNamesOnEnemies;
++        Settings.bEnableColoredNamesOnHUD = S.bEnableColoredNamesOnHUD;
++        Settings.ballowcoloredmessages = S.ballowcoloredmessages;
++        Settings.bEnableColoredNamesInTalk = S.bEnableColoredNamesInTalk;
++        Settings.CurrentSelectedColoredName = S.CurrentSelectedColoredName;
++        for(k = 0; k < 20; k++)
++            Settings.ColorName[k] = S.ColorName[k];
++        Settings.ColoredName.Length = S.ColoredName.Length;
++        for(j = 0; j < S.ColoredName.Length; j++)
++        {
++            Settings.ColoredName[j].SavedName = S.ColoredName[j].SavedName;
++            for(k = 0; k < 20; k++)
++                Settings.ColoredName[j].SavedColor[k] = S.ColoredName[j].SavedColor[k];
++        }
++        log("TRUCompImport: brightskins and colored names from"@TRUImportSources[i]@"("$S.ColoredName.Length@"saved names)", 'UTComp');
++        return true;
++    }
++    return false;
++}
++
++simulated function bool TRUImportIsCustom(TRUCompSource S)
++{
++    local int k;
++
++    if(S.ColoredName.Length > 0 || S.CurrentSelectedColoredName != class'UTComp_Settings'.default.CurrentSelectedColoredName)
++        return true;
++    for(k = 0; k < 20; k++)
++        if(S.ColorName[k] != class'UTComp_Settings'.default.ColorName[k])
++            return true;
++    return S.bEnemyBasedSkins != class'UTComp_Settings'.default.bEnemyBasedSkins
++        || S.ClientSkinModeRedTeammate != class'UTComp_Settings'.default.ClientSkinModeRedTeammate
++        || S.ClientSkinModeBlueEnemy != class'UTComp_Settings'.default.ClientSkinModeBlueEnemy
++        || S.PreferredSkinColorRedTeammate != class'UTComp_Settings'.default.PreferredSkinColorRedTeammate
++        || S.PreferredSkinColorBlueEnemy != class'UTComp_Settings'.default.PreferredSkinColorBlueEnemy
++        || S.BlueEnemyUTCompSkinColor != class'UTComp_Settings'.default.BlueEnemyUTCompSkinColor
++        || S.RedTeammateUTCompSkinColor != class'UTComp_Settings'.default.RedTeammateUTCompSkinColor
++        || S.bBlueEnemyModelsForced != class'UTComp_Settings'.default.bBlueEnemyModelsForced
++        || S.bRedTeammateModelsForced != class'UTComp_Settings'.default.bRedTeammateModelsForced
++        || S.bEnableDarkSkinning != class'UTComp_Settings'.default.bEnableDarkSkinning
++        || S.bEnemyBasedModels != class'UTComp_Settings'.default.bEnemyBasedModels;
++}
++
+ simulated function InitializeScoreboard()
+ {
+     local class<Scoreboard> ScoreboardClass;
+@@ -5525,6 +5623,10 @@ function MaybeSendCamOffsetToServer()
+ 
+ defaultproperties
+ {
++     TRUImportSources(0)="TRUCompImportV4_v1.UTComp_Settings"
++     TRUImportSources(1)="TRUCompImport_v1.UTComp_Settings"
++     TRUImportSources(2)="TRUCompImportOmni_v1.UTComp_Settings"
++     TRUImportSources(3)="TRUCompImportUTComp_v1.UTComp_Settings"
+      UTCompMenuClass="WSUTComp.UTComp_Menu_OpenedMenu"
+      UTCompVotingMenuClass="WSUTComp.UTComp_Menu_VoteInProgress"
+      redmessagecolor=(B=64,G=64,R=255,A=255)
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index e56f79c..f5baa4e 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -959,6 +959,23 @@ function SpawnReplicationClass()
+     RepInfo.NetUpdateTime=Level.TimeSeconds-1;
+ }
+ 
++// The readers of other UTComps' settings (BS_xPlayer.TRUImportSources) are loaded only on the client,
++// so they are not in the package map by themselves.
++function AddTRUImportPackages()
++{
++    local int i;
++    local string S;
++
++    for(i = 0; i < ArrayCount(class'BS_xPlayer'.default.TRUImportSources); i++)
++    {
++        S = class'BS_xPlayer'.default.TRUImportSources[i];
++        if(DynamicLoadObject(S, class'Class', true) != None)
++            AddToPackageMap(Left(S, InStr(S, ".")));
++        else
++            log("TRUCompImport: "$S$" missing on the server, not offered to clients", 'MutUTComp');
++    }
++}
++
+ function PostBeginPlay()
+ {
+ 	local UTComp_GameRules G;
+@@ -975,6 +992,7 @@ function PostBeginPlay()
+     SetupWarmup();
+     SpawnReplicationClass();
+ 	FixVoice();
++    AddTRUImportPackages();
+ 
+     G = spawn(class'UTComp_GameRules');
+     G.UTCompMutator=self;

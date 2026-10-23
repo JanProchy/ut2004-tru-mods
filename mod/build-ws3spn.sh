@@ -21,6 +21,12 @@ for d in Textures Sounds StaticMeshes Animations Music Maps; do
   if [[ -e /opt/ut2004/$d ]]; then ln -s /opt/ut2004/$d "$B/$d"; fi
 done
 rm -f "$B/System/$P3".* "$B/System/$PU".*
+# TRUUTComp patch 0004 imports TRUCompImport_v1 (readers of other UTComps' settings, mod/compimport):
+# take them from the live install, or from their own build if they are not deployed yet
+for f in TRUCompImport_v1 TRUCompImportOmni_v1 TRUCompImportUTComp_v1 TRUCompImportV4_v1; do
+  [[ -f "$B/System/$f.u" ]] || cp /srv/ut-build-compimport/System/"$f".u "$B/System/" \
+    || { echo "Chybí $f.u (sudo bash compimport/build.sh)" >&2; exit 1; }
+done
 
 copy_pkg() {  # src dst-name
   local src="$1" dst="$B/$2"
@@ -39,7 +45,7 @@ find "$B/$PU/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/([Cc]onfig\
 # rename package references (whole word only, so WS3SPN_V30-like names are not touched twice)
 find "$B/$P3/Classes" "$B/$PU/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/\bWS3SPN\b/$P3/g; s/\bWSUTComp\b/$PU/g"
 
-python3 -I - "$B/System/Default.ini" "$B/System/make.ini" "$PU" "$P3" <<'PY'
+python3 -I - "$B/System/Default.ini" "$B/System/make.ini" TRUCompImport_v1 "$PU" "$P3" <<'PY'
 import sys
 src, dst, *pkgs = sys.argv[1:]
 lines = open(src, encoding="latin-1").read().split("\n")

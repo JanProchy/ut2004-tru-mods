@@ -11,7 +11,9 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) a [zenakuten/W
 | `patches/ws3spn/0001-admin-menu-save-applies-and-persists.patch` | F7 admin menu: *Save* nastavení hned aplikuje, uloží (`SaveConfig`) a propíše do GRI; upstream je jen odložil a nikdy neuložil |
 | `patches/ws3spn/0003-camper-kick-accessed-none.patch` | `CheckForCampers` (TAM i AM): `PunishCamper` může kempaře vyhodit (`bKickExcessiveCampers`), kick zničí controller i pawna a smyčka pak zapisovala `p.ReWarnTime` přes None (`Accessed None 'P'` v logu, živě 24. 10. 00:03:17, když byl Grizz vyhozen). Další controller se bere před zpracováním, `ReWarnTime` jen pro živého pawna. Zatím v žádném nasazeném buildu, přijde s příští verzí forku (ověřeno jako `TRUTAM_t36` = živý v4 + 0003) |
 | `patches/wsutcomp/0002-shot-telemetry.patch` | telemetrie každé rány LG s NewNetem (řádky `TRUNET` v logu serveru, popis polí v `tools/netbench/README.md`); klient hlásí i viděný headshot. Netcode beze změny (v benchmarku WSUTComp+ = oficiální WSUTComp) |
-| `patches-wip/` | rozpracované úpravy netcode, build je nebere: `0003-delayed-shot-keeps-client-aim.patch` = TRUnet v2, bez měřitelného přínosu |
+| `patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch` | netcode TRUnet v7 (živě od v4; do 24. 10. jako `patches-wip/0008`), `build-fork.sh` teď staví totéž co živý server |
+| `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | první spuštění TRUUTComp převezme brightskiny, vynucené modely a barevná jména z jiného UTCompu na PC hráče (WSUTComp, UTCompOmni, UTComp 1.8c, náš `TRUUTComp_v4.ini`); čtecí balíčky v `compimport/` (viz `compimport/README.md`), `build-ws3spn.sh` je přidá do buildu. Ověřeno jako `t39`, nenasazeno |
+| `patches-wip/` | rozpracované úpravy netcode, build je nebere: `0003-delayed-shot-keeps-client-aim.patch` = TRUnet v2, bez měřitelného přínosu; `0004`–`0007` = TRUnet v3–v6 |
 
 ## Ověřeno 22. 10. 2026
 
