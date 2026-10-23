@@ -30,6 +30,7 @@ NETCODE = {"": "Stock", "WSUTComp_V30": "WSUTComp",
            "TRUUTComp_t28": "TRUnet v4",    # 0005: v3 + a headshot the client saw counts within 1.5 head radii
            "TRUUTComp_t29": "TRUnet v5",    # 0006: v4 with the head tolerance at 2.0 radii
            "TRUUTComp_t34": "TRUnet v6",    # 0007: v4 + a hit the client saw counts if the beam passed within 10 uu of the target in the search window
+           "TRUUTComp_t35": "TRUnet v7",    # 0008: v6 with the head tolerance at 2.0 radii (= v5 head + v6 body tolerance)
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet",
            "HexedNETv10rc1.MutHexedNET": "HexedNET",

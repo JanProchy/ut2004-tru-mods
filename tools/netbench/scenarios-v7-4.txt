@@ -1,0 +1,26 @@
+# TRUnet v7 validation, part 4/4 (23. 10. 2026): v7 vs v6, v5, WSUTComp+ in 11 scenarios x 2 new seeds (r3, r4).
+# The 4 parts run together: line k of every part is the same scenario and seed, each part a different netcode,
+# rotated per line so no netcode is tied to one bench instance.
+# label  mode  aim  netem  seed  package  move  target  tick
+wsplus-pl-body-0-r3  newnet  body  ""  23  "TRUUTComp_t23"  ""  "none"  90
+trunet7-pl-body-jit-r3  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  21  "TRUUTComp_t35"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet6-pl-body-bad-r3  newnet  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  24  "TRUUTComp_t34"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet5-pl-body-jit-move-r3  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  26  "TRUUTComp_t29"  "27"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+wsplus-pl-body-bad-move-r3  newnet  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  25  "TRUUTComp_t23"  "28"  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet7-bot-body-jit-r3  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  23  "TRUUTComp_t35"  ""  "bot"  90
+trunet6-pl-head-jit-r3  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  22  "TRUUTComp_t34"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet5-pl-head-bad-r3  newnet  head  "delay 30ms 15ms distribution pareto loss 1% 25%"  28  "TRUUTComp_t29"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+wsplus-pl-head-jit-move-r3  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  26  "TRUUTComp_t23"  "27"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet7-pl-head-bad-move-r3  newnet  head  "delay 30ms 15ms distribution pareto loss 1% 25%"  29  "TRUUTComp_t35"  "28"  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet6-bot-head-jit-r3  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  25  "TRUUTComp_t34"  ""  "bot"  90
+trunet5-pl-body-0-r4  newnet  body  ""  33  "TRUUTComp_t29"  ""  "none"  90
+wsplus-pl-body-jit-r4  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  31  "TRUUTComp_t23"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet7-pl-body-bad-r4  newnet  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  34  "TRUUTComp_t35"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet6-pl-body-jit-move-r4  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  36  "TRUUTComp_t34"  "37"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet5-pl-body-bad-move-r4  newnet  body  "delay 30ms 15ms distribution pareto loss 1% 25%"  35  "TRUUTComp_t29"  "38"  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+wsplus-bot-body-jit-r4  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  33  "TRUUTComp_t23"  ""  "bot"  90
+trunet7-pl-head-jit-r4  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  32  "TRUUTComp_t35"  ""  "delay 25ms 8ms distribution normal loss 0.5%"  90
+trunet6-pl-head-bad-r4  newnet  head  "delay 30ms 15ms distribution pareto loss 1% 25%"  38  "TRUUTComp_t34"  ""  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet5-pl-head-jit-move-r4  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  36  "TRUUTComp_t29"  "37"  "delay 25ms 8ms distribution normal loss 0.5%"  90
+wsplus-pl-head-bad-move-r4  newnet  head  "delay 30ms 15ms distribution pareto loss 1% 25%"  39  "TRUUTComp_t23"  "38"  "delay 30ms 15ms distribution pareto loss 1% 25%"  90
+trunet7-bot-head-jit-r4  newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"  35  "TRUUTComp_t35"  ""  "bot"  90

@@ -4,7 +4,7 @@ rates, paired comparisons, TRUNET reasons for unregs (md, victim physics) and fo
 import collections, glob, json, math, os, re, sys
 
 ROOT = os.path.expanduser('~/netbench-results')
-NAME = {'TRUUTComp_t23': 'WSUTComp+', 'TRUUTComp_t28': 'TRUnet v4', 'TRUUTComp_t29': 'TRUnet v5', 'TRUUTComp_t34': 'TRUnet v6',
+NAME = {'TRUUTComp_t23': 'WSUTComp+', 'TRUUTComp_t28': 'TRUnet v4', 'TRUUTComp_t29': 'TRUnet v5', 'TRUUTComp_t34': 'TRUnet v6', 'TRUUTComp_t35': 'TRUnet v7',
         'TRUUTComp_t30': 'TUS Legacy', 'TRUUTComp_t31': 'TUS Legacy + search', 'TRUUTComp_t32': 'TUS Clamp', 'TRUUTComp_t33': 'TUS Clamp + search',
         'MiA_NewNetv4.NewNetMut': 'MiA NewNet', 'WSUTComp_V30': 'WSUTComp'}
 
@@ -116,7 +116,7 @@ def pooled(metric, group, scen_filter):
     print()
 
 
-ours = ['WSUTComp+', 'TRUnet v4', 'TRUnet v5', 'TRUnet v6']
+ours = ['WSUTComp+', 'TRUnet v4', 'TRUnet v5', 'TRUnet v6', 'TRUnet v7']
 others = ['HexedNET', 'MiA NewNet', 'TUS Legacy', 'TUS Legacy + search', 'TUS Clamp', 'TUS Clamp + search']
 pooled('unreg', ours, lambda sc: sc.endswith('90 Hz'))
 pooled('head', ours, lambda sc: sc.startswith('head') and sc.endswith('90 Hz'))
