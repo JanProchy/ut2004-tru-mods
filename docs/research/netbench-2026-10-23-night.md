@@ -139,3 +139,7 @@ Se všemi daty dne (271 běhů, 9 společných scénářů): unreg v6 0,09 %, v7
 2. **Zátěž**: bench je 1 na 1; po nasazení sledovat tick a CPU serveru při plném serveru (tolerance těla přidává ~13 přetočení a výpočtů vzdálenosti, bez trace, jen u ran, které server nenašel, tj. < 1 % ran).
 3. **Návrat**: `deploy-fork.sh TRUTAM_v3 TRUUTComp_v3` (stejný postup jako dosud).
 4. Dál netestovat v4–v6 samostatně; další benchmark až s novým nápadem (např. tick 120 delším během).
+
+### Nasazeno
+
+23. 10. 2026 17:46: **TRUnet v7 na živém serveru** jako `TRUTAM_v4` + `TRUUTComp_v4` (= v3 + patch 0008). Balíček ověřen předem na benchi (0 unregů, 1,5 % ztracených headshotů) a po nasazení připojením headless klienta (stažení z redirectu, bez chyb). ut-admin: živá LG telemetrie má referenci bench TRUnet v7 (a pro srovnání WSUTComp) a hlídání zneužití tolerancí (podíl `TOL` a tolerančních headshotů na hráče). Návrat: `deploy-fork.sh TRUTAM_v3 TRUUTComp_v3`.
