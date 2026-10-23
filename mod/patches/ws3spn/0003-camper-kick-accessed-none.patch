@@ -1,0 +1,70 @@
+diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
+index 90e5349..f0a3d72 100644
+--- a/Classes/ArenaMaster.uc
++++ b/Classes/ArenaMaster.uc
+@@ -1371,15 +1371,18 @@ function bool ResetActor(Actor A)
+ 
+ function CheckForCampers()
+ {
+-    local Controller c;
++    local Controller c, NextC;
+     local Misc_Pawn p;
+     local Misc_PRI pri;
+     local Box HistoryBox;
+     local float MaxDim;
+     local int i;
+ 
+-    for(c = Level.ControllerList; c != None; c = c.NextController)
++    for(c = Level.ControllerList; c != None; c = NextC)
+     {
++        // PunishCamper can kick the camper, which destroys c and its pawn
++        NextC = c.NextController;
++
+         if(Misc_PRI(c.PlayerReplicationInfo) == None || Misc_Pawn(c.Pawn) == None ||
+             c.PlayerReplicationInfo.bOnlySpectator || c.PlayerReplicationInfo.bOutOfLives)
+             continue;
+@@ -1422,7 +1425,8 @@ function CheckForCampers()
+             if(MaxDim < CampThreshold && p.ReWarnTime == 0)
+             {
+                 PunishCamper(c, p, pri);
+-                p.ReWarnTime = CampInterval;
++                if(p != None && !p.bDeleteMe)
++                    p.ReWarnTime = CampInterval;
+             }
+             else if(MaxDim > CampThreshold)
+             {
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index 8e80c23..5d57547 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -3402,15 +3402,18 @@ function byte PickTeam(byte num, Controller C)
+ 
+ function CheckForCampers()
+ {
+-    local Controller c;
++    local Controller c, NextC;
+     local Misc_Pawn p;
+     local Misc_PRI pri;
+     local Box HistoryBox;
+     local float MaxDim;
+     local int i;
+ 
+-    for(c = Level.ControllerList; c != None; c = c.NextController)
++    for(c = Level.ControllerList; c != None; c = NextC)
+     {
++        // PunishCamper can kick the camper, which destroys c and its pawn
++        NextC = c.NextController;
++
+         if(Misc_PRI(c.PlayerReplicationInfo) == None || Misc_Pawn(c.Pawn) == None ||
+             c.PlayerReplicationInfo.bOnlySpectator || c.PlayerReplicationInfo.bOutOfLives)
+             continue;
+@@ -3453,7 +3456,8 @@ function CheckForCampers()
+             if(MaxDim < CampThreshold && p.ReWarnTime == 0)
+             {
+                 PunishCamper(c, p, pri);
+-                p.ReWarnTime = CampInterval;
++                if(p != None && !p.bDeleteMe)
++                    p.ReWarnTime = CampInterval;
+             }
+             else if(MaxDim > CampThreshold)
+             {

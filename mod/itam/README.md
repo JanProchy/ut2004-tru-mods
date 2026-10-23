@@ -38,7 +38,7 @@ sudo bash mod/itam/install.sh --remove     # iTAM pryč z map vote (sekce v ini 
 
 - Offline s 5 boty (headless klient se screenshoty, `tools/client-shots`): 5 životů, respawn, „LAST LIFE“, „YOU ARE OUT“, konec kola, v dalším kole zase 5 životů, scoreboard (kills = skóre, stats disabled).
 - Online na testovací instanci (6 botů): stažení balíčku z redirectu, replikace životů, respawn s NewNet instagibem. Release `TRUiTAM_v1` s živou konfigurací (bez `ServerPackages`) se stáhne přes `AddToPackageMap`.
-- Opraveno během testů: bot nad počet botů se v `RestartPlayer` zruší (Accessed None). Zbývá neškodné `Accessed None 'P'` v `Team_GameBase.CheckForCampers`, když trest za kempování zabije hráče, který se pak respawne.
+- Opraveno během testů: bot nad počet botů se v `RestartPlayer` zruší (Accessed None). `Accessed None 'P'` v `Team_GameBase.CheckForCampers` (trest za kempování hráče zabije nebo vyhodí) opravuje fork patch `ws3spn/0003`, v iTAM bude po sestavení proti příští verzi forku.
 
 ### Delší test (v2), headless klient offline s boty, `iTAMDebug=1`
 
