@@ -3,13 +3,17 @@
 
 Polls https://ut-admin.example/api/runner/next every 30 s with the runner token (ut-admin data/runner_token, copy in
 ~/.config/ut-netbench/runner_token), runs one job at a time and reports the result. A job is either a scenario set
-(matrix.sh <secs> <file>) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed.
+(the rows come with the job, edited in ut-admin; part k runs as BENCH_INSTANCE=k matrix.sh <secs> <file>, all parts at
+the same time) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed.
 
   systemctl --user enable --now ut-netbench-runner     (unit: tools/netbench/ut-netbench-runner.service)
 """
 import json
 import os
+import re
+import shlex
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.request
@@ -18,7 +22,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 URL = os.environ.get("UT_ADMIN_URL", "https://ut-admin.example")
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
-SETS = {"scenarios.txt", "scenarios-v7-1.txt", "scenarios-head.txt", "scenarios-move.txt", "scenarios-v30.txt"}
+# matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
+FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
+          ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
+          ("tick", r"\d{2,3}")]
+STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
 
 
 def call(path: str, body: dict) -> dict:
@@ -28,13 +36,35 @@ def call(path: str, body: dict) -> dict:
         return json.loads(r.read())
 
 
-def command(job: dict) -> tuple[list[str], dict]:
-    env = dict(os.environ)
+def scenario_file(rows: list[dict], title: str) -> str:
+    lines = [f"# {title} (from ut-admin)", "# " + "  ".join(n for n, _ in FIELDS)]
+    for r in rows:
+        vals = []
+        for name, pat in FIELDS:
+            v = r.get(name)
+            v = "" if v is None else str(v)
+            if not re.fullmatch(pat, v):
+                raise ValueError(f"bad {name} in scenario row: {v!r}")
+            vals.append(shlex.quote(v) if v else '""')
+        lines.append("  ".join(vals))
+    return "\n".join(lines) + "\n"
+
+
+def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
     secs = str(int(job["secs"]))
     if job["kind"] == "set":
-        if job.get("set") not in SETS:
-            raise ValueError("unknown scenario set")
-        return ["bash", str(HERE / "matrix.sh"), secs, str(HERE / job["set"])], env
+        parts = job.get("parts") or []
+        if not 1 <= len(parts) <= 4:
+            raise ValueError("a scenario set has 1-4 parts")
+        out = []
+        for k, rows in enumerate(parts, 1):
+            f = tmp / f"{job['set']}-{k}.txt"
+            f.write_text(scenario_file(rows, f"{job['set']} part {k}/{len(parts)}"))
+            env = dict(os.environ, BENCH_INSTANCE=str(k), NB_SCENARIO=str(job["set"]), NB_SCENARIO_PART=str(k),
+                       NB_SCENARIO_PARTS=str(len(parts)), NB_SCENARIO_REV=str(job.get("rev") or ""))
+            out.append((["bash", str(HERE / "matrix.sh"), secs, str(f)], env))
+        return out
+    env = dict(os.environ)
     if job.get("package"):
         env["PU"] = job["package"]
     if job.get("move") is not None:
@@ -43,7 +73,27 @@ def command(job: dict) -> tuple[list[str], dict]:
     args = ["bash", str(HERE / "run.sh"), label, job["mode"], job["aim"], secs]
     if job.get("netem"):
         args.append(job["netem"])
-    return args, env
+    return [(args, env)]
+
+
+def run_job(job: dict) -> tuple[bool, str]:
+    with tempfile.TemporaryDirectory(prefix="netbench-job-") as tmp:
+        procs = []
+        for i, (args, env) in enumerate(commands(job, Path(tmp))):
+            if i:
+                time.sleep(STAGGER)
+            procs.append(subprocess.Popen(args, env=env, cwd=HERE.parent.parent, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True))
+        ok, details = True, []
+        for k, p in enumerate(procs, 1):
+            try:
+                out, _ = p.communicate(timeout=8 * 3600)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                out, _ = p.communicate()
+            ok = ok and p.returncode == 0
+            details.append((f"[{k}] " if len(procs) > 1 else "") + (out or "").strip()[-300 // len(procs):])
+        return ok, "\n".join(details)
 
 
 def main() -> None:
@@ -59,9 +109,7 @@ def main() -> None:
             continue
         print(f"runner: job {job['id']} {job['kind']} {job.get('set') or job.get('label') or ''}", flush=True)
         try:
-            args, env = command(job)
-            r = subprocess.run(args, env=env, cwd=HERE.parent.parent, capture_output=True, text=True, timeout=6 * 3600)
-            ok, detail = r.returncode == 0, (r.stdout + r.stderr).strip()[-300:]
+            ok, detail = run_job(job)
         except Exception as e:
             ok, detail = False, str(e)
         try:

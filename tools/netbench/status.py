@@ -93,6 +93,12 @@ def main(argv):
             r["bench"] = bench_default()
         st = {"schema": 1, "set_id": setdir.name, "bench_instance": int(_BI), "state": "running", "started": now(),
               "updated": None, "runs": runs}
+        # scenario set from ut-admin (runner.py); ut-admin marks the session with it (a plain file: matched by labels)
+        if os.environ.get("NB_SCENARIO"):
+            st["scenario"] = {"name": os.environ["NB_SCENARIO"],
+                              "part": int(os.environ.get("NB_SCENARIO_PART") or 1),
+                              "parts": int(os.environ.get("NB_SCENARIO_PARTS") or 1),
+                              "rev": os.environ.get("NB_SCENARIO_REV") or None}
         save(setdir, st)
         return
     st = json.loads((setdir / "status.json").read_text())

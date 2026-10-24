@@ -39,7 +39,12 @@ Klient potřebuje hru v `~/ut2004-client` (viz `tools/client-shots/README.md`) a
 
 Netcode benchmark → **Start a session** zařadí sadu scénářů nebo jeden běh do fronty v ut-admin. `runner.py` na tomto stroji (systemd user služba `ut-netbench-runner`, `tools/netbench/ut-netbench-runner.service`) se každých 30 s ptá `POST https://ut-admin.example/api/runner/next` s vlastním tokenem (`data/runner_token` v ut-admin, kopie `~/.config/ut-netbench/runner_token`), pustí `matrix.sh` nebo `run.sh` a výsledek nahlásí `POST /api/runner/done`. Vždy jen jedna úloha; průběh je vidět jako obvykle přes status feed. ut-admin ukazuje, kdy se runner naposledy ozval.
 
+**Sady scénářů** jsou uložené v ut-admin (Netcode benchmark → Scenario sets, editor: tabulka i textový formát souborů `scenarios*.txt`). Sada má 1–4 části, část k běží na bench instanci k a všechny běží současně (`BENCH_INSTANCE=k matrix.sh`, start po 15 s). Runner dostane řádky přímo v úloze (snapshot při zařazení), soubor si zapíše sám a každé pole znovu ověří, protože `matrix.sh` řádky `eval`uje. `status.py` zapíše do feedu `scenario: {name, part, parts, rev}` a ut-admin podle toho u každé session ukáže, kterou sadu použila („edited since“, když se sada od té doby změnila). Starší sety bez tohoto pole se poznají podle labelů běhů (shoda s částí sady, se starší verzí souboru z gitu nebo 60 %+ labelů = „≈“).
+
+`import-scenarios.py` přidá soubory z repa do ut-admin (`<název>-1.txt … -N.txt` = jedna sada s N částmi, prefix `scenarios-`/`scen-` pryč, `scenarios.txt` = `default`); existující názvy nepřepisuje, editace v ut-admin mají přednost.
+
 ```bash
+python3 -I tools/netbench/import-scenarios.py        # po přidání nového souboru scénářů do repa
 systemctl --user enable --now ut-netbench-runner     # jednou (linger je zapnutý)
 journalctl --user -u ut-netbench-runner -f
 ```
@@ -48,7 +53,7 @@ journalctl --user -u ut-netbench-runner -f
 
 `matrix.sh` vede `status.py`: `<OUT>/sets/<set id>/status.json` se při startu sady, startu a konci každého běhu a na konci sady zkopíruje na netcup do `/var/lib/ut-netbench/status.json`. ut-agent ho čte (`GET /v1/netbench/status`, živé počty z journalu `ut2004-bench` přes `/v1/netbench/live`) a ut-admin ho ukazuje na https://ut-admin.example/netbench včetně uložené historie sad (stejné `set_id` znovu odeslané s jiným obsahem přepíše uloženou sadu).
 
-Formát: `{schema: 1, set_id, state: running|done|aborted, started, updated, runs: [{label, mode, aim, netem, package, netcode, move, secs, state: pending|running|done|failed|skipped, started, finished, dir, result}]}`, `result` = obsah `result.json`: `shots, hits, unreg_pct, unreg_ci, head_shots, head_lost_pct, head_lost_ci, tel {HIT, FIX, UNREG, …, rep0_pct}, ping_ms` (medián), `tick, client_fps, moving_pct, shooter_resets`.
+Formát: `{schema: 1, set_id, state: running|done|aborted, started, updated, scenario?: {name, part, parts, rev}, runs: [{label, mode, aim, netem, package, netcode, move, secs, state: pending|running|done|failed|skipped, started, finished, dir, result}]}`, `result` = obsah `result.json`: `shots, hits, unreg_pct, unreg_ci, head_shots, head_lost_pct, head_lost_ci, tel {HIT, FIX, UNREG, …, rep0_pct}, ping_ms` (medián), `tick, client_fps, moving_pct, shooter_resets`.
 
 Názvy netcode (`netcode`, `NETCODE` v `status.py`, stejná tabulka v `admin/web/frontend/src/app/netbench/netcodes.ts`): **Stock**, **WSUTComp** (oficiální V30), **WSUTComp+** (náš build s telemetrií, netcode beze změny, `TRUUTComp_t23`), **TRUnet vN** jen pro skutečné úpravy netcode (v1 = `t22`, v2 = `t24`, další = v3).
 
