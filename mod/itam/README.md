@@ -38,7 +38,7 @@ sudo bash mod/itam/install.sh --remove     # iTAM pryč z map vote (sekce v ini 
 
 - Offline s 5 boty (headless klient se screenshoty, `tools/client-shots`): 5 životů, respawn, „LAST LIFE“, „YOU ARE OUT“, konec kola, v dalším kole zase 5 životů, scoreboard (kills = skóre, stats disabled).
 - Online na testovací instanci (6 botů): stažení balíčku z redirectu, replikace životů, respawn s NewNet instagibem. Release `TRUiTAM_v1` s živou konfigurací (bez `ServerPackages`) se stáhne přes `AddToPackageMap`.
-- Opraveno během testů: bot nad počet botů se v `RestartPlayer` zruší (Accessed None). `Accessed None 'P'` v `Team_GameBase.CheckForCampers` (trest za kempování hráče zabije nebo vyhodí) opravuje fork patch `ws3spn/0003`, v iTAM bude po sestavení proti příští verzi forku.
+- Opraveno během testů: bot nad počet botů se v `RestartPlayer` zruší (Accessed None). `Accessed None 'P'` v `Team_GameBase.CheckForCampers` (trest za kempování hráče zabije nebo vyhodí) opravuje fork patch `ws3spn/0003`, v iTAM od `TRUiTAM_v3`.
 
 ### Delší test (v2), headless klient offline s boty, `iTAMDebug=1`
 
@@ -51,4 +51,4 @@ sudo bash mod/itam/install.sh --remove     # iTAM pryč z map vote (sekce v ini 
 
 Opraveno ve v2: postih za dohled nepřítele (−200 000) teď vždycky převáží vzdálenosti (dřív −60 000 a místo na dohled mohlo vyhrát), přechod týmu = vyřazení, opakované resetování životů během odpočtu warmupu. `install.sh` maže starší verze před startem serveru a odstraní jejich záznamy map listu.
 
-**Na živém serveru:** od 23. 10. 2026 22:56 `TRUiTAM_v1`, od 23. 10. 23:51 `TRUiTAM_v2` (server prázdný, restart).
+**Na živém serveru:** od 23. 10. 2026 22:56 `TRUiTAM_v1`, od 23. 10. 23:51 `TRUiTAM_v2`, od 24. 10. 02:06 `TRUiTAM_v3` (přeložený proti `TRUTAM_v5` + `TRUUTComp_v5`; server prázdný, restart).

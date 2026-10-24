@@ -29,7 +29,7 @@ bash mod/welcome/install.sh TRUWelcome_v2   # jen když je server prázdný (jin
 
 Nahraje `.u` do `System`, `.uz2` na redirect, v `TAMServer.ini` nastaví `ServerActors=<balíček>.TRUWelcome` a `ServerPackages=<balíček>` (starší TRUWelcome nahradí a jejich soubory smaže), před a po udělá snapshot konfigurace.
 
-**Nasazeno 22. 10. 2026: `TRUWelcome_v4`** (textury TGA bez otřepů, volba serveru `bAlwaysShow`), předtím `_v2` (nové logo, 6 s) a `_v1` (starý znak, 7 s). Server option: `[TRUWelcome_vN.TRUWelcome] bAlwaysShow=True` ukáže uvítání při každém připojení (zapnuto jen na testu).
+**Nasazeno 24. 10. 2026 02:06: `TRUWelcome_v5`** (nastavení v `[Player TRUWelcomeSettings]`, F7 přepínače z forku v5), od 22. 10. `TRUWelcome_v4` (textury TGA bez otřepů, volba serveru `bAlwaysShow`), předtím `_v2` (nové logo, 6 s) a `_v1` (starý znak, 7 s). Server option: `[TRUWelcome_vN.TRUWelcome] bAlwaysShow=True` ukáže uvítání při každém připojení (zapnuto jen na testu).
 
 ## Názvy
 

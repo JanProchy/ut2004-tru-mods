@@ -21,7 +21,7 @@ Balíčky stahuje klient z redirectu (stovky bajtů). `MutUTComp.AddTRUImportPac
 sudo bash mod/compimport/build.sh       # → /srv/ut-build-compimport/System, na forku nezávisí
 ```
 
-Nasazení se forkem (v5): `.u` do `/opt/ut2004/System`, `.u.uz2` na redirect, do `ServerPackages` **ne**.
+Nasazeno s forkem v5 (24. 10. 2026 02:05): `.u` v `/opt/ut2004/System`, `.u.uz2` na redirectu, v `ServerPackages` **nejsou**.
 
 ## Bez importu: výchozí vzhled jako na TUS
 
