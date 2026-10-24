@@ -35,6 +35,15 @@ bash tools/netbench/matrix.sh 300 tools/netbench/scenarios-move.txt   # jiná sa
 
 Klient potřebuje hru v `~/ut2004-client` (viz `tools/client-shots/README.md`) a mapu DM-Rankin.
 
+## Spuštění z ut-admin (runner)
+
+Netcode benchmark → **Start a session** zařadí sadu scénářů nebo jeden běh do fronty v ut-admin. `runner.py` na tomto stroji (systemd user služba `ut-netbench-runner`, `tools/netbench/ut-netbench-runner.service`) se každých 30 s ptá `POST https://ut-admin.example/api/runner/next` s vlastním tokenem (`data/runner_token` v ut-admin, kopie `~/.config/ut-netbench/runner_token`), pustí `matrix.sh` nebo `run.sh` a výsledek nahlásí `POST /api/runner/done`. Vždy jen jedna úloha; průběh je vidět jako obvykle přes status feed. ut-admin ukazuje, kdy se runner naposledy ozval.
+
+```bash
+systemctl --user enable --now ut-netbench-runner     # jednou (linger je zapnutý)
+journalctl --user -u ut-netbench-runner -f
+```
+
 ## Průběh v ut-admin (status feed)
 
 `matrix.sh` vede `status.py`: `<OUT>/sets/<set id>/status.json` se při startu sady, startu a konci každého běhu a na konci sady zkopíruje na netcup do `/var/lib/ut-netbench/status.json`. ut-agent ho čte (`GET /v1/netbench/status`, živé počty z journalu `ut2004-bench` přes `/v1/netbench/live`) a ut-admin ho ukazuje na https://ut-admin.example/netbench včetně uložené historie sad (stejné `set_id` znovu odeslané s jiným obsahem přepíše uloženou sadu).
