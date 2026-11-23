@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TRUnet v7: UT2004 Netcode Benchmark</title>
+<style>
+  :root {
+    --bg: #090a0e;
+    --bg-elev: #11131b;
+    --bg-card: rgba(16, 18, 26, 0.93);
+    --bg-inset: #0b0d13;
+    --border: rgba(255, 255, 255, 0.095);
+    --border-strong: rgba(255, 255, 255, 0.19);
+    --text: #f4f1ea;
+    --text-dim: #b4b2c0;
+    --text-faint: #787688;
+    --tru: #ef4444;
+    --coral: #f0564b;
+    --ice: #58a6ff;
+    --emerald: #10b981;
+    --gold: #fbbf24;
+    --cyan: #22d3ee;
+    --purple: #a855f7;
+    --mono: ui-monospace, 'JetBrains Mono', 'Fira Code', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: 'Chakra Petch', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Accessible keyboard focus indicators */
+  .tab-btn:focus-visible, .btn-chip:focus-visible, .action-btn:focus-visible,
+  .mode-card:focus-visible, .fw-btn:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
+
+  .backdrop {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 65% 45% at 12% -5%, rgba(239, 68, 68, 0.14), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(88, 166, 255, 0.09), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 50% 105%, rgba(16, 185, 129, 0.06), transparent 65%),
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  }
+
+  .app {
+    position: relative; z-index: 1; max-width: 1440px; margin: 0 auto;
+    padding: 18px 22px 44px; transition: max-width 0.25s ease;
+  }
+  .app.full-width { max-width: 100%; padding: 18px 28px 44px; }
+
+  /* Top Brand Header + Dedicated Full-Width Page Tabs */
+  .site-header { margin-bottom: 20px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding: 8px 4px 14px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .emblem { width: 38px; height: 38px; flex-shrink: 0; filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.45)); }
+  .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .brand-title span.accent { color: var(--tru); }
+  .brand-sub { font-family: var(--mono); font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+    font-family: var(--mono); font-size: 10.5px; background: rgba(255, 255, 255, 0.055);
+    border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap;
+  }
+  .pill.live { background: rgba(16, 185, 129, 0.13); border-color: rgba(16, 185, 129, 0.34); color: #34d399; }
+  .pill.tru { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; }
+  .pill.ice { background: rgba(88, 166, 255, 0.12); border-color: rgba(88, 166, 255, 0.34); color: #93c5fd; }
+
+  /* Unmistakable full-width page-level tab bar */
+  .nav {
+    display: flex; align-items: stretch; gap: 4px; width: 100%;
+    border-bottom: 1px solid var(--border-strong);
+    background: rgba(14, 16, 23, 0.78);
+    border-radius: 12px 12px 0 0;
+    padding: 6px 8px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    appearance: none; border: none; border-bottom: 3px solid transparent;
+    background: transparent; color: var(--text-dim);
+    font-family: var(--sans); font-size: 13.5px; font-weight: 600;
+    padding: 10px 14px 11px; border-radius: 8px 8px 0 0;
+    cursor: pointer; transition: color 0.16s, background 0.16s, border-color 0.16s;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .tab-btn .num {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.06); color: var(--text-faint);
+  }
+  .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.045); }
+  .tab-btn:hover .num { color: var(--text-dim); }
+  .tab-btn.active {
+    color: #fff;
+    background: rgba(239, 68, 68, 0.11);
+    border-bottom-color: var(--tru);
+  }
+  .tab-btn.active .num {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+  }
+
+  .fw-btn {
+    appearance: none; border: 1px solid var(--border-strong); background: rgba(255,255,255,0.045);
+    color: var(--text); padding: 8px 12px; border-radius: 9px; cursor: pointer;
+    font-family: var(--mono); font-size: 11px; font-weight: 600; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .fw-btn:hover, .fw-btn.active { color: #fff; border-color: rgba(88,166,255,0.55); background: rgba(88,166,255,0.16); }
+
+  /* Editorial Hero Primer */
+  .hero-banner {
+    position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    background: linear-gradient(135deg, rgba(22, 24, 34, 0.94), rgba(12, 13, 19, 0.97));
+    padding: 22px 26px; margin-bottom: 18px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: center;
+  }
+  .hero-art-bg { position: absolute; right: -20px; top: -15px; width: 480px; height: 290px; opacity: 0.4; pointer-events: none; }
+  .hero-kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--coral); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 8px; }
+  .hero-banner h1 { font-size: 26px; line-height: 1.2; font-weight: 700; color: #fff; letter-spacing: -0.015em; margin-bottom: 9px; }
+  .hero-banner h1 em { font-style: normal; background: linear-gradient(90deg, #ff6b6b, #58a6ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero-lead { font-size: 13.5px; color: var(--text-dim); max-width: 660px; line-height: 1.6; }
+  .primer-cards { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .primer-card { background: rgba(10, 12, 18, 0.84); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; }
+  .primer-card h3 { font-size: 12px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .primer-card p { font-size: 12px; color: var(--text-dim); line-height: 1.48; }
+  .bullet-list { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 4px; }
+  .bullet-list li { position: relative; padding-left: 13px; font-size: 12px; color: var(--text-dim); line-height: 1.44; }
+  .bullet-list li::before { content: "•"; position: absolute; left: 0; color: var(--coral); font-weight: 700; }
+  .bullet-list li b { color: var(--text); }
+  .server-cta {
+    margin-top: 12px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 7px 10px 7px 12px; border-radius: 10px;
+    background: rgba(10, 12, 18, 0.88); border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 12px; color: var(--text-dim);
+  }
+  .server-cta .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.75); flex-shrink: 0; }
+  .server-cta code {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff;
+    background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+    user-select: all;
+  }
+  .copy-ip-btn {
+    appearance: none; cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.14); color: #bae6fd; transition: all 0.15s;
+  }
+  .copy-ip-btn:hover { background: rgba(56, 189, 248, 0.24); color: #fff; }
+  .copy-ip-btn.copied { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+  .join-link {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; color: #fca5a5; text-decoration: none;
+    padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12);
+    transition: all 0.15s;
+  }
+  .join-link:hover { background: rgba(239, 68, 68, 0.22); color: #fff; }
+
+  /* Big punchy headline phrases at top of Tab 2 */
+  .tru-hero-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .tru-phrase {
+    background: linear-gradient(145deg, rgba(22, 25, 36, 0.94), rgba(12, 14, 20, 0.96));
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--p-accent, var(--tru));
+    border-radius: 12px;
+    padding: 15px 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  .tru-phrase-big {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .tru-phrase-top {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .tru-ico-badge {
+    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--p-accent, #ef4444) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--p-accent, #ef4444) 36%, transparent);
+    color: var(--p-accent, #ef4444);
+  }
+  .ico { width: 14px; height: 14px; flex-shrink: 0; vertical-align: -2px; }
+  .ico-sm { width: 12px; height: 12px; flex-shrink: 0; vertical-align: -1.5px; }
+  .card-title .ico { width: 16px; height: 16px; color: var(--coral); opacity: 0.92; }
+  .tab-btn .ico { width: 15px; height: 15px; opacity: 0.72; }
+  .tab-btn.active .ico { opacity: 1; color: #fca5a5; }
+  .primer-card h3 { display: flex; align-items: center; gap: 6px; }
+  .slider-head > span { display: inline-flex; align-items: center; gap: 6px; }
+  .mode-title-left { display: inline-flex; align-items: center; gap: 7px; }
+  .pillar-tag { display: inline-flex; align-items: center; gap: 5px; }
+  .tru-phrase-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .tru-phrase-sub b { color: #34d399; }
+
+  .panel { display: none; animation: fadeIn 0.24s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.045), 0 8px 28px rgba(0,0,0,0.32);
+    border-radius: var(--radius); padding: 20px; position: relative; display: flex; flex-direction: column;
+  }
+  .card-head { margin-bottom: 12px; }
+  .card-title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .card-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .card-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.45; }
+
+  /* Unified Top Interactive Control Strip */
+  .ctrl-strip {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px;
+    margin-bottom: 14px; background: rgba(8, 10, 15, 0.82); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .ctrl-strip-label { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-faint); margin-right: 4px; user-select: none; }
+  .ctrl-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .ctrl-divider { width: 1px; height: 18px; background: var(--border-strong); margin: 0 4px; }
+
+  .btn-chip {
+    appearance: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px;
+    font-family: var(--mono); font-size: 11px; font-weight: 600; background: #171a24;
+    border: 1px solid rgba(255, 255, 255, 0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    color: var(--text-dim); cursor: pointer; transition: all 0.14s ease;
+  }
+  .btn-chip:hover { color: #fff; background: #212534; border-color: rgba(255, 255, 255, 0.28); transform: translateY(-1px); }
+  .btn-chip.active {
+    color: #fff; background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(153, 27, 27, 0.22));
+    border-color: rgba(239, 68, 68, 0.68); box-shadow: 0 0 14px rgba(239, 68, 68, 0.22), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .btn-chip i.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  .viz-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; align-items: stretch; }
+  .art-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; align-items: stretch; }
+  .sim-left, .viz-grid > *, .art-grid > *, .sim-layout > *, .card, .scroll-x { min-width: 0; }
+
+  /* Scroll wrapper for ultra-wide tables & multi-column SVGs on narrow mobile screens */
+  .scroll-x { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .min-w-wide { min-width: 720px; }
+  .mobile-scroll-hint { display: none; font-family: var(--mono); font-size: 10px; color: var(--ice); margin-bottom: 6px; text-align: right; }
+  @media (max-width: 740px) { .mobile-scroll-hint { display: block; } }
+
+  /* KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi {
+    position: relative; padding: 17px 19px; background: var(--bg-card); border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); border-radius: var(--radius); overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .kpi.hero { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(155deg, rgba(185, 28, 28, 0.2), rgba(16, 18, 26, 0.94) 65%); box-shadow: 0 8px 32px rgba(239, 68, 68, 0.14); }
+  .kpi::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent-line, var(--tru)), transparent); opacity: 0.85; }
+  .kpi-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); display: flex; justify-content: space-between; align-items: center; }
+  .kpi-val { font-family: var(--mono); font-size: 31px; font-weight: 700; color: #fff; margin: 6px 0 4px; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; }
+  .kpi-val small { font-size: 14px; color: var(--text-dim); font-weight: 500; }
+  .kpi-delta { font-size: 12px; color: var(--text-dim); }
+  .kpi-delta b { color: #34d399; font-weight: 600; }
+  .kpi-delta .muted { color: var(--text-faint); }
+
+  /* Filter Bar */
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 18px; }
+  .filter-group, .weight-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  select.ctrl-select, input.ctrl-num { background: #171a24; color: var(--text); border: 1px solid var(--border-strong); border-radius: 7px; padding: 6px 10px; font-family: var(--mono); font-size: 11.5px; cursor: pointer; }
+  select.ctrl-select:hover, input.ctrl-num:hover { border-color: rgba(255,255,255,0.3); }
+  input.ctrl-num { width: 52px; text-align: center; cursor: text; }
+  .weight-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-dim); background: rgba(255,255,255,0.035); padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table.lb { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .lb th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); text-align: left; padding: 8px 12px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+  .lb th small { display: block; font-size: 9.5px; color: var(--text-faint); text-transform: none; margin-top: 2px; }
+  .lb td { padding: 11px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); white-space: nowrap; vertical-align: middle; }
+  .lb tbody tr { transition: background 0.15s; cursor: pointer; }
+  .lb tbody tr:hover, .lb tbody tr.highlighted { background: rgba(255, 255, 255, 0.05); }
+  .lb tbody tr.rank-1 { background: linear-gradient(90deg, rgba(239, 68, 68, 0.13), rgba(16, 185, 129, 0.05) 55%, transparent); }
+  .nc-cell { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13.5px; color: #fff; }
+  .nc-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+  .score-badge { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #fff; }
+  .rank-num { font-family: var(--mono); font-size: 13px; color: var(--text-dim); text-align: center; width: 34px; }
+  .met-cell { min-width: 138px; }
+  .met-cell.win { background: rgba(16, 185, 129, 0.1); box-shadow: inset 3px 0 0 var(--emerald); }
+  .met-cell.tie { background: rgba(16, 185, 129, 0.045); }
+  .met-val { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: #fff; }
+  .met-place { font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); margin-right: 5px; }
+  .met-cell.win .met-place { color: #34d399; font-weight: 700; }
+  .met-cell.tie .met-place { color: #6ee7b7; }
+  .met-ci { display: block; font-family: var(--mono); font-size: 10px; color: var(--text-faint); margin-top: 2px; }
+  .met-from { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--cyan); }
+  .info-val { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  .info-val.best { color: #34d399; font-weight: 700; }
+
+  .nc-detail-box { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .nc-detail-box h4 { font-size: 14px; color: #fff; margin-bottom: 3px; display: flex; align-items: center; gap: 8px; }
+  .nc-detail-box p { font-size: 12.5px; color: var(--text-dim); max-width: 820px; }
+
+  .footnote { margin-top: 12px; font-size: 11.5px; color: var(--text-faint); line-height: 1.5; }
+  .footnote b { color: var(--text-dim); }
+
+  /* Scenario Cards (fit 5 across on 1440px+, never overflow narrow phones) */
+  .scen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+  .scen-card { background: rgba(11, 13, 19, 0.92); border: 1px solid var(--border); border-radius: 10px; padding: 14px 15px; }
+  .scen-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 10px; min-height: 24px; align-items: center; }
+  .chip { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); color: var(--text-dim); border: 1px solid rgba(255,255,255,0.07); white-space: nowrap; }
+  .chip.hi { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+  /* Simulators & Balanced Equal-Height Layouts */
+  .sim-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+  .sim-left { display: flex; flex-direction: column; min-width: 0; }
+  .canvas-frame {
+    position: relative; background: var(--bg-inset); border: 1px solid var(--border-strong);
+    border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
+    max-width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .canvas-frame canvas { display: block; width: 100%; height: auto; margin: auto 0; }
+  .canvas-legend {
+    display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 9px 14px;
+    background: rgba(14, 16, 23, 0.94); border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 10.5px; color: var(--text-dim);
+  }
+  .canvas-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .canvas-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .action-btn {
+    appearance: none; border: 1px solid rgba(239, 68, 68, 0.58);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.34), rgba(185, 28, 28, 0.24));
+    color: #fff; font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 6px 13px;
+    border-radius: 8px; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .action-btn:hover { background: rgba(239, 68, 68, 0.5); transform: translateY(-1px); }
+  .action-btn.sec { border-color: var(--border-strong); background: #191c27; color: var(--text); font-weight: 600; }
+  .action-btn.sec:hover { background: #232736; color: #fff; }
+
+  .mode-cards { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+  .mode-card {
+    text-align: left; padding: 12px 15px; border-radius: 11px; background: rgba(20, 23, 33, 0.82);
+    border: 1px solid var(--border); cursor: pointer; transition: all 0.16s;
+  }
+  .mode-card:hover { background: rgba(28, 32, 46, 0.92); border-color: var(--border-strong); transform: translateX(2px); }
+  .mode-card.active {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.17), rgba(18, 20, 29, 0.96));
+    border-color: rgba(239, 68, 68, 0.62); box-shadow: inset 3px 0 0 var(--tru), 0 4px 20px rgba(239, 68, 68, 0.14);
+  }
+  .mode-card-title { font-size: 13.5px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .mode-card-desc { font-size: 12px; color: var(--text-dim); line-height: 1.48; }
+
+  .slider-box { background: rgba(15, 17, 25, 0.9); border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .slider-box-title { font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); }
+  .slider-row { display: flex; flex-direction: column; gap: 5px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-dim); }
+  .slider-head b { font-family: var(--mono); color: #fff; background: rgba(255,255,255,0.06); padding: 1px 7px; border-radius: 5px; font-size: 11px; }
+  input[type="range"] { width: 100%; accent-color: var(--tru); cursor: pointer; height: 5px; }
+
+  .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  .pillar { background: var(--bg-card); border: 1px solid var(--border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); border-radius: var(--radius); padding: 17px 19px; }
+  .pillar-tag { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 5px; display: inline-block; margin-bottom: 8px; }
+  .pillar h3 { font-size: 15px; color: #fff; margin-bottom: 6px; }
+  .pillar p { font-size: 12.5px; color: var(--text-dim); line-height: 1.56; }
+
+  details.tech-notes { margin-top: 14px; background: rgba(12, 14, 20, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 11px 15px; font-size: 12px; color: var(--text-dim); }
+  details.tech-notes summary { cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ice); user-select: none; }
+  details.tech-notes p { margin-top: 8px; line-height: 1.55; }
+  details.tech-notes code { font-family: var(--mono); font-size: 11px; background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #fca5a5; }
+
+  .tel-bar { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #141720; border: 1px solid var(--border); margin: 10px 0 8px; }
+  .tel-seg { height: 100%; transition: width 0.4s ease; }
+  .tel-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .tel-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .tel-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+  .mini-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .mini-kpi { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .mini-kpi span { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+  .mini-kpi b { font-family: var(--mono); font-size: 16px; color: #34d399; }
+
+  .stat-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+
+  .tooltip {
+    position: fixed; pointer-events: none; z-index: 99; background: rgba(11, 13, 19, 0.97);
+    border: 1px solid var(--border-strong); border-radius: 9px; padding: 10px 13px; font-size: 12px;
+    color: var(--text); box-shadow: 0 12px 32px rgba(0,0,0,0.7); opacity: 0; transition: opacity 0.12s; max-width: 300px;
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip .tt-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .tooltip .tt-row b { color: #fff; }
+
+  @media (max-width: 1100px) {
+    .hero-banner, .viz-grid, .art-grid, .sim-layout, .pillar-grid { grid-template-columns: minmax(0, 1fr); }
+    .kpi-grid, .tru-hero-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .kpi-grid, .primer-cards, .tru-hero-strip { grid-template-columns: minmax(0, 1fr); }
+    .app { padding: 10px 12px 24px; }
+    .nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+    .hero-banner { padding: 16px; }
+    .hero-banner h1 { font-size: 21px; }
+  }
+  .scatter-mobile-legend { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+  .scatter-mobile-legend span { display: inline-flex; align-items: center; gap: 5px; line-height: 1.25; }
+  .scatter-mobile-legend b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; font-size: 9.5px; color: #090a0e; flex-shrink: 0; }
+  @media (max-width: 640px) { .scatter-mobile-legend { display: grid; } }
+</style>
+</head>
+<body>
+<div class="backdrop"></div>
+<div class="tooltip" id="tooltip"></div>
+
+<div class="app" id="app-root">
+  <!-- TOP HEADER + DEDICATED PAGE TABS -->
+  <header class="site-header">
+    <div class="topbar">
+      <div class="brand">
+        <svg class="emblem" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="#140D09" stroke="#8E1B17" stroke-width="5"/>
+          <circle cx="100" cy="100" r="78" stroke="#ef4444" stroke-width="2" stroke-dasharray="14 8" opacity="0.7"/>
+          <path d="M100 175 L52 46 L160 122 L40 122 L148 46 Z" stroke="#ef4444" stroke-width="3.5" stroke-linejoin="round" fill="rgba(239,68,68,0.08)"/>
+          <path d="M100 32 L110 158 L100 178 L90 158 Z" fill="#D3402B" stroke="#f3efe6" stroke-width="1.5"/>
+          <line x1="16" y1="103" x2="184" y2="103" stroke="#ff5a3c" stroke-width="2.5" opacity="0.85"/>
+          <circle cx="100" cy="103" r="9" fill="#fff" stroke="#ef4444" stroke-width="4"/>
+        </svg>
+        <div>
+          <div class="brand-title"><span>THE REAL UNREAL</span> <span class="accent">// TRUNET v7</span></div>
+          <div class="brand-sub" id="meta-runs">UT2004 Hitscan Netcode Benchmark · 145,643 Lightning Gun Shots · 9 Netcodes</div>
+        </div>
+      </div>
+
+      <button class="fw-btn" id="btn-fw" title="Toggle full-width layout"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Full Width</button>
+    </div>
+
+    <nav class="nav" role="tablist" aria-label="Benchmark pages">
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-unreg" data-tab="unreg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How Unreg Happens</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trunet" data-tab="trunet"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>What TRUnet v7 Does</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-dataart" data-tab="dataart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Visual Data Explorer</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-overview" data-tab="overview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Benchmark & Ranking</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-scenarios" data-tab="scenarios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenarios & Headshots</button>
+    </nav>
+  </header>
+
+  <!-- ==================== TAB 1: PRIMER + UNREG SIMULATOR ==================== -->
+  <section class="panel active" id="tab-unreg" role="tabpanel">
+    <div class="hero-banner">
+      <canvas class="hero-art-bg" id="hero-art-canvas"></canvas>
+      <div style="position:relative;z-index:1;">
+        <h1 style="margin-bottom:8px;"><em>TRUnet v7</em> · UT2004 Lightning Gun Netcode Benchmark</h1>
+        <ul class="bullet-list">
+          <li><b>145,643 automated LG shots</b> tested across 9 UT2004 netcodes.</li>
+          <li>Measured with real ping, jitter, packet loss, and dodge movement.</li>
+          <li>Compare Stock, WSUTComp, HexedNET, TUS, MiA, and <b>TRUnet v7</b>.</li>
+        </ul>
+        <div class="server-cta">
+          <span class="live-dot"></span>
+          <span>Try it yourself in UT2004:</span>
+          <code id="server-ip-text">159.195.136.120:7777</code>
+          <button class="copy-ip-btn" id="btn-copy-ip" type="button"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy IP</button>
+          <a class="join-link" href="ut2004://159.195.136.120:7777"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polygon points="6 3 20 12 6 21 6 3"/></svg>Join</a>
+        </div>
+      </div>
+      <div class="primer-cards">
+        <div class="primer-card">
+          <h3 style="color:var(--ice);"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>What is Netcode?</h3>
+          <ul class="bullet-list">
+            <li>Matches <b>what you saw</b> when you clicked fire with server history.</li>
+            <li>Rewinds enemy positions by your ping so you don't have to lead hitscan.</li>
+          </ul>
+        </div>
+        <div class="primer-card">
+          <h3 style="color:var(--coral);"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>What is an "Unreg"?</h3>
+          <ul class="bullet-list">
+            <li>Your beam hits cleanly on screen, but the server says <b>0 HP miss</b>.</li>
+            <li>Or a clean <b>140 HP headshot</b> gets downgraded to a <b>70 HP body hit</b>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>Interactive Unreg Simulator</div>
+          <div class="pill" id="unreg-readout">Offset: 26 UU · Result: UNREG</div>
+        </div>
+        <div class="card-sub">Pick a failure mode, tweak ping or speed, or click <b>Fire LG</b> to test shots live.</div>
+      </div>
+
+      <!-- Unified Top Control Strip (matches every other tab!) -->
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Failure Mode:</span>
+        <div class="ctrl-group" id="unreg-top-modes">
+          <button class="btn-chip active" data-umode="stock">1. No Ping Comp (Stock)</button>
+          <button class="btn-chip" data-umode="extrap">2. Dodge Extrapolation</button>
+          <button class="btn-chip" data-umode="head">3. Headshot Desync</button>
+          <button class="btn-chip" data-umode="jitter">4. Jitter & Tickrate</button>
+        </div>
+        <div class="ctrl-divider"></div>
+        <span class="ctrl-strip-label">Playback:</span>
+        <div class="ctrl-group">
+          <button class="action-btn" id="btn-fire-unreg"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>Fire LG</button>
+          <button class="action-btn sec" id="btn-pause-unreg">Pause</button>
+          <div class="ctrl-group" id="unreg-speed-btns">
+            <button class="btn-chip" data-spd="0.25">0.25×</button>
+            <button class="btn-chip active" data-spd="0.5">0.5×</button>
+            <button class="btn-chip" data-spd="1">1×</button>
+          </div>
+          <label style="font-size:11.5px;color:var(--text-dim);display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin-left:4px;">
+            <input type="checkbox" id="chk-autofire" checked style="accent-color:var(--tru);"> Auto-fire
+          </label>
+        </div>
+      </div>
+
+      <div class="sim-layout">
+        <div class="sim-left">
+          <div class="canvas-frame">
+            <canvas id="unreg-canvas"></canvas>
+            <div class="canvas-legend">
+              <span><i style="background:#38bdf8"></i>Client view (where you aim)</span>
+              <span><i style="background:#10b981"></i>Server hitbox (25 UU radius)</span>
+              <span><i style="background:#ef4444"></i>Shooter / Unreg miss</span>
+              <span><i style="background:rgba(16,185,129,0.5)"></i>Server tick history</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="mode-cards" id="unreg-modes">
+            <button class="mode-card active" data-umode="stock">
+              <div class="mode-card-title"><span class="mode-title-left"><svg class="ico" style="color:#ef4444" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>1. No Ping Compensation (Stock)</span> <span class="pill tru">14.8% unreg</span></div>
+              <ul class="bullet-list">
+                <li>Server checks your shot against the target's <b>live</b> position.</li>
+                <li>At 50 ms ping, a 660 UU/s dodge shifts <b>33 UU</b> (wider than the 25 UU hitbox).</li>
+              </ul>
+            </button>
+            <button class="mode-card" data-umode="extrap">
+              <div class="mode-card-title"><span class="mode-title-left"><svg class="ico" style="color:#38bdf8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>2. Client Extrapolation on Dodge</span> <span class="pill ice">Engine limit</span></div>
+              <ul class="bullet-list">
+                <li>UT2004 predicts enemy motion in a straight line between packets.</li>
+                <li>On a sudden dodge, your screen shows a spot that <b>never existed</b> on the server.</li>
+              </ul>
+            </button>
+            <button class="mode-card" data-umode="head">
+              <div class="mode-card-title"><span class="mode-title-left"><svg class="ico" style="color:#fbbf24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>3. Headshot Animation Desync</span> <span class="pill">24.3% dropped (WSUTComp)</span></div>
+              <ul class="bullet-list">
+                <li>Rewind moves the body cylinder, <b>not the skeletal animation</b>.</li>
+                <li>When the animated head leans away from the server's pose guess, 140 HP drops to 70 HP.</li>
+              </ul>
+            </button>
+            <button class="mode-card" data-umode="jitter">
+              <div class="mode-card-title"><span class="mode-title-left"><svg class="ico" style="color:#a855f7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>4. Jitter, Packet Loss & Tickrate</span> <span class="pill">Rewind error</span></div>
+              <ul class="bullet-list">
+                <li>Network jitter and low tickrate push the rewound timestamp off target.</li>
+                <li>Big eye-position desync (&gt;35 UU) makes the server discard your aim.</li>
+              </ul>
+            </button>
+          </div>
+
+          <div class="slider-box">
+            <div class="slider-box-title">Live Simulation Controls</div>
+            <div class="slider-row">
+              <label class="slider-head" for="sl-ping"><span><svg class="ico-sm" style="color:var(--ice)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>Ping (Round-Trip Time)</span><b id="val-ping">55 ms</b></label>
+              <input type="range" id="sl-ping" min="10" max="120" value="55">
+            </div>
+            <div class="slider-row">
+              <label class="slider-head" for="sl-jitter"><span><svg class="ico-sm" style="color:#a855f7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Network Jitter</span><b id="val-jitter">8 ms</b></label>
+              <input type="range" id="sl-jitter" min="0" max="25" value="8">
+            </div>
+            <div class="slider-row">
+              <label class="slider-head" for="sl-speed"><span><svg class="ico-sm" style="color:var(--coral)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Target Speed (Walk 440 → Dodge 660 UU/s)</span><b id="val-speed">580 UU/s</b></label>
+              <input type="range" id="sl-speed" min="300" max="720" step="20" value="580">
+            </div>
+            <div class="slider-row">
+              <label class="slider-head" for="sl-tick"><span><svg class="ico-sm" style="color:#10b981" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>Server Tickrate</span><b id="val-tick">90 Hz (11.1 ms/tick)</b></label>
+              <input type="range" id="sl-tick" min="35" max="120" step="5" value="90">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: WHAT TRUNET v7 DOES ==================== -->
+  <section class="panel" id="tab-trunet" role="tabpanel">
+    <!-- Big Headline Phrases on Top -->
+    <div class="tru-hero-strip">
+      <div class="tru-phrase" style="--p-accent:#ef4444;">
+        <div class="tru-phrase-top">
+          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <div class="tru-phrase-big" style="margin-bottom:0;">Putting More Trust in the Client</div>
+        </div>
+        <div class="tru-phrase-sub">Uses what the shooter saw to guide close-call checks</div>
+      </div>
+      <div class="tru-phrase" style="--p-accent:#10b981;">
+        <div class="tru-phrase-top">
+          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+          <div class="tru-phrase-big" style="margin-bottom:0;">Improving Server Algorithms</div>
+        </div>
+        <div class="tru-phrase-sub">Searches ±time rewind history for both body and headshots</div>
+      </div>
+      <div class="tru-phrase" style="--p-accent:#38bdf8;">
+        <div class="tru-phrase-top">
+          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></span>
+          <div class="tru-phrase-big" style="margin-bottom:0;">Bounded Hitbox Tolerances</div>
+        </div>
+        <div class="tru-phrase-sub">10 UU body and 2.0× head radius to absorb engine desync</div>
+      </div>
+      <div class="tru-phrase" style="--p-accent:#a855f7;">
+        <div class="tru-phrase-top">
+          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div class="tru-phrase-big" style="margin-bottom:0;">Keeping Server Authority on Misses</div>
+        </div>
+        <div class="tru-phrase-sub">Tolerances stay off on misses; stray server hits are revoked</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Interactive Shot Evaluation Pipeline</div>
+          <button class="action-btn" id="btn-replay-tru"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay Shot</button>
+        </div>
+        <div class="card-sub">Watch how each netcode handles the exact same dodge, jumping headshot, or near-miss.</div>
+      </div>
+
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Netcode:</span>
+        <div class="ctrl-group" id="tru-nc-btns">
+          <button class="btn-chip" data-tnc="stock"><i class="dot" style="background:#a1a1aa"></i>Stock</button>
+          <button class="btn-chip" data-tnc="tus"><i class="dot" style="background:#a855f7"></i>TUS / MiA</button>
+          <button class="btn-chip" data-tnc="ws"><i class="dot" style="background:#22c55e"></i>WSUTComp</button>
+          <button class="btn-chip active" data-tnc="trunet"><i class="dot" style="background:#ef4444"></i>TRUnet v7</button>
+        </div>
+        <div class="ctrl-divider"></div>
+        <span class="ctrl-strip-label">Test Case:</span>
+        <div class="ctrl-group" id="tru-case-btns">
+          <button class="btn-chip active" data-tcase="dodge">Dodge (Body)</button>
+          <button class="btn-chip" data-tcase="head">Jump (Headshot)</button>
+          <button class="btn-chip" data-tcase="miss">Miss (Anti-Ghost)</button>
+        </div>
+      </div>
+
+      <div class="sim-layout">
+        <div class="sim-left">
+          <div class="canvas-frame">
+            <canvas id="trunet-canvas"></canvas>
+            <div class="canvas-legend">
+              <span><i style="background:#38bdf8"></i>Client view / aim</span>
+              <span><i style="background:#10b981"></i>Server hitbox</span>
+              <span><i style="background:#ef4444"></i>TRUnet v7 tolerance zone (client-hit gated)</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(11,13,19,0.88);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="card-title" style="font-size:14.5px;margin-bottom:4px;">Server Decision Steps · <span id="tru-active-name" style="color:var(--tru);">TRUnet v7</span></div>
+            <div id="tru-step-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div class="card-title" style="font-size:13px;" id="tel-heading">Recorded TRUnet v7 Telemetry (61 benchmark runs)</div>
+            <div class="card-sub" style="margin-bottom:6px;font-size:11.5px;">Outcome breakdown of every recorded TRUnet v7 shot where either client or server saw a hit</div>
+            <div class="tel-bar" id="tel-bar"></div>
+            <div class="tel-legend" id="tel-legend"></div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+              <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);margin-bottom:8px;">TRUnet v7 Benchmark Headline Rates (Pooled)</div>
+              <div class="mini-kpi-grid" style="margin-top:0;padding-top:0;border-top:none;">
+                <div class="mini-kpi"><span>Damage Lost</span><b>1.24%</b></div>
+                <div class="mini-kpi"><span>Unreg Rate</span><b>0.09%</b></div>
+                <div class="mini-kpi"><span>Dropped Headshots</span><b>3.71%</b></div>
+                <div class="mini-kpi"><span>Ghost Hits</span><b>0.76%</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pillar-grid">
+      <div class="pillar">
+        <span class="pillar-tag" style="background:rgba(239,68,68,0.16);color:#fca5a5;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>1 · Body Tolerance (≤ 10 UU)</span>
+        <h3>Handling Client Extrapolation</h3>
+        <ul class="bullet-list">
+          <li>Runs only when your client saw a hit and ±time search still missed.</li>
+          <li>Accepts the hit if your beam grazed within <b>10 UU</b> of the rewound cylinder.</li>
+          <li><b>Measured:</b> unreg drops from 0.39% to <b>0.09%</b>.</li>
+        </ul>
+      </div>
+      <div class="pillar">
+        <span class="pillar-tag" style="background:rgba(16,185,129,0.16);color:#6ee7b7;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>2 · Headshot Search + 2.0× Head Tolerance</span>
+        <h3>Compensating for Animation Desync</h3>
+        <ul class="bullet-list">
+          <li>Standard UTComp stops searching as soon as it finds a body hit.</li>
+          <li>TRUnet v7 checks within <b>2.0× head radius</b> and scans the ±time window when you saw a headshot.</li>
+          <li><b>Measured:</b> dropped headshots fall from 24.3% to <b>3.71%</b> (<span id="pillar-hs-record">5/5 common scenarios won, 40–0</span>).</li>
+        </ul>
+      </div>
+      <div class="pillar">
+        <span class="pillar-tag" style="background:rgba(56,189,248,0.16);color:#7dd3fc;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>3 · Anti-Ghost Guard (0.76%)</span>
+        <h3>Client-Gated Checks Only</h3>
+        <ul class="bullet-list">
+          <li>Both tolerances stay <b>off</b> whenever your client missed.</li>
+          <li>Accidental server hits on missed shots are still revoked (41 ghosts blocked).</li>
+          <li><b>Measured:</b> <b>0.76% ghost hits</b> (95% CI overlaps #1 HexedNET at 0.65%).</li>
+        </ul>
+      </div>
+      <div class="pillar">
+        <span class="pillar-tag" style="background:rgba(168,85,247,0.16);color:#d8b4fe;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>4 · Comparison with TUS & MiA</span>
+        <h3>How Other Modded Buffers Differ</h3>
+        <ul class="bullet-list">
+          <li>TUS Legacy and MiA disable ±time search, leading to more unregs and 5–7% ghost hits.</li>
+          <li><b>TUS Clamp & Ultra</b> use an integer clamp on float ms, so their buffer evaluates to <b>0 ms</b>.</li>
+          <li><b>TUS Softmax</b> reads quarter-scaled ping, applying its "&lt;35 ms" boost up to ~140 ms.</li>
+        </ul>
+      </div>
+    </div>
+
+    <details class="tech-notes">
+      <summary>Technical implementation notes (UnrealScript identifiers & telemetry codes)</summary>
+      <p><b>Body tolerance:</b> <code>TRUNearMiss()</code> evaluates closest point-to-cylinder distance across <code>±(0.04 + 2·AverDT)</code> when <code>bBelievesHit == true</code>; accepted hits log <code>res=TOL</code> with <code>TRUBodyTolerance=10.0</code>. <b>Headshot search & tolerance:</b> <code>TRUIsHeadShot()</code> checks <code>TRUHeadDist() &lt; HeadRadius * HeadScale * 2.0</code> when <code>bBelievesHead == true</code>, followed by ±time rewind search (<code>TelHeadFix</code>). <b>Anti-ghost guard:</b> when <code>bBelievesHit == false</code>, both tolerances are skipped and WSUTComp's revocation path (<code>res=REV</code>) remains active. <b>TUS bugs:</b> <code>Clamp(Ping * 0.001, ...)</code> uses integer <code>Clamp</code> instead of <code>FClamp</code> (returns 0), and <code>PRI.Ping</code> stores <code>ping / 4</code>. <b>Hitbox rewind:</b> <code>PawnCollisionCopy</code> stores rewound position/rotation/crouch only; <code>IsReasonable</code> enforces a 35 UU eye-position delta.</p>
+    </details>
+  </section>
+
+  <!-- ==================== TAB 3: VISUAL DATA EXPLORER ==================== -->
+  <section class="panel" id="tab-dataart" role="tabpanel">
+    <div class="art-grid">
+      <!-- Left Card: Radial Orbital Constellation -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Normalized 5-Metric Radar Fingerprint</div>
+          <div class="card-sub">Axes are scaled relative to the measured field (0% = worst measured netcode, 100% = best measured netcode). Select a netcode below to isolate its polygon.</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Select Netcode:</span>
+          <div class="ctrl-group" id="radial-pills"></div>
+        </div>
+        <div class="canvas-frame" style="flex:1;">
+          <canvas id="radial-canvas"></canvas>
+        </div>
+        <div class="stat-strip" id="radial-summary"></div>
+      </div>
+
+      <!-- Right Card: Animated Sankey Shot Flow -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6"/><path d="M8.5 8.5 15.5 15.5"/></svg>Shot Outcomes per 10,000 Shots (Normalized Projection)</div>
+          <div class="card-sub">Illustrative flow built from each netcode's disjoint body-only, head-only, and near-miss benchmark rates (4,500 head · 4,500 body · 1,000 near-miss).</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Select Netcode:</span>
+          <div class="ctrl-group" id="sankey-nc-btns"></div>
+        </div>
+        <div class="canvas-frame" style="flex:1;">
+          <canvas id="sankey-canvas"></canvas>
+        </div>
+        <div class="stat-strip" id="sankey-summary"></div>
+        <div class="footnote" style="margin-top:6px;">Minimum bar/ribbon thickness is padded slightly so small rates remain visible; 4,500 head + 4,500 body split yields 8 unregs/10k for TRUnet v7 (0.09% pooled).</div>
+      </div>
+    </div>
+
+    <!-- Flowing Multi-Scenario Wave Ribbons -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Scenario Stability Waveforms Across All Common Test Environments</div>
+        <div class="card-sub">Each spline traces one netcode across every scenario measured by all 9 netcodes (latest run per scenario). Lower and flatter = rock-solid consistency.</div>
+      </div>
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Select Metric:</span>
+        <div class="ctrl-group" id="wave-metric-btns">
+          <button class="btn-chip active" data-wm="head">Dropped Headshots</button>
+          <button class="btn-chip" data-wm="dmg">Damage Lost</button>
+          <button class="btn-chip" data-wm="unreg">Unreg</button>
+        </div>
+      </div>
+      <div class="mobile-scroll-hint">← Scroll horizontally to view all scenarios →</div>
+      <div class="scroll-x"><div id="wave-wrap" class="min-w-wide"></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: OVERVIEW & RANKING ==================== -->
+  <section class="panel" id="tab-overview" role="tabpanel">
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="controls-bar">
+      <div class="filter-group">
+        <span class="ctrl-strip-label">Filters:</span>
+        <select class="ctrl-select" id="f-move" aria-label="Shooter movement filter">
+          <option value="all">Shooter: still + moving</option>
+          <option value="0">Shooter: still</option>
+          <option value="1">Shooter: moving</option>
+        </select>
+        <select class="ctrl-select" id="f-target" aria-label="Target type filter">
+          <option value="all">Target: bot + client</option>
+          <option value="bot">Target: scripted bot</option>
+          <option value="client">Target: live client</option>
+        </select>
+        <select class="ctrl-select" id="f-netem" aria-label="Network profile filter">
+          <option value="all">Network: every profile</option>
+          <option value="25ms">25±8 ms · 0.5% loss</option>
+          <option value="30ms">30±15 ms pareto · 1% loss</option>
+          <option value="clean">Clean link (~17 ms)</option>
+        </select>
+        <select class="ctrl-select" id="f-tick" aria-label="Server tickrate filter">
+          <option value="all">Tickrate: all (90+120 Hz)</option>
+          <option value="90">90 Hz</option>
+          <option value="120">120 Hz</option>
+        </select>
+      </div>
+      <div class="weight-group">
+        <span class="ctrl-strip-label">Score Weights:</span>
+        <label class="weight-pill">Dmg lost <input type="number" class="ctrl-num" id="w-dmg" min="0" max="10" step="0.5" value="4"></label>
+        <label class="weight-pill">Ghost <input type="number" class="ctrl-num" id="w-ghost" min="0" max="10" step="0.5" value="1"></label>
+        <label class="weight-pill">Smooth <input type="number" class="ctrl-num" id="w-snaps" min="0" max="10" step="0.5" value="1"></label>
+        <button class="btn-chip" id="btn-reset-w">Reset</button>
+      </div>
+    </div>
+
+    <div class="viz-grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="12" cy="11" r="1.5" fill="currentColor"/><circle cx="18" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/></svg>The Netcode Trade-Off: Damage Lost vs. Ghost Hits</div>
+            <span class="pill tru">Lower is better</span>
+          </div>
+          <div class="card-sub">Bottom-left = sweet spot (registers earned hits without granting unearned ones). Crosshairs = 95% confidence intervals.</div>
+        </div>
+        <div id="scatter-wrap" style="margin-top:auto;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" id="bar-title">Damage Lost (%)</div>
+          <div class="card-sub" id="bar-sub">Unreg = whole shot lost (70/140 HP), dropped headshot = 70 HP lost</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Metric:</span>
+          <div class="ctrl-group" id="bar-metric-btns">
+            <button class="btn-chip active" data-m="dmg">Dmg lost</button>
+            <button class="btn-chip" data-m="unreg">Unreg</button>
+            <button class="btn-chip" data-m="head">Dropped Headshots</button>
+            <button class="btn-chip" data-m="ghost">Ghost</button>
+            <button class="btn-chip" data-m="snaps">Smooth</button>
+          </div>
+        </div>
+        <div id="bar-wrap" style="flex:1;display:flex;flex-direction:column;justify-content:center;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Overall Netcode Ranking</div>
+          <div class="pill" id="common-summary">11 dmg · 2 ghost · 3 smooth scenarios</div>
+        </div>
+        <div class="card-sub">Click any netcode row to inspect its technical implementation. <b>≈</b> indicates the 95% confidence interval overlaps the metric winner.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb">
+          <thead>
+            <tr>
+              <th style="text-align:center">#</th>
+              <th>Netcode</th>
+              <th style="text-align:right">Score</th>
+              <th id="th-dmg">Damage lost <small>×4 · 11 scenarios</small></th>
+              <th id="th-ghost">Ghost hits <small>×1 · 2 scenarios</small></th>
+              <th id="th-snaps">Smoothness <small>×1 · 3 scenarios</small></th>
+              <th>Unreg <small>pooled all runs</small></th>
+              <th title="Client saw a 140 HP headshot, server only awarded a 70 HP body hit or missed">Dropped Headshots <small>140 → 70/0 HP</small></th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+      <div class="nc-detail-box" id="nc-detail"></div>
+      <div class="footnote"><b>Methodology:</b> Scored columns (Damage lost, Ghost hits, Smoothness) pool the latest run per scenario over scenarios measured by all 9 netcodes (equal conditions, 95% Wilson / Poisson intervals). Reference columns (Unreg, Dropped Headshots) pool all matching runs weighted by shot count, so headline figures reflect total shot-weighted rates rather than an unweighted average of scenarios.</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: SCENARIOS & HEADSHOTS ==================== -->
+  <section class="panel" id="tab-scenarios" role="tabpanel">
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title" id="dot-title">Behind the Best: Dropped Headshots</div>
+        <div class="card-sub">Each dot = one scenario measured by all 9 netcodes. Vertical bar = mean percentage points (pp) behind the winner.</div>
+      </div>
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Select Metric:</span>
+        <div class="ctrl-group" id="scen-metric-btns">
+          <button class="btn-chip active" data-sm="head">Dropped Headshots</button>
+          <button class="btn-chip" data-sm="dmg">Damage lost</button>
+          <button class="btn-chip" data-sm="unreg">Unreg</button>
+          <button class="btn-chip" data-sm="ghost">Ghost hits</button>
+        </div>
+      </div>
+      <div class="mobile-scroll-hint">← Scroll horizontally to view full ranking table →</div>
+      <div class="scroll-x"><div id="dotplot-wrap" class="min-w-wide"></div></div>
+      <div class="footnote"><b>Note on scenario counts & Wins–Losses:</b> Only scenarios completed by all 9 netcodes are compared head-to-head here (e.g., 5 common headshot scenarios vs. 11 combined body+head scenarios in Damage Lost). <b>Within Best CI</b> counts scenarios where a netcode's 95% confidence interval overlaps the scenario winner's interval. <b>Wins – Losses</b> counts pairwise head-to-head comparisons across those common scenarios where the two netcodes' 95% confidence intervals do not overlap (statistically separated wins vs. losses).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenario-by-Scenario Breakdown</div>
+          <span class="pill" id="scen-count-pill">5 scenarios</span>
+        </div>
+        <div class="card-sub">Head-to-head comparison of all 9 netcodes under identical network and movement conditions (latest run per scenario).</div>
+      </div>
+      <div class="scen-grid" id="scen-grid"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const RAW = {"netems":["","delay 25ms 8ms distribution normal loss 0.5%","delay 30ms 15ms distribution pareto loss 1% 25%"],"targets":["bot","delay 25ms 8ms distribution normal loss 0.5%","delay 30ms 15ms distribution pareto loss 1% 25%","none"],"runs":[["stock","body",0,0,3,90,"20261025-140106",411,1.2,0,null,null,null,null],["TRUUTComp_t30","body",0,0,3,90,"20261025-140106",411,0.0,0,null,null,null,null],["TRUUTComp_t35","body",0,0,3,90,"20261025-140106",411,0.0,0,null,null,null,null],["TRUUTComp_t30","body",1,0,1,90,"20261025-140106",411,0.5,0,null,null,null,null],["TRUUTComp_t35","body",1,0,1,90,"20261025-140106",411,0.2,0,null,null,null,null],["TRUUTComp_t30","body",2,0,2,90,"20261025-140106",410,2.0,0,null,null,null,null],["TRUUTComp_t35","body",2,0,2,90,"20261025-140106",411,0.2,0,null,null,null,null],["TRUUTComp_t30","body",1,1,1,90,"20261025-140106",411,0.7,0,null,null,null,null],["TRUUTComp_t35","body",1,1,1,90,"20261025-140106",407,0.0,0,null,null,null,null],["TRUUTComp_t30","body",2,1,2,90,"20261025-140106",411,0.5,0,null,null,null,null],["TRUUTComp_t35","body",2,1,2,90,"20261025-140106",409,0.0,0,null,null,null,null],["MiA_NewNetv4","body",2,1,2,90,"20261025-140106",394,1.5,0,null,null,null,null],["TRUUTComp_t35","body",1,0,0,90,"20261025-140106",409,0.0,0,null,null,null,null],["MiA_NewNetv4","body",1,0,0,90,"20261025-140106",402,0.5,0,null,null,null,null],["TRUUTComp_t35","head",1,0,1,90,"20261025-140106",410,0.0,410,2.4,null,null,null],["MiA_NewNetv4","head",1,0,1,90,"20261025-140106",406,4.9,406,48.5,null,null,null],["TRUUTComp_t35","head",2,0,2,90,"20261025-140106",409,0.0,409,2.2,null,null,null],["MiA_NewNetv4","head",2,0,2,90,"20261025-140106",406,4.4,406,46.1,null,null,null],["TRUUTComp_t35","head",1,1,1,90,"20261025-140106",408,0.0,408,4.4,null,null,null],["MiA_NewNetv4","head",1,1,1,90,"20261025-140106",394,4.6,394,48.5,null,null,null],["TRUUTComp_t91","head",1,1,1,90,"20261025-140106",407,6.6,407,19.4,null,null,null],["MiA_NewNetv4","head",2,1,2,90,"20261025-140106",391,4.9,391,36.1,null,null,null],["TRUUTComp_t91","head",2,1,2,90,"20261025-140106",406,8.1,406,21.9,null,null,null],["MiA_NewNetv4","head",1,0,0,90,"20261025-140106",401,4.2,401,45.4,null,null,null],["TRUUTComp_t91","head",1,0,0,90,"20261025-140106",408,7.4,408,29.9,null,null,null],["MiA_NewNetv4","miss",1,0,1,90,"20261025-140106",393,null,0,null,6.1,null,null],["TRUUTComp_t91","miss",1,0,1,90,"20261025-140106",403,null,0,null,4.7,null,null],["MiA_NewNetv4","miss",2,1,2,90,"20261025-140106",388,null,0,null,3.9,null,null],["TRUUTComp_t91","miss",2,1,2,90,"20261025-140106",405,null,0,null,3.0,null,null],["HexedNETv10rc1","miss",2,1,2,90,"20261025-140106",397,null,0,null,0.8,null,null],["TRUUTComp_t91","body",0,0,3,90,"20261025-140106",410,0.0,0,null,null,null,null],["HexedNETv10rc1","body",0,0,3,90,"20261025-140106",411,0.0,0,null,null,null,null],["TRUUTComp_t91","body",1,0,1,90,"20261025-140106",410,1.5,0,null,null,null,null],["HexedNETv10rc1","body",1,0,1,90,"20261025-140106",411,1.2,0,null,null,null,null],["TRUUTComp_t91","body",2,0,2,90,"20261025-140106",409,0.7,0,null,null,null,null],["HexedNETv10rc1","body",2,0,2,90,"20261025-140106",411,0.5,0,null,null,null,null],["TRUUTComp_t91","body",1,1,1,90,"20261025-140106",410,2.0,0,null,null,null,null],["HexedNETv10rc1","body",1,1,1,90,"20261025-140106",398,0.5,0,null,null,null,null],["TRUUTComp_t32","body",1,1,1,90,"20261025-140106",410,2.0,0,null,null,null,null],["HexedNETv10rc1","body",2,1,2,90,"20261025-140106",398,0.5,0,null,null,null,null],["TRUUTComp_t32","body",2,1,2,90,"20261025-140106",411,2.9,0,null,null,null,null],["HexedNETv10rc1","body",1,0,0,90,"20261025-140106",405,4.7,0,null,null,null,null],["TRUUTComp_t32","body",1,0,0,90,"20261025-140106",409,1.7,0,null,null,null,null],["HexedNETv10rc1","head",1,0,1,90,"20261025-140106",410,1.7,410,23.4,null,null,null],["TRUUTComp_t32","head",1,0,1,90,"20261025-140106",408,5.4,408,32.1,null,null,null],["WSUTComp_V30","body",0,0,3,90,"20261025-140121-i2",411,0.0,0,null,null,null,null],["TRUUTComp_t92","body",0,0,3,90,"20261025-140121-i2",410,0.7,0,null,null,null,null],["WSUTComp_V30","body",1,0,1,90,"20261025-140121-i2",411,0.0,0,null,null,null,null],["TRUUTComp_t92","body",1,0,1,90,"20261025-140121-i2",410,1.2,0,null,null,null,null],["stock","body",1,0,1,90,"20261025-140121-i2",411,18.5,0,null,null,null,null],["TRUUTComp_t92","body",2,0,2,90,"20261025-140121-i2",410,0.5,0,null,null,null,null],["stock","body",2,0,2,90,"20261025-140121-i2",411,20.9,0,null,null,null,null],["TRUUTComp_t92","body",1,1,1,90,"20261025-140121-i2",410,1.0,0,null,null,null,null],["stock","body",1,1,1,90,"20261025-140121-i2",394,2.3,0,null,null,null,null],["TRUUTComp_t92","body",2,1,2,90,"20261025-140121-i2",411,3.4,0,null,null,null,null],["stock","body",2,1,2,90,"20261025-140121-i2",395,27.8,0,null,null,null,null],["TRUUTComp_t92","body",1,0,0,90,"20261025-140121-i2",409,2.0,0,null,null,null,null],["stock","body",1,0,0,90,"20261025-140121-i2",405,11.1,0,null,null,null,null],["TRUUTComp_t30","body",1,0,0,90,"20261025-140121-i2",409,1.2,0,null,null,null,null],["stock","head",1,0,1,90,"20261025-140121-i2",409,22.0,409,64.1,null,null,null],["TRUUTComp_t30","head",1,0,1,90,"20261025-140121-i2",409,2.2,409,29.6,null,null,null],["stock","head",2,0,2,90,"20261025-140121-i2",410,21.2,410,75.1,null,null,null],["TRUUTComp_t30","head",2,0,2,90,"20261025-140121-i2",409,2.4,409,36.7,null,null,null],["stock","head",1,1,1,90,"20261025-140121-i2",390,13.1,390,31.0,null,null,null],["TRUUTComp_t30","head",1,1,1,90,"20261025-140121-i2",407,2.5,407,20.6,null,null,null],["stock","head",2,1,2,90,"20261025-140121-i2",392,17.9,392,36.5,null,null,null],["TRUUTComp_t30","head",2,1,2,90,"20261025-140121-i2",406,2.2,406,17.7,null,null,null],["TRUUTComp_t35","head",2,1,2,90,"20261025-140121-i2",407,0.2,407,2.7,null,null,null],["TRUUTComp_t30","head",1,0,0,90,"20261025-140121-i2",408,3.2,408,35.3,null,null,null],["TRUUTComp_t35","head",1,0,0,90,"20261025-140121-i2",408,0.0,408,6.4,null,null,null],["TRUUTComp_t30","miss",1,0,1,90,"20261025-140121-i2",404,null,0,null,6.9,null,null],["TRUUTComp_t35","miss",1,0,1,90,"20261025-140121-i2",397,null,0,null,0.3,null,null],["TRUUTComp_t30","miss",2,1,2,90,"20261025-140121-i2",398,null,0,null,6.3,null,null],["TRUUTComp_t35","miss",2,1,2,90,"20261025-140121-i2",406,null,0,null,1.2,null,null],["TRUUTComp_t30","body",0,0,3,90,"20261025-140121-i2",410,0.2,0,null,null,null,null],["TRUUTComp_t35","body",0,0,3,90,"20261025-140121-i2",411,0.2,0,null,null,null,null],["MiA_NewNetv4","body",0,0,3,90,"20261025-140121-i2",407,0.5,0,null,null,null,null],["TRUUTComp_t35","body",1,0,1,90,"20261025-140121-i2",411,0.2,0,null,null,null,null],["MiA_NewNetv4","body",1,0,1,90,"20261025-140121-i2",407,0.2,0,null,null,null,null],["TRUUTComp_t35","body",2,0,2,90,"20261025-140121-i2",411,0.0,0,null,null,null,null],["MiA_NewNetv4","body",2,0,2,90,"20261025-140121-i2",407,0.0,0,null,null,null,null],["TRUUTComp_t35","body",1,1,1,90,"20261025-140121-i2",411,0.7,0,null,null,null,null],["MiA_NewNetv4","body",1,1,1,90,"20261025-140121-i2",395,0.8,0,null,null,null,null],["TRUUTComp_t35","body",2,1,2,90,"20261025-140121-i2",410,0.0,0,null,null,null,null],["MiA_NewNetv4","body",2,1,2,90,"20261025-140121-i2",394,0.8,0,null,null,null,null],["TRUUTComp_t91","body",2,1,2,90,"20261025-140121-i2",410,1.0,0,null,null,null,null],["MiA_NewNetv4","body",1,0,0,90,"20261025-140121-i2",401,0.5,0,null,null,null,null],["TRUUTComp_t91","body",1,0,0,90,"20261025-140121-i2",409,1.7,0,null,null,null,null],["MiA_NewNetv4","head",1,0,1,90,"20261025-140121-i2",406,4.9,406,46.6,null,null,null],["TRUUTComp_t91","head",1,0,1,90,"20261025-140121-i2",408,5.6,408,31.9,null,null,null],["MiA_NewNetv4","head",2,0,2,90,"20261025-140121-i2",406,4.2,406,48.8,null,null,null],["TRUUTComp_t91","head",2,0,2,90,"20261025-140121-i2",410,6.1,410,28.0,null,null,null],["MiA_NewNetv4","head",1,1,1,90,"20261025-140121-i2",392,3.3,392,21.2,null,null,null],["TRUUTComp_t91","head",1,1,1,90,"20261025-140121-i2",408,8.1,408,27.2,null,null,null],["HexedNETv10rc1","head",1,1,1,90,"20261025-140121-i2",394,3.8,394,24.4,null,null,null],["TRUUTComp_t91","head",2,1,2,90,"20261025-140121-i2",405,7.9,405,26.7,null,null,null],["HexedNETv10rc1","head",2,1,2,90,"20261025-140121-i2",395,2.5,395,22.3,null,null,null],["TRUUTComp_t91","head",1,0,0,90,"20261025-140121-i2",408,8.3,408,38.5,null,null,null],["HexedNETv10rc1","head",1,0,0,90,"20261025-140121-i2",404,3.2,404,40.3,null,null,null],["TRUUTComp_t91","miss",1,0,1,90,"20261025-140121-i2",397,null,0,null,6.8,null,null],["HexedNETv10rc1","miss",1,0,1,90,"20261025-140121-i2",392,null,0,null,0.8,null,null],["TRUUTComp_t91","miss",2,1,2,90,"20261025-140121-i2",397,null,0,null,5.5,null,null],["HexedNETv10rc1","miss",2,1,2,90,"20261025-140121-i2",395,null,0,null,0.0,null,null],["TRUUTComp_t32","miss",2,1,2,90,"20261025-140121-i2",387,null,0,null,6.2,null,null],["HexedNETv10rc1","body",0,0,3,90,"20261025-140121-i2",410,0.2,0,null,null,null,null],["HexedNETv10rc1","body",0,0,3,90,"20261025-140136-i3",410,0.5,0,null,null,null,null],["TRUUTComp_t32","body",0,0,3,90,"20261025-140136-i3",410,2.0,0,null,null,null,null],["HexedNETv10rc1","body",1,0,1,90,"20261025-140136-i3",411,0.2,0,null,null,null,null],["TRUUTComp_t32","body",1,0,1,90,"20261025-140136-i3",410,0.7,0,null,null,null,null],["HexedNETv10rc1","body",2,0,2,90,"20261025-140136-i3",410,0.2,0,null,null,null,null],["TRUUTComp_t32","body",2,0,2,90,"20261025-140136-i3",410,1.7,0,null,null,null,null],["WSUTComp_V30","body",2,0,2,90,"20261025-140136-i3",410,0.2,0,null,null,null,null],["TRUUTComp_t32","body",1,1,1,90,"20261025-140136-i3",410,1.7,0,null,null,null,null],["WSUTComp_V30","body",1,1,1,90,"20261025-140136-i3",409,1.2,0,null,null,null,null],["TRUUTComp_t32","body",2,1,2,90,"20261025-140136-i3",411,1.0,0,null,null,null,null],["WSUTComp_V30","body",2,1,2,90,"20261025-140136-i3",409,1.0,0,null,null,null,null],["TRUUTComp_t32","body",1,0,0,90,"20261025-140136-i3",409,1.0,0,null,null,null,null],["WSUTComp_V30","body",1,0,0,90,"20261025-140136-i3",409,0.0,0,null,null,null,null],["TRUUTComp_t32","head",1,0,1,90,"20261025-140136-i3",410,5.1,410,32.4,null,null,null],["WSUTComp_V30","head",1,0,1,90,"20261025-140136-i3",409,0.0,409,27.1,null,null,null],["TRUUTComp_t92","head",1,0,1,90,"20261025-140136-i3",407,2.9,407,25.8,null,null,null],["WSUTComp_V30","head",2,0,2,90,"20261025-140136-i3",408,0.2,408,26.5,null,null,null],["TRUUTComp_t92","head",2,0,2,90,"20261025-140136-i3",409,3.9,409,30.6,null,null,null],["WSUTComp_V30","head",1,1,1,90,"20261025-140136-i3",407,1.5,407,20.6,null,null,null],["TRUUTComp_t92","head",1,1,1,90,"20261025-140136-i3",408,3.9,408,31.1,null,null,null],["WSUTComp_V30","head",2,1,2,90,"20261025-140136-i3",406,0.7,406,21.4,null,null,null],["TRUUTComp_t92","head",2,1,2,90,"20261025-140136-i3",407,5.9,407,35.4,null,null,null],["WSUTComp_V30","head",1,0,0,90,"20261025-140136-i3",407,0.5,407,27.8,null,null,null],["TRUUTComp_t92","head",1,0,0,90,"20261025-140136-i3",408,4.2,408,29.2,null,null,null],["stock","head",1,0,0,90,"20261025-140136-i3",404,15.1,404,75.5,null,null,null],["TRUUTComp_t92","miss",1,0,1,90,"20261025-140136-i3",390,null,0,null,5.1,null,null],["stock","miss",1,0,1,90,"20261025-140136-i3",394,null,0,null,22.1,null,null],["TRUUTComp_t92","miss",2,1,2,90,"20261025-140136-i3",404,null,0,null,5.0,null,null],["stock","miss",2,1,2,90,"20261025-140136-i3",389,null,0,null,22.4,null,null],["TRUUTComp_t92","body",0,0,3,90,"20261025-140136-i3",410,0.5,0,null,null,null,null],["stock","body",0,0,3,90,"20261025-140136-i3",411,1.0,0,null,null,null,null],["TRUUTComp_t92","body",1,0,1,90,"20261025-140136-i3",410,0.7,0,null,null,null,null],["stock","body",1,0,1,90,"20261025-140136-i3",411,13.9,0,null,null,null,null],["TRUUTComp_t30","body",1,0,1,90,"20261025-140136-i3",411,1.2,0,null,null,null,null],["stock","body",2,0,2,90,"20261025-140136-i3",409,17.1,0,null,null,null,null],["TRUUTComp_t30","body",2,0,2,90,"20261025-140136-i3",411,3.2,0,null,null,null,null],["stock","body",1,1,1,90,"20261025-140136-i3",397,5.8,0,null,null,null,null],["TRUUTComp_t30","body",1,1,1,90,"20261025-140136-i3",407,1.5,0,null,null,null,null],["stock","body",2,1,2,90,"20261025-140136-i3",395,5.1,0,null,null,null,null],["TRUUTComp_t30","body",2,1,2,90,"20261025-140136-i3",411,3.2,0,null,null,null,null],["stock","body",1,0,0,90,"20261025-140136-i3",405,10.6,0,null,null,null,null],["TRUUTComp_t30","body",1,0,0,90,"20261025-140136-i3",409,1.0,0,null,null,null,null],["TRUUTComp_t35","body",1,0,0,90,"20261025-140136-i3",409,0.2,0,null,null,null,null],["TRUUTComp_t30","head",1,0,1,90,"20261025-140136-i3",408,4.4,408,28.9,null,null,null],["TRUUTComp_t35","head",1,0,1,90,"20261025-140136-i3",407,0.0,407,3.2,null,null,null],["TRUUTComp_t30","head",2,0,2,90,"20261025-140136-i3",409,3.4,409,39.6,null,null,null],["TRUUTComp_t35","head",2,0,2,90,"20261025-140136-i3",408,0.0,408,2.9,null,null,null],["TRUUTComp_t30","head",1,1,1,90,"20261025-140136-i3",407,5.2,407,36.1,null,null,null],["TRUUTComp_t35","head",1,1,1,90,"20261025-140136-i3",408,0.5,408,3.9,null,null,null],["MiA_NewNetv4","body",0,0,3,90,"20261025-140151-i4",407,0.0,0,null,null,null,null],["TRUUTComp_t91","body",0,0,3,90,"20261025-140151-i4",410,0.2,0,null,null,null,null],["MiA_NewNetv4","body",1,0,1,90,"20261025-140151-i4",407,0.0,0,null,null,null,null],["TRUUTComp_t91","body",1,0,1,90,"20261025-140151-i4",410,1.2,0,null,null,null,null],["MiA_NewNetv4","body",2,0,2,90,"20261025-140151-i4",407,0.5,0,null,null,null,null],["TRUUTComp_t91","body",2,0,2,90,"20261025-140151-i4",410,2.4,0,null,null,null,null],["MiA_NewNetv4","body",1,1,1,90,"20261025-140151-i4",393,0.3,0,null,null,null,null],["TRUUTComp_t91","body",1,1,1,90,"20261025-140151-i4",409,1.0,0,null,null,null,null],["HexedNETv10rc1","body",1,1,1,90,"20261025-140151-i4",398,0.3,0,null,null,null,null],["TRUUTComp_t91","body",2,1,2,90,"20261025-140151-i4",411,1.5,0,null,null,null,null],["HexedNETv10rc1","body",2,1,2,90,"20261025-140151-i4",400,1.8,0,null,null,null,null],["TRUUTComp_t91","body",1,0,0,90,"20261025-140151-i4",409,2.4,0,null,null,null,null],["HexedNETv10rc1","body",1,0,0,90,"20261025-140151-i4",405,1.7,0,null,null,null,null],["TRUUTComp_t91","head",1,0,1,90,"20261025-140151-i4",409,5.4,409,31.1,null,null,null],["HexedNETv10rc1","head",1,0,1,90,"20261025-140151-i4",408,0.2,408,26.7,null,null,null],["TRUUTComp_t91","head",2,0,2,90,"20261025-140151-i4",410,6.1,410,28.0,null,null,null],["HexedNETv10rc1","head",2,0,2,90,"20261025-140151-i4",410,2.7,410,41.0,null,null,null],["TRUUTComp_t32","head",2,0,2,90,"20261025-140151-i4",409,7.3,409,28.1,null,null,null],["HexedNETv10rc1","head",1,1,1,90,"20261025-140151-i4",395,2.5,395,19.0,null,null,null],["TRUUTComp_t32","head",1,1,1,90,"20261025-140151-i4",410,8.0,410,19.3,null,null,null],["HexedNETv10rc1","head",2,1,2,90,"20261025-140151-i4",393,5.3,393,19.8,null,null,null],["TRUUTComp_t32","head",2,1,2,90,"20261025-140151-i4",407,8.8,407,32.9,null,null,null],["HexedNETv10rc1","head",1,0,0,90,"20261025-140151-i4",405,1.2,405,34.8,null,null,null],["TRUUTComp_t32","head",1,0,0,90,"20261025-140151-i4",408,7.1,408,35.8,null,null,null],["HexedNETv10rc1","miss",1,0,1,90,"20261025-140151-i4",402,null,0,null,0.5,null,null],["TRUUTComp_t32","miss",1,0,1,90,"20261025-140151-i4",386,null,0,null,8.0,null,null],["WSUTComp_V30","miss",1,0,1,90,"20261025-140151-i4",400,null,0,null,0.0,null,null],["TRUUTComp_t32","miss",2,1,2,90,"20261025-140151-i4",399,null,0,null,7.5,null,null],["WSUTComp_V30","miss",2,1,2,90,"20261025-140151-i4",402,null,0,null,1.0,null,null],["TRUUTComp_t32","body",0,0,3,90,"20261025-140151-i4",411,0.2,0,null,null,null,null],["WSUTComp_V30","body",0,0,3,90,"20261025-140151-i4",410,0.0,0,null,null,null,null],["TRUUTComp_t32","body",1,0,1,90,"20261025-140151-i4",410,0.2,0,null,null,null,null],["WSUTComp_V30","body",1,0,1,90,"20261025-140151-i4",411,0.2,0,null,null,null,null],["TRUUTComp_t32","body",2,0,2,90,"20261025-140151-i4",409,0.7,0,null,null,null,null],["WSUTComp_V30","body",2,0,2,90,"20261025-140151-i4",410,0.0,0,null,null,null,null],["TRUUTComp_t92","body",2,0,2,90,"20261025-140151-i4",410,0.7,0,null,null,null,null],["WSUTComp_V30","body",1,1,1,90,"20261025-140151-i4",410,0.5,0,null,null,null,null],["TRUUTComp_t92","body",1,1,1,90,"20261025-140151-i4",411,1.9,0,null,null,null,null],["WSUTComp_V30","body",2,1,2,90,"20261025-140151-i4",410,0.5,0,null,null,null,null],["TRUUTComp_t92","body",2,1,2,90,"20261025-140151-i4",410,1.5,0,null,null,null,null],["WSUTComp_V30","body",1,0,0,90,"20261025-140151-i4",409,0.2,0,null,null,null,null],["TRUUTComp_t92","body",1,0,0,90,"20261025-140151-i4",409,1.2,0,null,null,null,null],["WSUTComp_V30","head",1,0,1,90,"20261025-140151-i4",409,0.5,409,27.9,null,null,null],["TRUUTComp_t92","head",1,0,1,90,"20261025-140151-i4",411,4.4,411,28.0,null,null,null],["stock","head",1,0,1,90,"20261025-140151-i4",410,18.3,410,67.1,null,null,null],["TRUUTComp_t92","head",2,0,2,90,"20261025-140151-i4",409,4.2,409,27.9,null,null,null],["stock","head",2,0,2,90,"20261025-140151-i4",410,23.2,410,70.0,null,null,null],["TRUUTComp_t92","head",1,1,1,90,"20261025-140151-i4",408,5.6,408,31.9,null,null,null],["stock","head",1,1,1,90,"20261025-140151-i4",399,30.8,399,77.4,null,null,null],["TRUUTComp_t92","head",2,1,2,90,"20261025-140151-i4",406,5.2,406,33.0,null,null,null],["stock","head",2,1,2,90,"20261025-140151-i4",395,26.6,395,64.8,null,null,null],["TRUUTComp_t92","head",1,0,0,90,"20261025-140151-i4",408,4.9,408,30.9,null,null,null],["stock","head",1,0,0,90,"20261025-140151-i4",403,16.1,403,73.4,null,null,null],["TRUUTComp_t32","head",2,0,2,90,"20261026-004200",408,7.4,408,29.4,null,null,null],["WSUTComp_V30","head",2,0,2,90,"20261026-004200",410,0.5,410,24.9,null,null,null],["TRUUTComp_t32","head",1,1,1,90,"20261026-004200",408,10.8,408,29.7,null,null,null],["WSUTComp_V30","head",1,1,1,90,"20261026-004200",407,0.5,407,15.0,null,null,null],["TRUUTComp_t32","head",2,1,2,90,"20261026-004200",407,6.6,407,31.7,null,null,null],["WSUTComp_V30","head",2,1,2,90,"20261026-004200",408,0.2,408,25.2,null,null,null],["TRUUTComp_t32","head",1,0,0,90,"20261026-004200",408,9.1,408,33.6,null,null,null],["WSUTComp_V30","head",1,0,0,90,"20261026-004200",408,0.5,408,33.8,null,null,null],["TRUUTComp_t32","miss",1,0,1,90,"20261026-004200",395,null,0,null,6.1,null,null],["WSUTComp_V30","miss",1,0,1,90,"20261026-004200",397,null,0,null,0.0,null,null],["TRUUTComp_t92","miss",1,0,1,90,"20261026-004200",404,null,0,null,3.5,null,null],["WSUTComp_V30","miss",2,1,2,90,"20261026-004200",401,null,0,null,1.2,null,null],["TRUUTComp_t92","miss",2,1,2,90,"20261026-004200",400,null,0,null,6.8,null,null],["WSUTComp_V30","body",0,0,3,90,"20261026-004200",410,0.0,0,null,null,null,null],["TRUUTComp_t92","body",0,0,3,90,"20261026-004200",409,0.2,0,null,null,null,null],["WSUTComp_V30","body",1,0,1,90,"20261026-004200",410,0.0,0,null,null,null,null],["TRUUTComp_t92","body",1,0,1,90,"20261026-004200",411,1.2,0,null,null,null,null],["WSUTComp_V30","body",2,0,2,90,"20261026-004200",410,0.0,0,null,null,null,null],["TRUUTComp_t92","body",2,0,2,90,"20261026-004200",409,2.2,0,null,null,null,null],["stock","body",2,0,2,90,"20261026-004200",411,11.9,0,null,null,null,null],["TRUUTComp_t92","body",1,1,1,90,"20261026-004200",409,2.0,0,null,null,null,null],["stock","body",1,1,1,90,"20261026-004200",394,2.3,0,null,null,null,null],["TRUUTComp_t92","body",2,1,2,90,"20261026-004200",410,1.0,0,null,null,null,null],["stock","body",2,1,2,90,"20261026-004200",398,6.3,0,null,null,null,null],["TRUUTComp_t92","body",1,0,0,90,"20261026-004200",409,1.5,0,null,null,null,null],["stock","body",1,0,0,90,"20261026-004200",405,10.9,0,null,null,null,null],["TRUUTComp_t92","head",1,0,1,90,"20261026-004200",409,3.9,409,30.1,null,null,null],["stock","head",1,0,1,90,"20261026-004200",409,23.5,409,69.4,null,null,null],["TRUUTComp_t30","head",1,0,1,90,"20261026-004200",410,5.1,410,42.7,null,null,null],["stock","head",2,0,2,90,"20261026-004200",409,21.8,409,65.3,null,null,null],["TRUUTComp_t30","head",2,0,2,90,"20261026-004200",407,4.7,407,37.1,null,null,null],["stock","head",1,1,1,90,"20261026-004200",396,32.6,396,77.8,null,null,null],["TRUUTComp_t30","head",1,1,1,90,"20261026-004200",407,2.2,407,21.1,null,null,null],["stock","head",2,1,2,90,"20261026-004200",395,11.9,395,26.1,null,null,null],["TRUUTComp_t30","head",2,1,2,90,"20261026-004200",407,2.9,407,16.0,null,null,null],["stock","head",1,0,0,90,"20261026-004200",405,16.5,405,75.3,null,null,null],["TRUUTComp_t30","head",1,0,0,90,"20261026-004200",408,2.9,408,36.8,null,null,null],["TRUUTComp_t35","head",1,0,0,90,"20261026-004200",409,0.0,409,4.6,null,null,null],["TRUUTComp_t32","body",0,0,3,90,"20261026-004215-i2",410,1.2,0,null,null,null,null],["HexedNETv10rc1","body",1,0,1,90,"20261026-004215-i2",411,0.7,0,null,null,null,null],["TRUUTComp_t32","body",1,0,1,90,"20261026-004215-i2",410,1.2,0,null,null,null,null],["HexedNETv10rc1","body",2,0,2,90,"20261026-004215-i2",411,1.2,0,null,null,null,null],["TRUUTComp_t32","body",2,0,2,90,"20261026-004215-i2",410,1.7,0,null,null,null,null],["HexedNETv10rc1","body",1,1,1,90,"20261026-004215-i2",397,0.8,0,null,null,null,null],["TRUUTComp_t32","body",1,1,1,90,"20261026-004215-i2",408,2.5,0,null,null,null,null],["WSUTComp_V30","body",1,1,1,90,"20261026-004215-i2",410,1.0,0,null,null,null,null],["TRUUTComp_t32","body",2,1,2,90,"20261026-004215-i2",410,2.4,0,null,null,null,null],["WSUTComp_V30","body",2,1,2,90,"20261026-004215-i2",410,0.7,0,null,null,null,null],["TRUUTComp_t32","body",1,0,0,90,"20261026-004215-i2",409,2.9,0,null,null,null,null],["WSUTComp_V30","body",1,0,0,90,"20261026-004215-i2",409,0.0,0,null,null,null,null],["TRUUTComp_t32","head",1,0,1,90,"20261026-004215-i2",409,6.6,409,30.6,null,null,null],["WSUTComp_V30","head",1,0,1,90,"20261026-004215-i2",410,0.0,410,25.6,null,null,null],["TRUUTComp_t32","head",2,0,2,90,"20261026-004215-i2",410,5.9,410,33.2,null,null,null],["WSUTComp_V30","head",2,0,2,90,"20261026-004215-i2",409,0.0,409,18.3,null,null,null],["TRUUTComp_t92","head",2,0,2,90,"20261026-004215-i2",410,3.2,410,27.3,null,null,null],["WSUTComp_V30","head",1,1,1,90,"20261026-004215-i2",408,0.7,408,29.9,null,null,null],["TRUUTComp_t92","head",1,1,1,90,"20261026-004215-i2",408,7.4,408,34.6,null,null,null],["WSUTComp_V30","head",2,1,2,90,"20261026-004215-i2",407,0.5,407,11.3,null,null,null],["TRUUTComp_t92","head",2,1,2,90,"20261026-004215-i2",408,4.9,408,27.9,null,null,null],["WSUTComp_V30","head",1,0,0,90,"20261026-004215-i2",408,1.0,408,29.7,null,null,null],["TRUUTComp_t92","head",1,0,0,90,"20261026-004215-i2",408,4.9,408,33.1,null,null,null],["WSUTComp_V30","miss",1,0,1,90,"20261026-004215-i2",397,null,0,null,0.8,null,null],["TRUUTComp_t92","miss",1,0,1,90,"20261026-004215-i2",402,null,0,null,4.7,null,null],["stock","miss",1,0,1,90,"20261026-004215-i2",391,null,0,null,18.7,null,null],["TRUUTComp_t92","miss",2,1,2,90,"20261026-004215-i2",401,null,0,null,6.0,null,null],["stock","miss",2,1,2,90,"20261026-004215-i2",394,null,0,null,23.4,null,null],["TRUUTComp_t92","body",0,0,3,90,"20261026-004215-i2",410,0.5,0,null,null,null,null],["stock","body",0,0,3,90,"20261026-004215-i2",410,2.0,0,null,null,null,null],["TRUUTComp_t92","body",1,0,1,90,"20261026-004215-i2",410,1.5,0,null,null,null,null],["stock","body",1,0,1,90,"20261026-004215-i2",410,15.4,0,null,null,null,null],["TRUUTComp_t92","body",2,0,2,90,"20261026-004215-i2",410,0.7,0,null,null,null,null],["stock","body",2,0,2,90,"20261026-004215-i2",411,16.3,0,null,null,null,null],["TRUUTComp_t30","body",2,0,2,90,"20261026-004215-i2",410,0.0,0,null,null,null,null],["stock","body",1,1,1,90,"20261026-004215-i2",397,17.1,0,null,null,null,null],["TRUUTComp_t30","body",1,1,1,90,"20261026-004215-i2",411,1.0,0,null,null,null,null],["stock","body",2,1,2,90,"20261026-004215-i2",396,13.6,0,null,null,null,null],["TRUUTComp_t30","head",2,1,2,90,"20261026-004230-i3",407,1.5,407,13.3,null,null,null],["TRUUTComp_t35","head",2,1,2,90,"20261026-004230-i3",408,0.5,408,3.2,null,null,null],["MiA_NewNetv4","head",2,1,2,90,"20261026-004230-i3",396,4.8,396,37.1,null,null,null],["TRUUTComp_t35","head",1,0,0,90,"20261026-004230-i3",409,0.2,409,6.4,null,null,null],["MiA_NewNetv4","head",1,0,0,90,"20261026-004230-i3",401,3.2,401,42.6,null,null,null],["TRUUTComp_t35","miss",1,0,1,90,"20261026-004230-i3",399,null,0,null,0.3,null,null],["MiA_NewNetv4","miss",1,0,1,90,"20261026-004230-i3",392,null,0,null,11.7,null,null],["TRUUTComp_t35","miss",2,1,2,90,"20261026-004230-i3",409,null,0,null,1.2,null,null],["MiA_NewNetv4","miss",2,1,2,90,"20261026-004230-i3",382,null,0,null,9.7,null,null],["TRUUTComp_t35","body",0,0,3,90,"20261026-004230-i3",410,0.0,0,null,null,null,null],["MiA_NewNetv4","body",0,0,3,90,"20261026-004230-i3",407,0.0,0,null,null,null,null],["TRUUTComp_t91","body",0,0,3,90,"20261026-004230-i3",411,0.7,0,null,null,null,null],["MiA_NewNetv4","body",1,0,1,90,"20261026-004230-i3",407,0.2,0,null,null,null,null],["TRUUTComp_t91","body",1,0,1,90,"20261026-004230-i3",410,1.0,0,null,null,null,null],["MiA_NewNetv4","body",2,0,2,90,"20261026-004230-i3",407,0.5,0,null,null,null,null],["TRUUTComp_t91","body",2,0,2,90,"20261026-004230-i3",410,2.2,0,null,null,null,null],["MiA_NewNetv4","body",1,1,1,90,"20261026-004230-i3",394,1.0,0,null,null,null,null],["TRUUTComp_t91","body",1,1,1,90,"20261026-004230-i3",410,1.5,0,null,null,null,null],["MiA_NewNetv4","body",2,1,2,90,"20261026-004230-i3",393,0.8,0,null,null,null,null],["TRUUTComp_t91","body",2,1,2,90,"20261026-004230-i3",410,1.7,0,null,null,null,null],["HexedNETv10rc1","body",2,1,2,90,"20261026-004230-i3",400,1.0,0,null,null,null,null],["TRUUTComp_t91","body",1,0,0,90,"20261026-004230-i3",409,1.2,0,null,null,null,null],["HexedNETv10rc1","body",1,0,0,90,"20261026-004230-i3",405,1.0,0,null,null,null,null],["TRUUTComp_t91","head",1,0,1,90,"20261026-004230-i3",409,5.1,409,29.6,null,null,null],["HexedNETv10rc1","head",1,0,1,90,"20261026-004230-i3",410,1.0,410,24.6,null,null,null],["TRUUTComp_t91","head",2,0,2,90,"20261026-004230-i3",408,6.6,408,29.7,null,null,null],["HexedNETv10rc1","head",2,0,2,90,"20261026-004230-i3",409,2.0,409,36.7,null,null,null],["TRUUTComp_t91","head",1,1,1,90,"20261026-004230-i3",406,8.6,406,28.8,null,null,null],["HexedNETv10rc1","head",1,1,1,90,"20261026-004230-i3",396,1.5,396,29.3,null,null,null],["TRUUTComp_t32","head",1,1,1,90,"20261026-004230-i3",409,7.8,409,34.7,null,null,null],["HexedNETv10rc1","head",2,1,2,90,"20261026-004230-i3",395,4.1,395,28.1,null,null,null],["TRUUTComp_t32","head",2,1,2,90,"20261026-004230-i3",406,7.1,406,23.2,null,null,null],["HexedNETv10rc1","head",1,0,0,90,"20261026-004230-i3",404,2.0,404,37.9,null,null,null],["TRUUTComp_t32","head",1,0,0,90,"20261026-004230-i3",409,7.8,409,35.7,null,null,null],["HexedNETv10rc1","miss",1,0,1,90,"20261026-004230-i3",395,null,0,null,0.8,null,null],["TRUUTComp_t32","miss",1,0,1,90,"20261026-004230-i3",397,null,0,null,7.3,null,null],["HexedNETv10rc1","miss",2,1,2,90,"20261026-004230-i3",391,null,0,null,0.5,null,null],["TRUUTComp_t32","miss",2,1,2,90,"20261026-004230-i3",409,null,0,null,2.4,null,null],["TRUUTComp_t30","head",1,0,0,90,"20261026-004245-i4",409,3.2,409,37.7,null,null,null],["stock","miss",1,0,1,90,"20261026-004245-i4",398,null,0,null,24.4,null,null],["TRUUTComp_t30","miss",1,0,1,90,"20261026-004245-i4",402,null,0,null,7.7,null,null],["stock","miss",2,1,2,90,"20261026-004245-i4",391,null,0,null,17.9,null,null],["TRUUTComp_t30","miss",2,1,2,90,"20261026-004245-i4",399,null,0,null,6.3,null,null],["stock","body",0,0,3,90,"20261026-004245-i4",411,0.5,0,null,null,null,null],["TRUUTComp_t30","body",0,0,3,90,"20261026-004245-i4",411,0.5,0,null,null,null,null],["stock","body",1,0,1,90,"20261026-004245-i4",410,19.3,0,null,null,null,null],["TRUUTComp_t30","body",1,0,1,90,"20261026-004245-i4",410,0.5,0,null,null,null,null],["TRUUTComp_t35","body",1,0,1,90,"20261026-004245-i4",410,0.0,0,null,null,null,null],["TRUUTComp_t30","body",2,0,2,90,"20261026-004245-i4",410,2.7,0,null,null,null,null],["TRUUTComp_t35","body",2,0,2,90,"20261026-004245-i4",410,0.0,0,null,null,null,null],["TRUUTComp_t30","body",1,1,1,90,"20261026-004245-i4",408,1.0,0,null,null,null,null],["TRUUTComp_t35","body",1,1,1,90,"20261026-004245-i4",409,0.0,0,null,null,null,null],["TRUUTComp_t30","body",2,1,2,90,"20261026-004245-i4",410,1.2,0,null,null,null,null],["TRUUTComp_t35","body",2,1,2,90,"20261026-004245-i4",411,0.0,0,null,null,null,null],["TRUUTComp_t30","body",1,0,0,90,"20261026-004245-i4",409,0.5,0,null,null,null,null],["TRUUTComp_t35","body",1,0,0,90,"20261026-004245-i4",409,0.0,0,null,null,null,null],["MiA_NewNetv4","body",1,0,0,90,"20261026-004245-i4",402,0.2,0,null,null,null,null],["TRUUTComp_t35","head",1,0,1,90,"20261026-004245-i4",409,0.0,409,3.7,null,null,null],["MiA_NewNetv4","head",1,0,1,90,"20261026-004245-i4",406,3.4,406,45.8,null,null,null],["TRUUTComp_t35","head",2,0,2,90,"20261026-004245-i4",408,0.0,408,4.2,null,null,null],["MiA_NewNetv4","head",2,0,2,90,"20261026-004245-i4",406,5.2,406,45.8,null,null,null],["TRUUTComp_t35","head",1,1,1,90,"20261026-004245-i4",409,0.0,409,3.9,null,null,null],["MiA_NewNetv4","head",1,1,1,90,"20261026-004245-i4",394,2.8,394,47.7,null,null,null],["TRUUTComp_t35","head",2,1,2,90,"20261026-004245-i4",406,0.0,406,1.5,null,null,null],["MiA_NewNetv4","head",2,1,2,90,"20261026-004245-i4",389,2.1,389,23.9,null,null,null],["TRUUTComp_t91","head",2,1,2,90,"20261026-004245-i4",408,7.4,408,32.8,null,null,null],["MiA_NewNetv4","head",1,0,0,90,"20261026-004245-i4",400,1.8,400,45.5,null,null,null],["TRUUTComp_t91","head",1,0,0,90,"20261026-004245-i4",408,7.8,408,38.0,null,null,null],["MiA_NewNetv4","miss",1,0,1,90,"20261026-004245-i4",399,null,0,null,10.3,null,null],["TRUUTComp_t91","miss",1,0,1,90,"20261026-004245-i4",394,null,0,null,6.3,null,null],["MiA_NewNetv4","miss",2,1,2,90,"20261026-004245-i4",392,null,0,null,1.8,null,null],["TRUUTComp_t91","miss",2,1,2,90,"20261026-004245-i4",399,null,0,null,6.8,null,null],["MiA_NewNetv4","body",0,0,3,90,"20261026-004245-i4",408,0.0,0,null,null,null,null],["TRUUTComp_t91","body",0,0,3,90,"20261026-004245-i4",410,1.0,0,null,null,null,null],["HexedNETv10rc1","body",0,0,3,90,"20261026-004245-i4",410,0.0,0,null,null,null,null],["TRUUTComp_t91","body",1,0,1,90,"20261026-004245-i4",411,0.2,0,null,null,null,null],["stock","move",0,0,3,90,"20261026-072548",0,null,0,null,null,658,653],["TRUUTComp_t35","move",0,0,3,90,"20261026-072548",0,null,0,null,null,616,653],["HexedNETv10rc1","move",1,0,1,90,"20261026-072548",0,null,0,null,null,588,653],["TRUUTComp_t35","move",1,0,1,120,"20261026-072548",0,null,0,null,null,520,653],["TRUUTComp_t35","move",2,0,2,90,"20261026-072548",0,null,0,null,null,574,653],["WSUTComp_V30","move",2,0,2,90,"20261026-072548",0,null,0,null,null,630,653],["TRUUTComp_t35","move",0,0,3,120,"20261026-072548",0,null,0,null,null,628,653],["TRUUTComp_t35","move",1,0,1,90,"20261026-072548",0,null,0,null,null,662,653],["WSUTComp_V30","move",1,0,1,90,"20261026-072548",0,null,0,null,null,632,653],["TRUUTComp_t35","move",2,0,2,120,"20261026-072548",0,null,0,null,null,503,653],["MiA_NewNetv4","move",2,0,2,90,"20261026-072548",0,null,0,null,null,585,653],["WSUTComp_V30","move",0,0,3,90,"20261026-072548",0,null,0,null,null,522,653],["WSUTComp_V30","move",0,0,3,120,"20261026-072548",0,null,0,null,null,534,653],["MiA_NewNetv4","move",1,0,1,90,"20261026-072548",0,null,0,null,null,570,652],["WSUTComp_V30","move",2,0,2,90,"20261026-072548",0,null,0,null,null,540,653],["WSUTComp_V30","move",2,0,2,120,"20261026-072548",0,null,0,null,null,533,653],["MiA_NewNetv4","move",0,0,3,90,"20261026-072548",0,null,0,null,null,589,653],["stock","move",0,0,3,90,"20261026-072548",0,null,0,null,null,591,653],["WSUTComp_V30","move",1,0,1,120,"20261026-072548",0,null,0,null,null,471,653],["HexedNETv10rc1","move",1,0,1,90,"20261026-072548",0,null,0,null,null,546,651],["stock","move",2,0,2,90,"20261026-072548",0,null,0,null,null,597,653],["WSUTComp_V30","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,542,653],["WSUTComp_V30","move",0,0,3,120,"20261026-072603-i2",0,null,0,null,null,566,653],["MiA_NewNetv4","move",1,0,1,90,"20261026-072603-i2",0,null,0,null,null,541,651],["stock","move",1,0,1,90,"20261026-072603-i2",0,null,0,null,null,644,653],["WSUTComp_V30","move",2,0,2,120,"20261026-072603-i2",0,null,0,null,null,544,653],["MiA_NewNetv4","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,510,646],["stock","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,608,646],["WSUTComp_V30","move",1,0,1,120,"20261026-072603-i2",0,null,0,null,null,528,653],["HexedNETv10rc1","move",1,0,1,90,"20261026-072603-i2",0,null,0,null,null,674,653],["stock","move",2,0,2,90,"20261026-072603-i2",0,null,0,null,null,504,649],["TRUUTComp_t35","move",2,0,2,90,"20261026-072603-i2",0,null,0,null,null,627,653],["HexedNETv10rc1","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,566,653],["stock","move",1,0,1,90,"20261026-072603-i2",0,null,0,null,null,597,653],["TRUUTComp_t35","move",1,0,1,90,"20261026-072603-i2",0,null,0,null,null,504,653],["HexedNETv10rc1","move",2,0,2,90,"20261026-072603-i2",0,null,0,null,null,604,653],["TRUUTComp_t35","move",2,0,2,120,"20261026-072603-i2",0,null,0,null,null,532,653],["TRUUTComp_t35","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,618,653],["WSUTComp_V30","move",0,0,3,90,"20261026-072603-i2",0,null,0,null,null,621,653],["TRUUTComp_t35","move",1,0,1,120,"20261026-072603-i2",0,null,0,null,null,574,653],["TRUUTComp_t35","move",2,0,2,90,"20261026-072603-i2",0,null,0,null,null,550,653],["WSUTComp_V30","move",2,0,2,90,"20261026-072603-i2",0,null,0,null,null,538,653],["HexedNETv10rc1","move",0,0,3,90,"20261026-072618-i3",0,null,0,null,null,596,653],["TRUUTComp_t35","move",0,0,3,120,"20261026-072618-i3",0,null,0,null,null,491,653],["TRUUTComp_t35","move",1,0,1,90,"20261026-072618-i3",0,null,0,null,null,608,653],["HexedNETv10rc1","move",2,0,2,90,"20261026-072618-i3",0,null,0,null,null,574,653],["TRUUTComp_t35","move",2,0,2,120,"20261026-072618-i3",0,null,0,null,null,541,653],["TRUUTComp_t35","move",0,0,3,90,"20261026-072618-i3",0,null,0,null,null,522,653],["WSUTComp_V30","move",0,0,3,90,"20261026-072618-i3",0,null,0,null,null,785,653],["TRUUTComp_t35","move",1,0,1,120,"20261026-072618-i3",0,null,0,null,null,543,653],["MiA_NewNetv4","move",1,0,1,90,"20261026-072618-i3",0,null,0,null,null,556,653],["WSUTComp_V30","move",2,0,2,90,"20261026-072618-i3",0,null,0,null,null,572,653],["TRUUTComp_t35","move",0,0,3,120,"20261026-072618-i3",0,null,0,null,null,459,653],["MiA_NewNetv4","move",0,0,3,90,"20261026-072618-i3",0,null,0,null,null,575,651],["WSUTComp_V30","move",1,0,1,90,"20261026-072618-i3",0,null,0,null,null,613,653],["WSUTComp_V30","move",1,0,1,120,"20261026-072618-i3",0,null,0,null,null,519,653],["MiA_NewNetv4","move",2,0,2,90,"20261026-072618-i3",0,null,0,null,null,578,653],["stock","move",2,0,2,90,"20261026-072618-i3",0,null,0,null,null,550,652],["WSUTComp_V30","move",0,0,3,120,"20261026-072618-i3",0,null,0,null,null,654,653],["MiA_NewNetv4","move",1,0,1,90,"20261026-072618-i3",0,null,0,null,null,666,653],["stock","move",1,0,1,90,"20261026-072618-i3",0,null,0,null,null,542,653],["WSUTComp_V30","move",2,0,2,120,"20261026-072618-i3",0,null,0,null,null,546,653],["HexedNETv10rc1","move",2,0,2,90,"20261026-072618-i3",0,null,0,null,null,530,652],["MiA_NewNetv4","move",0,0,3,90,"20261026-072633-i4",0,null,0,null,null,555,653],["WSUTComp_V30","move",1,0,1,90,"20261026-072633-i4",0,null,0,null,null,570,653],["WSUTComp_V30","move",1,0,1,120,"20261026-072633-i4",0,null,0,null,null,614,653],["MiA_NewNetv4","move",2,0,2,90,"20261026-072633-i4",0,null,0,null,null,602,653],["stock","move",2,0,2,90,"20261026-072633-i4",0,null,0,null,null,580,653],["WSUTComp_V30","move",0,0,3,120,"20261026-072633-i4",0,null,0,null,null,530,653],["HexedNETv10rc1","move",0,0,3,90,"20261026-072633-i4",0,null,0,null,null,703,653],["stock","move",1,0,1,90,"20261026-072633-i4",0,null,0,null,null,512,652],["WSUTComp_V30","move",2,0,2,120,"20261026-072633-i4",0,null,0,null,null,422,653],["HexedNETv10rc1","move",2,0,2,90,"20261026-072633-i4",0,null,0,null,null,605,653],["stock","move",0,0,3,90,"20261026-072633-i4",0,null,0,null,null,562,653],["TRUUTComp_t35","move",0,0,3,90,"20261026-072633-i4",0,null,0,null,null,570,653],["HexedNETv10rc1","move",1,0,1,90,"20261026-072633-i4",0,null,0,null,null,628,653],["TRUUTComp_t35","move",1,0,1,120,"20261026-072633-i4",0,null,0,null,null,535,653],["TRUUTComp_t35","move",2,0,2,90,"20261026-072633-i4",0,null,0,null,null,567,653],["HexedNETv10rc1","move",0,0,3,90,"20261026-072633-i4",0,null,0,null,null,639,653],["TRUUTComp_t35","move",0,0,3,120,"20261026-072633-i4",0,null,0,null,null,545,653],["TRUUTComp_t35","move",1,0,1,90,"20261026-072633-i4",0,null,0,null,null,582,653],["WSUTComp_V30","move",1,0,1,90,"20261026-072633-i4",0,null,0,null,null,575,653],["TRUUTComp_t35","move",2,0,2,120,"20261026-072633-i4",0,null,0,null,null,512,653],["MiA_NewNetv4","move",2,0,2,90,"20261026-072633-i4",0,null,0,null,null,517,652]],"telV7":{"HIT":13114,"FIX":335,"TOL":40,"UNREG":9,"REV":41,"GHOST":12,"MISS":1557},"v7Runs":61,"totalShots":145643,"totalRuns":443};
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TROPHY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+
+function initHiDPI(id, W, H) {
+  const cvs = document.getElementById(id);
+  const dpr = Math.max(2, window.devicePixelRatio || 1);
+  cvs.width = Math.round(W * dpr);
+  cvs.height = Math.round(H * dpr);
+  cvs.style.aspectRatio = `${W} / ${H}`;
+  const ctx = cvs.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { cvs, ctx, W, H };
+}
+
+const C_HERO   = initHiDPI('hero-art-canvas', 480, 290);
+const C_UNREG  = initHiDPI('unreg-canvas', 720, 420);
+const C_TRUNET = initHiDPI('trunet-canvas', 720, 390);
+const C_RADIAL = initHiDPI('radial-canvas', 600, 480);
+const C_SANKEY = initHiDPI('sankey-canvas', 600, 480);
+
+const SANS_FONT = getComputedStyle(document.body).fontFamily || 'system-ui, -apple-system, sans-serif';
+
+// Canvas text with dark halo + automatic mobile readability boost + resolved CSS font stack
+function drawHaloText(ctx, text, x, y, color, align = 'left', font = '600 11px ui-monospace, monospace') {
+  const isMob = window.innerWidth <= 640;
+  const resolved = font.replace('var(--sans)', SANS_FONT);
+  const scaledFont = isMob ? resolved.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.round(parseFloat(n) * 1.48)}px`) : resolved;
+  ctx.save();
+  ctx.font = scaledFont;
+  ctx.textAlign = align;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = isMob ? 5.5 : 4.5;
+  ctx.strokeStyle = '#0b0d13';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+const NETCODE_META = {
+  TRUUTComp_t35: { name: 'TRUnet v7', color: '#ef4444', short: 'TRUnet v7', desc: 'Built on WSUTComp+: combines headshot search + 2.0× head-radius tolerance with 10 UU body tolerance. Strictly gated on client-seen hits so ghost hits stay within #1 confidence bounds.' },
+  WSUTComp_V30:  { name: 'WSUTComp', color: '#22c55e', short: 'WSUTComp', desc: 'Official UTComp V30 (zenakuten). Classic NewNet rewind + ±time body search. Strong body registration (0.39% unreg), but drops 24.3% of headshots due to server animation pose desync.' },
+  HexedNETv10rc1:{ name: 'HexedNET', color: '#3b82f6', short: 'HexedNET', desc: 'HexedNET v10rc1 (hexengraf). Uses smoothed average RTT instead of per-shot timestamps and a narrow ±1 tick search. Lowest ghost hits (0.65%), but loses 1.53% unreg and drops 29.2% of headshots under jitter.' },
+  TRUUTComp_t30: { name: 'TUS Legacy', color: '#a855f7', short: 'TUS Legacy', desc: 'TUS TAMv45 Legacy mode (1.75 × tick buffer): rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once with ±search disabled. Without search or anti-ghost revocation, it suffers 2.01% unreg and 7.00% ghost hits.' },
+  TRUUTComp_t92: { name: 'TUS Softmax Buffer', color: '#e879f9', short: 'TUS Softmax', desc: 'TUS Softmax Buffer (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms "low ping < 35 ms" boost applies up to ~140 ms. 2.65% unreg, 30.4% dropped headshots, 5.35% ghost hits.' },
+  TRUUTComp_t91: { name: 'TUS Clamp Mode Ultra', color: '#c4b5fd', short: 'TUS Clamp Ultra', desc: 'Copied literally from TUS: calls an integer clamp function on float milliseconds, so the buffer always adds 0 ms. Single check without ±search yields 3.71% unreg and 6.55% ghost hits.' },
+  TRUUTComp_t32: { name: 'TUS Clamp Mode', color: '#7c3aed', short: 'TUS Clamp', desc: 'Same integer clamp bug as Clamp Mode Ultra → 0 ms buffer, single check without ±search. 4.19% unreg, 30.8% dropped headshots, 4.81% ghost hits.' },
+  MiA_NewNetv4:  { name: 'MiA NewNet', color: '#eab308', short: 'MiA NewNet', desc: 'Third-party MiA server netcode (UTComp 1.7/1.8 base). Rewind + 1.75 ticks with ±search commented out. Solid movement smoothness (53.3/min), but 42.1% dropped headshots and 6.09% ghost hits.' },
+  stock:         { name: 'Stock', color: '#a1a1aa', short: 'Stock', desc: 'Vanilla UT2004 without ping compensation. Server checks shots against live target positions upon packet arrival. Smoothest movement (50.7/min), but 14.8% unreg, 63.4% dropped headshots, and 21.2% ghost hits.' }
+};
+
+const MOVES_LIKE = { TRUUTComp_t30: 'WSUTComp_V30', TRUUTComp_t32: 'WSUTComp_V30', TRUUTComp_t91: 'WSUTComp_V30', TRUUTComp_t92: 'WSUTComp_V30' };
+
+const ALL_RUNS = RAW.runs.map(r => ({
+  nk: r[0], aim: r[1], netem: RAW.netems[r[2]], move: r[3], target: RAW.targets[r[4]],
+  tick: r[5], set_id: r[6], shots: r[7], unreg_pct: r[8], head_shots: r[9],
+  head_lost_pct: r[10], ghost_pct: r[11], snaps: r[12], secs: r[13]
+}));
+
+const r2 = x => Math.round(x * 100) / 100;
+const fmt = v => v == null ? '–' : (v < 10 ? v.toFixed(2) : v.toFixed(1));
+function wilson(k, n, z = 1.96) {
+  if (!n) return [0, 0];
+  const p = k / n, d = 1 + (z * z) / n, c = (p + (z * z) / (2 * n)) / d;
+  const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [r2(100 * Math.max(0, c - h)), r2(100 * Math.min(1, c + h))];
+}
+function poissonRate(k, mins, z = 1.96) {
+  const h = z * Math.sqrt(k + (z * z) / 4);
+  return [r2(Math.max(0, k + (z * z) / 2 - h) / mins), r2((k + (z * z) / 2 + h) / mins)];
+}
+const scenKey = r => `${r.aim}|${r.netem}|${r.move}|${r.target}|${r.tick}`;
+
+function countsOf(r, m) {
+  if (m === 'snaps') return (r.aim === 'move' && r.secs) ? { k: r.snaps, n: r.secs / 60 } : null;
+  if (m === 'ghost') return (r.aim === 'miss' && r.ghost_pct != null && r.shots) ? { k: r.ghost_pct * r.shots / 100, n: r.shots } : null;
+  if (m === 'unreg') return ((r.aim === 'body' || r.aim === 'head') && r.unreg_pct != null && r.shots) ? { k: r.unreg_pct * r.shots / 100, n: r.shots } : null;
+  if (m === 'head') return (r.aim === 'head' && r.head_shots && r.head_lost_pct != null) ? { k: r.head_lost_pct * r.head_shots / 100, n: r.head_shots } : null;
+  if (m === 'dmg') {
+    if ((r.aim !== 'body' && r.aim !== 'head') || r.unreg_pct == null || !r.shots) return null;
+    const H = r.aim === 'head' ? (r.head_shots || 0) : 0;
+    const L = H ? ((r.head_lost_pct || 0) * H / 100) : 0;
+    return { k: r.unreg_pct * r.shots / 100 + L, n: r.shots + H };
+  }
+  return null;
+}
+
+function shortNetem(s) {
+  if (!s) return 'Clean (~17 ms)';
+  if (s.includes('25ms')) return '25±8 ms · 0.5%';
+  if (s.includes('30ms')) return '30±15 ms · 1%';
+  return s;
+}
+
+const state = {
+  tab: 'unreg',
+  fMove: 'all', fTarget: 'all', fNetem: 'all', fTick: 'all',
+  weights: { dmg: 4, ghost: 1, snaps: 1 },
+  barMetric: 'dmg', scenMetric: 'head', waveMetric: 'head',
+  selectedNc: 'TRUUTComp_t35', radialFocus: 'TRUUTComp_t35', sankeyNc: 'TRUUTComp_t35',
+};
+
+function getFilteredRuns(ignoreFilters = false) {
+  if (ignoreFilters) return ALL_RUNS;
+  return ALL_RUNS.filter(r => {
+    if (state.fMove !== 'all' && String(r.move) !== state.fMove) return false;
+    if (state.fTarget === 'bot' && r.target !== 'bot') return false;
+    if (state.fTarget === 'client' && r.target === 'bot') return false;
+    if (state.fNetem === '25ms' && !r.netem.includes('25ms')) return false;
+    if (state.fNetem === '30ms' && !r.netem.includes('30ms')) return false;
+    if (state.fNetem === 'clean' && r.netem !== '') return false;
+    if (state.fTick !== 'all' && String(r.tick) !== state.fTick) return false;
+    return true;
+  });
+}
+
+function computeOverview(ignoreFilters = false) {
+  const runs = getFilteredRuns(ignoreFilters).slice().sort((a, b) => a.set_id.localeCompare(b.set_id));
+  const pooled = {};
+  for (const m of ['dmg', 'ghost', 'snaps']) {
+    const per = new Map();
+    for (const r of runs) {
+      if (!countsOf(r, m)) continue;
+      if (!per.has(r.nk)) per.set(r.nk, new Map());
+      per.get(r.nk).set(scenKey(r), r);
+    }
+    let common = null;
+    for (const sc of per.values()) common = common ? new Set([...common].filter(x => sc.has(x))) : new Set(sc.keys());
+    const use = common && common.size ? common : new Set();
+    const stats = new Map();
+    if (use.size) {
+      for (const [nk, sc] of per) {
+        let k = 0, t = 0;
+        for (const [sk, r] of sc) {
+          if (!use.has(sk)) continue;
+          const c = countsOf(r, m); k += c.k; t += c.n;
+        }
+        if (!t) continue;
+        const v = m === 'snaps' ? k / t : (100 * k) / t;
+        const ci = m === 'snaps' ? poissonRate(k, t) : wilson(k, t);
+        stats.set(nk, { v, ci, n: t, place: 0, win: false, tie: false });
+      }
+    }
+    pooled[m] = { stats, common: use.size };
+  }
+
+  const keys = [...new Set(runs.map(r => r.nk))];
+  const infoCalc = (nk, what) => {
+    let k = 0, n = 0;
+    for (const r of runs) { if (r.nk !== nk) continue; const c = countsOf(r, what); if (c) { k += c.k; n += c.n; } }
+    return n ? (100 * k) / n : null;
+  };
+  // Disjoint body-only and head-only unreg for accurate Sankey projection
+  const aimUnreg = (nk, aimType) => {
+    let k = 0, n = 0;
+    for (const r of runs) {
+      if (r.nk !== nk || r.aim !== aimType || r.unreg_pct == null || !r.shots) continue;
+      k += r.unreg_pct * r.shots / 100; n += r.shots;
+    }
+    return n ? (100 * k) / n : null;
+  };
+
+  const rows = keys.map(nk => {
+    const meta = NETCODE_META[nk] || { name: nk, color: '#999', short: nk, desc: '' };
+    const stats = {};
+    for (const m of ['dmg', 'ghost', 'snaps']) {
+      const s = pooled[m].stats.get(nk);
+      if (s) stats[m] = { ...s };
+      else if (m === 'snaps' && MOVES_LIKE[nk] && pooled.snaps.stats.get(MOVES_LIKE[nk])) {
+        stats[m] = { ...pooled.snaps.stats.get(MOVES_LIKE[nk]), from: NETCODE_META[MOVES_LIKE[nk]].name };
+      }
+    }
+    return {
+      nk, name: meta.name, short: meta.short, color: meta.color, desc: meta.desc, stats,
+      unreg: infoCalc(nk, 'unreg'), head: infoCalc(nk, 'head'),
+      bodyUnreg: aimUnreg(nk, 'body'), headUnreg: aimUnreg(nk, 'head'),
+      score: null, place: null, complete: false
+    };
+  }).filter(r => Object.keys(r.stats).length);
+
+  for (const m of ['dmg', 'ghost', 'snaps']) {
+    const have = rows.filter(r => r.stats[m]);
+    const val = r => Math.round(r.stats[m].v * 1000);
+    for (const r of have) r.stats[m].place = 1 + have.filter(o => val(o) < val(r)).length;
+    const best = have.filter(r => r.stats[m].place === 1);
+    const bestHi = best.length ? Math.min(...best.map(r => r.stats[m].ci[1])) : 0;
+    for (const r of have) {
+      const s = r.stats[m];
+      s.win = s.place === 1;
+      s.tie = !s.win && s.ci[0] <= bestHi;
+    }
+  }
+
+  const w = state.weights;
+  const measured = ['dmg', 'ghost', 'snaps'].filter(m => w[m] > 0 && rows.some(r => r.stats[m]));
+  const totalW = measured.reduce((a, m) => a + w[m], 0);
+  for (const r of rows) {
+    r.complete = measured.every(m => r.stats[m]);
+    r.score = (r.complete && totalW) ? measured.reduce((a, m) => a + w[m] * r.stats[m].place, 0) / totalW : null;
+  }
+  rows.sort((a, b) => (a.complete === b.complete ? 0 : a.complete ? -1 : 1) || ((a.score ?? 99) - (b.score ?? 99)) || ((a.stats.dmg?.v ?? 999) - (b.stats.dmg?.v ?? 999)));
+  for (const r of rows) r.place = r.complete ? 1 + rows.filter(o => o.complete && (o.score ?? 99) < (r.score ?? 99) - 1e-9).length : null;
+  return { rows, pooled };
+}
+
+const GLOBAL_OVERVIEW = computeOverview(true);
+
+const tt = document.getElementById('tooltip');
+function showTip(ev, html) {
+  tt.innerHTML = html; tt.classList.add('show');
+  const pad = 14; let x = ev.clientX + pad, y = ev.clientY + pad;
+  const rect = tt.getBoundingClientRect();
+  if (x + rect.width > window.innerWidth - 10) x = ev.clientX - rect.width - pad;
+  if (y + rect.height > window.innerHeight - 10) y = ev.clientY - rect.height - pad;
+  tt.style.left = x + 'px'; tt.style.top = y + 'px';
+}
+function hideTip() { tt.classList.remove('show'); }
+
+// ==================== HERO ART ====================
+function drawHeroArt(t) {
+  const { ctx, W, H } = C_HERO;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W * 0.72, cy = H * 0.52;
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2 + t * 0.04;
+    const isCoral = i % 2 === 0;
+    const r = 68 + (i % 5) * 26 + Math.sin(t * 0.8 + i) * 5;
+    ctx.strokeStyle = isCoral ? 'rgba(240, 86, 75, 0.36)' : 'rgba(88, 166, 255, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.quadraticCurveTo(cx + Math.cos(a + 0.18) * r * 0.6, cy + Math.sin(a + 0.18) * r * 0.6, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, isCoral ? 3 : 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = isCoral ? '#f0564b' : '#58a6ff'; ctx.fill();
+  }
+  for (let k = 0; k < 5; k++) {
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = cy + Math.sin(x * 0.018 + t * 0.6 + k * 0.55) * (22 + k * 9) + Math.cos(x * 0.008 - k) * 16;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = k % 2 === 0 ? 'rgba(88, 166, 255, 0.26)' : 'rgba(240, 86, 75, 0.24)';
+    ctx.lineWidth = 1.2; ctx.stroke();
+  }
+}
+
+// ==================== TAB 3: RADIAL POLYGON + DISJOINT SANKEY + WAVEFORMS ====================
+function drawRadialConstellation(t) {
+  const { ctx, W, H } = C_RADIAL;
+  ctx.clearRect(0, 0, W, H);
+  const isMob = window.innerWidth <= 640;
+  const cx = W * 0.5, cy = H * 0.52, R = isMob ? 124 : 160;
+  const rows = GLOBAL_OVERVIEW.rows;
+
+  // Dynamic min/max bounds from actual data so every axis is 100% honest relative normalization
+  const bounds = fn => {
+    const vs = rows.map(fn).filter(v => v != null);
+    return { min: Math.min(...vs), max: Math.max(...vs) };
+  };
+  const bUnreg = bounds(r => r.unreg), bHead = bounds(r => r.head),
+        bDmg = bounds(r => r.stats.dmg?.v), bGhost = bounds(r => r.stats.ghost?.v), bSnaps = bounds(r => r.stats.snaps?.v);
+  const norm = (v, b) => (v == null || b.max === b.min) ? 0 : Math.max(0, Math.min(1, (b.max - v) / (b.max - b.min)));
+
+  const axes = [
+    { label: 'HIT REGISTRATION', sub: `${fmt(bUnreg.min)}% – ${fmt(bUnreg.max)}% unreg`, val: r => norm(r.unreg, bUnreg) },
+    { label: 'HEADSHOT FIDELITY', sub: `${fmt(bHead.min)}% – ${fmt(bHead.max)}% dropped`, val: r => norm(r.head, bHead) },
+    { label: 'DAMAGE RETENTION', sub: `${fmt(bDmg.min)}% – ${fmt(bDmg.max)}% lost`, val: r => norm(r.stats.dmg?.v, bDmg) },
+    { label: 'ANTI-GHOST', sub: `${fmt(bGhost.min)}% – ${fmt(bGhost.max)}% ghost`, val: r => norm(r.stats.ghost?.v, bGhost) },
+    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: r => norm(r.stats.snaps?.v, bSnaps) }
+  ];
+
+  // Concentric reference rings (0% = inner base ring, 100% = outer ring)
+  [0.25, 0.5, 0.75, 1.0].forEach((f, idx) => {
+    ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+    ctx.strokeStyle = idx === 3 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+    ctx.setLineDash(idx === 3 ? [4, 4] : []); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+  });
+
+  // Outer radial ticks
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2 - Math.PI / 2;
+    const len = i % 5 === 0 ? 8 : 3.5;
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(88,166,255,0.32)' : 'rgba(255,255,255,0.09)';
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4));
+    ctx.lineTo(cx + Math.cos(a) * (R + 4 + len), cy + Math.sin(a) * (R + 4 + len));
+    ctx.stroke();
+  }
+
+  axes.forEach((ax, i) => {
+    const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
+    let lx = cx + Math.cos(a) * (R + (isMob ? 22 : 28)), ly = cy + Math.sin(a) * (R + (isMob ? 24 : 26));
+    const align = Math.cos(a) > 0.25 ? 'left' : (Math.cos(a) < -0.25 ? 'right' : 'center');
+    // Clamp label anchors so boosted mobile labels NEVER clip at left/right canvas edges!
+    if (isMob && align === 'left') lx = Math.min(lx, W - 155);
+    if (isMob && align === 'right') lx = Math.max(lx, 155);
+    const lblText = isMob ? ax.label.replace('REGISTRATION', 'REG.').replace('RETENTION', 'RET.') : ax.label;
+    drawHaloText(ctx, lblText, lx, ly, '#eeeaf2', align, '700 10px ui-monospace, monospace');
+    drawHaloText(ctx, ax.sub, lx, ly + (isMob ? 16 : 13), '#88869a', align, '9px ui-monospace, monospace');
+  });
+
+  const focus = state.radialFocus;
+  const ordered = rows.slice().sort((a, b) => (a.nk === focus ? 1 : b.nk === focus ? -1 : 0));
+
+  for (const r of ordered) {
+    const isFocus = r.nk === focus;
+    const pts = axes.map((ax, i) => {
+      const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
+      const rad = R * (0.24 + 0.76 * ax.val(r)); // strictly inside [0.24R, 1.0R] — never bulges past outer ring!
+      return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad };
+    });
+
+    // Straight polygon (never overshoots vertices or 100% ring!)
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    ctx.closePath();
+
+    if (isFocus) {
+      ctx.save();
+      ctx.fillStyle = r.color + '24'; ctx.fill();
+      ctx.strokeStyle = r.color; ctx.lineWidth = 2.5; ctx.shadowColor = r.color; ctx.shadowBlur = 12; ctx.stroke();
+      ctx.restore();
+
+      pts.forEach((pt, idx) => {
+        ctx.save();
+        ctx.strokeStyle = r.color; ctx.globalAlpha = 0.52; ctx.setLineDash([3, 4]); ctx.lineDashOffset = REDUCED_MOTION ? 0 : -t * 7; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pt.x, pt.y); ctx.stroke(); ctx.restore();
+
+        const pulse = REDUCED_MOTION ? 7.5 : (7.5 + Math.sin(t * 1.6 + idx) * 1.5);
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pulse, 0, Math.PI * 2); ctx.strokeStyle = r.color + '88'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.stroke();
+      });
+    } else {
+      ctx.strokeStyle = r.color + '40'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  }
+
+  const sel = rows.find(r => r.nk === focus);
+  if (sel) {
+    ctx.beginPath(); ctx.arc(cx, cy, 45, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(11, 13, 19, 0.95)'; ctx.fill();
+    ctx.strokeStyle = sel.color; ctx.lineWidth = 2; ctx.stroke();
+    drawHaloText(ctx, sel.score != null ? sel.score.toFixed(2) : '–', cx, cy - 5, '#fff', 'center', '700 14px ui-monospace, monospace');
+    drawHaloText(ctx, 'RANK SCORE', cx, cy + 9, '#b4b2c0', 'center', '700 8.5px ui-monospace, monospace');
+    drawHaloText(ctx, 'lower = better', cx, cy + 20, '#88869a', 'center', '8px ui-monospace, monospace');
+  }
+}
+
+const sankeyParticles = Array.from({ length: 68 }, () => ({
+  u: Math.random(),
+  speed: 0.065 + Math.random() * 0.055,
+  jitterY: (Math.random() - 0.5) * 0.72
+}));
+
+function drawSankeyFlow(dt) {
+  const { ctx, W, H } = C_SANKEY;
+  ctx.clearRect(0, 0, W, H);
+
+  const row = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.sankeyNc) || GLOBAL_OVERVIEW.rows[0];
+  // Strictly disjoint accounting from body-only & head-only runs!
+  const bodyUnregPct = row.bodyUnreg ?? row.unreg ?? 0.09;
+  const headUnregPct = row.headUnreg ?? row.unreg ?? 0.09;
+  const headLostPct = row.head ?? 3.71;
+  const ghostPct = row.stats.ghost?.v ?? 0.76;
+
+  // Body aim (4,500 shots)
+  const bodyUnreg = Math.round(4500 * bodyUnregPct / 100);
+  const bodyHit = 4500 - bodyUnreg;
+  // Head aim (4,500 shots): head_lost_pct includes complete misses of headshots, so split cleanly into disjoint buckets!
+  const headUnreg = Math.round(4500 * Math.min(headLostPct, headUnregPct) / 100);
+  const headDropped = Math.round(4500 * Math.max(0, headLostPct - headUnregPct) / 100);
+  const headFull = Math.max(0, 4500 - headUnreg - headDropped);
+  // Near-miss aim (1,000 shots)
+  const missGhost = Math.round(1000 * ghostPct / 100);
+  const missClean = 1000 - missGhost;
+  const totalUnreg = bodyUnreg + headUnreg;
+
+  const isMob = window.innerWidth <= 640;
+  const lx = 12, barW = 13, x0 = isMob ? 142 : 126, x1 = isMob ? W - 228 : W - 196;
+  const topY = 50, bottomPad = 28;
+  const availH = H - topY - bottomPad;
+
+  const srcGap = 14, srcScale = (availH - srcGap * 2) / 10000;
+  const sources = [
+    { label: 'Head Aim', sub: '4,500 shots', val: 4500, color: '#58a6ff' },
+    { label: 'Body Aim', sub: '4,500 shots', val: 4500, color: '#38bdf8' },
+    { label: 'Near-Miss', sub: '1,000 shots', val: 1000, color: '#787688' }
+  ];
+  let sy = topY;
+  sources.forEach(s => { s.y = sy; s.h = s.val * srcScale; s.cur = sy; sy += s.h + srcGap; });
+
+  const targets = [
+    { label: '140 HP Headshot', val: headFull, color: '#10b981' },
+    { label: '70 HP Body Hit', val: bodyHit, color: '#22c55e' },
+    { label: 'Dropped Headshot', val: headDropped, color: '#f59e0b' },
+    { label: 'Unreg (0 HP)', val: totalUnreg, color: '#ef4444' },
+    { label: 'Clean Miss', val: missClean, color: '#64748b' },
+    { label: 'Ghost Hit (False)', val: missGhost, color: '#d97706' }
+  ];
+  const tgtGap = 10, minBarH = 7;
+  const flexScale = Math.max(0, availH - (tgtGap * (targets.length - 1) + minBarH * targets.length)) / 10000;
+  let ty = topY;
+  targets.forEach(tg => { tg.y = ty; tg.h = minBarH + tg.val * flexScale; tg.cur = ty; ty += tg.h + tgtGap; });
+
+  // Collision-free right-hand label Y solver
+  const labelY = targets.map(tg => tg.y + tg.h / 2);
+  const minLblGap = 31;
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 1; i < labelY.length; i++) {
+      if (labelY[i] - labelY[i - 1] < minLblGap) {
+        const push = (minLblGap - (labelY[i] - labelY[i - 1])) * 0.5;
+        labelY[i - 1] -= push; labelY[i] += push;
+      }
+    }
+    if (labelY[0] < topY + 12) labelY[0] = topY + 12;
+    if (labelY[labelY.length - 1] > H - 22) labelY[labelY.length - 1] = H - 22;
+    for (let i = labelY.length - 2; i >= 0; i--) {
+      if (labelY[i + 1] - labelY[i] < minLblGap) labelY[i] = labelY[i + 1] - minLblGap;
+    }
+  }
+
+  // Headers (right header right-aligned to W - 22 so long names never clip!)
+  drawHaloText(ctx, 'CLIENT AIM (10,000 SHOTS)', lx, 30, '#b4b2c0', 'left', '700 10.5px ui-monospace, monospace');
+  drawHaloText(ctx, `OUTCOME · ${row.short.toUpperCase()}`, W - 22, 30, '#b4b2c0', 'right', '700 10.5px ui-monospace, monospace');
+
+  const flows = [
+    { s: 0, t: 0, val: headFull, color: '#10b981' },
+    { s: 0, t: 2, val: headDropped, color: '#f59e0b' },
+    { s: 0, t: 3, val: headUnreg, color: '#ef4444' },
+    { s: 1, t: 1, val: bodyHit, color: '#22c55e' },
+    { s: 1, t: 3, val: bodyUnreg, color: '#ef4444' },
+    { s: 2, t: 4, val: missClean, color: '#64748b' },
+    { s: 2, t: 5, val: missGhost, color: '#d97706' },
+  ].filter(f => f.val > 0);
+
+  const rx0 = x0 + barW, mx = (rx0 + x1) / 2;
+  flows.forEach(f => {
+    const src = sources[f.s], dst = targets[f.t];
+    const hSrc = Math.max(2, (f.val / src.val) * src.h);
+    const hDst = Math.max(2.5, (f.val / Math.max(1, dst.val)) * dst.h);
+    f.y0 = src.cur + hSrc / 2; f.y1 = dst.cur + hDst / 2; f.h = (hSrc + hDst) / 2;
+    src.cur += hSrc; dst.cur += hDst;
+
+    ctx.beginPath();
+    ctx.moveTo(rx0, f.y0 - hSrc / 2);
+    ctx.bezierCurveTo(mx, f.y0 - hSrc / 2, mx, f.y1 - hDst / 2, x1, f.y1 - hDst / 2);
+    ctx.lineTo(x1, f.y1 + hDst / 2);
+    ctx.bezierCurveTo(mx, f.y1 + hDst / 2, mx, f.y0 + hSrc / 2, rx0, f.y0 + hSrc / 2);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(rx0, 0, x1, 0);
+    grad.addColorStop(0, src.color + '30'); grad.addColorStop(1, f.color + '58');
+    ctx.fillStyle = grad; ctx.fill();
+  });
+
+  if (!REDUCED_MOTION) {
+    sankeyParticles.forEach((pt, idx) => {
+      pt.u = (pt.u + dt * pt.speed) % 1;
+      const mark = (idx * 173) % 10000;
+      let acc = 0, fl = flows[0];
+      for (const f of flows) { acc += f.val; if (mark <= acc) { fl = f; break; } }
+      const u = pt.u, iu = 1 - u;
+      const px = iu*iu*iu*rx0 + 3*iu*iu*u*mx + 3*iu*u*u*mx + u*u*u*x1;
+      const py = iu*iu*iu*fl.y0 + 3*iu*iu*u*fl.y0 + 3*iu*u*u*fl.y1 + u*u*u*fl.y1 + pt.jitterY * Math.min(26, fl.h * 0.4);
+      ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fillStyle = fl.color; ctx.fill();
+    });
+  }
+
+  sources.forEach(s => {
+    ctx.fillStyle = s.color; ctx.fillRect(x0, s.y, barW, s.h);
+    drawHaloText(ctx, s.label, lx, s.y + s.h / 2 - (isMob ? 4 : 2), '#fff', 'left', `700 11.5px ${SANS_FONT}`);
+    drawHaloText(ctx, s.sub, lx, s.y + s.h / 2 + (isMob ? 15 : 12), '#88869a', 'left', '9.5px ui-monospace, monospace');
+  });
+
+  targets.forEach((tg, i) => {
+    ctx.fillStyle = tg.color; ctx.fillRect(x1, tg.y, barW, tg.h);
+    const barMid = tg.y + tg.h / 2, ly = labelY[i];
+    if (Math.abs(ly - barMid) > 3) {
+      ctx.strokeStyle = tg.color + '77'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x1 + barW + 2, barMid); ctx.lineTo(x1 + barW + 12, ly); ctx.stroke();
+    }
+    const tLbl = isMob ? tg.label.replace(' (False)', '').replace('Headshot', 'HS') : tg.label;
+    drawHaloText(ctx, tLbl, x1 + barW + 15, ly - (isMob ? 3 : 1), tg.val > 0 ? '#f4f1ea' : '#5e5c6b', 'left', `600 11px ${SANS_FONT}`);
+    drawHaloText(ctx, `${tg.val.toLocaleString('en-US')} shots`, x1 + barW + 15, ly + (isMob ? 14 : 12), tg.color, 'left', '700 10px ui-monospace, monospace');
+  });
+
+  document.getElementById('sankey-summary').innerHTML = `
+    <span>140 HP Headshots: <b style="color:#34d399">${headFull.toLocaleString('en-US')}</b></span>
+    <span>Dropped Headshots (70 HP): <b style="color:#fbbf24">${headDropped.toLocaleString('en-US')}</b></span>
+    <span>Unregs (0 HP): <b style="color:#f87171">${totalUnreg.toLocaleString('en-US')}</b></span>
+    <span>Ghost Hits: <b style="color:#d97706">${missGhost.toLocaleString('en-US')}</b></span>
+  `;
+}
+
+function renderRadialAndSankeyControls() {
+  document.getElementById('radial-pills').innerHTML = GLOBAL_OVERVIEW.rows.map(r => `
+    <button class="btn-chip ${state.radialFocus === r.nk ? 'active' : ''}" data-rnk="${r.nk}">
+      <i class="dot" style="background:${r.color}"></i>${r.short}
+    </button>
+  `).join('');
+  document.querySelectorAll('#radial-pills .btn-chip').forEach(b => {
+    b.addEventListener('click', () => { state.radialFocus = b.dataset.rnk; renderRadialAndSankeyControls(); renderWaveforms(); });
+  });
+
+  const sel = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.radialFocus) || GLOBAL_OVERVIEW.rows[0];
+  document.getElementById('radial-summary').innerHTML = `
+    <span>Rank: <b style="color:#fff">#${sel.place ?? '–'} (${sel.name})</b></span>
+    <span>Dmg Lost: <b style="color:${sel.nk==='TRUUTComp_t35'?'#34d399':'#fff'}">${sel.stats.dmg ? fmt(sel.stats.dmg.v)+'%' : '–'}</b></span>
+    <span>Dropped Headshots: <b style="color:${sel.nk==='TRUUTComp_t35'?'#34d399':'#fff'}">${fmt(sel.head)}%</b></span>
+    <span>Ghost: <b style="color:#fff">${sel.stats.ghost ? fmt(sel.stats.ghost.v)+'%' : '–'}</b></span>
+  `;
+
+  const sankeyList = ['TRUUTComp_t35', 'WSUTComp_V30', 'HexedNETv10rc1', 'TRUUTComp_t30', 'TRUUTComp_t92', 'MiA_NewNetv4', 'stock'];
+  document.getElementById('sankey-nc-btns').innerHTML = sankeyList.map(nk => {
+    const m = NETCODE_META[nk];
+    return `<button class="btn-chip ${state.sankeyNc === nk ? 'active' : ''}" data-snc="${nk}"><i class="dot" style="background:${m.color}"></i>${m.short}</button>`;
+  }).join('');
+  document.querySelectorAll('#sankey-nc-btns .btn-chip').forEach(b => {
+    b.addEventListener('click', () => { state.sankeyNc = b.dataset.snc; renderRadialAndSankeyControls(); });
+  });
+}
+
+function renderWaveforms() {
+  const m = state.waveMetric;
+  const sorted = ALL_RUNS.slice().sort((a, b) => a.set_id.localeCompare(b.set_id));
+  const byScen = new Map();
+  for (const r of sorted) {
+    const c = countsOf(r, m); if (!c) continue;
+    const sk = scenKey(r);
+    if (!byScen.has(sk)) byScen.set(sk, { meta: r, map: new Map() });
+    byScen.get(sk).map.set(r.nk, (100 * c.k) / c.n);
+  }
+  const allNks = Object.keys(NETCODE_META);
+  const scens = [...byScen.entries()].filter(([, obj]) => allNks.every(nk => obj.map.has(nk)));
+  if (!scens.length) return;
+
+  const W = 1240, H = 340, ml = 54, mr = 165, mt = 24, mb = 56;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const maxVal = Math.max(20, ...scens.flatMap(([, o]) => [...o.map.values()])) * 1.06;
+  const sx = i => ml + (i / Math.max(1, scens.length - 1)) * pw;
+  const sy = v => mt + ph - (v / maxVal) * ph;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+  const step = maxVal > 50 ? 20 : (maxVal > 20 ? 10 : 5);
+  for (let v = 0; v <= maxVal; v += step) {
+    const y = sy(v);
+    svg += `<line x1="${ml}" y1="${y}" x2="${ml + pw}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>`;
+    svg += `<text x="${ml - 10}" y="${y + 3.5}" text-anchor="end" fill="#787688" font-size="10" font-family="var(--mono)">${v}%</text>`;
+  }
+  scens.forEach(([, obj], i) => {
+    const x = sx(i), r = obj.meta;
+    svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="rgba(255,255,255,0.07)" stroke-dasharray="3 4"/>`;
+    svg += `<text x="${x}" y="${mt + ph + 18}" text-anchor="middle" fill="#b4b2c0" font-size="9.5" font-family="var(--mono)">${shortNetem(r.netem).split(' · ')[0]}</text>`;
+    svg += `<text x="${x}" y="${mt + ph + 32}" text-anchor="middle" fill="#787688" font-size="9" font-family="var(--mono)">${r.move ? 'moving' : 'still'} · ${r.target === 'bot' ? 'bot' : 'client'}</text>`;
+  });
+
+  const focus = state.radialFocus;
+  const order = allNks.slice().sort((a, b) => (a === focus ? 1 : b === focus ? -1 : 0));
+
+  // Collect endpoints for collision-free right-hand label placement!
+  const endLabels = [];
+  for (const nk of order) {
+    const meta = NETCODE_META[nk], isTru = nk === 'TRUUTComp_t35', isFoc = nk === focus;
+    const pts = scens.map(([, obj], i) => ({ x: sx(i), y: sy(obj.map.get(nk)) }));
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      d += ` C ${mx} ${pts[i].y}, ${mx} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
+    }
+    svg += `<path class="wave-path" data-nk="${nk}" d="${d}" fill="none" stroke="${meta.color}" stroke-width="${isFoc ? 3.2 : (isTru ? 2.4 : 1.5)}" opacity="${isFoc ? 1 : (isTru ? 0.85 : 0.42)}" style="cursor:pointer;"/>`;
+    pts.forEach(p => {
+      svg += `<circle class="wave-dot" data-nk="${nk}" cx="${p.x}" cy="${p.y}" r="${isFoc ? 4.2 : 2.6}" fill="${isFoc ? '#fff' : meta.color}" stroke="${meta.color}" stroke-width="${isFoc ? 2 : 0}" opacity="${isFoc ? 1 : 0.65}" style="cursor:pointer;"/>`;
+    });
+    const last = pts[pts.length - 1];
+    endLabels.push({ nk, meta, isFoc, anchorX: last.x, anchorY: last.y, y: last.y });
+  }
+
+  // Relax label Y coordinates so zero labels overlap!
+  endLabels.sort((a, b) => a.y - b.y);
+  const minGap = 15;
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 1; i < endLabels.length; i++) {
+      if (endLabels[i].y - endLabels[i - 1].y < minGap) {
+        const push = (minGap - (endLabels[i].y - endLabels[i - 1].y)) * 0.5;
+        endLabels[i - 1].y -= push; endLabels[i].y += push;
+      }
+    }
+    if (endLabels[0].y < mt + 6) endLabels[0].y = mt + 6;
+    if (endLabels[endLabels.length - 1].y > mt + ph - 2) endLabels[endLabels.length - 1].y = mt + ph - 2;
+    for (let i = endLabels.length - 2; i >= 0; i--) {
+      if (endLabels[i + 1].y - endLabels[i].y < minGap) endLabels[i].y = endLabels[i + 1].y - minGap;
+    }
+  }
+  for (const lb of endLabels) {
+    svg += `<line x1="${lb.anchorX + 3}" y1="${lb.anchorY}" x2="${lb.anchorX + 18}" y2="${lb.y}" stroke="${lb.meta.color}" stroke-width="1" opacity="${lb.isFoc ? 0.9 : 0.45}"/>`;
+    svg += `<text x="${lb.anchorX + 22}" y="${lb.y + 3.5}" fill="${lb.isFoc ? '#fff' : lb.meta.color}" font-size="${lb.isFoc ? 11.5 : 10}" font-weight="${lb.isFoc ? 700 : 500}" font-family="var(--sans)" opacity="${lb.isFoc ? 1 : 0.85}">${lb.meta.short}</text>`;
+  }
+
+  svg += `</svg>`;
+  const wrap = document.getElementById('wave-wrap'); wrap.innerHTML = svg;
+
+  wrap.querySelectorAll('.wave-path, .wave-dot').forEach(el => {
+    const nk = el.dataset.nk, meta = NETCODE_META[nk];
+    el.addEventListener('click', () => { state.radialFocus = nk; renderRadialAndSankeyControls(); renderWaveforms(); });
+    el.addEventListener('mousemove', ev => {
+      const vals = scens.map(([, o]) => o.map.get(nk));
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      showTip(ev, `
+        <div class="tt-title"><span class="nc-dot" style="background:${meta.color};color:${meta.color}"></span>${meta.name}</div>
+        <div class="tt-row"><span>Mean across ${scens.length} scenarios:</span><b>${fmt(avg)}%</b></div>
+        <div class="tt-row"><span>Best → Worst scenario:</span><b>${fmt(Math.min(...vals))}% → ${fmt(Math.max(...vals))}%</b></div>
+      `);
+    });
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+// ==================== RENDER OVERVIEW ====================
+function renderOverview() {
+  const { rows, pooled } = computeOverview();
+  const tru = rows.find(r => r.nk === 'TRUUTComp_t35') || rows[0];
+  const ws = rows.find(r => r.nk === 'WSUTComp_V30');
+  const stock = rows.find(r => r.nk === 'stock');
+
+  document.getElementById('kpi-grid').innerHTML = tru ? `
+    <div class="kpi hero" style="--accent-line:#ef4444">
+      <div class="kpi-label">Overall Winner <span class="pill tru">#${tru.place ?? '1'} OVERALL</span></div>
+      <div class="kpi-val">${tru.score != null ? tru.score.toFixed(2) : '–'} <small>score</small></div>
+      <div class="kpi-delta"><b>TRUnet v7</b> · WSUTComp ${ws?.score != null ? ws.score.toFixed(2) : '–'} <span class="muted">· Stock ${stock?.score != null ? stock.score.toFixed(2) : '–'}</span></div>
+    </div>
+    <div class="kpi" style="--accent-line:#10b981">
+      <div class="kpi-label">Damage Lost <span class="pill live">${TROPHY_SVG}#1</span></div>
+      <div class="kpi-val">${tru.stats.dmg ? fmt(tru.stats.dmg.v) : '–'}<small>%</small></div>
+      <div class="kpi-delta"><b>${ws?.stats.dmg && tru.stats.dmg ? (ws.stats.dmg.v / tru.stats.dmg.v).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${ws?.stats.dmg ? fmt(ws.stats.dmg.v) + '%' : '–'}) <span class="muted">· Stock ${stock?.stats.dmg ? fmt(stock.stats.dmg.v) + '%' : '–'}</span></div>
+    </div>
+    <div class="kpi" style="--accent-line:#38bdf8">
+      <div class="kpi-label">Unreg (All Shots) <span class="pill live">${TROPHY_SVG}#1</span></div>
+      <div class="kpi-val">${fmt(tru.unreg)}<small>%</small></div>
+      <div class="kpi-delta"><b>${ws?.unreg && tru.unreg ? (ws.unreg / tru.unreg).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${fmt(ws?.unreg)}%) <span class="muted">· Stock ${fmt(stock?.unreg)}%</span></div>
+    </div>
+    <div class="kpi" style="--accent-line:#fbbf24">
+      <div class="kpi-label">Dropped Headshots <span class="pill live">5 / 5 wins</span></div>
+      <div class="kpi-val">${fmt(tru.head)}<small>%</small></div>
+      <div class="kpi-delta"><b>${ws?.head && tru.head ? (ws.head / tru.head).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${fmt(ws?.head)}%) <span class="muted">· Stock ${fmt(stock?.head)}%</span></div>
+    </div>
+  ` : '<div class="kpi">No data matches the active filter.</div>';
+
+  document.getElementById('th-dmg').innerHTML = `Damage lost <small>×${state.weights.dmg} · ${pooled.dmg.common} scenarios</small>`;
+  document.getElementById('th-ghost').innerHTML = `Ghost hits <small>×${state.weights.ghost} · ${pooled.ghost.common} scenarios</small>`;
+  document.getElementById('th-snaps').innerHTML = `Smoothness <small>×${state.weights.snaps} · ${pooled.snaps.common} scenarios</small>`;
+  document.getElementById('common-summary').textContent = `${pooled.dmg.common} dmg · ${pooled.ghost.common} ghost · ${pooled.snaps.common} smooth scenarios`;
+
+  const tbody = document.getElementById('lb-body');
+  const minUnreg = Math.min(...rows.map(r => r.unreg ?? 999));
+  const minHead = Math.min(...rows.map(r => r.head ?? 999));
+  tbody.innerHTML = rows.map(r => {
+    const cell = (m, unit) => {
+      const s = r.stats[m];
+      if (!s) return `<td class="met-cell"><span style="color:var(--text-faint);font-family:var(--mono);font-size:11px;">not measured</span></td>`;
+      const cls = s.win ? 'met-cell win' : (s.tie ? 'met-cell tie' : 'met-cell');
+      const icon = s.win ? TROPHY_SVG : (s.tie ? '≈ ' : '');
+      const from = s.from ? ` <span style="color:var(--cyan);font-size:9.5px;margin-left:4px;">(=${s.from})</span>` : '';
+      return `<td class="${cls}"><span class="met-place">${icon}${s.place}.</span><span class="met-val">${fmt(s.v)}<span style="font-size:10.5px;font-weight:400;color:var(--text-dim);margin-left:1px;">${unit}</span></span><span class="met-ci">${fmt(s.ci[0])}–${fmt(s.ci[1])}${from}</span></td>`;
+    };
+    return `<tr class="${r.place === 1 ? 'rank-1' : ''} ${state.selectedNc === r.nk ? 'highlighted' : ''}" data-nk="${r.nk}">
+      <td class="rank-num">${r.place === 1 ? TROPHY_SVG : (r.place ?? '–')}</td>
+      <td><div class="nc-cell"><span class="nc-dot" style="background:${r.color};color:${r.color}"></span>${r.name}</div></td>
+      <td style="text-align:right"><span class="score-badge">${r.score != null ? r.score.toFixed(2) : '–'}</span></td>
+      ${cell('dmg', '%')} ${cell('ghost', '%')} ${cell('snaps', '/min')}
+      <td class="info-val ${r.unreg === minUnreg ? 'best' : ''}">${r.unreg != null ? fmt(r.unreg) + '%' : '–'}</td>
+      <td class="info-val ${r.head === minHead ? 'best' : ''}">${r.head != null ? fmt(r.head) + '%' : '–'}</td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { state.selectedNc = tr.dataset.nk; renderOverview(); }));
+
+  const sel = rows.find(r => r.nk === state.selectedNc) || rows[0];
+  if (sel) {
+    document.getElementById('nc-detail').innerHTML = `
+      <div>
+        <h4><span class="nc-dot" style="background:${sel.color};color:${sel.color}"></span>${sel.name} <span class="pill">Rank #${sel.place ?? '–'} · Score ${sel.score != null ? sel.score.toFixed(2) : '–'}</span></h4>
+        <p>${sel.desc}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="pill">Dmg lost: <b style="color:#fff">${sel.stats.dmg ? fmt(sel.stats.dmg.v) + '%' : '–'}</b></span>
+        <span class="pill">Ghost: <b style="color:#fff">${sel.stats.ghost ? fmt(sel.stats.ghost.v) + '%' : '–'}</b></span>
+        <span class="pill">Smooth: <b style="color:#fff">${sel.stats.snaps ? fmt(sel.stats.snaps.v) + '/min' : '–'}</b></span>
+      </div>
+    `;
+  }
+  renderScatter(rows);
+  renderBars(rows);
+}
+
+function renderScatter(rows) {
+  const wrap = document.getElementById('scatter-wrap');
+  const pts = rows.filter(r => r.stats.dmg && r.stats.ghost);
+  if (!pts.length) { wrap.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-dim);">Missing Ghost hits or Damage lost data for this filter.</div>'; return; }
+
+  const isMob = window.innerWidth <= 640;
+  const W = 560, H = isMob ? 360 : 315, ml = isMob ? 64 : 50, mr = 24, mt = 18, mb = isMob ? 50 : 38, pw = W - ml - mr, ph = H - mt - mb;
+  const maxX = Math.max(34, ...pts.map(p => p.stats.dmg.ci[1] + 2)), maxY = Math.max(24, ...pts.map(p => p.stats.ghost.ci[1] + 2));
+  const sx = v => ml + (Math.sqrt(Math.max(0, v)) / Math.sqrt(maxX)) * pw;
+  const sy = v => mt + ph - (Math.sqrt(Math.max(0, v)) / Math.sqrt(maxY)) * ph;
+
+  const tickFs = isMob ? 15 : 10, titleFs = isMob ? 15 : 10.5;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+  svg += `<rect x="${ml}" y="${sy(2.2)}" width="${sx(3.2) - ml}" height="${sy(0) - sy(2.2)}" fill="rgba(16,185,129,0.09)" stroke="rgba(16,185,129,0.35)" stroke-dasharray="4 3" rx="6"/>`;
+  svg += `<text x="${ml + 7}" y="${sy(2.2) + (isMob ? 18 : 14)}" fill="#34d399" font-size="${isMob ? 13.5 : 9.5}" font-family="var(--mono)" font-weight="600">SWEET SPOT</text>`;
+
+  (isMob ? [0, 2, 10, 20, 32] : [0, 1, 2, 5, 10, 15, 25, 32]).filter(v => v <= maxX).forEach(x => {
+    const px = sx(x);
+    svg += `<line x1="${px}" y1="${mt}" x2="${px}" y2="${mt+ph}" stroke="rgba(255,255,255,0.06)"/>`;
+    svg += `<text x="${px}" y="${H - (isMob ? 22 : 16)}" text-anchor="middle" fill="#88869a" font-size="${tickFs}" font-family="var(--mono)">${x}%</text>`;
+  });
+  (isMob ? [0, 2, 10, 20] : [0, 1, 2, 5, 10, 20]).filter(v => v <= maxY).forEach(y => {
+    const py = sy(y);
+    svg += `<line x1="${ml}" y1="${py}" x2="${ml+pw}" y2="${py}" stroke="rgba(255,255,255,0.06)"/>`;
+    svg += `<text x="${ml-8}" y="${py + (isMob ? 5 : 3.5)}" text-anchor="end" fill="#88869a" font-size="${tickFs}" font-family="var(--mono)">${y}%</text>`;
+  });
+  svg += `<text x="${ml + pw/2}" y="${H - (isMob ? 3 : 2)}" text-anchor="middle" fill="#b4b2c0" font-size="${titleFs}" font-family="var(--mono)">Damage Lost (%, √ scale) →</text>`;
+  svg += `<text x="${isMob ? 18 : 13}" y="${mt + ph/2}" text-anchor="middle" fill="#b4b2c0" font-size="${titleFs}" font-family="var(--mono)" transform="rotate(-90 ${isMob ? 18 : 13} ${mt+ph/2})">Ghost Hits (%, √ scale) →</text>`;
+
+  // Obstacle-aware scatter label solver: resolved font stack + 2 rings of candidates (up to 75px) + hard label/dot separation!
+  const mCtx = document.createElement('canvas').getContext('2d');
+  const sansStack = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const obstacles = [
+    { x1: ml, y1: sy(2.2), x2: ml + 86, y2: sy(2.2) + 20 } // SWEET SPOT label box
+  ];
+  const dotAndCI = pts.map(p => ({
+    x: sx(p.stats.dmg.v), y: sy(p.stats.ghost.v),
+    x0: sx(p.stats.dmg.ci[0]), x1: sx(p.stats.dmg.ci[1]),
+    y0: sy(p.stats.ghost.ci[1]), y1: sy(p.stats.ghost.ci[0])
+  }));
+  // Sort most crowded points first so cluster labels claim clean non-overlapping slots
+  const density = pts.map((p, i) => ({
+    p, i,
+    deg: dotAndCI.reduce((acc, d, j) => acc + (i !== j && Math.hypot(d.x - dotAndCI[i].x, d.y - dotAndCI[i].y) < 70 ? 1 : 0), 0)
+  })).sort((a, b) => b.deg - a.deg);
+
+  const placed = [];
+  const cands = [
+    // Inner ring
+    [14, -7, 'start'], [-14, -7, 'end'], [14, 13, 'start'], [-14, 13, 'end'],
+    [22, -18, 'start'], [-22, -18, 'end'], [22, 22, 'start'], [-22, 22, 'end'],
+    [0, -20, 'middle'], [0, 25, 'middle'],
+    // Outer ring (for dense clusters, with crisp leader lines)
+    [42, -26, 'start'], [-42, -26, 'end'], [42, 28, 'start'], [-42, 28, 'end'],
+    [52, -8, 'start'], [-52, -8, 'end'], [52, 14, 'start'], [-52, 14, 'end'],
+    [0, -38, 'middle'], [0, 42, 'middle'], [68, -22, 'start'], [-68, -22, 'end'],
+    [68, 22, 'start'], [-68, 22, 'end']
+  ];
+  const boxOf = (x, y, w, anchor) => {
+    const x1 = anchor === 'end' ? x - w : (anchor === 'middle' ? x - w / 2 : x);
+    return { x1, y1: y - 12, x2: x1 + w, y2: y + 4 };
+  };
+  for (const item of density) {
+    const p = item.p, cx = sx(p.stats.dmg.v), cy = sy(p.stats.ghost.v), isTru = p.nk === 'TRUUTComp_t35';
+    mCtx.font = `${isTru ? 700 : 500} ${isTru ? 11.5 : 10}px ${sansStack}`;
+    const w = Math.ceil(mCtx.measureText(p.short).width) + 10;
+    let best = null, bestScore = Infinity;
+    for (const [dx, dy, anchor] of cands) {
+      const tx = cx + dx, ty = cy + dy;
+      const b = boxOf(tx, ty, w, anchor);
+      let pen = Math.hypot(dx, dy) * 0.4;
+      if (b.x1 < ml + 2 || b.x2 > W - mr + 14 || b.y1 < mt + 2 || b.y2 > mt + ph - 2) pen += 20000;
+      for (const ob of obstacles) {
+        if (b.x1 < ob.x2 + 4 && b.x2 + 4 > ob.x1 && b.y1 < ob.y2 + 3 && b.y2 + 3 > ob.y1) pen += 8000;
+      }
+      for (const d of dotAndCI) {
+        const clX = Math.max(b.x1 - 5, Math.min(d.x, b.x2 + 5));
+        const clY = Math.max(b.y1 - 5, Math.min(d.y, b.y2 + 5));
+        if (Math.hypot(d.x - clX, d.y - clY) < 12) pen += 6000;
+        if (b.y1 <= d.y + 3 && b.y2 >= d.y - 3 && b.x1 <= d.x1 + 3 && b.x2 >= d.x0 - 3) pen += 400;
+        if (b.x1 <= d.x + 3 && b.x2 >= d.x - 3 && b.y1 <= d.y1 + 3 && b.y2 >= d.y0 - 3) pen += 400;
+      }
+      for (const o of placed) {
+        if (b.x1 < o.b.x2 + 5 && b.x2 + 5 > o.b.x1 && b.y1 < o.b.y2 + 4 && b.y2 + 4 > o.b.y1) pen += 12000;
+      }
+      if (pen < bestScore) { bestScore = pen; best = { p, cx, cy, x: tx, y: ty, anchor, b, rankIdx: pts.indexOf(p) + 1 }; }
+    }
+    placed.push(best);
+  }
+
+  // Gently separate overlapping mobile numbered badges so 4/5/6/7 don't stack on top of each other
+  if (isMob) {
+    placed.forEach(lb => { lb.bx = lb.cx; lb.by = lb.cy; });
+    for (let pass = 0; pass < 8; pass++) {
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i], b = placed[j], dx = b.bx - a.bx, dy = b.by - a.by, dist = Math.hypot(dx, dy) || 0.1;
+          if (dist < 22) {
+            const push = (22 - dist) * 0.5;
+            a.bx -= (dx / dist) * push; a.by -= (dy / dist) * push;
+            b.bx += (dx / dist) * push; b.by += (dy / dist) * push;
+          }
+        }
+      }
+    }
+  }
+
+  for (const lb of placed) {
+    const p = lb.p, isTru = p.nk === 'TRUUTComp_t35';
+    svg += `<line x1="${sx(p.stats.dmg.ci[0])}" y1="${lb.cy}" x2="${sx(p.stats.dmg.ci[1])}" y2="${lb.cy}" stroke="${p.color}" stroke-width="1.5" opacity="0.45"/>`;
+    svg += `<line x1="${lb.cx}" y1="${sy(p.stats.ghost.ci[0])}" x2="${lb.cx}" y2="${sy(p.stats.ghost.ci[1])}" stroke="${p.color}" stroke-width="1.5" opacity="0.45"/>`;
+    if (!isMob && Math.hypot(lb.x - lb.cx, lb.y - lb.cy) > 15) {
+      const lx = lb.anchor === 'end' ? lb.x + 2 : (lb.anchor === 'start' ? lb.x - 2 : lb.x);
+      svg += `<line x1="${lb.cx}" y1="${lb.cy}" x2="${lx}" y2="${lb.y - 3}" stroke="${p.color}" stroke-width="1" opacity="0.55"/>`;
+    }
+    const px = isMob ? lb.bx : lb.cx, py = isMob ? lb.by : lb.cy;
+    if (isTru) svg += `<circle cx="${px}" cy="${py}" r="15" fill="${p.color}" opacity="0.18"/>`;
+    svg += `<circle class="sc-pt" data-nk="${p.nk}" cx="${px}" cy="${py}" r="${isMob ? 11 : (isTru ? 7.5 : 5.5)}" fill="${p.color}" stroke="#0b0d12" stroke-width="1.8" style="cursor:pointer"/>`;
+    if (isMob) {
+      svg += `<text x="${px}" y="${py + 4}" text-anchor="middle" fill="#090a0e" font-size="12" font-weight="800" font-family="var(--mono)" style="pointer-events:none">${lb.rankIdx}</text>`;
+    } else {
+      svg += `<text x="${lb.x}" y="${lb.y}" text-anchor="${lb.anchor}" fill="${isTru ? '#fff' : '#d2cfd9'}" font-size="${isTru ? 11.5 : 10}" font-weight="${isTru ? 700 : 500}" font-family="var(--sans)">${p.short}</text>`;
+    }
+  }
+  svg += `</svg>`;
+  const mobLegend = `<div class="scatter-mobile-legend">${pts.map((p, i) => `<span><b style="background:${p.color}">${i + 1}</b>${p.short} (${fmt(p.stats.dmg.v)}%)</span>`).join('')}</div>`;
+  wrap.innerHTML = svg + mobLegend;
+
+  wrap.querySelectorAll('.sc-pt').forEach(el => {
+    const p = pts.find(r => r.nk === el.dataset.nk);
+    el.addEventListener('mousemove', ev => showTip(ev, `
+      <div class="tt-title"><span class="nc-dot" style="background:${p.color};color:${p.color}"></span>${p.name}</div>
+      <div class="tt-row"><span>Damage lost:</span><b>${fmt(p.stats.dmg.v)}% (${fmt(p.stats.dmg.ci[0])}–${fmt(p.stats.dmg.ci[1])})</b></div>
+      <div class="tt-row"><span>Ghost hits:</span><b>${fmt(p.stats.ghost.v)}% (${fmt(p.stats.ghost.ci[0])}–${fmt(p.stats.ghost.ci[1])})</b></div>
+      <div class="tt-row"><span>Smoothness:</span><b>${p.stats.snaps ? fmt(p.stats.snaps.v) + '/min' : '–'}</b></div>
+    `));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('click', () => { state.selectedNc = p.nk; renderOverview(); });
+  });
+}
+
+function renderBars(rows) {
+  const m = state.barMetric;
+  const meta = {
+    dmg:   { title: 'Damage Lost (%)', sub: 'Unreg = whole shot lost (70/140 HP), dropped headshot = 70 HP lost', unit: '%' },
+    unreg: { title: 'Unreg Rate (%)', sub: 'Shots the client saw as hits that the server failed to register', unit: '%' },
+    head:  { title: 'Dropped Headshots (%)', sub: 'Client saw a 140 HP headshot, server only awarded a 70 HP body hit or missed', unit: '%' },
+    ghost: { title: 'Ghost Hits (%)', sub: 'Client aimed 2–30 UU beside the target and missed, yet the server awarded a hit', unit: '%' },
+    snaps: { title: 'Movement Smoothness (/min)', sub: 'Position snaps ≥ 10 UU against motion per minute · lower is smoother', unit: '/min' }
+  }[m];
+  document.getElementById('bar-title').textContent = meta.title;
+  document.getElementById('bar-sub').textContent = meta.sub;
+
+  const items = rows.map(r => {
+    let v = null, ci = null;
+    if (m === 'unreg') v = r.unreg; else if (m === 'head') v = r.head; else if (r.stats[m]) { v = r.stats[m].v; ci = r.stats[m].ci; }
+    return { ...r, v, ci };
+  }).filter(x => x.v != null).sort((a, b) => a.v - b.v);
+
+  const wrap = document.getElementById('bar-wrap');
+  if (!items.length) { wrap.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-dim);">No data for this filter.</div>'; return; }
+  const maxV = Math.max(...items.map(i => i.ci ? i.ci[1] : i.v), 1) * 1.08;
+  wrap.innerHTML = items.map((it, idx) => {
+    const pct = Math.max(1.2, (it.v / maxV) * 100), isTru = it.nk === 'TRUUTComp_t35';
+    const ciHtml = it.ci ? `<div style="position:absolute;top:50%;left:${(it.ci[0]/maxV)*100}%;width:${Math.max(0.5,((it.ci[1]-it.ci[0])/maxV)*100)}%;height:2px;background:rgba(255,255,255,0.68);transform:translateY(-50%);pointer-events:none;"></div>` : '';
+    return `
+      <div style="display:grid;grid-template-columns:138px 1fr 68px;align-items:center;gap:10px;margin-bottom:9px;cursor:pointer;" onclick="state.selectedNc='${it.nk}';renderOverview();">
+        <div style="font-size:12px;font-weight:${isTru ? 700 : 500};color:${isTru ? '#fff' : 'var(--text-dim)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;">
+          <span style="width:7px;height:7px;border-radius:50%;background:${it.color};flex-shrink:0;"></span>${it.short}
+        </div>
+        <div style="position:relative;height:19px;background:rgba(255,255,255,0.045);border-radius:5px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:${it.color};opacity:${isTru ? 0.96 : 0.74};border-radius:5px;transition:width 0.35s ease;${isTru ? 'box-shadow:0 0 14px rgba(239,68,68,0.55);' : ''}"></div>
+          ${ciHtml}
+        </div>
+        <div style="font-family:var(--mono);font-size:12px;font-weight:${idx === 0 ? 700 : 500};color:${idx === 0 ? '#34d399' : '#fff'};text-align:right;">
+          ${fmt(it.v)}<span style="font-size:9.5px;color:var(--text-dim);margin-left:1px;">${meta.unit}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ==================== RENDER SCENARIOS ====================
+function renderScenarios() {
+  const m = state.scenMetric;
+  document.getElementById('dot-title').textContent = `Behind the Best: ${{ head: 'Dropped Headshots', dmg: 'Damage Lost', unreg: 'Unreg', ghost: 'Ghost Hits' }[m]}`;
+  const sorted = ALL_RUNS.slice().sort((a, b) => a.set_id.localeCompare(b.set_id));
+  const byScen = new Map();
+  for (const r of sorted) {
+    const c = countsOf(r, m); if (!c) continue;
+    const sk = scenKey(r);
+    if (!byScen.has(sk)) byScen.set(sk, { meta: r, map: new Map() });
+    byScen.get(sk).map.set(r.nk, { v: (100 * c.k) / c.n, ci: wilson(c.k, c.n), n: c.n, r });
+  }
+  const allNks = Object.keys(NETCODE_META);
+  const scens = [...byScen.entries()].filter(([, obj]) => allNks.every(nk => obj.map.has(nk)));
+  document.getElementById('scen-count-pill').textContent = `${scens.length} compared scenarios`;
+
+  const ncStats = allNks.map(nk => {
+    const diffs = []; let withinCI = 0, wins = 0, losses = 0;
+    for (const [sk, obj] of scens) {
+      const vals = allNks.map(k => ({ k, ...obj.map.get(k) }));
+      const best = vals.reduce((a, b) => a.v < b.v ? a : b);
+      const me = obj.map.get(nk);
+      diffs.push({ sk, diff: Math.max(0, me.v - best.v), v: me.v, ci: me.ci, n: me.n, bestV: best.v, meta: obj.meta });
+      if (me.ci[0] <= best.ci[1]) withinCI++;
+      for (const o of vals) { if (o.k === nk) continue; if (me.ci[1] < o.ci[0]) wins++; else if (me.ci[0] > o.ci[1]) losses++; }
+    }
+    return { nk, ...NETCODE_META[nk], diffs, meanBehind: diffs.reduce((a, d) => a + d.diff, 0) / (diffs.length || 1), withinCI, wins, losses };
+  }).sort((a, b) => a.meanBehind - b.meanBehind);
+
+  // Clean non-overlapping right-side columns!
+  const W = 1080, rowH = 34, mt = 32, mb = 14, ml = 195, mr = 285, H = mt + ncStats.length * rowH + mb, pw = W - ml - mr;
+  const colMeanX = W - 210, colBarX = W - 185, colBarW = 54, colWlX = W - 12;
+  const sx = v => ml + (Math.sqrt(Math.min(100, Math.max(0, v))) / 10) * pw;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+  svg += `<text x="${ml}" y="12" fill="#88869a" font-size="9.5" font-family="var(--mono)">BEHIND THE BEST (percentage points) · dot = scenario, bar = mean, √ scale</text>`;
+  svg += `<text x="${colMeanX}" y="12" text-anchor="end" fill="#88869a" font-size="9.5" font-family="var(--mono)">MEAN BEHIND</text>`;
+  svg += `<text x="${colBarX}" y="12" text-anchor="start" fill="#88869a" font-size="9.5" font-family="var(--mono)">WITHIN BEST CI</text>`;
+  svg += `<text x="${colWlX}" y="12" text-anchor="end" fill="#88869a" font-size="9.5" font-family="var(--mono)">WINS – LOSSES</text>`;
+
+  [0, 1, 2, 5, 10, 20, 50, 100].forEach(t => {
+    const x = sx(t);
+    svg += `<line x1="${x}" y1="${mt - 4}" x2="${x}" y2="${H - mb}" stroke="rgba(255,255,255,0.06)"/>`;
+    svg += `<text x="${x}" y="${mt - 8}" text-anchor="middle" fill="#787688" font-size="9.5" font-family="var(--mono)">${t}</text>`;
+  });
+
+  ncStats.forEach((nc, i) => {
+    const y = mt + i * rowH + rowH / 2, isTru = nc.nk === 'TRUUTComp_t35';
+    if (isTru) svg += `<rect x="0" y="${y - rowH/2 + 2}" width="${W}" height="${rowH - 4}" rx="6" fill="rgba(239,68,68,0.09)"/>`;
+    svg += `<line x1="${ml}" y1="${y}" x2="${ml + pw}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>`;
+    svg += `<text x="12" y="${y + 4}" fill="#787688" font-size="11" font-family="var(--mono)">${i + 1}</text>`;
+    svg += `<circle cx="34" cy="${y}" r="4.5" fill="${nc.color}"/>`;
+    svg += `<text x="46" y="${y + 4}" fill="${isTru ? '#fff' : '#d2cfd9'}" font-size="12" font-weight="${isTru ? 700 : 500}" font-family="var(--sans)">${nc.name}</text>`;
+    for (const d of nc.diffs) svg += `<circle class="dp-dot" data-sk="${d.sk}" data-nk="${nc.nk}" cx="${sx(d.diff)}" cy="${y}" r="4.2" fill="rgba(10,12,18,0.85)" stroke="${nc.color}" stroke-width="1.8" style="cursor:pointer;"/>`;
+    const mx = sx(nc.meanBehind);
+    svg += `<line x1="${mx}" y1="${y - 9}" x2="${mx}" y2="${y + 9}" stroke="#fff" stroke-width="2.2"/>`;
+    svg += `<text x="${colMeanX}" y="${y + 4}" text-anchor="end" fill="${nc.meanBehind < 0.05 ? '#34d399' : '#e5e2eb'}" font-size="11.5" font-weight="600" font-family="var(--mono)">${nc.meanBehind.toFixed(nc.meanBehind < 10 ? 2 : 1)} pp</text>`;
+    svg += `<rect x="${colBarX}" y="${y - 3}" width="${colBarW}" height="6" rx="3" fill="rgba(255,255,255,0.08)"/>`;
+    svg += `<rect x="${colBarX}" y="${y - 3}" width="${colBarW * (nc.withinCI / (scens.length || 1))}" height="6" rx="3" fill="#10b981"/>`;
+    svg += `<text x="${colBarX + colBarW + 7}" y="${y + 4}" fill="#b4b2c0" font-size="10.5" font-family="var(--mono)">${nc.withinCI}/${scens.length}</text>`;
+    svg += `<text x="${colWlX}" y="${y + 4}" text-anchor="end" font-size="11.5" font-family="var(--mono)"><tspan fill="#34d399" font-weight="700">${nc.wins}</tspan><tspan fill="#5e5c6b"> – </tspan><tspan fill="${nc.losses ? '#f87171' : '#5e5c6b'}">${nc.losses}</tspan></text>`;
+  });
+  svg += `</svg>`;
+  const dpWrap = document.getElementById('dotplot-wrap'); dpWrap.innerHTML = svg;
+
+  dpWrap.querySelectorAll('.dp-dot').forEach(el => {
+    const nc = ncStats.find(x => x.nk === el.dataset.nk), d = nc.diffs.find(x => x.sk === el.dataset.sk);
+    el.addEventListener('mousemove', ev => {
+      dpWrap.querySelectorAll(`.dp-dot[data-sk="${d.sk}"]`).forEach(o => { o.setAttribute('r', '6.5'); o.setAttribute('fill', o.getAttribute('stroke')); });
+      showTip(ev, `
+        <div class="tt-title"><span class="nc-dot" style="background:${nc.color};color:${nc.color}"></span>${nc.name}</div>
+        <div style="font-size:11px;color:#b4b2c0;margin-bottom:5px;">${shortNetem(d.meta.netem)} · ${d.meta.move ? 'moving shooter' : 'still shooter'} · ${d.meta.target === 'bot' ? 'bot' : 'client'} · ${d.meta.tick} Hz</div>
+        <div class="tt-row"><span>Measured:</span><b>${fmt(d.v)}% (${fmt(d.ci[0])}–${fmt(d.ci[1])})</b></div>
+        <div class="tt-row"><span>Behind best:</span><b>+${d.diff.toFixed(1)} pp (best ${fmt(d.bestV)}%)</b></div>
+        <div class="tt-row"><span>Sample size:</span><b>${Math.round(d.n)} shots</b></div>
+      `);
+    });
+    el.addEventListener('mouseleave', () => {
+      dpWrap.querySelectorAll(`.dp-dot[data-sk="${d.sk}"]`).forEach(o => { o.setAttribute('r', '4.2'); o.setAttribute('fill', 'rgba(10,12,18,0.85)'); });
+      hideTip();
+    });
+  });
+
+  document.getElementById('scen-grid').innerHTML = scens.map(([, obj]) => {
+    const r = obj.meta, list = allNks.map(nk => ({ nk, ...NETCODE_META[nk], ...obj.map.get(nk) })).sort((a, b) => a.v - b.v);
+    const maxV = Math.max(...list.map(x => x.v), 5);
+    return `<div class="scen-card">
+      <div class="scen-chips"><span class="chip hi">${shortNetem(r.netem).split(' · ')[0]}</span><span class="chip">${r.move ? 'moving' : 'still'}</span><span class="chip">${r.target === 'bot' ? 'bot' : 'client'}</span><span class="chip">${r.tick} Hz</span></div>
+      ${list.map((it, i) => `
+        <div style="display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;">
+          <span style="color:${it.nk==='TRUUTComp_t35'?'#fff':'var(--text-dim)'};font-weight:${it.nk==='TRUUTComp_t35'?700:400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.short}</span>
+          <div style="height:7px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${Math.max(2,(it.v/maxV)*100)}%;background:${it.color};border-radius:4px;"></div></div>
+          <span style="font-family:var(--mono);text-align:right;color:${i===0?'#34d399':'var(--text)'};font-weight:${i===0?700:400};">${fmt(it.v)}%</span>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ==================== TAB 1: UNREG SIMULATOR (UNIFIED EXACT GEOMETRY!) ====================
+// Unified scale: 26 px circle radius === 25.0 Unreal Units (exact UT2004 cylinder radius!)
+const R_PX = 26;
+const HITBOX_R_UU = 25.0;
+const UU_PER_PX = HITBOX_R_UU / R_PX;
+
+const unregSim = {
+  mode: 'stock', ping: 55, jitter: 8, speed: 580, tick: 90, timeScale: 0.5,
+  paused: REDUCED_MOTION, autoFire: !REDUCED_MOTION, t: 0, realT: 0, lastShotRealT: -10, shotFlash: 0, lastShotInfo: null
+};
+
+function getTargetX(t, mode, speed) {
+  const scale = speed / 580;
+  const midX = 360;
+  if (mode === 'extrap') {
+    const cyc = (t * 0.95) % 2.4;
+    if (cyc < 1.0) return midX + (cyc - 0.5) * 260 * scale;
+    if (cyc < 1.2) return midX + (0.5 - (cyc - 1.0) * 5.0) * 260 * scale;
+    if (cyc < 2.2) return midX + (-0.5 + (cyc - 1.2)) * 260 * scale;
+    return midX + (0.5 - (cyc - 2.2) * 5.0) * 260 * scale;
+  }
+  return midX + Math.sin(t * 2.1 * scale) * 165;
+}
+
+function getHeadPositions(t) {
+  const baseX = 360, baseY = 300, headR = 22;
+  const speedNorm = (unregSim.speed - 250) / 470;
+  const pingSec = unregSim.ping / 1000, tickStep = 1 / unregSim.tick, jitPx = unregSim.jitter * 0.7;
+  const freq = 1.5 + speedNorm * 1.6, leanAmp = 14 + speedNorm * 30, bobAmp = 6 + speedNorm * 15;
+  const cliHeadX = baseX + Math.sin(t * freq) * leanAmp;
+  const cliHeadY = baseY - 102 + Math.abs(Math.sin(t * freq * 1.5)) * bobAmp - 6;
+
+  // Server's static Idle/Air pose guess does NOT sway/bob like client animation — only shifts with quantized jitter/tick!
+  const srvT = Math.round((t - pingSec) / tickStep) * tickStep;
+  const srvHeadX = baseX + Math.sin(srvT * 17.3) * jitPx;
+  const srvHeadY = baseY - 110 + Math.cos(srvT * 11.9) * (jitPx * 0.35);
+
+  const distPx = Math.hypot(cliHeadX - srvHeadX, cliHeadY - srvHeadY);
+  const offsetUU = Math.round(distPx * UU_PER_PX);
+  const inCyl = Math.abs(cliHeadX - baseX) <= 52 && cliHeadY >= baseY - 140 && cliHeadY <= baseY + 60;
+  return { baseX, baseY, srvHeadX, srvHeadY, cliHeadX, cliHeadY, headR, distPx, offsetUU, inCyl };
+}
+
+function getTopDownPositions(t) {
+  const targetY = 152, shooterX = 360, shooterY = 366;
+  const rttSec = unregSim.ping / 1000;
+  const halfRtt = rttSec / 2;
+  const tickStep = 1 / unregSim.tick;
+  const jitSec = (Math.sin(t * 7.3) * unregSim.jitter) / 1000;
+  const mode = unregSim.mode;
+
+  // Real UT2004 physical velocity in pixels/sec (580 UU/s -> 603 px/s at 26px = 25 UU!)
+  const realSpeedPx = unregSim.speed / UU_PER_PX;
+  const liveServerX = getTargetX(t, mode, unregSim.speed);
+  const rawVel = (getTargetX(t + 0.01, mode, unregSim.speed) - getTargetX(t - 0.01, mode, unregSim.speed)) / 0.02;
+  const maxRawVel = mode === 'extrap' ? 540 : 346;
+  const velDir = Math.max(-1.15, Math.min(1.15, rawVel / maxRawVel));
+  const physVelPx = velDir * realSpeedPx;
+
+  let clientX, evalServerX, serverLabel;
+  if (mode === 'extrap') {
+    // Sharp dodge reversal: server reversed direction while client extrapolates the old velocity forward!
+    const cyc = (t * 0.95) % 2.4;
+    const inReversal = (cyc >= 0.92 && cyc <= 1.38) || (cyc >= 2.12 || cyc <= 0.18);
+    evalServerX = liveServerX;
+    const oldDir = (cyc >= 0.92 && cyc <= 1.38) ? 1 : -1;
+    clientX = inReversal
+      ? evalServerX + oldDir * Math.min(58, realSpeedPx * (rttSec * 1.15))
+      : evalServerX + physVelPx * (halfRtt * 0.35);
+    serverLabel = 'Server (rewound)';
+  } else if (mode === 'jitter') {
+    // Rewind timestamp error from jitter + discrete server tick quantization
+    clientX = liveServerX;
+    const tickErr = ((t % tickStep) - tickStep * 0.5);
+    const totalTimeErr = jitSec * 3.8 + tickErr * 1.6;
+    evalServerX = clientX + physVelPx * totalTimeErr;
+    serverLabel = 'Rewound tick (jittered)';
+  } else {
+    // Stock: no rewind — client is full RTT behind live server at true UT2004 speed (580 UU/s * 55ms = 32 UU > 25 UU -> UNREG!)
+    evalServerX = liveServerX;
+    clientX = liveServerX - physVelPx * rttSec;
+    serverLabel = 'Live server position';
+  }
+
+  // Clamp cleanly inside arena bounds
+  clientX = Math.max(85, Math.min(635, clientX));
+  evalServerX = Math.max(85, Math.min(635, evalServerX));
+
+  // Exact ray-to-circle distance from shooter muzzle -> clientX against circle at (evalServerX, targetY, R_PX)
+  const dx = clientX - shooterX, dy = targetY - shooterY;
+  const len = Math.hypot(dx, dy) || 1;
+  const rayDistPx = Math.abs((evalServerX - shooterX) * dy - (targetY - shooterY) * dx) / len;
+  const offsetUU = Math.round(Math.abs(clientX - evalServerX) * UU_PER_PX);
+  const isHit = rayDistPx <= R_PX;
+  return { targetY, shooterX, shooterY, clientX, evalServerX, serverLabel, rayDistPx, offsetUU, isHit, tickStep };
+}
+
+function triggerUnregShot() {
+  unregSim.shotFlash = 1.0; unregSim.lastShotRealT = unregSim.realT;
+  if (unregSim.mode === 'head') {
+    const h = getHeadPositions(unregSim.t);
+    const isHead = h.distPx <= h.headR;
+    const verdict = isHead ? 'HEADSHOT! (140 HP)' : (h.inCyl ? 'DROPPED HEADSHOT · BODY ONLY (70 HP)' : 'FULL UNREG · MISSED CYLINDER (0 HP)');
+    const color = isHead ? '#10b981' : (h.inCyl ? '#f59e0b' : '#ef4444');
+    unregSim.lastShotInfo = { isHead, cliHeadX: h.cliHeadX, cliHeadY: h.cliHeadY, offsetUU: h.offsetUU, verdict, color };
+    document.getElementById('unreg-readout').innerHTML = `Head desync: <b style="color:#fff">${h.offsetUU} UU</b> · <b style="color:${color}">${verdict}</b>`;
+    return;
+  }
+  const p = getTopDownPositions(unregSim.t);
+  let verdict = 'HIT (70 HP)', color = '#10b981';
+  if (!p.isHit) {
+    color = '#ef4444';
+    verdict = unregSim.mode === 'extrap' ? 'UNREG: Extrapolation outside history (0 HP)'
+            : unregSim.mode === 'jitter' ? 'UNREG: Jitter / Tick Rewind Error (0 HP)'
+            : 'UNREG (0 HP)';
+  }
+  unregSim.lastShotInfo = { clientX: p.clientX, serverX: p.evalServerX, offsetUU: p.offsetUU, verdict, color };
+  document.getElementById('unreg-readout').innerHTML = `Offset: <b style="color:#fff">${p.offsetUU} UU</b> · <b style="color:${color}">${verdict}</b>`;
+}
+
+function drawUnregCanvas() {
+  const { ctx, W, H } = C_UNREG;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.032)'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  const mode = unregSim.mode;
+  if (mode === 'head') {
+    drawHaloText(ctx, 'SHOOTER POV (FRONT VIEW) · HEADSHOT ANIMATION DESYNC (PING + JITTER + SPEED + TICK)', 20, 26, '#b4b2c0', 'left', '600 10.5px ui-monospace, monospace');
+    const h = getHeadPositions(unregSim.t);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.moveTo(140, h.baseY + 60); ctx.lineTo(700, h.baseY + 60); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.setLineDash([6, 4]); ctx.strokeRect(h.baseX - 52, h.baseY - 144, 104, 204); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(h.baseX - 52, h.baseY - 144, 104, 204);
+
+    // Subtle torso wireframe leaning with client head
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(h.cliHeadX, h.cliHeadY + h.headR); ctx.lineTo(h.baseX + (h.cliHeadX - h.baseX) * 0.45, h.baseY - 15);
+    ctx.lineTo(h.baseX - 18, h.baseY + 56); ctx.moveTo(h.baseX + (h.cliHeadX - h.baseX) * 0.45, h.baseY - 15); ctx.lineTo(h.baseX + 18, h.baseY + 56); ctx.stroke();
+
+    // Server head sphere & Client head sphere
+    ctx.beginPath(); ctx.arc(h.srvHeadX, h.srvHeadY, h.headR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.17)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.2; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(h.cliHeadX, h.cliHeadY, h.headR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)'; ctx.fill(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+    if (h.distPx > 6) {
+      ctx.strokeStyle = h.distPx <= h.headR ? '#10b981' : '#f59e0b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(h.srvHeadX, h.srvHeadY); ctx.lineTo(h.cliHeadX, h.cliHeadY); ctx.stroke();
+    }
+
+    const aligned = h.distPx <= h.headR, chCol = aligned ? '#10b981' : (h.inCyl ? '#f59e0b' : '#ef4444');
+    ctx.strokeStyle = chCol; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(h.cliHeadX - 10, h.cliHeadY); ctx.lineTo(h.cliHeadX - 3, h.cliHeadY); ctx.moveTo(h.cliHeadX + 3, h.cliHeadY); ctx.lineTo(h.cliHeadX + 10, h.cliHeadY);
+    ctx.moveTo(h.cliHeadX, h.cliHeadY - 10); ctx.lineTo(h.cliHeadX, h.cliHeadY - 3); ctx.moveTo(h.cliHeadX, h.cliHeadY + 3); ctx.lineTo(h.cliHeadX, h.cliHeadY + 10); ctx.stroke();
+
+    // Shot beam drawn BEFORE labels so labels always stay razor sharp!
+    if (unregSim.shotFlash > 0 && unregSim.lastShotInfo) {
+      const info = unregSim.lastShotInfo;
+      ctx.save(); ctx.strokeStyle = info.color; ctx.lineWidth = 4.2 * Math.min(1, unregSim.shotFlash * 1.3); ctx.shadowColor = info.color; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.lineTo(info.cliHeadX, info.cliHeadY); ctx.stroke();
+      ctx.beginPath(); ctx.arc(info.cliHeadX, info.cliHeadY, 13 * (1.35 - unregSim.shotFlash * 0.35), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      drawHaloText(ctx, info.verdict, W / 2, 108, info.color, 'center', '700 17px ui-monospace, monospace');
+    }
+
+    // Fixed-column anchored labels (NEVER collide with spheres or each other!)
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(220, h.srvHeadY); ctx.lineTo(h.srvHeadX - h.headR - 4, h.srvHeadY); ctx.stroke();
+    drawHaloText(ctx, 'Server head (static)', 212, h.srvHeadY + 4, '#34d399', 'right', '600 10.5px ui-monospace, monospace');
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(500, h.cliHeadY); ctx.lineTo(h.cliHeadX + h.headR + 4, h.cliHeadY); ctx.stroke();
+    drawHaloText(ctx, 'Client head (aim)', 508, h.cliHeadY + 4, '#7dd3fc', 'left', '600 10.5px ui-monospace, monospace');
+
+    drawHaloText(ctx, 'Rewound body cylinder (70 HP zone)', h.baseX, h.baseY + 78, '#787688', 'center', '10.5px ui-monospace, monospace');
+    drawHaloText(ctx, aligned ? `IN SERVER HEADBOX (Δ ${h.offsetUU} UU): 140 HP HEADSHOT` : (h.inCyl ? `OUTSIDE HEADBOX (Δ ${h.offsetUU} UU): 70 HP BODY HIT` : `OUTSIDE CYLINDER (Δ ${h.offsetUU} UU): 0 HP UNREG`), W / 2, 64, chCol, 'center', '600 11.5px ui-monospace, monospace');
+    return;
+  }
+
+  // Top-Down modes (Stock, Extrap, Jitter)
+  const p = getTopDownPositions(unregSim.t);
+  drawHaloText(ctx, {
+    stock: 'TOP-DOWN · STOCK NETCODE (NO REWIND · 25 UU HITBOX RADIUS)',
+    extrap: 'TOP-DOWN · CLIENT EXTRAPOLATION ON DODGE (PHANTOM POSITION)',
+    jitter: 'TOP-DOWN · JITTER & TICKRATE (TIMESTAMP ERROR SHIFTS REWOUND TARGET)'
+  }[mode], 20, 26, '#b4b2c0', 'left', '600 10.5px ui-monospace, monospace');
+
+  // Tick history dots
+  for (let i = 1; i <= 14; i++) {
+    ctx.beginPath(); ctx.arc(getTargetX(unregSim.t - i * p.tickStep, mode, unregSim.speed), p.targetY, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(16, 185, 129, ${0.44 - i * 0.026})`; ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.moveTo(120, p.targetY); ctx.lineTo(720, p.targetY); ctx.stroke();
+
+  // Aim line & Shot flash beam drawn BEFORE labels!
+  const ang = Math.atan2(p.targetY - p.shooterY, p.clientX - p.shooterX);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(p.shooterX + Math.cos(ang) * 18, p.shooterY + Math.sin(ang) * 18); ctx.lineTo(p.clientX, p.targetY); ctx.stroke();
+
+  if (unregSim.shotFlash > 0 && unregSim.lastShotInfo) {
+    const info = unregSim.lastShotInfo, sAng = Math.atan2(p.targetY - p.shooterY, info.clientX - p.shooterX);
+    ctx.save(); ctx.strokeStyle = info.color; ctx.lineWidth = 4 * Math.min(1, unregSim.shotFlash * 1.3); ctx.shadowColor = info.color; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(p.shooterX + Math.cos(sAng) * 18, p.shooterY + Math.sin(sAng) * 18);
+    ctx.lineTo(p.shooterX + Math.cos(sAng) * 355, p.shooterY + Math.sin(sAng) * 355); ctx.stroke(); ctx.restore();
+    drawHaloText(ctx, info.verdict, W / 2, 82, info.color, 'center', '700 16.5px ui-monospace, monospace');
+  }
+
+  // Circles (radius = R_PX = 26px === 25.0 UU!)
+  ctx.beginPath(); ctx.arc(p.clientX, p.targetY, R_PX, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.16)'; ctx.fill(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.beginPath(); ctx.arc(p.evalServerX, p.targetY, R_PX, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.2)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  if (Math.abs(p.clientX - p.evalServerX) > 10) {
+    ctx.strokeStyle = p.isHit ? '#10b981' : '#ef4444'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.clientX, p.targetY); ctx.lineTo(p.evalServerX, p.targetY); ctx.stroke();
+    drawHaloText(ctx, `Δ ${p.offsetUU} UU`, (p.clientX + p.evalServerX) / 2, p.targetY - 34, p.isHit ? '#6ee7b7' : '#fca5a5', 'center', '700 11px ui-monospace, monospace');
+  }
+
+  // Shooter circle
+  ctx.beginPath(); ctx.arc(p.shooterX, p.shooterY, 18, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.22)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2; ctx.stroke();
+
+  // Labels drawn LAST with dark halo, positioned cleanly away from the beam!
+  const cliSide = p.clientX < p.shooterX ? -1 : 1;
+  drawHaloText(ctx, 'Client view (aim)', p.clientX + cliSide * 34, p.targetY - 14, '#7dd3fc', cliSide < 0 ? 'right' : 'left', '600 10.5px ui-monospace, monospace');
+  const srvSide = p.evalServerX >= p.clientX ? 1 : -1;
+  drawHaloText(ctx, p.serverLabel, p.evalServerX + srvSide * 34, p.targetY + 28, '#34d399', srvSide < 0 ? 'right' : 'left', '600 10.5px ui-monospace, monospace');
+  drawHaloText(ctx, 'Shooter (LG)', p.shooterX, p.shooterY + 34, '#f4f1ea', 'center', '600 11px ui-monospace, monospace');
+}
+
+// ==================== TAB 2: TRUNET PIPELINE (EXACT GEOMETRY & UNIFIED MUZZLE ORIGIN) ====================
+const truSim = { nc: 'trunet', tcase: 'dodge', prog: 0 };
+const TRU_SHOOTER_X = 360, TRU_SHOOTER_Y = 342, TRU_MUZZLE_Y = TRU_SHOOTER_Y - 16, TRU_CY = 165;
+const TRU_DODGE_AIM_X = 393.4, TRU_MISS_AIM_X = 396.0;
+function truEdgeUU(aimX, cylX) {
+  const rdx = aimX - TRU_SHOOTER_X, rdy = TRU_CY - TRU_MUZZLE_Y, rlen = Math.hypot(rdx, rdy) || 1;
+  const perpPx = Math.abs((cylX - TRU_SHOOTER_X) * rdy - (TRU_CY - TRU_MUZZLE_Y) * rdx) / rlen;
+  return Math.max(0, (perpPx - R_PX) * UU_PER_PX);
+}
+const DODGE_UU_STR = truEdgeUU(TRU_DODGE_AIM_X, 360).toFixed(1);
+
+const TRU_SCENARIOS = {
+  dodge: {
+    title: 'Dodge Reversal: Client Saw Hit',
+    steps: {
+      stock: [{ ok: false, label: '1. No Time Rewind', text: 'Checks live position. Target already dodged 31 UU away → UNREG (0 HP).' }],
+      tus: [{ ok: true, label: '1. Fixed-Buffer Rewind', text: 'Rewinds using a fixed buffer (0 ms in TUS Clamp Mode due to an integer bug).' }, { ok: false, label: '2. Single Trace (no search)', text: `Extrapolated shot sits ${DODGE_UU_STR} UU outside the cylinder → UNREG (0 HP).` }],
+      ws: [{ ok: true, label: '1. Time-Travel Rewind', text: 'Rewinds the hitbox cylinder to the firing timestamp.' }, { ok: false, label: '2. ±Time Window Search', text: `Client extrapolated into empty space. Beam stays ${DODGE_UU_STR} UU outside → UNREG (0 HP).` }],
+      trunet: [{ ok: true, label: '1. Rewind + ±Time Search', text: 'First tries an exact cylinder hit in the history window.' }, { ok: true, label: '2. Body Tolerance (≤ 10.0 UU)', text: `Client saw a hit. Beam grazed ${DODGE_UU_STR} UU ≤ 10.0 UU → HIT REGISTERED (70 HP)!` }]
+    }
+  },
+  head: {
+    title: 'Jump / Strafe: Client Saw Headshot',
+    steps: {
+      stock: [{ ok: false, label: '1. No Time Rewind', text: 'Both body and head moved away on the live server → UNREG (0 HP).' }],
+      tus: [{ ok: true, label: '1. Body Rewind', text: 'Hits the body cylinder (70 HP).' }, { ok: false, label: '2. Static Pose Head Check', text: 'Server head sphere is offset from animation → dropped headshot (-70 HP).' }],
+      ws: [{ ok: true, label: '1. Body Hit Found', text: 'Hits the body cylinder (70 HP), so ±time search stops.' }, { ok: false, label: '2. Standard Head Check (1.0× R)', text: 'Ray misses the server\'s guessed head sphere → DROPPED HEADSHOT (70 HP).' }],
+      trunet: [{ ok: true, label: '1. Body Hit + Client Saw Headshot', text: 'Server knows your client aimed at and hit the head.' }, { ok: true, label: '2. Headshot Tolerance (2.0× R) + Search', text: 'Ray passes within 2.0× head radius → HEADSHOT REGISTERED (140 HP)!' }]
+    }
+  },
+  miss: {
+    title: 'Player Missed by 8 UU: Anti-Ghost Test',
+    steps: {
+      stock: [{ ok: false, label: '1. Target Walks Into Ray', text: 'Player missed, but target walked into the ray → GHOST HIT (21.2%).' }],
+      tus: [{ ok: false, label: '1. Fixed Buffer, No Anti-Ghost Guard', text: 'Buffer mismatch slides target under the missed ray → GHOST HIT (4.8–7.0%).' }],
+      ws: [{ ok: true, label: '1. Anti-Ghost Revocation', text: 'Client missed → server checks ±window and revokes the accidental hit.' }],
+      trunet: [{ ok: true, label: '1. Tolerance Locked (Client Missed)', text: 'Body and headshot tolerances NEVER run when you miss.' }, { ok: true, label: '2. Active Anti-Ghost Guard', text: 'Full revocation check → 0.76% ghost hits (95% CI overlaps #1 HexedNET).' }]
+    }
+  }
+};
+
+function renderTruSteps() {
+  document.getElementById('tru-active-name').textContent = { stock: 'Stock', tus: 'TUS / MiA', ws: 'WSUTComp', trunet: 'TRUnet v7' }[truSim.nc];
+  document.getElementById('tru-step-list').innerHTML = TRU_SCENARIOS[truSim.tcase].steps[truSim.nc].map(s => `
+    <div style="padding:10px 12px;border-radius:9px;background:${s.ok ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'};border:1px solid ${s.ok ? 'rgba(16,185,129,0.34)' : 'rgba(239,68,68,0.34)'};">
+      <div style="font-size:12.5px;font-weight:700;color:${s.ok ? '#34d399' : '#fca5a5'};margin-bottom:3px;">${s.ok ? '✓' : '✕'} ${s.label}</div>
+      <div style="font-size:12px;color:var(--text-dim);line-height:1.45;">${s.text}</div>
+    </div>`).join('');
+}
+
+function drawTrunetCanvas() {
+  const { ctx, W, H } = C_TRUNET;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.032)'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  const p = Math.min(1, truSim.prog), nc = truSim.nc, tc = truSim.tcase;
+  drawHaloText(ctx, TRU_SCENARIOS[tc].title.toUpperCase(), 20, 26, '#b4b2c0', 'left', '600 10.5px ui-monospace, monospace');
+  const cx = TRU_SHOOTER_X, cy = TRU_CY;
+
+  if (tc === 'head') {
+    const headR = 23;
+    const srvShift = nc === 'stock' ? 124 : 0;
+    const srvX = cx - 10 + srvShift, srvY = cy - 22;
+    const cliX = cx + 14, cliY = cy - 2;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.setLineDash([5, 4]);
+    ctx.strokeRect(cx - 48 + srvShift, cy - 50, 96, 152); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(cx - 48 + srvShift, cy - 50, 96, 152);
+
+    if (nc === 'trunet') {
+      ctx.beginPath(); ctx.arc(srvX, srvY, headR * 2.0 * Math.min(1, p * 1.8), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(srvX, srvY, headR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(16,185,129,0.2)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cliX, cliY, headR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.16)'; ctx.fill(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+
+    const bx = W / 2 + (cliX - W / 2) * Math.min(1, p * 2.0);
+    const by = H + (cliY - H) * Math.min(1, p * 2.0);
+    const hitCol = nc === 'trunet' ? '#10b981' : (nc === 'stock' ? '#ef4444' : '#f59e0b');
+    ctx.strokeStyle = hitCol; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.lineTo(bx, by); ctx.stroke();
+    if (p > 0.45) { ctx.beginPath(); ctx.arc(cliX, cliY, 9, 0, Math.PI * 2); ctx.stroke(); }
+
+    const distRatio = (Math.hypot(cliX - srvX, cliY - srvY) / headR).toFixed(2);
+    if (nc === 'trunet') drawHaloText(ctx, '2.0× Head Tolerance', srvX - 54, srvY - 34, '#fca5a5', 'right', '600 10.5px ui-monospace, monospace');
+    drawHaloText(ctx, nc === 'stock' ? 'Live server (moved)' : 'Server head estimate', srvX + (nc==='stock'?30:-34), srvY + 4, '#34d399', nc==='stock'?'left':'right', '600 10.5px ui-monospace, monospace');
+    drawHaloText(ctx, 'Client head (aim)', cliX + (nc==='stock'?-34:34), cliY + 18, '#7dd3fc', nc==='stock'?'right':'left', '600 10.5px ui-monospace, monospace');
+
+    if (p > 0.45) {
+      const txt = nc === 'trunet' ? `HEADSHOT REGISTERED (140 HP) · Offset = ${distRatio}× R ≤ 2.0×`
+                : (nc === 'stock' ? 'UNREG (0 HP): Live body & head moved clear' : `DROPPED HEADSHOT (70 HP Body Only) · Offset ${distRatio}× R > 1.0×`);
+      drawHaloText(ctx, txt, W / 2, 344, nc === 'trunet' ? '#34d399' : '#f87171', 'center', '700 14px ui-monospace, monospace');
+    }
+    return;
+  }
+
+  const shooterX = TRU_SHOOTER_X, shooterY = TRU_SHOOTER_Y, muzzleY = TRU_MUZZLE_Y, cylR = R_PX;
+  const tolPx = 10.0 / UU_PER_PX;
+  const beamTargetX = tc === 'miss' ? TRU_MISS_AIM_X : TRU_DODGE_AIM_X;
+  [280, 305, 332, 356, 360, 352, 335].forEach((tx, idx) => { ctx.beginPath(); ctx.arc(tx, cy, 3.6, 0, Math.PI * 2); ctx.fillStyle = `rgba(16, 185, 129, ${0.2 + idx * 0.08})`; ctx.fill(); });
+
+  const srvCylX = tc === 'miss'
+    ? (nc === 'stock' ? 402 : (nc === 'tus' ? 382 : 360))
+    : (nc === 'stock' ? 438 : 360);
+
+  const edgeUU = truEdgeUU(beamTargetX, srvCylX);
+
+  if (nc === 'trunet' && tc === 'dodge') {
+    ctx.beginPath(); ctx.arc(srvCylX, cy, (cylR + tolPx) * Math.min(1, p * 1.8), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.14)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  const curY = muzzleY - (muzzleY - 82) * Math.min(1, p * 2.0);
+  const curX = shooterX + (beamTargetX - shooterX) * ((muzzleY - curY) / (muzzleY - cy));
+  const hitOk = (tc === 'dodge' && nc === 'trunet') || (tc === 'miss' && (nc === 'trunet' || nc === 'ws'));
+  ctx.strokeStyle = hitOk ? '#10b981' : '#ef4444'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(shooterX, muzzleY); ctx.lineTo(curX, curY); ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(srvCylX, cy, cylR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(16, 185, 129, 0.22)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.4; ctx.stroke();
+  if (tc === 'dodge') {
+    ctx.beginPath(); ctx.arc(beamTargetX, cy, cylR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56, 189, 248, 0.12)'; ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.beginPath(); ctx.arc(shooterX, shooterY, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(239, 68, 68, 0.25)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Labels placed cleanly left/right away from BOTH beam and trail dots!
+  if (nc === 'trunet' && tc === 'dodge') drawHaloText(ctx, '+10.0 UU Tolerance', srvCylX - 46, cy - 30, '#fca5a5', 'right', '600 10.5px ui-monospace, monospace');
+  if (nc === 'trunet' && tc === 'miss') drawHaloText(ctx, 'Client missed → LOCKED', srvCylX - 40, cy - 30, '#7dd3fc', 'right', '600 10.5px ui-monospace, monospace');
+  const lblSide = srvCylX > shooterX ? 1 : -1;
+  drawHaloText(ctx, nc === 'stock' ? 'Live server target' : (nc === 'tus' && tc === 'miss' ? 'Buffered target' : 'Rewound hitbox'), srvCylX + lblSide * 34, cy + 32, '#34d399', lblSide < 0 ? 'right' : 'left', '600 10.5px ui-monospace, monospace');
+  if (tc === 'dodge') drawHaloText(ctx, 'Client (extrapolated)', beamTargetX + 34, cy - 12, '#7dd3fc', 'left', '600 10.5px ui-monospace, monospace');
+
+  if (p > 0.45) {
+    const msg = tc === 'dodge'
+      ? (nc === 'trunet' ? `HIT REGISTERED (${edgeUU.toFixed(1)} UU ≤ 10.0 UU · 70 HP)` : `UNREG (0 HP): grazed ${edgeUU.toFixed(1)} UU outside cylinder`)
+      : ((nc === 'trunet' || nc === 'ws') ? `PROPERLY MISSED (${edgeUU.toFixed(1)} UU clear · anti-ghost)` : 'FALSE GHOST HIT: target intersected missed ray!');
+    drawHaloText(ctx, msg, W / 2, 66, hitOk ? '#34d399' : '#f87171', 'center', '700 14px ui-monospace, monospace');
+  }
+}
+
+function renderTelemetry() {
+  const t = RAW.telV7;
+  document.getElementById('tel-heading').textContent = `Recorded TRUnet v7 Telemetry (${RAW.v7Runs} TRUnet v7 runs)`;
+  const items = [
+    { k: 'HIT', label: 'Direct Hit', color: '#059669', v: t.HIT },
+    { k: 'FIX', label: '±Time Fix', color: '#3b82f6', v: t.FIX },
+    { k: 'TOL', label: 'Tolerance Save', color: '#22d3ee', v: t.TOL },
+    { k: 'REV', label: 'Ghost Revoked', color: '#a855f7', v: t.REV },
+    { k: 'GHOST', label: 'Ghost Hit', color: '#d97706', v: t.GHOST },
+    { k: 'UNREG', label: 'Unreg', color: '#ef4444', v: t.UNREG },
+  ];
+  const sum = items.reduce((a, x) => a + x.v, 0) || 1;
+  document.getElementById('tel-bar').innerHTML = items.map(x => `<div class="tel-seg" style="width:${Math.max(x.v ? 0.8 : 0, (x.v / sum) * 100)}%;background:${x.color}" title="${x.label}: ${x.v}"></div>`).join('');
+  document.getElementById('tel-legend').innerHTML = items.map(x => `<span><i style="background:${x.color}"></i>${x.label}: <b style="color:#fff">${x.v.toLocaleString('en-US')}</b></span>`).join('');
+}
+
+// ==================== ANIMATION LOOP ====================
+let lastTs = performance.now(), animT = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now; animT += dt;
+  if (state.tab === 'unreg') {
+    if (!REDUCED_MOTION) drawHeroArt(animT * 0.55); else if (animT < 0.1) drawHeroArt(0);
+    if (!unregSim.paused) {
+      unregSim.realT += dt;
+      unregSim.t += dt * unregSim.timeScale;
+      if (unregSim.autoFire && unregSim.realT - unregSim.lastShotRealT > 3.2) triggerUnregShot();
+    }
+    if (unregSim.shotFlash > 0) unregSim.shotFlash = Math.max(0, unregSim.shotFlash - dt * 0.42);
+    drawUnregCanvas();
+  } else if (state.tab === 'trunet') {
+    if (truSim.prog < 1) truSim.prog = Math.min(1, truSim.prog + (REDUCED_MOTION ? 1 : dt * 0.36));
+    drawTrunetCanvas();
+  } else if (state.tab === 'dataart') {
+    drawRadialConstellation(animT);
+    drawSankeyFlow(dt);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ==================== EVENTS ====================
+function syncUnregModeUI() {
+  document.querySelectorAll('#unreg-modes .mode-card, #unreg-top-modes .btn-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.umode === unregSim.mode);
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.tab = btn.dataset.tab;
+    btn.scrollIntoView?.({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const act = b === btn;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + state.tab));
+    if (state.tab === 'overview') renderOverview();
+    if (state.tab === 'scenarios') renderScenarios();
+    if (state.tab === 'dataart') { renderRadialAndSankeyControls(); renderWaveforms(); }
+    if (state.tab === 'trunet') { truSim.prog = 0; renderTruSteps(); }
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const map = { '1': 'unreg', '2': 'trunet', '3': 'dataart', '4': 'overview', '5': 'scenarios' };
+  if (map[e.key]) document.querySelector(`.tab-btn[data-tab="${map[e.key]}"]`)?.click();
+});
+
+document.getElementById('btn-fw').addEventListener('click', e => {
+  const active = document.getElementById('app-root').classList.toggle('full-width');
+  e.currentTarget.classList.toggle('active', active);
+});
+
+['f-move', 'f-target', 'f-netem', 'f-tick'].forEach(id => {
+  document.getElementById(id).addEventListener('change', e => {
+    state[{ 'f-move': 'fMove', 'f-target': 'fTarget', 'f-netem': 'fNetem', 'f-tick': 'fTick' }[id]] = e.target.value;
+    renderOverview();
+  });
+});
+['dmg', 'ghost', 'snaps'].forEach(k => {
+  document.getElementById('w-' + k).addEventListener('input', e => { state.weights[k] = Math.max(0, Math.min(10, parseFloat(e.target.value) || 0)); renderOverview(); });
+});
+document.getElementById('btn-reset-w').addEventListener('click', () => {
+  state.weights = { dmg: 4, ghost: 1, snaps: 1 };
+  ['dmg', 'ghost', 'snaps'].forEach((k, i) => document.getElementById('w-' + k).value = [4, 1, 1][i]);
+  renderOverview();
+});
+document.querySelectorAll('#bar-metric-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { state.barMetric = b.dataset.m; document.querySelectorAll('#bar-metric-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderOverview(); });
+});
+document.querySelectorAll('#scen-metric-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { state.scenMetric = b.dataset.sm; document.querySelectorAll('#scen-metric-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderScenarios(); });
+});
+document.querySelectorAll('#wave-metric-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { state.waveMetric = b.dataset.wm; document.querySelectorAll('#wave-metric-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderWaveforms(); });
+});
+document.querySelectorAll('#unreg-modes .mode-card, #unreg-top-modes .btn-chip').forEach(c => {
+  c.addEventListener('click', () => { unregSim.mode = c.dataset.umode; syncUnregModeUI(); triggerUnregShot(); });
+});
+document.getElementById('btn-fire-unreg').addEventListener('click', triggerUnregShot);
+document.getElementById('btn-pause-unreg').addEventListener('click', e => { unregSim.paused = !unregSim.paused; e.target.textContent = unregSim.paused ? 'Resume' : 'Pause'; });
+document.querySelectorAll('#unreg-speed-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { unregSim.timeScale = parseFloat(b.dataset.spd); document.querySelectorAll('#unreg-speed-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); });
+});
+document.getElementById('chk-autofire').checked = unregSim.autoFire;
+document.getElementById('chk-autofire').addEventListener('change', e => { unregSim.autoFire = e.target.checked; });
+document.getElementById('sl-ping').addEventListener('input', e => { unregSim.ping = +e.target.value; document.getElementById('val-ping').textContent = `${unregSim.ping} ms`; });
+document.getElementById('sl-jitter').addEventListener('input', e => { unregSim.jitter = +e.target.value; document.getElementById('val-jitter').textContent = `${unregSim.jitter} ms`; });
+document.getElementById('sl-speed').addEventListener('input', e => { unregSim.speed = +e.target.value; document.getElementById('val-speed').textContent = `${unregSim.speed} UU/s`; });
+document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tick = +e.target.value; document.getElementById('val-tick').textContent = `${unregSim.tick} Hz (${(1000/unregSim.tick).toFixed(1)} ms/tick)`; });
+document.querySelectorAll('#tru-nc-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { truSim.nc = b.dataset.tnc; truSim.prog = 0; document.querySelectorAll('#tru-nc-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderTruSteps(); });
+});
+document.querySelectorAll('#tru-case-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => { truSim.tcase = b.dataset.tcase; truSim.prog = 0; document.querySelectorAll('#tru-case-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderTruSteps(); });
+});
+document.getElementById('btn-replay-tru').addEventListener('click', () => { truSim.prog = 0; });
+document.getElementById('btn-copy-ip').addEventListener('click', () => {
+  const ip = '159.195.136.120:7777';
+  const btn = document.getElementById('btn-copy-ip');
+  const origHtml = btn.innerHTML;
+  const markCopied = () => {
+    btn.innerHTML = '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polyline points="20 6 9 17 4 12"/></svg>Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.innerHTML = origHtml; btn.classList.remove('copied'); }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ip).then(markCopied).catch(() => {
+      const ta = document.createElement('textarea'); ta.value = ip; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); markCopied(); } finally { ta.remove(); }
+    });
+  } else {
+    const ta = document.createElement('textarea'); ta.value = ip; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); markCopied(); } finally { ta.remove(); }
+  }
+});
+
+// Init
+document.getElementById('meta-runs').textContent = `UT2004 Hitscan Netcode Benchmark · ${RAW.totalShots.toLocaleString('en-US')} Lightning Gun Shots · 9 Netcodes`;
+drawHeroArt(0);
+renderOverview();
+renderTelemetry();
+renderTruSteps();
+renderRadialAndSankeyControls();
+renderWaveforms();
+triggerUnregShot();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
