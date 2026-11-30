@@ -740,7 +740,26 @@ function KeepWeapon()
         Log("NBCFG weapon given again t="$Level.TimeSeconds);
         return;
     }
+    SingleRifle(AssaultRifle(Found));
     Found.SuperMaxOutAmmo();
+}
+
+// UTComp warmup gives the weapons with Weapon.Loaded(), which makes the Assault Rifle dual; F51 then also fires
+// it at the dual rate (x0.55) on both ends, the other mods keep 0.16 s. One rifle for every netcode.
+function SingleRifle(AssaultRifle AR)
+{
+    local WeaponFire F;
+
+    if (AR == None || !AR.bDualMode)
+        return;
+    AR.bDualMode = false;
+    F = AR.GetFireMode(0);
+    if (F != None)
+    {
+        F.FireRate = F.default.FireRate;
+        F.Spread = F.default.Spread;
+    }
+    Log("NBCFG single rifle t="$Level.TimeSeconds$" rate="$(F != None && F.FireRate == F.default.FireRate));
 }
 
 // translocator test: the server sees the shooter teleport

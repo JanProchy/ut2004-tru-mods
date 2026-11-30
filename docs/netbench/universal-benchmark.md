@@ -104,6 +104,8 @@ The profile id is the 10th scenario column (or `WEAPON=` for `run.sh`); `lg` is 
 
 Netcodes replace weapon classes, for example with `NewNet_*` subclasses. The bench finds the weapon the shooter actually holds by `IsA()`, and logs the real class in `NBCFG weapon` and `NBCCFG`.
 
+The Assault Rifle is always a single rifle. UTComp warmup hands out the weapons with `Weapon.Loaded()`, which makes the rifle dual; F51 then also gives it the dual fire rate (×0.55, 88 ms) on the server and the shooter's client, while the other mods keep 160 ms. `NBMut.SingleRifle` clears `bDualMode` and restores the default fire rate and spread, and logs `NBCFG single rifle`. Runs before t21 build `3932efbe` compare F51 at the dual rate against the others at 160 ms.
+
 ## Tests (aims)
 
 | Aim | Target | What it measures |
