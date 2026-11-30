@@ -18,7 +18,11 @@ def lines(path, tag):
     if not p.exists():
         return []
     out = []
-    for l in p.read_text(encoding="latin-1", errors="replace").splitlines():
+    text = p.read_text(encoding="latin-1", errors="replace")
+    rows = text.splitlines()
+    if rows and not text.endswith("\n"):
+        rows.pop()   # the client is stopped mid-write at the end of a run: the last line is cut off
+    for l in rows:
         i = l.find(tag + " ")
         if i >= 0:
             out.append(dict(KV.findall(l[i + len(tag) + 1:])))
@@ -46,6 +50,48 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else float("nan")
 
 
+MANEUVERS = ("run", "strafe", "jump", "double jump", "dodge", "dodge jump", "wall dodge", "wall dodge jump")
+
+
+def poisson_ci(k, z=1.96):
+    """Approximate 95 % interval of a count (Wilson-like for Poisson)."""
+    h = z * math.sqrt(k + z * z / 4)
+    return (max(0.0, k + z * z / 2 - h), k + z * z / 2 + h)
+
+
+def smooth_stats(line):
+    """One NBSMOOTH line (cumulative counters of NBSmooth) -> snaps per minute, sizes, per maneuver."""
+    if not line:
+        return None
+    secs = float(line.get("secs", 0)) or 0.0
+    frames, snaps = int(line.get("frames", 0)), int(line.get("snaps", 0))
+    if not secs or not frames:
+        return None
+    mins = secs / 60
+    lo, hi = poisson_ci(snaps)
+    bins = [int(x) for x in line.get("bins", "0,0,0,0,0,0,0").split(",")]
+    edges = (1, 2, 5, 10, 20, 50, 999)
+    acc, p95 = 0, None
+    for b, e in zip(bins, edges):
+        acc += b
+        if p95 is None and acc >= 0.95 * frames:
+            p95 = e
+    man = {}
+    for name, part in zip(MANEUVERS, line.get("man", "").split(",")):
+        try:
+            ms, mf, msum = (int(x) for x in part.split("/"))
+        except ValueError:
+            continue
+        if mf:
+            msec = secs * mf / frames
+            man[name] = {"snaps": ms, "secs": round(msec), "snaps_min": round(60 * ms / msec, 2) if msec else None,
+                         "mean_uu": round(msum / ms) if ms else None}
+    return {"secs": round(secs), "frames": frames, "snaps": snaps, "snaps_min": round(snaps / mins, 2),
+            "snaps_ci": [round(lo / mins, 2), round(hi / mins, 2)], "mean_uu": round(int(line.get("snapsum", 0)) / snaps) if snaps else None,
+            "max_uu": int(line.get("max", 0)), "p95_uu": p95, "teleports": int(line.get("tele", 0)), "fps": round(frames / secs),
+            "by_maneuver": man}
+
+
 def result(d):
     """The machine-readable summary (status feed "result" object)."""
     d = Path(d)
@@ -64,7 +110,30 @@ def result(d):
     out = {"shots": body, "hits": n_hits, "unreg_pct": None, "unreg_ci": None,
            "head_shots": None, "head_lost_pct": None, "head_lost_ci": None, "tel": None,
            "ping_ms": None, "tick": None, "client_fps": None, "moving_pct": None}
-    if body:
+    obs = [x for x in lines(d / "client.log", "NBSMOOTH") if x.get("role") == "obs"]
+    if obs:
+        # smoothness test (aim=move): how the watcher saw the moving player, and the mover's own corrections
+        mine = [x for x in lines(d / "target.log", "NBSMOOTH") if x.get("role") == "self"]
+        mans = lines(d / "target.log", "NBMAN")
+        out["shots"] = 0
+        out["move_test"] = True
+        out["smooth"] = smooth_stats(obs[-1])
+        out["smooth_self"] = smooth_stats(mine[-1]) if mine else None
+        if out["smooth"]:
+            out["snaps_min"] = out["smooth"]["snaps_min"]
+            out["snaps_ci"] = out["smooth"]["snaps_ci"]
+        last = next((m for m in reversed(mans) if "okcount" in m), None)
+        if last:
+            pairs = last["okcount"].split(",")
+            out["maneuvers"] = {n: {"ok": int(p.split("/")[0]), "count": int(p.split("/")[1])} for n, p in zip(MANEUVERS, pairs)}
+            out["wall_side"] = int(last.get("wall", 0))
+    elif any(s.get("miss") == "1" for s in shots):
+        # miss mode: the client aimed beside the target and its trace missed; every server hit is a ghost hit
+        out["aim_miss"] = True
+        out["ghost_pct"] = r1(100 * n_hits / body) if body else None
+        out["ghost_ci"] = [r1(100 * x) for x in wilson(min(n_hits, body), body)] if body else None
+        out["miss_gap_mean"] = r1(mean([int(s.get("gap", 0)) for s in shots]))
+    elif body:
         k = max(0, body - n_hits)
         out["unreg_pct"] = r1(100 * k / body)
         out["unreg_ci"] = [r1(100 * x) for x in wilson(k, body)]
@@ -89,6 +158,9 @@ def result(d):
             out["trust"] = {"tol": sum(1 for t in bel if t.get("res") == "TOL"), "seen": len(bel),
                             "head_tol": sum(1 for t in belh if t.get("head") == "1" and int(t.get("hd", -1)) >= 0 and t.get("hfix", "0") == "0"),
                             "head_seen": len(belh)}
+    # bench client brought the LG up before it replicated (fixed in TRUNetBench_t19); broke HexedNET for the whole run
+    clog = (d / "client.log").read_text(encoding="latin-1", errors="replace") if (d / "client.log").exists() else ""
+    out["weapon_state_wrong"] = clog.count("ClientState was WRONG") + clog.count("BringUp:000F) Accessed None 'Instigator'")
     out["shooter_resets"] = int(sstat[-1].get("sresets", 0)) if sstat else 0
     if sstat and "shots" in sstat[-1]:   # bench t15+: shots the server saw, for any netcode
         out["server_shots"] = int(sstat[-1]["shots"])
@@ -126,6 +198,23 @@ def main(d):
     print(f"client shots: {len(shots)} (client saw body hit {len(body_bel)}, head {len(head_bel)})")
     print(f"server hits:  {n_hits} (headshots {n_head})")
     n = len(body_bel)
+    obs = [x for x in lines(d / "client.log", "NBSMOOTH") if x.get("role") == "obs"]
+    if obs:
+        r = result(d)
+        sm, ss = r.get("smooth"), r.get("smooth_self")
+        if sm:
+            print(f"SNAPS seen by the watcher: {sm['snaps_min']}/min (95% CI {sm['snaps_ci'][0]}-{sm['snaps_ci'][1]}), {sm['snaps']} in {sm['secs']} s, "
+                  f"mean {sm['mean_uu']} uu, max {sm['max_uu']} uu, p95 residual <= {sm['p95_uu']} uu, fps {sm['fps']}, teleports {sm['teleports']}")
+            for k, v in sm["by_maneuver"].items():
+                print(f"  {k:16s} {v['snaps_min']}/min ({v['snaps']} in {v['secs']} s, mean {v['mean_uu']} uu)")
+        if ss:
+            print(f"own corrections of the moving player: {ss['snaps_min']}/min, mean {ss['mean_uu']} uu, max {ss['max_uu']} uu")
+        print("maneuvers ok/count:", r.get("maneuvers"), "wall side", r.get("wall_side"))
+        return
+    if any(s.get("miss") == "1" for s in shots):
+        print(f"GHOST (client aimed beside the target and missed, server hit): {pct(min(n_hits, n), n)}")
+        print(f"  gap past the collision cylinder: mean {mean([int(s.get('gap', 0)) for s in shots]):.1f} uu")
+        return
     print(f"UNREG (client saw a hit, server none): {pct(max(0, n - n_hits), n)}")
     if aimhead:
         nh = len(head_bel)

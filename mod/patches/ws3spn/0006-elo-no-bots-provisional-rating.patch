@@ -1,0 +1,108 @@
+diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
+index 8724220..ce47632 100644
+--- a/Classes/Misc_BaseGRI.uc
++++ b/Classes/Misc_BaseGRI.uc
+@@ -76,6 +76,7 @@ var bool bShowNumSpecs;
+ var float ChallengeModeScale;
+ var float FRankLimit,SRankLimit;
+ var float EloLimit;
++var float EloProvisionalEncounters, EloProvisionalRating;
+ 
+ replication
+ {
+@@ -90,7 +91,8 @@ replication
+         bLockRolloff, RollOffMinValue,
+         bBoostedAltShieldJump, bAllowPauseSounds, bDisableNecro, bDisableNecroMessage, bForceRes, MaxAdrenaline, bAllowSetBehindView,
+         bForceDeadToSpectate, ForceDeadSpectateDelay, bEnableAntiAwards, bEnableExtraAwards, 
+-        bShowNumSpecs, ChallengeModeScale, FRankLimit, SRankLimit, EloLimit;
++        bShowNumSpecs, ChallengeModeScale, FRankLimit, SRankLimit, EloLimit,
++        EloProvisionalEncounters, EloProvisionalRating;
+ 
+     reliable if(!bNetInitial && bNetDirty && Role == ROLE_Authority)
+         RoundMinute;
+diff --git a/Classes/Misc_PRI.uc b/Classes/Misc_PRI.uc
+index 7dda855..d36130d 100644
+--- a/Classes/Misc_PRI.uc
++++ b/Classes/Misc_PRI.uc
+@@ -415,7 +415,18 @@ simulated function ResetStats()
+ 
+ simulated function float ComputeElo()
+ {
+-    return (Elo + ELO_Base * ( fmax(0,KillCount - FraggedCount))) / fmax(1,( KillCount + FraggedCount));
++    local Misc_BaseGRI GRI;
++    local float N, R;
++
++    // provisional part: N imaginary encounters at rating R (unscaled from the scoreboard value)
++    GRI = Misc_BaseGRI(Level.GRI);
++    if(GRI != None && GRI.EloProvisionalEncounters > 0 && GRI.EloLimit > GRI.EloProvisionalRating)
++    {
++        N = GRI.EloProvisionalEncounters;
++        R = 0.5 * GRI.EloLimit * GRI.EloProvisionalRating / (GRI.EloLimit - GRI.EloProvisionalRating);
++    }
++
++    return (Elo + ELO_Base * ( fmax(0,KillCount - FraggedCount)) + N * R) / fmax(1,( KillCount + FraggedCount + N));
+ }
+ 
+ // https://en.wikipedia.org/wiki/Elo_rating_system#Performance_rating
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index c853a65..1ae12a0 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -225,6 +225,10 @@ var config float PureRFFScale;
+ var config float FRankLimit;
+ var config float SRankLimit;
+ var config float EloLimit;
++// new ratings start in the middle: EloProvisionalEncounters imaginary kills/deaths at EloProvisionalRating
++// (scaled, the number on the scoreboard) are mixed in, so a few kills do not jump to S
++var config float EloProvisionalEncounters;
++var config float EloProvisionalRating;
+ var config int EloRankHistoryDays;
+ 
+ var config bool bSpawnAtPathNodes;
+@@ -325,6 +329,8 @@ function InitGameReplicationInfo()
+     Misc_BaseGRI(GameReplicationInfo).FRankLimit = FRankLimit;
+     Misc_BaseGRI(GameReplicationInfo).SRankLimit = SRankLimit;
+     Misc_BaseGRI(GameReplicationInfo).EloLimit = EloLimit;
++    Misc_BaseGRI(GameReplicationInfo).EloProvisionalEncounters = EloProvisionalEncounters;
++    Misc_BaseGRI(GameReplicationInfo).EloProvisionalRating = EloProvisionalRating;
+ }
+ 
+ function GetServerDetails(out ServerResponseLine ServerState)
+@@ -458,6 +464,8 @@ static function FillPlayInfo(PlayInfo PI)
+     PI.AddSetting("3SPN", "FRankLimit", "F Rank Limit", 0, Weight++, "Text", "8;0:1000000");
+     PI.AddSetting("3SPN", "SRankLimit", "S Rank Limit", 0, Weight++, "Text", "8;0:1000000");
+     PI.AddSetting("3SPN", "EloLimit", "Elo Limit", 0, Weight++, "Text", "8;0:1000000");
++    PI.AddSetting("3SPN", "EloProvisionalEncounters", "Elo Provisional Encounters", 0, Weight++, "Text", "8;0:1000000");
++    PI.AddSetting("3SPN", "EloProvisionalRating", "Elo Provisional Rating", 0, Weight++, "Text", "8;0:1000000");
+     PI.AddSetting("3SPN Local StatsDB", "EloRankHistoryDays", "Elo/Rank History Days", 0, Weight++, "Text", "4;0:9999");
+     PI.AddSetting("3SPN", "bSpawnAtPathNodes", " Spawn at Path Nodes", 0, Weight++, "Check");
+     PI.AddSetting("3SPN", "bSpawnAtJumpSpots", " Spawn at Jump Spots", 0, Weight++, "Check");
+@@ -598,6 +606,8 @@ static event string GetDescriptionText(string PropName)
+       case "SRankLimit": return "Elo value needed for S Rank";
+       case "FRankLimit": return "Elo value needed for F Rank";
+       case "EloLimit": return "Elo Scale (Max Elo)";
++      case "EloProvisionalEncounters": return "Imaginary kills/deaths at the provisional rating mixed into every Elo (0 = off)";
++      case "EloProvisionalRating": return "Scaled Elo a new player starts at";
+       case "EloRankHistoryDays": return "Days of match history used for Elo and rank. Set to 0 for unlimited.";
+       case "bSpawnAtPathNodes": return "Spawn at path nodes";
+       case "bSpawnAtJumpSpots": return "Spawn at jump spots";
+@@ -1131,8 +1141,8 @@ function ScoreKill(Controller Killer, Controller Other)
+         KilledPRI.UpdateVsStats(KillerPRI.GetcoloredName(), KillerPRI.PlayerID,false);
+ 
+         // calc elo
+-        // no elo change for suicide or friendly fire
+-        if(KillerPRI.Team.TeamIndex != KilledPRI.Team.TeamIndex)
++        // no elo change for suicide or friendly fire, nor for kills by or on bots
++        if(KillerPRI.Team.TeamIndex != KilledPRI.Team.TeamIndex && !KillerPRI.bBot && !KilledPRI.bBot)
+         {
+             KillerPRI.ScoreElo(KilledPRI);
+         }
+@@ -4510,6 +4520,8 @@ defaultproperties
+      SRankLimit=450
+      FRankLimit=150
+      EloLimit=1000     
++     EloProvisionalEncounters=30
++     EloProvisionalRating=250
+      EloRankHistoryDays=30
+      bSpawnAtPathNodes=true
+      bSpawnAtJumpSpots=true

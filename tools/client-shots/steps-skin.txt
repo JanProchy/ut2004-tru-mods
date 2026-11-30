@@ -1,4 +1,4 @@
-# vzhled: scoreboard, F7 (Settings + Ranks), UTComp menu. Souřadnice pro 1600×900.
+# custom skin: scoreboard, F7 (Settings + Ranks), UTComp menu. Coordinates for 1600x900.
 wait 40
 click 1
 wait 2

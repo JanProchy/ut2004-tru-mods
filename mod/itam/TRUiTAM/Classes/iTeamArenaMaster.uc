@@ -33,6 +33,8 @@ var Controller ChangedTeam;  // the last player to switch sides with a pawn, and
 var float ChangedTeamTime;   // kills the pawn right after ChangeTeam returns, and that death is final
 var Controller LosingLife;   // during Super.Killed: the player whose death only costs a life
 var bool bLifeRespawn;       // during RestartPlayer for a respawn: RatePlayerStart picks a respawn spot
+var NavigationPoint FoundStart;          // the spot FindPlayerStart picked during the current RestartPlayer
+var array<NavigationPoint> BadStarts;    // spots where the pawn did not fit (Spawn failed), not picked again on this map
 
 event InitGame(string Options, out string Error)
 {
@@ -219,7 +221,7 @@ function NotifyKilled(Controller Killer, Controller Other, Pawn OtherPawn)
 
 function RestartPlayer(Controller C)
 {
-    local int i;
+    local int i, Tries;
     local bool bRespawn;
     local iTAM_Lives L;
 
@@ -240,12 +242,33 @@ function RestartPlayer(Controller C)
     C.bAdrenalineEnabled = false;
     C.Adrenaline = 0;
 
+    // GameInfo.RestartPlayer leaves the player dead when the pawn does not fit at the picked spot
+    // (DM-Deck17-FPS PathNode534-536 never fit): drop the spot for this map and pick another one
     bLifeRespawn = bRespawn;
-    Super.RestartPlayer(C);
+    for(Tries = 0; Tries < 4; Tries++)
+    {
+        FoundStart = None;
+        Super.RestartPlayer(C);
+        if(C == None || C.bDeleteMe || C.Pawn != None || FoundStart == None)
+            break;
+        BadStarts[BadStarts.Length] = FoundStart;
+        Log("no room for a pawn at"@FoundStart$", not used again on this map", 'iTAM');
+    }
     bLifeRespawn = false;
+    FoundStart = None;
 
     if(C == None || C.bDeleteMe)
         return;     // a bot over the bot count is destroyed instead
+
+    if(bRespawn && C.Pawn == None && C.PlayerReplicationInfo != None)
+    {
+        // still nowhere to spawn: Tick tries again shortly instead of the life being lost
+        Pending.Length = Pending.Length + 1;
+        Pending[Pending.Length - 1].C = C;
+        Pending[Pending.Length - 1].Time = Level.TimeSeconds + 0.5;
+        Log(C.PlayerReplicationInfo.PlayerName@"could not respawn, trying again", 'iTAM');
+        return;
+    }
 
     if(bRespawn)
     {
@@ -481,8 +504,26 @@ function EndRound(PlayerReplicationInfo Scorer)
 
 /* respawn spot: near the own team, away from and out of sight of the enemy */
 
+function NavigationPoint FindPlayerStart(Controller Player, optional byte InTeam, optional string incomingName)
+{
+    FoundStart = Super.FindPlayerStart(Player, InTeam, incomingName);
+    return FoundStart;
+}
+
+function bool IsBadStart(NavigationPoint N)
+{
+    local int i;
+
+    for(i = 0; i < BadStarts.Length; i++)
+        if(BadStarts[i] == N)
+            return true;
+    return false;
+}
+
 function float RatePlayerStart(NavigationPoint N, byte Team, Controller Player)
 {
+    if(BadStarts.Length > 0 && IsBadStart(N))
+        return -10000000;
     if(!bLifeRespawn)
         return Super.RatePlayerStart(N, Team, Player);
 

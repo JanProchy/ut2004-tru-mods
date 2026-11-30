@@ -1,2 +1,0 @@
-# 10-minute test of three parallel benches (part 3/3), player target with jitter
-tusleg-pl-body-jit-test  newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"  1  TRUUTComp_t30  ""  "delay 25ms 8ms distribution normal loss 0.5%"

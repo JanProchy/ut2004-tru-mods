@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Sestaví TRUiTAM pod zvoleným názvem balíčku v oddělené kopii /srv/ut-build-itam, živé instalace se nedotkne.
-# Překládá se proti nasazenému forku (TRUTAM_vN + TRUUTComp_vN z UT_GAME a TAMServer.ini), takže
-# s každou novou verzí forku je potřeba nová verze TRUiTAM.
-# Na serveru jako root:  bash build.sh <název balíčku> [<TAM balíček> <UTComp balíček>]
-#   např. bash build.sh TRUiTAM_v1          (fork podle živého serveru)
-# Výstup: /srv/ut-build-itam/System/<název>.{u,u.uz2,ucl,int}
+# Compiles TRUiTAM under the chosen package name in /srv/ut-build-itam; does not touch /opt/ut2004.
+# Compiles against the deployed fork (TRUTAM_vN + TRUUTComp_vN from UT_GAME and TAMServer.ini), so
+# each fork upgrade requires a rebuilt TRUiTAM package.
+# Run on the server as root:  bash build.sh <package> [<TAM package> <UTComp package>]
+#   e.g. bash build.sh TRUiTAM_v6           (uses live server fork)
+# Output: /srv/ut-build-itam/System/<package>.{u,u.uz2,ucl,int}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-P="${1:?název balíčku, např. TRUiTAM_v1}"
+P="${1:?package name, e.g. TRUiTAM_v6}"
 SYS=/opt/ut2004/System
 B=/srv/ut-build-itam
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P" =~ ^TRUiTAM_[A-Za-z0-9]+$ ]] || { echo "Neplatný název balíčku (TRUiTAM_…)." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P" =~ ^TRUiTAM_[A-Za-z0-9]+$ ]] || { echo "Invalid package name (expected TRUiTAM_...)." >&2; exit 1; }
 P3="${2:-$(sed -n 's/^UT_GAME="\{0,1\}\([A-Za-z0-9_]*\)\..*/\1/p' /etc/ut2004/server.env)}"
 PU="${3:-$(grep -aoE '[A-Za-z0-9_]+\.UTComp_ClanArena' "$SYS/TAMServer.ini" | head -1 | cut -d. -f1)}"
 for p in "$P3" "$PU"; do
-  [[ "$p" =~ ^[A-Za-z0-9_]+$ && -f "$SYS/$p.u" ]] || { echo "Chybí $SYS/$p.u" >&2; exit 1; }
+  [[ "$p" =~ ^[A-Za-z0-9_]+$ && -f "$SYS/$p.u" ]] || { echo "Missing $SYS/$p.u" >&2; exit 1; }
 done
 echo "TRUiTAM $P proti $P3 + $PU"
 

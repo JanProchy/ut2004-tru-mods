@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Připraví Client.ini a ClientUser.ini pro klienta bez monitoru (SDL, OpenGL, okno W×H, bez zvuku).
-Použití: python3 -I setup-client.py <UT/System> <W> <H>"""
+"""Prepares Client.ini and ClientUser.ini for the headless client (SDL, OpenGL, WxH window, no audio).
+Usage: python3 -I setup-client.py <UT/System> <W> <H>"""
 import sys
 sysdir, W, H = sys.argv[1], sys.argv[2], sys.argv[3]
 lines = open(f"{sysdir}/Default.ini", encoding="latin-1").read().split("\n")
@@ -20,7 +20,7 @@ for l in lines:
     out.append(l)
 open(f"{sysdir}/Client.ini", "w", encoding="latin-1").write("\n".join(out))
 u = open(f"{sysdir}/DefUser.ini", encoding="latin-1").read()
-# servery se statistikami pustí jen klienta se zapnutým "Track Stats"
+# stats-enabled servers require clients to have "Track Stats" enabled
 u += "\n[Engine.PlayerController]\nbEnableStatsTracking=True\nStatsUsername=trushots\nStatsPassword=trushots-local\n"
 open(f"{sysdir}/ClientUser.ini", "w", encoding="latin-1").write(u)
 print("Client.ini", W, "x", H)

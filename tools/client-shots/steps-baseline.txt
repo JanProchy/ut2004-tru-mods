@@ -1,4 +1,4 @@
-# výchozí vzhled: hra s boty, scoreboard, F7 (3SPN) a UTComp menu
+# baseline visuals: bot match, scoreboard, F7 (3SPN), and UTComp menu
 wait 40
 key F5
 wait 1

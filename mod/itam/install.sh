@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 #
-# Přidá iTAM do map vote živého serveru z /srv/ut-build-itam (viz build.sh).
-#   - <balíček>.{u,ucl,int} do /opt/ut2004/System, .u.uz2 na redirect (klienti stáhnou ~12 KB)
+# Adds iTAM to the live server map vote from /srv/ut-build-itam (see build.sh).
+#   - <package>.{u,ucl,int} into /opt/ut2004/System, .u.uz2 to redirect (~12 KB client download)
 #   - TAMServer.ini:
 #       GameConfig iTAM v [xVoting.xVotingHandler] (prefix DM, vedle TAM a AM)
-#       [<balíček>.iTeamArenaMaster]: kopie nastavení TAM, k tomu FriendlyFireScale=0, Necro vypnuté,
-#         PickupMode=0 a nastavení iTAM (životy, respawn); existuje-li už, jen se přejmenuje
-#       [<balíček>.iTAM_MapList]: kopie mapového poolu TAM (ut-agent pak drží oba stejné)
+#       [<package>.iTeamArenaMaster]: copy of TAM settings with FriendlyFireScale=0, Necro off,
+#         PickupMode=0, and iTAM lives/respawn settings (renamed if already present)
+#       [<package>.iTAM_MapList]: copy of TAM map pool (kept in sync by ut-agent)
 #       [TRUBrowser_vN.TRUBrowser]: ForGames i pro iTeamArenaMaster (server browser = Deathmatch)
-#     Starší TRUiTAM_* se v ini přejmenují na nový balíček.
-# Herní server se restartuje (ini se smí upravovat jen při zastaveném serveru), proto jen když je prázdný.
+#     Older TRUiTAM_* references in ini are renamed to the new package.
+# Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
 # Na serveru jako root:  bash install.sh TRUiTAM_v1 [--force]
-# Návrat (iTAM pryč z map vote, sekce v ini zůstanou):  bash install.sh --remove [--force]
+# Revert (remove iTAM from map vote, keep ini sections):  bash install.sh --remove [--force]
 set -euo pipefail
-P="${1:?název balíčku, např. TRUiTAM_v1, nebo --remove}"
+P="${1:?package name, e.g. TRUiTAM_v6, or --remove}"
 SYS=/opt/ut2004/System
 INI="$SYS/TAMServer.ini"
 ENV=/etc/ut2004/server.env
 B=/srv/ut-build-itam/System
 REDIRECT=/var/www/ut2004-redirect
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 if [[ "$P" != "--remove" ]]; then
-  [[ "$P" =~ ^TRUiTAM_[A-Za-z0-9]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
-  [[ -f "$B/$P.u" ]] || { echo "Chybí $B/$P.u, nejdřív build.sh $P." >&2; exit 1; }
+  [[ "$P" =~ ^TRUiTAM_[A-Za-z0-9]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
+  [[ -f "$B/$P.u" ]] || { echo "Missing $B/$P.u, run build.sh $P first." >&2; exit 1; }
 fi
 P3=$(sed -n 's/^UT_GAME="\{0,1\}\([A-Za-z0-9_]*\)\..*/\1/p' "$ENV")
 [[ -n "$P3" ]] || { echo "UT_GAME v $ENV nenalezen." >&2; exit 1; }
@@ -47,7 +47,7 @@ print(struct.unpack_from("<i", d, o)[0])
 PY
 )
 if [[ "$players" != "0" && "${2:-}" != "--force" ]]; then
-  echo "Na serveru hraje $players hráčů, nasazení počká (nebo --force)." >&2; exit 2
+  echo "$players player(s) online, aborting (pass --force to override)." >&2; exit 2
 fi
 
 ts=$(date +%Y%m%dT%H%M%S)
@@ -61,6 +61,12 @@ if [[ "$P" != "--remove" ]]; then
   for f in "$SYS"/TRUiTAM_*.u; do
     [[ -e "$f" && "$(basename "$f")" != "$P.u" ]] && rm -f "$f" "${f%.u}.ucl" "${f%.u}.int"
   done
+fi
+# a server that starts in iTAM follows the new package (or falls back to TAM when iTAM is removed)
+if [[ "$P" == "--remove" ]]; then
+  sed -i '/^UT_START_GAME="\{0,1\}TRUiTAM_/d' "$ENV"
+else
+  sed -i "s/^UT_START_GAME=\"\{0,1\}TRUiTAM_[A-Za-z0-9]*\./UT_START_GAME=\"$P./" "$ENV"
 fi
 python3 -I - "$INI" "$P" "$P3" <<'PY'
 import re, sys

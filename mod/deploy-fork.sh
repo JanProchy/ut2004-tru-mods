@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
 #
-# Nasadí náš build WS3SPN/WSUTComp (z /srv/ut-build-mod, viz build-fork.sh) na živý server.
-#   - .u/.ucl/.int do /opt/ut2004/System, .u.uz2 na redirect (původní WS3SPN_V30 soubory zůstávají kvůli návratu)
-#   - TAMServer.ini: všechny odkazy na dosavadní balíčky (sekce, GameConfig, maplisty, mutátory) přejmenuje,
+# Deploys our WS3SPN/WSUTComp build (from /srv/ut-build-mod, see build-fork.sh) to the live server.
+#   - .u/.ucl/.int into /opt/ut2004/System, .u.uz2 to redirect (original WS3SPN_V30 files stay for rollback)
+#   - TAMServer.ini: renames all references to the previous packages (sections, GameConfig, maplists, mutators),
 #     ShortName = "The Real Unreal"
 #   - server.env: UT_GAME
-# Server se restartuje, proto jen když je prázdný (jinak --force). Zálohy *.bak-<čas>, snapshoty konfigurace.
+# Restarts the server, so refuses if players are online unless --force. Creates *.bak-<ts> backups and config snapshots.
 #
 # Na serveru jako root:  bash deploy-fork.sh TRUTAM_v1 TRUUTComp_v1 [--force]
-# Návrat:                bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30   (soubory upstreamu zůstávají v System)
+# Rollback:              bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30   (upstream files stay in System)
 set -euo pipefail
-P3="${1:?TAM balíček, např. TRUTAM_v1}"; PU="${2:?UTComp balíček, např. TRUUTComp_v1}"
+P3="${1:?TAM package, e.g. TRUTAM_v8}"; PU="${2:?UTComp package, e.g. TRUUTComp_v8}"
 SYS=/opt/ut2004/System
 INI=$SYS/TAMServer.ini
 ENV=/etc/ut2004/server.env
 B=/srv/ut-build-mod/System
 REDIRECT=/var/www/ut2004-redirect
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
 
 OLD3=$(sed -n 's/^UT_GAME="\{0,1\}\([A-Za-z0-9_]*\)\..*/\1/p' "$ENV")
-# UTComp balíček: podle odkazů na jeho herní typ (UTComp_ClanArena) v ini
+# UTComp package: detected via UTComp_ClanArena reference in ini
 OLDU=$(grep -aoE '[A-Za-z0-9_]+\.UTComp_ClanArena' "$INI" | head -1 | cut -d. -f1 || true)
-[[ -n "$OLD3" && -n "$OLDU" ]] || { echo "Nenašel jsem dosavadní balíčky (UT_GAME / *.UTComp_ClanArena)." >&2; exit 1; }
-echo "dosavadní: $OLD3 + $OLDU  →  nové: $P3 + $PU"
-[[ "$OLD3" != "$P3" ]] || { echo "Už nasazeno." >&2; exit 1; }
+[[ -n "$OLD3" && -n "$OLDU" ]] || { echo "Could not find current packages (UT_GAME / *.UTComp_ClanArena)." >&2; exit 1; }
+echo "current: $OLD3 + $OLDU  ->  new: $P3 + $PU"
+[[ "$OLD3" != "$P3" ]] || { echo "Already deployed." >&2; exit 1; }
 
 for p in "$P3" "$PU"; do
-  [[ -f "$SYS/$p.u" || -f "$B/$p.u" ]] || { echo "Chybí $p.u (ani v $SYS, ani v $B)." >&2; exit 1; }
+  [[ -f "$SYS/$p.u" || -f "$B/$p.u" ]] || { echo "Missing $p.u (not in $SYS or $B)." >&2; exit 1; }
 done
 
 players=$(python3 -I - <<'PY'
@@ -48,7 +48,7 @@ print(struct.unpack_from("<i", d, o)[0])
 PY
 )
 if [[ "$players" != "0" && "${3:-}" != "--force" ]]; then
-  echo "Na serveru hraje $players hráčů, nasazení počká (nebo --force)." >&2; exit 2
+  echo "$players player(s) online, aborting (pass --force to override)." >&2; exit 2
 fi
 
 ts=$(date +%Y%m%dT%H%M%S)
@@ -69,9 +69,10 @@ n = len(re.findall(rf"\b{o3}\b", s)) + len(re.findall(rf"\b{ou}\b", s))
 s = re.sub(rf"\b{o3}\b", n3, s); s = re.sub(rf"\b{ou}\b", nu, s)
 s = re.sub(r"(?m)^ShortName=.*$", "ShortName=The Real Unreal", s)
 open(p, "w", encoding="latin-1").write(s)
-print(f"TAMServer.ini: {n} odkazů přejmenováno")
+print(f"TAMServer.ini: renamed {n} references")
 PY
 sed -i "s/^UT_GAME=\"\{0,1\}$OLD3\./UT_GAME=\"$P3./" "$ENV"
+sed -i "s/^UT_START_GAME=\"\{0,1\}$OLD3\./UT_START_GAME=\"$P3./" "$ENV"   # start mode TAM/AM (iTAM has its own package)
 grep -n '^UT_GAME' "$ENV"
 systemctl start ut2004
 for _ in $(seq 1 30); do

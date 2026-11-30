@@ -6,12 +6,12 @@
 #   e.g. bash run.sh newnet-body-20ms newnet body 300 "delay 20ms 4ms" 1 90
 # Env: BENCH_INSTANCE (1-3: which bench server, port 7807/7817/7827; default 1),
 #      TARGET (set = the target is a second client "BenchTarget" with this netem, "none" = no netem; unset = scripted bot target),
-#      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13), PB (bench package, default TRUNetBench_t16),
+#      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13), PB (bench package, default TRUNetBench_t19),
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK="${7:-90}"; MAP="${8:-DM-Rankin}"
-PU="${PU:-TRUUTComp_t13}"; PB="${PB:-TRUNetBench_t16}"
+PU="${PU:-TRUUTComp_t13}"; PB="${PB:-$([[ "$AIM" == move ]] && echo TRUNetBench_t20 || echo TRUNetBench_t19)}"   # move (smoothness) needs t20
 FPS="${FPS:-120}"; NETSPEED="${NETSPEED:-25000}"
 HOST=ut2004; IP=159.195.136.120
 BI="${BENCH_INSTANCE:-1}"; SUF=""; [[ "$BI" != 1 ]] && SUF="$BI"

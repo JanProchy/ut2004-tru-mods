@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Sestaví TRUWelcome pod zvoleným názvem balíčku v oddělené kopii /srv/ut-build-welcome, živé instalace se nedotkne.
-# Na serveru jako root:  bash build.sh <název balíčku>     např. bash build.sh TRUWelcome_v1
-# Výstup: /srv/ut-build-welcome/System/<název>.u a .u.uz2 (redirect)
+# Compiles TRUWelcome under the chosen package name in /srv/ut-build-welcome; does not touch /opt/ut2004.
+# Run on the server as root:  bash build.sh <package>     e.g. bash build.sh TRUWelcome_v5
+# Output: /srv/ut-build-welcome/System/<package>.u and .u.uz2 (redirect)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-P="${1:?název balíčku, např. TRUWelcome_v1}"
+P="${1:?package name, e.g. TRUWelcome_v5}"
 B=/srv/ut-build-welcome
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P" =~ ^TRUWelcome[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku (TRUWelcome…)." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P" =~ ^TRUWelcome[A-Za-z0-9_]+$ ]] || { echo "Invalid package name (expected TRUWelcome...)." >&2; exit 1; }
 
 rm -rf "$B"; install -d "$B"
 cp -a /opt/ut2004/System "$B/System"
 for d in Textures Sounds StaticMeshes Animations Music; do [[ -e /opt/ut2004/$d ]] && ln -s /opt/ut2004/$d "$B/$d"; done
 rm -f "$B/System/$P".*
 cp -r "$HERE/TRUWelcome" "$B/$P"
-# odkazy na objekty balíčku (TRUWelcome.Welcome.Emblem …) přejmenovat; config(TRUWelcome) zůstává, ini u hráče má stálý název
+# rename package object refs (TRUWelcome.Welcome.Emblem ...); keep config(TRUWelcome) so client ini stays stable
 find "$B/$P/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/'TRUWelcome\./'$P./g"
 
 python3 -I - "$B/System/Default.ini" "$B/System/make.ini" "$P" <<'PY'

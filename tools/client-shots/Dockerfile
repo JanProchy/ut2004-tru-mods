@@ -1,4 +1,4 @@
-# Klient UT2004 (OldUnreal 3374, Linux amd64) bez monitoru: Xvfb + Mesa llvmpipe, xdotool pro klávesy, screenshoty přes ImageMagick.
+# Headless UT2004 client (OldUnreal 3374, Linux amd64): Xvfb + Mesa llvmpipe, xdotool for input, ImageMagick for screenshots.
 FROM debian:13
 RUN apt-get update && apt-get install -y --no-install-recommends \
       xvfb mesa-utils xdotool imagemagick x11-utils libgl1 libopengl0 libgl1-mesa-dri libglx-mesa0 libegl1 \

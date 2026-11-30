@@ -1,0 +1,191 @@
+diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
+index ce47632..a699658 100644
+--- a/Classes/Misc_BaseGRI.uc
++++ b/Classes/Misc_BaseGRI.uc
+@@ -77,6 +77,7 @@ var float ChallengeModeScale;
+ var float FRankLimit,SRankLimit;
+ var float EloLimit;
+ var float EloProvisionalEncounters, EloProvisionalRating;
++var float EloPerformanceSpread;
+ 
+ replication
+ {
+@@ -92,7 +93,7 @@ replication
+         bBoostedAltShieldJump, bAllowPauseSounds, bDisableNecro, bDisableNecroMessage, bForceRes, MaxAdrenaline, bAllowSetBehindView,
+         bForceDeadToSpectate, ForceDeadSpectateDelay, bEnableAntiAwards, bEnableExtraAwards, 
+         bShowNumSpecs, ChallengeModeScale, FRankLimit, SRankLimit, EloLimit,
+-        EloProvisionalEncounters, EloProvisionalRating;
++        EloProvisionalEncounters, EloProvisionalRating, EloPerformanceSpread;
+ 
+     reliable if(!bNetInitial && bNetDirty && Role == ROLE_Authority)
+         RoundMinute;
+diff --git a/Classes/Misc_PRI.uc b/Classes/Misc_PRI.uc
+index d36130d..0c201cd 100644
+--- a/Classes/Misc_PRI.uc
++++ b/Classes/Misc_PRI.uc
+@@ -416,7 +416,7 @@ simulated function ResetStats()
+ simulated function float ComputeElo()
+ {
+     local Misc_BaseGRI GRI;
+-    local float N, R;
++    local float N, R, Spread;
+ 
+     // provisional part: N imaginary encounters at rating R (unscaled from the scoreboard value)
+     GRI = Misc_BaseGRI(Level.GRI);
+@@ -426,14 +426,30 @@ simulated function float ComputeElo()
+         R = 0.5 * GRI.EloLimit * GRI.EloProvisionalRating / (GRI.EloLimit - GRI.EloProvisionalRating);
+     }
+ 
++    // symmetric: Elo holds the ratings of everyone you killed and everyone who killed you
++    if(GRI != None && GRI.EloPerformanceSpread > 0)
++    {
++        Spread = GRI.EloPerformanceSpread;
++        return fmax(1, (Elo + Spread * (KillCount - FraggedCount) + N * R) / fmax(1, KillCount + FraggedCount + N));
++    }
++
+     return (Elo + ELO_Base * ( fmax(0,KillCount - FraggedCount)) + N * R) / fmax(1,( KillCount + FraggedCount + N));
+ }
+ 
+ // https://en.wikipedia.org/wiki/Elo_rating_system#Performance_rating
+ function ScoreElo(Misc_PRI killed)
+ {
+-    Elo += killed.ComputeElo();
++    local float KillerElo, KilledElo;
++    local Misc_BaseGRI GRI;
++
++    // both ratings from before this encounter
++    KillerElo = ComputeElo();
++    KilledElo = killed.ComputeElo();
++    Elo += KilledElo;
+     KillCount++;
++    GRI = Misc_BaseGRI(Level.GRI);
++    if(GRI != None && GRI.EloPerformanceSpread > 0)
++        killed.Elo += KillerElo;
+     killed.FraggedCount++;
+ }
+ 
+diff --git a/Classes/Misc_PlayerDataManager_Local.uc b/Classes/Misc_PlayerDataManager_Local.uc
+index 3592f19..91176a1 100644
+--- a/Classes/Misc_PlayerDataManager_Local.uc
++++ b/Classes/Misc_PlayerDataManager_Local.uc
+@@ -31,6 +31,8 @@ var string TopName;
+ var int TopScore;
+ //var config int Moneyreal;
+ var Team_GameBase BaseGame;
++// rank names as in Menu_TabRanks (Real Unreal skin), for the rank-up announcement
++var string RankTitles[30];
+ 
+ function Misc_ServerLink GetServerLink()
+ {
+@@ -147,8 +149,23 @@ function ServerRegisterStats(string GameTime, string PlayerName, string PlayerHa
+ {
+     local Misc_LocalStatsDB DB;
+ 
++    local float RankBefore, RankAfter, PointsToRankUp, AvgPPR, OldElo;
++    local int OldKills, OldFragged, LevelBefore, LevelAfter;
++    local array<float> PPRList;
++
+     DB = GetDB(PlayerHash);
++    // rank level as the scoreboard draws it (TAM_ScoreboardEx.DrawPlayerLevel): int(rank * 29)
++    DB.ReadStats(DB.GetCurrentTime(Level), GetRatingHistoryMinutes(), RankBefore, PointsToRankUp, AvgPPR, PPRList, OldElo, OldKills, OldFragged);
+     DB.WriteStats(DB.GetCurrentTime(Level), GetRatingHistoryMinutes(), PlayerName, Rounds, Score, Kills, Deaths, Elo, KillCount, FraggedCount);
++    PPRList.Length = 0;
++    AvgPPR = 0;
++    DB.ReadStats(DB.GetCurrentTime(Level), GetRatingHistoryMinutes(), RankAfter, PointsToRankUp, AvgPPR, PPRList, OldElo, OldKills, OldFragged);
++    LevelBefore = Clamp(int(RankBefore * 29), 0, 29);
++    LevelAfter = Clamp(int(RankAfter * 29), 0, 29);
++    if(LevelAfter != LevelBefore)
++        log("TRURANK" @ PlayerHash @ (LevelBefore + 1) @ (LevelAfter + 1) @ PlayerName, 'TRUTAM');
++    if(LevelAfter > LevelBefore && BaseGame != None && BaseGame.bAnnounceRankUps && PlayerName != "")
++        Level.Game.Broadcast(None, PlayerName @ "reached rank" @ RankTitles[LevelAfter] $ "!");
+     //return;    
+ }
+ 
+@@ -337,6 +354,36 @@ Begin:
+ 
+ defaultproperties
+ {
++     RankTitles(0)="Meat I"
++     RankTitles(1)="Meat II"
++     RankTitles(2)="Meat III"
++     RankTitles(3)="Meat IV"
++     RankTitles(4)="Meat V"
++     RankTitles(5)="Noob I"
++     RankTitles(6)="Noob II"
++     RankTitles(7)="Noob III"
++     RankTitles(8)="Noob IV"
++     RankTitles(9)="Noob V"
++     RankTitles(10)="Scrub I"
++     RankTitles(11)="Scrub II"
++     RankTitles(12)="Scrub III"
++     RankTitles(13)="Scrub IV"
++     RankTitles(14)="Scrub V"
++     RankTitles(15)="Grunt I"
++     RankTitles(16)="Grunt II"
++     RankTitles(17)="Grunt III"
++     RankTitles(18)="Grunt IV"
++     RankTitles(19)="Grunt V"
++     RankTitles(20)="Slayer I"
++     RankTitles(21)="Slayer II"
++     RankTitles(22)="Slayer III"
++     RankTitles(23)="Slayer IV"
++     RankTitles(24)="Slayer V"
++     RankTitles(25)="Demon I"
++     RankTitles(26)="Demon II"
++     RankTitles(27)="Demon III"
++     RankTitles(28)="Demon IV"
++     RankTitles(29)="Real Unreal"
+      Lists(0)=(ListName="Top10 Score 7 Day*",StatType="Score",Aggregate="sum",listsize=10,TimeRange=10080)
+      Lists(1)=(ListName="Top10 PPR 7 Day",StatType="PPR",Aggregate="Max",listsize=10,TimeRange=10080)
+      Lists(2)=(ListName="Top10 Kills 7 Day*",StatType="Kills",Aggregate="sum",listsize=10,TimeRange=10080)
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index 1ae12a0..7fb1598 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -229,6 +229,11 @@ var config float EloLimit;
+ // (scaled, the number on the scoreboard) are mixed in, so a few kills do not jump to S
+ var config float EloProvisionalEncounters;
+ var config float EloProvisionalRating;
++// symmetric performance rating: a death also adds the killer's Elo, every kill more (or less) than deaths
++// adds (or takes) EloPerformanceSpread; 0 = upstream (only kills add, +1500 per kill more than deaths)
++var config float EloPerformanceSpread;
++// "X reached rank Slayer III" for everyone when a rated match moves a player up a rank
++var config bool bAnnounceRankUps;
+ var config int EloRankHistoryDays;
+ 
+ var config bool bSpawnAtPathNodes;
+@@ -331,6 +336,7 @@ function InitGameReplicationInfo()
+     Misc_BaseGRI(GameReplicationInfo).EloLimit = EloLimit;
+     Misc_BaseGRI(GameReplicationInfo).EloProvisionalEncounters = EloProvisionalEncounters;
+     Misc_BaseGRI(GameReplicationInfo).EloProvisionalRating = EloProvisionalRating;
++    Misc_BaseGRI(GameReplicationInfo).EloPerformanceSpread = EloPerformanceSpread;
+ }
+ 
+ function GetServerDetails(out ServerResponseLine ServerState)
+@@ -466,6 +472,8 @@ static function FillPlayInfo(PlayInfo PI)
+     PI.AddSetting("3SPN", "EloLimit", "Elo Limit", 0, Weight++, "Text", "8;0:1000000");
+     PI.AddSetting("3SPN", "EloProvisionalEncounters", "Elo Provisional Encounters", 0, Weight++, "Text", "8;0:1000000");
+     PI.AddSetting("3SPN", "EloProvisionalRating", "Elo Provisional Rating", 0, Weight++, "Text", "8;0:1000000");
++    PI.AddSetting("3SPN", "EloPerformanceSpread", "Elo Performance Spread", 0, Weight++, "Text", "8;0:1000000");
++    PI.AddSetting("3SPN Local StatsDB", "bAnnounceRankUps", "Announce Rank Ups", 0, Weight++, "Check");
+     PI.AddSetting("3SPN Local StatsDB", "EloRankHistoryDays", "Elo/Rank History Days", 0, Weight++, "Text", "4;0:9999");
+     PI.AddSetting("3SPN", "bSpawnAtPathNodes", " Spawn at Path Nodes", 0, Weight++, "Check");
+     PI.AddSetting("3SPN", "bSpawnAtJumpSpots", " Spawn at Jump Spots", 0, Weight++, "Check");
+@@ -608,6 +616,8 @@ static event string GetDescriptionText(string PropName)
+       case "EloLimit": return "Elo Scale (Max Elo)";
+       case "EloProvisionalEncounters": return "Imaginary kills/deaths at the provisional rating mixed into every Elo (0 = off)";
+       case "EloProvisionalRating": return "Scaled Elo a new player starts at";
++      case "EloPerformanceSpread": return "Elo per kill more or less than deaths; deaths also count the killer's Elo (0 = upstream formula)";
++      case "bAnnounceRankUps": return "Tell everyone when a rated match moves a player up a rank";
+       case "EloRankHistoryDays": return "Days of match history used for Elo and rank. Set to 0 for unlimited.";
+       case "bSpawnAtPathNodes": return "Spawn at path nodes";
+       case "bSpawnAtJumpSpots": return "Spawn at jump spots";
+@@ -4522,6 +4532,8 @@ defaultproperties
+      EloLimit=1000     
+      EloProvisionalEncounters=30
+      EloProvisionalRating=250
++     EloPerformanceSpread=400
++     bAnnounceRankUps=True
+      EloRankHistoryDays=30
+      bSpawnAtPathNodes=true
+      bSpawnAtJumpSpots=true

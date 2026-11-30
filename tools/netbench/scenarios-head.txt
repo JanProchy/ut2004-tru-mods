@@ -1,7 +1,0 @@
-# headshots: WSUTComp+ (t23) vs TRUnet v4 (t28: +-time head search, client-seen headshot within 1.5 head radii), plus a body sanity run
-# label                  mode    aim   netem                                                  seed  UTComp package   move seed
-v4-head-0                newnet  head  ""                                                     2     TRUUTComp_t28
-v4-head-jit              newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"         5     TRUUTComp_t28
-wsplus-head-jit-move     newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"         6     TRUUTComp_t23    7
-v4-head-jit-move         newnet  head  "delay 25ms 8ms distribution normal loss 0.5%"         6     TRUUTComp_t28    7
-v4-body-jit              newnet  body  "delay 25ms 8ms distribution normal loss 0.5%"         3     TRUUTComp_t28

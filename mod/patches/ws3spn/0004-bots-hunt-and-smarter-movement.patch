@@ -1,0 +1,1217 @@
+diff --git a/Classes/AM_Squad.uc b/Classes/AM_Squad.uc
+new file mode 100644
+index 0000000..cdf1a34
+--- /dev/null
++++ b/Classes/AM_Squad.uc
+@@ -0,0 +1,17 @@
++class AM_Squad extends DMSquad;
++
++// ArenaMaster: no pickups to collect, so a bot without an enemy hunts the nearest one instead of roaming.
++function bool CheckSquadObjectives(Bot B)
++{
++    if(B.Pawn == None)
++        return true;
++
++    if(B.Enemy != None)
++        return false;
++
++    return Misc_Bot(B) != None && Misc_Bot(B).HuntEnemy();
++}
++
++defaultproperties
++{
++}
+diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
+index f0a3d72..868d5cd 100644
+--- a/Classes/ArenaMaster.uc
++++ b/Classes/ArenaMaster.uc
+@@ -1900,6 +1900,7 @@ function bool InWarmup()
+ 
+ defaultproperties
+ {
++     DMSquadClass=Class'WS3SPN.AM_Squad'
+      StartingHealth=100
+      StartingArmor=100
+      MaxHealth=1.250000
+diff --git a/Classes/Misc_Bot.uc b/Classes/Misc_Bot.uc
+index d08291d..35a27e6 100644
+--- a/Classes/Misc_Bot.uc
++++ b/Classes/Misc_Bot.uc
+@@ -1,4 +1,4 @@
+-class Misc_Bot extends UTComp_xBot;
++class Misc_Bot extends Misc_SmartBot;
+ 
+ var bool ActiveThisRound;
+ 
+@@ -19,6 +19,99 @@ function Reset()
+         Adrenaline = 0.1;
+ }
+ 
++// TAM has no objectives and usually no pickups, so without an enemy in sight the stock AI only
++// trails its squad leader or wanders. Go after the nearest living enemy instead (TAM_SquadAI, AM_Squad).
++function bool HuntEnemy()
++{
++    local Controller C;
++    local Pawn Best;
++    local float Dist, BestDist;
++
++    if(Pawn == None || Squad == None || !class'Misc_BotConfig'.default.bHunt)
++        return false;
++
++    for(C = Level.ControllerList; C != None; C = C.NextController)
++    {
++        if(C == self || C.Pawn == None || !Squad.ValidEnemy(C.Pawn))
++            continue;
++        Dist = VSize(C.Pawn.Location - Pawn.Location);
++        if(Best == None || Dist < BestDist)
++        {
++            Best = C.Pawn;
++            BestDist = Dist;
++        }
++    }
++
++    if(Best == None)
++        return false;
++
++    // a pawn in the air or off the path network has no anchor: head for the nearest path node instead
++    if(!FindBestPathToward(Best, false, true) && !HuntTowardNode(Best))
++        return false;
++
++    GoalString = "Hunt "$Best.GetHumanReadableName();
++    SetAttractionState();
++    return true;
++}
++
++function bool HuntTowardNode(Pawn Target)
++{
++    local NavigationPoint N, Best;
++    local float Dist, BestDist;
++
++    if(Target.Anchor != None && FindBestPathToward(Target.Anchor, true, true))
++        return true;
++    if(Target.LastAnchor != None && FindBestPathToward(Target.LastAnchor, true, true))
++        return true;
++
++    for(N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
++    {
++        Dist = VSize(N.Location - Target.Location);
++        if(Dist < 1200 && (Best == None || Dist < BestDist) && FastTrace(N.Location, Target.Location))
++        {
++            Best = N;
++            BestDist = Dist;
++        }
++    }
++    return Best != None && FindBestPathToward(Best, true, true);
++}
++
++// Stock FightEnemy stops to fire (RangedAttack) on a failed dice roll or with a lightning gun or
++// sniper at range, and the bot then often crouches on the spot. Strafe while firing instead.
++function bool StrafeInsteadOfStanding(Actor A)
++{
++    if(A == None || A != Enemy || Pawn == None || !Pawn.bCanStrafe || Pawn.MaxRotation != 0
++        || Pawn.Physics != PHYS_Walking || IsSniping() || Pawn.RecommendLongRangedAttack()
++        || (Pawn.Weapon != None && Pawn.Weapon.bMeleeWeapon) || !EnemyVisible()
++        || FRand() * 100 < class'Misc_BotConfig'.default.StandAndShoot)
++        return false;
++    // the tactical move that just ended immediately found no direction: let it stand this time
++    if(IsInState('TacticalMove') && Level.TimeSeconds - StartTacticalTime < 0.2)
++        return false;
++    GoalString = "Strafe and fire";
++    GotoState('TacticalMove');
++    return true;
++}
++
++function DoRangedAttackOn(Actor A)
++{
++    if(!StrafeInsteadOfStanding(A))
++        Super.DoRangedAttackOn(A);
++}
++
++function CheckIfShouldCrouch(vector StartPosition, vector TargetPosition, float probability)
++{
++    if(class'Misc_BotConfig'.default.bCrouch)
++        Super.CheckIfShouldCrouch(StartPosition, TargetPosition, probability);
++    else if(Pawn != None)
++        Pawn.bWantsToCrouch = false;
++}
++
++function WanderOrCamp(bool bMayCrouch)
++{
++    Super.WanderOrCamp(bMayCrouch && class'Misc_BotConfig'.default.bCrouch);
++}
++
+ function SetPawnClass(string inClass, string inCharacter)
+ {
+ 	local class<Misc_Pawn> pClass;
+@@ -108,6 +201,15 @@ function BroadcastAward(class<LocalMessage> message)
+     }
+ }
+ 
++state RangedAttack
++{
++    function DoRangedAttackOn(Actor A)
++    {
++        if(!StrafeInsteadOfStanding(A))
++            Super.DoRangedAttackOn(A);
++    }
++}
++
+ defaultproperties
+ {
+      PlayerReplicationInfoClass=Class'WS3SPN.Misc_PRI'
+diff --git a/Classes/Misc_BotConfig.uc b/Classes/Misc_BotConfig.uc
+new file mode 100644
+index 0000000..f495290
+--- /dev/null
++++ b/Classes/Misc_BotConfig.uc
+@@ -0,0 +1,19 @@
++class Misc_BotConfig extends Object
++    config
++    abstract;
++
++// Server-side bot behaviour, edited on the ut-admin Bots page.
++var config bool bHunt;              // without an enemy in sight, go after the nearest living one
++var config bool bSmartMovement;     // Misc_SmartBot: full movement set on every skill level
++var config bool bFollowPlayers;     // stock team orders: every fourth bot follows a human player
++var config int DodgeReduction;      // percent of dodges away from incoming fire that are skipped
++var config int StandAndShoot;       // percent of the stock "stop and fire" decisions kept, the rest strafe while firing
++var config bool bCrouch;            // crouch while firing or camping when the target stays hittable from low
++var config array<string> RedCharacters, BlueCharacters;    // first bots of each team (TAM_TeamInfo.GetNextBot)
++
++defaultproperties
++{
++     bHunt=True
++     bSmartMovement=True
++     StandAndShoot=25
++}
+diff --git a/Classes/Misc_SmartBot.uc b/Classes/Misc_SmartBot.uc
+new file mode 100644
+index 0000000..01b1927
+--- /dev/null
++++ b/Classes/Misc_SmartBot.uc
+@@ -0,0 +1,889 @@
++// Smarter Bots by Wormbo (2016, http://www.koehler-homepage.de/wormbo/), class SmartBot,
++// unchanged except the parent class: bots use their whole movement set (dodge jumps, wall dodges,
++// double jumps, full speed), lead their targets and react to projectiles on every skill level.
++// Every override falls back to the stock AI when Misc_BotConfig.bSmartMovement is off.
++// Wormbo's licence below allows reuse in non-commercial builds whose modified source is published.
++/******************************************************************************
++Turns off or weakens many skill checks to decouple behavior from difficulty.
++
++Copyright (c) 2010, Wormbo
++
++(1) This source code and any binaries compiled from it are provided "as-is",
++without warranty of any kind. (In other words, if it breaks something for you,
++that's entirely your problem, not mine.)
++(2) You are allowed to reuse parts of this source code and binaries compiled
++from it in any way that does not involve making money, breaking applicable laws
++or restricting anyone's human or civil rights.
++(3) You are allowed to distribute binaries compiled from modified versions of
++this source code only if you make the modified sources available as well. I'd
++prefer being mentioned in the credits for such binaries, but please do not make
++it seem like I endorse them in any way.
++******************************************************************************/
++
++class Misc_SmartBot extends UTComp_xBot;
++
++
++function FearThisSpot(AvoidMarker aSpot)
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.FearThisSpot(aSpot);
++		return;
++	}
++	// fear spot regardless of skill
++	Super(ScriptedController).FearThisSpot(aSpot);
++}
++
++function bool CanImpactJump()
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.CanImpactJump();
++	// don't consider skill for allowing impact jump
++	return bHasImpactHammer && Pawn.Health >= 80 && Squad.AllowImpactJumpBy(self);
++}
++
++function bool CanUseTranslocator()
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.CanUseTranslocator();
++	// don't consider skill for allowing translocator use
++	return bHasTranslocator && Level.TimeSeconds > NextTranslocTime && Squad.AllowTranslocationBy(self);
++}
++
++function bool CanComboMoving()
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.CanComboMoving();
++	// always if favorite weapon
++	if (ClassIsChildOf(Pawn.Weapon.Class, FavoriteWeapon))
++		return true;
++	return Skill * FRand() > 0.9; // small chance on average, very probable on godlike
++}
++
++function bool CanCombo()
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.CanCombo();
++	if (Stopped())
++		return true;
++
++	if (Pawn.Physics == PHYS_Falling)
++		return Sqrt(Skill * FRand()) > 1.5; // very small chance on experienced, quite probable on godlike
++
++	if (Pawn.Acceleration == vect(0,0,0) || MoveTarget == Enemy)
++		return true;
++
++	return CanComboMoving();
++}
++
++function CheckIfShouldCrouch(vector StartPosition, vector TargetPosition, float probability)
++{
++	local actor HitActor;
++	local vector HitNormal,HitLocation, X,Y,Z, projstart;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.CheckIfShouldCrouch(StartPosition, TargetPosition, probability);
++		return;
++	}
++
++	// nothing wrong with firing a rocket launcher from crouched position, if the situation allows it
++	if (!Pawn.bCanCrouch || !Pawn.bIsCrouched && FRand() > probability || Skill * FRand() < 0.9 && Pawn.Weapon.RecommendSplashDamage())
++	{
++		Pawn.bWantsToCrouch = false;
++		return;
++	}
++
++	GetAxes(Rotation,X,Y,Z);
++	projStart = Pawn.Weapon.GetFireStart(X,Y,Z);
++	projStart = projStart + StartPosition - Pawn.Location;
++	projStart.Z = projStart.Z - 1.8 * (Pawn.CollisionHeight - Pawn.CrouchHeight);
++	HitActor = 	Trace(HitLocation, HitNormal, TargetPosition , projStart, false);
++	if (HitActor == None)
++	{
++		Pawn.bWantsToCrouch = true;
++		return;
++	}
++
++	projStart.Z = projStart.Z + 1.8 * (Pawn.Default.CollisionHeight - Pawn.CrouchHeight);
++	HitActor = 	Trace(HitLocation, HitNormal, TargetPosition , projStart, false);
++	if (HitActor == None)
++	{
++		Pawn.bWantsToCrouch = false;
++		return;
++	}
++	Pawn.bWantsToCrouch = true;
++}
++
++event MayDodgeToMoveTarget()
++{
++	local vector Dir,X,Y,Z, DodgeV,NewDir;
++	local float Dist,NewDist, RealJumpZ;
++	local Actor OldMoveTarget;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.MayDodgeToMoveTarget();
++		return;
++	}
++	
++	if (Pawn.Physics != PHYS_Walking || FRand() > 0.85 && RoadPathNode(MoveTarget) == None)
++		return;
++	
++	// don't consider skill here
++	if ((bTranslocatorHop || Focus != MoveTarget) && 0.5 + Jumpiness < FRand())
++		return;
++	
++	// never in low grav
++	if (Pawn.PhysicsVolume.Gravity.Z > Pawn.PhysicsVolume.Default.Gravity.Z)
++		return;
++	
++	Dir = MoveTarget.Location - Pawn.Location;
++	Dist = VSize(Dir);
++	OldMoveTarget = MoveTarget;
++	
++	// only dodge if far enough to destination
++	if (Dist < 800 || Dir.Z < 0) {
++		// maybe change movetarget
++		if (PathNode(MoveTarget) == None && PlayerStart(MoveTarget) == None || MoveTarget != RouteCache[0] || RouteCache[0] == None) {
++			if (Dist < 800)
++				return;
++		}
++		else if (RouteCache[1] != None) {
++			if (Pawn.Location.Z + MAXSTEPHEIGHT < RouteCache[1].Location.Z && Dist < 800)
++				return;
++			
++			NewDir = RouteCache[1].Location - Pawn.Location;
++			NewDist = VSize(NewDir);
++			if (NewDist > 800 && CanMakePathTo(RouteCache[1])) {
++				Dist = NewDist;
++				Dir = NewDir;
++				MoveTarget = RouteCache[1];
++			}
++			else if (Dist < 800)
++				return;
++		}
++	}
++	if (Focus == OldMoveTarget)
++		Focus = MoveTarget;
++	Destination = MoveTarget.Location;
++	GetAxes(Pawn.Rotation,X,Y,Z);
++	
++	if (Abs(X Dot Dir) > Abs(Y Dot Dir)) {
++		if (X Dot Dir > 0)
++			UnrealPawn(Pawn).CurrentDir = DCLICK_Forward;
++		else
++			UnrealPawn(Pawn).CurrentDir = DCLICK_Back;
++	}
++	else if (Y Dot Dir < 0)
++		UnrealPawn(Pawn).CurrentDir = DCLICK_Left;
++	else
++		UnrealPawn(Pawn).CurrentDir = DCLICK_Right;
++	
++	bPlannedJump = true;
++	Pawn.PerformDodge(UnrealPawn(Pawn).CurrentDir, Normal(Dir), vect(0,0,0));
++	if (!bTranslocatorHop) {
++		bNotifyApex = true;
++		bPendingDoubleJump = true;
++		bDodgingForward = true;
++	}
++	
++	// if below, make sure really far
++	if (Dir.Z < -1 * Pawn.CollisionHeight) {
++		Pawn.Velocity.Z = 0;
++		RealJumpZ = Pawn.JumpZ;
++		DodgeV = UnrealPawn(Pawn).BotDodge(vect(1,0,0));
++		Pawn.JumpZ = DodgeV.Z;
++		Pawn.Velocity = EAdjustJump(Pawn.Velocity.Z, DodgeV.X);
++		Pawn.JumpZ = RealJumpZ;
++	}
++	Pawn.Acceleration = vect(0,0,0);
++}
++
++
++event NotifyMissedJump()
++{
++	local NavigationPoint N;
++	local actor OldMoveTarget;
++	local vector Loc2D, NavLoc2D;
++	local float BestDist, NewDist;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.NotifyMissedJump();
++		return;
++	}
++	
++	OldMoveTarget = MoveTarget;
++	if (!bHasTranslocator)
++		MoveTarget = None;
++	
++	if (MoveTarget == None) {
++		// find an acceptable path
++		if (bHasTranslocator) { // even on novice
++			for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint) {
++				if (VSize(N.Location - Pawn.Location) < 1500 && LineOfSightTo(N)) {
++					MoveTarget = N;
++					break;
++				}
++			}
++		}
++		else {
++			Loc2D = Pawn.Location;
++			Loc2D.Z = 0;
++			for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint) {
++				if (N.Location.Z < Pawn.Location.Z) {
++					NavLoc2D = N.Location;
++					NavLoc2D.Z = 0;
++					NewDist = VSize(NavLoc2D - Loc2D);
++					if (NewDist <= Pawn.Location.Z - N.Location.Z && (MoveTarget == None || BestDist > NewDist) && LineOfSightTo(N)) {
++						MoveTarget = N;
++						BestDist = NewDist;
++					}
++				}
++			}
++		}
++		if (MoveTarget == None) {
++			MoveTarget = OldMoveTarget;
++			return;
++		}
++	}
++	
++	// pass the ball first
++	if (Pawn.Weapon.IsA('BallLauncher')) {
++		if (PlayerReplicationInfo.HasFlag != None) {
++			Pawn.Weapon.SetAITarget(MoveTarget);
++			bPlannedShot = true;
++			Target = MoveTarget;
++			Pawn.Weapon.BotFire(false);
++		}
++	}
++	else if (bHasTranslocator) { // even on novice
++		if (!bPreparingMove || TranslocationTarget != MoveTarget) {
++			bPreparingMove = true;
++			TranslocationTarget = MoveTarget;
++			RealTranslocationTarget = MoveTarget;
++			ImpactTarget = MoveTarget;
++			Focus = MoveTarget;
++			if (Pawn.Weapon.IsA('TransLauncher')) {
++				Pawn.PendingWeapon = None;
++				Pawn.Weapon.SetTimer(0.2, false);
++			}
++			else
++				SwitchToBestWeapon();
++		}
++	}
++	MoveTimer = 1.0;
++}
++
++
++function ResetSkill()
++{
++	local float AdjustedYaw;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.ResetSkill();
++		return;
++	}
++	
++	// give gametype a chance to adjust skill of bot
++	DeathMatch(Level.Game).TweakSkill(self);
++	
++	DodgeToGoalPct = 3 * Jumpiness + Skill / 6;
++	Aggressiveness = BaseAggressiveness;
++	if (Pawn != None)
++		Pawn.bCanDoubleJump = Pawn.CanMultiJump();
++	bLeadTarget = True;
++	SetCombatTimer();
++	SetPeripheralVision();
++	if ( Skill + ReactionTime > 7 )
++		RotationRate.Yaw = 90000;
++	else if ( Skill + ReactionTime >= 4 )
++		RotationRate.Yaw = 7000 + 10000 * (skill + ReactionTime);
++	else
++		RotationRate.Yaw = 30000 + 4000 * (skill + ReactionTime);
++	AdjustedYaw = (0.75 + 0.05 * ReactionTime) * RotationRate.Yaw;
++	AcquisitionYawRate = AdjustedYaw;
++	SetMaxDesiredSpeed();
++}
++
++
++function SetMaxDesiredSpeed()
++{
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.SetMaxDesiredSpeed();
++		return;
++	}
++	if (Pawn != None) {
++		Pawn.MaxDesiredSpeed = 1; // always go at full speed
++	}
++}
++
++
++function rotator AdjustAim(FireProperties FiredAmmunition, vector projStart, int aimerror)
++{
++	local rotator FireRotation, TargetLook;
++	local float FireDist, TargetDist, ProjSpeed,TravelTime;
++	local actor HitActor;
++	local vector FireSpot, FireDir, TargetVel, HitLocation, HitNormal;
++	local int realYaw;
++	local bool bDefendMelee, bClean, bLeadTargetNow;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.AdjustAim(FiredAmmunition, projStart, aimerror);
++	
++	if (FiredAmmunition.ProjectileClass != None)
++		projspeed = FiredAmmunition.ProjectileClass.default.speed;
++	
++	// make sure bot has a valid target
++	if (Target == None) {
++		Target = Enemy;
++		if (Target == None)
++			return Rotation;
++	}
++	
++	if (Pawn(Target) != None)
++		Target = Pawn(Target).GetAimTarget();
++	
++	FireSpot = Target.Location;
++	TargetDist = VSize(Target.Location - Pawn.Location);
++	
++	// perfect aim at stationary objects
++	if (Pawn(Target) == None) {
++		if (!FiredAmmunition.bTossed)
++			return rotator(Target.Location - projstart);
++		else {
++			FireDir = AdjustToss(projspeed, ProjStart, Target.Location, true);
++			SetRotation(Rotator(FireDir));
++			return Rotation;
++		}
++	}
++	
++	bLeadTargetNow = FiredAmmunition.bLeadTarget && bLeadTarget;
++	bDefendMelee = Target == Enemy && DefendMelee(TargetDist);
++	aimerror = AdjustAimError(aimerror, TargetDist, bDefendMelee, FiredAmmunition.bInstantHit, bLeadTargetNow);
++	
++	// lead target with non instant hit projectiles
++	if (bLeadTargetNow) {
++		TargetVel = Target.Velocity;
++		TravelTime = TargetDist/projSpeed;
++		// hack guess at projecting falling velocity of target
++		if (Target.Physics == PHYS_Falling) {
++			if (Target.PhysicsVolume.Gravity.Z <= Target.PhysicsVolume.Default.Gravity.Z)
++				TargetVel.Z = FMin(TargetVel.Z + FMax(-400, Target.PhysicsVolume.Gravity.Z * FMin(1, TargetDist / projSpeed)), 0);
++			else {
++				TargetVel.Z = TargetVel.Z + 0.5 * TravelTime * Target.PhysicsVolume.Gravity.Z;
++				FireSpot = Target.Location + TravelTime * TargetVel;
++				HitActor = Trace(HitLocation, HitNormal, FireSpot, Target.Location, false);
++				bLeadTargetNow = false;
++				if (HitActor != None)
++					FireSpot = HitLocation + vect(0,0,2);
++			}
++		}
++		
++		if (bLeadTargetNow) {
++			// more or less lead target (with some random variation)
++			FireSpot += FMin(1, 0.7 + 0.6 * FRand()) * TargetVel * TravelTime;
++			FireSpot.Z = FMin(Target.Location.Z, FireSpot.Z);
++		}
++		if (Target.Physics != PHYS_Falling && FRand() < 0.55 && VSize(FireSpot - ProjStart) > 1000) {
++			// don't always lead far away targets, especially if they are moving sideways with respect to the bot
++			TargetLook = Target.Rotation;
++			if (Target.Physics == PHYS_Walking)
++				TargetLook.Pitch = 0;
++			bClean = Vector(TargetLook) Dot Normal(Target.Velocity) >= 0.71 && FastTrace(FireSpot, ProjStart);
++		}
++		else // make sure that bot isn't leading into a wall
++			bClean = FastTrace(FireSpot, ProjStart);
++		if (!bClean) {
++			// reduce amount of leading
++			if (FRand() < 0.3)
++				FireSpot = Target.Location;
++			else
++				FireSpot = 0.5 * (FireSpot + Target.Location);
++		}
++	}
++	
++	bClean = false; //so will fail first check unless shooting at feet
++	if (FiredAmmunition.bTrySplash && Pawn(Target) != None && (Target.Physics == PHYS_Falling && Pawn.Location.Z + 80 >= Target.Location.Z || Pawn.Location.Z + 19 >= Target.Location.Z && (bDefendMelee || skill > 6.5 * FRand() - 0.5))) {
++		HitActor = Trace(HitLocation, HitNormal, FireSpot - vect(0,0,1) * (Target.CollisionHeight + 6), FireSpot, false);
++		bClean = HitActor == None;
++		if (!bClean) {
++			FireSpot = HitLocation + vect(0,0,3);
++			bClean = FastTrace(FireSpot, ProjStart);
++		}
++		else
++			bClean = Target.Physics == PHYS_Falling && FastTrace(FireSpot, ProjStart);
++	}
++	if (Pawn.Weapon != None && Pawn.Weapon.bSniping && Stopped() && Skill > 10 * FRand()) {
++		// try head
++		FireSpot.Z = Target.Location.Z + 0.9 * Target.CollisionHeight;
++		bClean = FastTrace(FireSpot, ProjStart);
++	}
++	
++	if (!bClean) {
++		//try middle
++		FireSpot.Z = Target.Location.Z;
++		bClean = FastTrace(FireSpot, ProjStart);
++	}
++	if (FiredAmmunition.bTossed && !bClean && bEnemyInfoValid) {
++		FireSpot = LastSeenPos;
++		HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++		if (HitActor != None) {
++			bCanFire = false;
++			FireSpot += 2 * Target.CollisionHeight * HitNormal;
++		}
++		bClean = true;
++	}
++	
++	if (!bClean) {
++		// try head
++		FireSpot.Z = Target.Location.Z + 0.9 * Target.CollisionHeight;
++		bClean = FastTrace(FireSpot, ProjStart);
++	}
++	if (!bClean && Target == Enemy && bEnemyInfoValid) {
++		FireSpot = LastSeenPos;
++		if (Pawn.Location.Z >= LastSeenPos.Z)
++			FireSpot.Z -= 0.4 * Enemy.CollisionHeight;
++		HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++		if (HitActor != None) {
++			FireSpot = LastSeenPos + 2 * Enemy.CollisionHeight * HitNormal;
++			if (Pawn.Weapon != None && Pawn.Weapon.SplashDamage()) {
++				HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++				if (HitActor != None)
++					FireSpot += 2 * Enemy.CollisionHeight * HitNormal;
++			}
++			if (Pawn.Weapon != None && Pawn.Weapon.RefireRate() < 0.99)
++				bCanFire = false;
++		}
++	}
++	
++	// adjust for toss distance
++	if (FiredAmmunition.bTossed)
++		FireDir = AdjustToss(projspeed,ProjStart,FireSpot,true);
++	else {
++		FireDir = FireSpot - ProjStart;
++		if (Pawn(Target) != None)
++			FireDir = FireDir + Pawn(Target).GetTargetLocation() - Target.Location;
++	}
++	
++	FireRotation = Rotator(FireDir);
++	realYaw = FireRotation.Yaw;
++	
++	FireRotation.Yaw = SetFireYaw(FireRotation.Yaw + aimerror);
++	FireDir = vector(FireRotation);
++	// avoid shooting into wall
++	FireDist = FMin(VSize(FireSpot-ProjStart), 400);
++	FireSpot = ProjStart + FireDist * FireDir;
++	HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++	if (HitActor != None) {
++		if (HitNormal.Z < 0.7) {
++			FireRotation.Yaw = SetFireYaw(realYaw - aimerror);
++			FireDir = vector(FireRotation);
++			FireSpot = ProjStart + FireDist * FireDir;
++			HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++		}
++		if (HitActor != None) {
++			FireSpot += HitNormal * 2 * Target.CollisionHeight;
++			
++			HitActor = Trace(HitLocation, HitNormal, FireSpot, ProjStart, false);
++			if (HitActor != None)
++				FireSpot += Target.CollisionHeight * HitNormal;
++			
++			FireDir = Normal(FireSpot - ProjStart);
++			FireRotation = rotator(FireDir);
++		}
++	}
++	InstantWarnTarget(Target,FiredAmmunition,vector(FireRotation));
++	ShotTarget = Pawn(Target);
++	
++	SetRotation(FireRotation);
++	return FireRotation;
++}
++
++
++function ReceiveProjectileWarning(Projectile proj)
++{
++	local float enemyDist, projTime;
++	local vector X,Y,Z, enemyDir;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.ReceiveProjectileWarning(proj);
++		return;
++	}
++	
++	LastUnderFire = Level.TimeSeconds;
++	
++	// bots may duck if not falling or swimming
++	if (Pawn.Health <= 0 || Enemy == None || Pawn.Physics == PHYS_Swimming || Level.NetMode == NM_Standalone && PlayerReplicationInfo.HasFlag == None && Level.TimeSeconds - Pawn.LastRenderTime > 3)
++		return;
++	
++	// and projectile time is long enough
++	enemyDist = VSize(proj.Location - Pawn.Location);
++	
++	if (proj.Speed > 0) {
++		projTime = enemyDist/proj.Speed;
++		if (projTime < 0.35 - 0.03 * (Skill + ReactionTime))
++			return;
++		if (projTime < 2 - (0.265 + FRand() * 0.2) * (skill + ReactionTime))
++			return;
++		
++		if (WarningProjectile != None && VSize(WarningProjectile.Location - Pawn.Location) / WarningProjectile.Speed < projTime)
++			return;
++		
++		// check if tight FOV
++		if (projTime < 1.2 || WarningProjectile != None) {
++			GetAxes(Rotation,X,Y,Z);
++			enemyDir = proj.Location - Pawn.Location;
++			enemyDir.Z = 0;
++			X.Z = 0;
++			if (Normal(enemyDir) Dot Normal(X) < 0.7)
++				return;
++		}
++		if (Skill + ReactionTime >= 7)
++			WarningDelay = Level.TimeSeconds + FMax(0.08,FMax(0.35 - 0.025*(Skill + ReactionTime)*(1 + FRand()), projTime - 0.65));
++		else
++			WarningDelay = Level.TimeSeconds + FMax(0.08,FMax(0.35 - 0.02*(Skill + ReactionTime)*(1 + FRand()), projTime - 0.65));
++		WarningProjectile = proj;
++	}
++}
++
++
++function ReceiveWarning(Pawn shooter, float projSpeed, vector FireDir)
++{
++	local float enemyDist, projTime;
++	local vector X,Y,Z, enemyDir;
++	local bool bResult;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++	{
++		Super.ReceiveWarning(shooter, projSpeed, FireDir);
++		return;
++	}
++	
++	LastUnderFire = Level.TimeSeconds;
++	
++	// AI controlled creatures may duck if not falling
++	if (Pawn.bStationary || !Pawn.bCanStrafe || Pawn.Health <= 0)
++		return;
++	if (Enemy == None) {
++		Squad.SetEnemy(self, shooter);
++		return;
++	}
++	if (Pawn.Physics == PHYS_Falling || Pawn.Physics == PHYS_Swimming || FRand() > 0.15 * Skill)
++		return;
++	
++	enemyDist = VSize(shooter.Location - Pawn.Location);
++	
++	if (enemyDist > 2000 && Vehicle(shooter) == None && !Stopped())
++		return;
++	
++	// only if tight FOV
++	GetAxes(Pawn.Rotation,X,Y,Z);
++	enemyDir = shooter.Location - Pawn.Location;
++	enemyDir.Z = 0;
++	X.Z = 0;
++	if (Normal(enemyDir) Dot Normal(X) < 0.7)
++		return;
++	
++	if (projSpeed > 0 && Vehicle(shooter) == None) {
++		projTime = enemyDist/projSpeed;
++		if (projTime < 0.11 + 0.15 * FRand()) {
++			if (Stopped() && Pawn.MaxRotation == 0)
++				GotoState('TacticalMove');
++			return;
++		}
++	}
++	
++	if (FRand() * (Skill + 4) < 4) {
++		if (Stopped() && Pawn.MaxRotation == 0)
++			GotoState('TacticalMove');
++		return;
++	}
++	
++	if (FireDir Dot Y > 0) {
++		Y *= -1;
++		bResult = TryToDuck(Y, true);
++	}
++	else
++		bResult = TryToDuck(Y, false);
++	
++	if (bResult && projspeed > 0 && Vehicle(shooter) != None) {
++		bNotifyApex = true;
++		bPendingDoubleJump = true;
++	}
++	
++	// FIXME - if duck fails, try back jump if splashdamage landing
++}
++
++
++function bool TryToDuck(vector duckDir, bool bReversed)
++{
++	local vector HitLocation, HitNormal, Extent, Start;
++	local actor HitActor;
++	local bool bSuccess, bDuckLeft, bWallHit, bChangeStrafe;
++	local float MinDist,Dist;
++
++	// fewer dodges away from incoming fire (botsdodgeless idea)
++	if(class'Misc_BotConfig'.default.DodgeReduction > 0 && FRand() * 100 < class'Misc_BotConfig'.default.DodgeReduction)
++		return false;
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.TryToDuck(duckDir, bReversed);
++	
++	if (Vehicle(Pawn) != None)
++		return Pawn.Dodge(DCLICK_None);
++	if (Pawn.bStationary)
++		return false;
++	if (Stopped() && Pawn.MaxRotation == 0)
++		GotoState('TacticalMove');
++	else if (FRand() < 0.6)
++		bChangeStrafe = IsStrafing();
++	
++	
++	if (Pawn.PhysicsVolume.bWaterVolume || Pawn.Physics == PHYS_Falling || Pawn.PhysicsVolume.Gravity.Z > Pawn.PhysicsVolume.Default.Gravity.Z)
++		return false;
++	if (Pawn.bIsCrouched || Pawn.bWantsToCrouch || Pawn.Physics != PHYS_Walking)
++		return false;
++	
++	duckDir.Z = 0;
++	duckDir *= 335;
++	bDuckLeft = bReversed;
++	Extent = Pawn.GetCollisionExtent();
++	Start = Pawn.Location + vect(0,0,25);
++	HitActor = Trace(HitLocation, HitNormal, Start + duckDir, Start, false, Extent);
++	
++	MinDist = 150;
++	Dist = VSize(HitLocation - Pawn.Location);
++	if (HitActor == None || Dist > 150) {
++		if (HitActor == None)
++			HitLocation = Start + duckDir;
++		
++		HitActor = Trace(HitLocation, HitNormal, HitLocation - MAXSTEPHEIGHT * vect(0,0,2.5), HitLocation, false, Extent);
++		bSuccess = HitActor != None && HitNormal.Z >= 0.7;
++	}
++	else {
++		bWallHit = Pawn.bCanWallDodge;
++		MinDist = 30 + MinDist - Dist;
++	}
++	
++	if (!bSuccess) {
++		bDuckLeft = !bDuckLeft;
++		duckDir *= -1;
++		HitActor = Trace(HitLocation, HitNormal, Start + duckDir, Start, false, Extent);
++		bSuccess = HitActor == None || VSize(HitLocation - Pawn.Location) > MinDist;
++		if (bSuccess) {
++			if (HitActor == None)
++				HitLocation = Start + duckDir;
++			
++			HitActor = Trace(HitLocation, HitNormal, HitLocation - MAXSTEPHEIGHT * vect(0,0,2.5), HitLocation, false, Extent);
++			bSuccess = HitActor != None && HitNormal.Z >= 0.7;
++		}
++	}
++	if (!bSuccess) {
++		if (bChangeStrafe)
++			ChangeStrafe();
++		return false;
++	}
++	
++	if (Pawn.bCanWallDodge && Skill + 2 * Jumpiness > 6 * FRand())
++		bNotifyFallingHitWall = true;
++	
++	if (bNotifyFallingHitWall && bWallHit)
++		bDuckLeft = !bDuckLeft; // plan to wall dodge
++	if (bDuckLeft)
++		UnrealPawn(Pawn).CurrentDir = DCLICK_Left;
++	else
++		UnrealPawn(Pawn).CurrentDir = DCLICK_Right;
++	
++	bInDodgeMove = true;
++	DodgeLandZ = Pawn.Location.Z;
++	Pawn.Dodge(UnrealPawn(Pawn).CurrentDir);
++	return true;
++}
++
++
++function Actor FaceActor(float StrafingModifier)
++{
++	local float RelativeDir, Dist, MinDist;
++	local actor SquadFace, N;
++	local bool bEnemyNotEngaged, bTranslocTactics, bCatchup;
++
++	if(!class'Misc_BotConfig'.default.bSmartMovement)
++		return Super.FaceActor(StrafingModifier);
++
++	if (DestroyableObjective(Focus) != None && Focus == Squad.SquadObjective && Squad.GetOrders() == 'ATTACK' && Pawn.IsFiring())
++		return Focus;
++	bTranslocatorHop = false;
++	SquadFace = Squad.SetFacingActor(self);
++	if (SquadFace != None)
++		return SquadFace;
++	if (Pawn.Weapon != None && Pawn.Weapon.FocusOnLeader(false)) {
++		if (Vehicle(Focus) != None)
++			FireWeaponAt(Focus);
++		return Focus;
++	}
++	// translocator hopping
++	if (CanUseTranslocator()) {
++		bEnemyNotEngaged = Enemy == None || Level.TimeSeconds - LastSeenTime > 1;
++		bCatchup = Pawn(RouteGoal) != None && !SameTeamAs(Pawn(RouteGoal).Controller) || GameObject(RouteGoal) != None;
++		bTranslocTactics = bEnemyNotEngaged || Skill + Tactics > 6 * FRand();
++		if (bTranslocTactics && TranslocUse > FRand() && Vehicle(Pawn) == None && TranslocFreq < Level.TimeSeconds + 6 + 9 * FRand() && (NavigationPoint(Movetarget) != None || GameObject(MoveTarget) != None) && LiftCenter(MoveTarget) == None && (bEnemyNotEngaged || bRecommendFastMove || GameObject(MoveTarget) != None || VSize(Enemy.Location - Pawn.Location) > ENEMYLOCATIONFUZZ * (1 + FRand())
++				|| (bCatchup && FRand() < 0.65 && (!LineOfSightTo(RouteGoal) || GameObject(RouteGoal) != None)))) {
++			bRecommendFastMove = false;
++			bTranslocatorHop = true;
++			TranslocationTarget = MoveTarget;
++			RealTranslocationTarget = TranslocationTarget;
++			Focus = MoveTarget;
++			Dist = VSize(Pawn.Location - MoveTarget.Location);
++			MinDist = 300 + 40 * FMax(0, TranslocFreq - Level.TimeSeconds);
++			if (GameObject(RouteGoal) != None && VSize(Pawn.Location - RouteGoal.Location) < 1000 + 1200 * FRand() && LineOfSightTo(RouteGoal)) {
++				TranslocationTarget = RouteGoal;
++				RealTranslocationTarget = TranslocationTarget;
++				Dist = VSize(Pawn.Location - TranslocationTarget.Location);
++				Focus = RouteGoal;
++			}
++			else if (MinDist + 200 + 1000 * FRand() > Dist) {
++				N = AlternateTranslocDest();
++				if (N != None) {
++					TranslocationTarget = N;
++					RealTranslocationTarget = TranslocationTarget;
++					Dist = VSize(Pawn.Location - TranslocationTarget.Location);
++					Focus = N;
++				}
++			}
++			if (Dist < MinDist || Dist < MinDist + 150 && !Pawn.Weapon.IsA('TransLauncher')) {
++				TranslocationTarget = None;
++				RealTranslocationTarget = TranslocationTarget;
++				bTranslocatorHop = false;
++			}
++			else {
++				SwitchToBestWeapon();
++				return Focus;
++			}
++		}
++	}
++	bRecommendFastMove = false;
++	if (!Pawn.bCanStrafe && (Vehicle(Pawn) == None || !Vehicle(Pawn).bSeparateTurretFocus) || Enemy == None || Level.TimeSeconds - LastSeenTime > 6 - StrafingModifier)
++		return FaceMoveTarget();
++
++	if (MoveTarget == Enemy || Vehicle(Pawn) != None || !Pawn.Weapon.bMeleeWeapon || VSize(MoveTarget.Location - Pawn.Location) < 4 * Pawn.CollisionRadius)
++		return Enemy;
++	if (Level.TimeSeconds - LastSeenTime > 4 - StrafingModifier)
++		return FaceMoveTarget();
++	if (GameObject(MoveTarget) != None)
++		return Enemy;
++	RelativeDir = Normal(Enemy.Location - Pawn.Location - vect(0,0,1) * (Enemy.Location.Z - Pawn.Location.Z)) dot Normal(MoveTarget.Location - Pawn.Location - vect(0,0,1) * (MoveTarget.Location.Z - Pawn.Location.Z));
++
++	if (RelativeDir > 0.85)
++		return Enemy;
++	if (RelativeDir > 0.3 && Bot(Enemy.Controller) != None && MoveTarget == Enemy.Controller.MoveTarget)
++		return Enemy;
++	if (skill + StrafingAbility < 3 * FRand())
++		return FaceMoveTarget();
++
++	if (Pawn.Weapon != None && Pawn.Weapon.bMeleeWeapon && RelativeDir < 0.3 || Skill + StrafingAbility < (5 + StrafingModifier) * FRand() || 0.4 * RelativeDir + 0.8 < FRand())
++		return FaceMoveTarget();
++
++	return Enemy;
++}
++
++
++state TacticalMove
++{
++	function bool EngageDirection(vector StrafeDir, bool bForced)
++	{
++		local actor HitActor;
++		local vector HitLocation, collspec, MinDest, HitNormal;
++		local bool bWantJump;
++
++		if(!class'Misc_BotConfig'.default.bSmartMovement)
++			return Super.EngageDirection(StrafeDir, bForced);
++
++		// successfully engage direction if can trace out and down
++		MinDest = Pawn.Location + MINSTRAFEDIST * StrafeDir;
++		if (!bForced) {
++			collSpec = Pawn.GetCollisionExtent();
++			collSpec.Z = FMax(6, Pawn.CollisionHeight - MAXSTEPHEIGHT);
++
++			bWantJump = Vehicle(Pawn) == None && Pawn.Physics != PHYS_Falling && (FRand() < 0.05 * Skill + 0.6 * Jumpiness || Pawn.Weapon.SplashJump() && ProficientWithWeapon()) && Enemy.Location.Z - Enemy.CollisionHeight <= Pawn.Location.Z + MAXSTEPHEIGHT - Pawn.CollisionHeight && !NeedToTurn(Enemy.Location);
++
++			HitActor = Trace(HitLocation, HitNormal, MinDest, Pawn.Location, false, collSpec);
++			if (HitActor != None && (!bWantJump || !Pawn.bCanWallDodge))
++				return false;
++
++			if (Pawn.Physics == PHYS_Walking) {
++				collSpec.X = FMin(14, 0.5 * Pawn.CollisionRadius);
++				collSpec.Y = collSpec.X;
++				HitActor = Trace(HitLocation, HitNormal, minDest - (3 * MAXSTEPHEIGHT) * vect(0,0,1), minDest, false, collSpec);
++				if (HitActor == None) {
++					HitNormal = -1 * StrafeDir;
++					return false;
++				}
++			}
++
++			if (bWantJump) {
++				if (Pawn.Weapon.SplashJump())
++					StopFiring();
++				bNotifyApex = true;
++				bTacticalDoubleJump = true;
++
++				// try jump move
++				bPlannedJump = true;
++				DodgeLandZ = Pawn.Location.Z;
++				bInDodgeMove = true;
++				Pawn.SetPhysics(PHYS_Falling);
++				Pawn.Velocity = SuggestFallVelocity(MinDest, Pawn.Location, 1.5*Pawn.JumpZ, Pawn.GroundSpeed);
++				Pawn.Velocity.Z = Pawn.JumpZ;
++				Pawn.Acceleration = vect(0,0,0);
++				if (Pawn.bCanWallDodge && Skill + 2 * Jumpiness > 6 * FRand())
++					bNotifyFallingHitWall = true;
++				Destination = MinDest;
++				return true;
++			}
++		}
++		Destination = MinDest + StrafeDir * (0.5 * MINSTRAFEDIST + FMin(VSize(Enemy.Location - Pawn.Location), MINSTRAFEDIST * (FRand() + FRand())));
++		return true;
++	}
++
++	event NotifyJumpApex()
++	{
++		if(!class'Misc_BotConfig'.default.bSmartMovement)
++		{
++			Super.NotifyJumpApex();
++			return;
++		}
++		if (bTacticalDoubleJump && !bPendingDoubleJump && FRand() < 0.4 && Skill > 7 * FRand()) {
++			bTacticalDoubleJump = false;
++			bNotifyApex = true;
++			bPendingDoubleJump = true;
++		}
++		else if (Pawn.CanAttack(Enemy))
++			TimedFireWeaponAtEnemy();
++		Global.NotifyJumpApex();
++	}
++
++	function BeginState()
++	{
++		if(!class'Misc_BotConfig'.default.bSmartMovement)
++		{
++			Super.BeginState();
++			return;
++		}
++		bForcedDirection = false;
++		MinHitWall += 0.15;
++		Pawn.bAvoidLedges = true;
++		Pawn.bStopAtLedges = true;
++		Pawn.bCanJump = false;
++		bAdjustFromWalls = false;
++		Pawn.bWantsToCrouch = Squad.CautiousAdvance(self);
++	}
++
++}
++
++//=============================================================================
++// Default values
++//=============================================================================
++
+diff --git a/Classes/TAM_SquadAI.uc b/Classes/TAM_SquadAI.uc
+new file mode 100644
+index 0000000..8a4d1b9
+--- /dev/null
++++ b/Classes/TAM_SquadAI.uc
+@@ -0,0 +1,28 @@
++class TAM_SquadAI extends SquadAI;
++
++function bool CheckSquadObjectives(Bot B)
++{
++    // a player told this bot to follow or hold: stock behaviour
++    if(PlayerController(SquadLeader) != None || HoldSpot(B.GoalScript) != None)
++        return Super.CheckSquadObjectives(B);
++
++    if(B.Pawn == None)
++        return true;
++
++    if(B.NeedWeapon() && B.FindInventoryGoal(0))
++    {
++        B.GoalString = "Need weapon or ammo";
++        B.SetAttractionState();
++        return true;
++    }
++
++    // with an enemy the bot fights; without one it hunts instead of trailing the squad leader
++    if(B.Enemy != None)
++        return false;
++
++    return Misc_Bot(B) != None && Misc_Bot(B).HuntEnemy();
++}
++
++defaultproperties
++{
++}
+diff --git a/Classes/TAM_TeamAI.uc b/Classes/TAM_TeamAI.uc
+new file mode 100644
+index 0000000..7d925fa
+--- /dev/null
++++ b/Classes/TAM_TeamAI.uc
+@@ -0,0 +1,26 @@
++class TAM_TeamAI extends TeamAI;
++
++// The stock order list gives every fourth bot 'Follow' (trail a human) and the 'Attack'/'Defend'
++// bots have no objective in TAM, so they stand around. All bots hunt in pairs instead
++// (Misc_BotConfig.bFollowPlayers brings the followers back); orders given by players
++// (follow me, hold) still work through SetOrders.
++function SetBotOrders(Bot NewBot, RosterEntry R)
++{
++    local SquadAI HumanSquad;
++
++    if(class'Misc_BotConfig'.default.bFollowPlayers && OrderList[OrderOffset++ % 8] == 'Follow')
++    {
++        HumanSquad = AddHumanSquad();
++        if(HumanSquad != None)
++        {
++            HumanSquad.AddBot(NewBot);
++            return;
++        }
++    }
++    PutOnFreelance(NewBot);
++}
++
++defaultproperties
++{
++     SquadType=Class'WS3SPN.TAM_SquadAI'
++}
+diff --git a/Classes/TAM_TeamInfo.uc b/Classes/TAM_TeamInfo.uc
+index 4ba1634..810bd45 100644
+--- a/Classes/TAM_TeamInfo.uc
++++ b/Classes/TAM_TeamInfo.uc
+@@ -23,6 +23,52 @@ function PostBeginPlay()
+     }
+ }
+ 
++// Misc_BotConfig.RedCharacters / BlueCharacters: the first bots of a team are these characters
++// (in order, skipping ones already in the game), then random ones as usual.
++function RosterEntry GetNextBot()
++{
++    local array<string> Names;
++    local int i, j;
++
++    if(TeamIndex == 0)
++        Names = class'Misc_BotConfig'.default.RedCharacters;
++    else if(TeamIndex == 1)
++        Names = class'Misc_BotConfig'.default.BlueCharacters;
++
++    for(i = 0; i < Names.Length; i++)
++    {
++        if(CharacterInGame(Names[i]))
++            continue;
++        for(j = 0; j < Roster.Length; j++)
++            if(Roster[j] != None && Roster[j].PlayerName ~= Names[i])
++                break;
++        if(j == Roster.Length)
++        {
++            Roster.Length = j + 1;
++            Roster[j] = class'xRosterEntry'.static.CreateRosterEntryCharacter(Names[i]);
++            if(Roster[j] == None)
++            {
++                Roster.Length = j;
++                continue;
++            }
++            Roster[j].PrecacheRosterFor(self);
++        }
++        Roster[j].bTaken = true;
++        return Roster[j];
++    }
++    return Super.GetNextBot();
++}
++
++function bool CharacterInGame(string CharacterName)
++{
++    local Controller C;
++
++    for(C = Level.ControllerList; C != None; C = C.NextController)
++        if(xBot(C) != None && xBot(C).PawnSetupRecord.DefaultName ~= CharacterName)
++            return true;
++    return false;
++}
++
+ function PlayerUsedCombo(Controller Player, class<Combo> ComboClass)
+ {
+     if(ComboManager != None && Player.GetTeamNum() == TeamIndex)
+diff --git a/Classes/TeamArenaMaster.uc b/Classes/TeamArenaMaster.uc
+index d2e9a04..53eb136 100644
+--- a/Classes/TeamArenaMaster.uc
++++ b/Classes/TeamArenaMaster.uc
+@@ -296,6 +296,8 @@ function StartNewRound()
+ 
+ defaultproperties
+ {
++     TeamAIType(0)=Class'WS3SPN.TAM_TeamAI'
++     TeamAIType(1)=Class'WS3SPN.TAM_TeamAI'
+      bDisableNecro=True
+      bDisableNecroMessage=True
+      bDisableTeamCombos=True

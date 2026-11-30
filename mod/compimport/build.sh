@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Sestaví čtecí balíčky TRUCompImport (nastavení jiných UTCompů pro první spuštění TRUUTComp) v oddělené
-# kopii /srv/ut-build-compimport, živé instalace se nedotkne. Na nasazeném forku nezávisí.
+# Compiles the TRUCompImport reader packages (first-run UTComp settings import) in an isolated
+# copy /srv/ut-build-compimport; independent of the deployed fork.
 # Na serveru jako root:  bash build.sh
-# Výstup: /srv/ut-build-compimport/System/TRUCompImport*_v1.{u,u.uz2,ucl,int}
+# Output: /srv/ut-build-compimport/System/TRUCompImport*_v1.{u,u.uz2,ucl,int}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SYS=/opt/ut2004/System
 B=/srv/ut-build-compimport
-PKGS=(TRUCompImport_v1 TRUCompImportOmni_v1 TRUCompImportUTComp_v1 TRUCompImportV4_v1)   # základ první
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
+PKGS=(TRUCompImport_v1 TRUCompImportOmni_v1 TRUCompImportUTComp_v1 TRUCompImportV4_v1)   # base first
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 
 rm -rf "$B"; install -d "$B"
 cp -a "$SYS" "$B/System"

@@ -6,8 +6,28 @@
 // the next segment goes back. Same seed = same key sequence.
 // As a player-controlled target (InitTarget) it moves like the scripted bot target: segments 0.25-1.0 s,
 // 30 % dodges, 15 % jumps, 10 % stops, back towards the spot beyond 300 uu.
+// As the moving player of the smoothness test (InitMover) it cycles through every kind of move a TAM player
+// makes: run (forward/back), strafe, jump, double jump, dodge, dodge jump, wall dodge, wall dodge jump.
 //-----------------------------------------------------------
 class NBMoveInteraction extends Interaction;
+
+// smoothness test: maneuvers (the order is the index logged by NBSmooth and NBMAN)
+const M_RUN = 0;
+const M_STRAFE = 1;
+const M_JUMP = 2;
+const M_DJUMP = 3;
+const M_DODGE = 4;
+const M_DODGEJUMP = 5;
+const M_WALLDODGE = 6;
+const M_WALLDODGEJUMP = 7;
+var bool bMover;
+var NBClient Client;            // reports the maneuver to the server (the observer sees which one is running)
+var int Man, MDir, WallSide;
+var float ManStart, ManEnd, PhaseAt, TapAt;
+var int Phase;
+var bool bJumped2, bChecked;
+var float WallDist;
+var int ManCount[8], ManOk[8];
 
 var int RandState;
 var int Dir;            // -1 left, 1 right, 0 none
@@ -36,6 +56,212 @@ function InitTarget(int Seed, float Delay)
     StopChance = 0.10;
     MinSeg = 0.25;
     MaxSeg = 1.0;
+}
+
+function InitMover(int Seed, float Delay, NBClient C)
+{
+    Init(Seed, Delay);
+    bMover = true;
+    Client = C;
+    Center = 220;
+    Man = -1;
+}
+
+function float WallTrace(PlayerController PC, vector From, vector Dir)
+{
+    local vector HL, HN;
+
+    if (PC.Pawn.Trace(HL, HN, From + Dir * 700, From, false) == None)
+        return 9999;
+    return VSize((HL - From) * vect(1,1,0));
+}
+
+function NextManeuver(PlayerController PC, float Now, float Off, float Fwd)
+{
+    local float R;
+
+    R = Rand01();
+    Man = int(R * 8);
+    if (Man > 7) Man = 7;
+    if ((Man == M_WALLDODGE || Man == M_WALLDODGEJUMP) && WallSide == 0)
+        Man = M_DODGE;
+    if (Man == M_RUN)
+    {
+        if (Fwd > 180) MDir = -1;
+        else if (Fwd < -180) MDir = 1;
+        else if (Rand01() < 0.5) MDir = -1;
+        else MDir = 1;
+    }
+    else if (Off > Center) MDir = -1;
+    else if (Off < -Center) MDir = 1;
+    else if (Rand01() < 0.5) MDir = -1;
+    else MDir = 1;
+    if (Man == M_WALLDODGE || Man == M_WALLDODGEJUMP)
+        MDir = WallSide;
+    ManStart = Now;
+    ManEnd = Now + 0.5 + 0.5 * Rand01();
+    if (Man >= M_JUMP)
+        ManEnd = Now + 1.6;
+    if (Man >= M_WALLDODGE)
+        ManEnd = Now + 2.8;
+    Phase = 0;
+    PhaseAt = Now;
+    bJumped2 = false;
+    bChecked = false;
+    ManCount[Man]++;
+    if (Client != None)
+        Client.ServerManeuver(Man);
+}
+
+// a double tap like on the keyboard: release, press, release, press (PlayerInput sees two edges)
+function bool TapHeld(float Since, float Dil)
+{
+    if (Since < 0.08 * Dil) return false;
+    if (Since < 0.14 * Dil) return true;
+    if (Since < 0.20 * Dil) return false;
+    return true;
+}
+
+function MoverTick(PlayerController PC, float Now, vector X, vector Y)
+{
+    local float Off, Fwd, Since, Dil, Lat;
+    local Pawn P;
+    local bool bHold;
+
+    P = PC.Pawn;
+    Dil = PC.Level.TimeDilation;
+    if (WallSide == 0 && Man == -1)
+    {
+        // the wall the server picked the spot for: nearer side within 600 uu
+        WallDist = FMin(WallTrace(PC, Home, Y), WallTrace(PC, Home, -Y));
+        if (WallTrace(PC, Home, Y) < 600 && WallTrace(PC, Home, Y) <= WallTrace(PC, Home, -Y)) WallSide = 1;
+        else if (WallTrace(PC, Home, -Y) < 600) WallSide = -1;
+        Log("NBMAN wall side="$WallSide$" dist="$int(WallDist));
+    }
+    Off = (P.Location - Home) dot Y;
+    Fwd = (P.Location - Home) dot X;
+    Lat = P.Velocity dot Y;
+    if (Man == -1 || Now >= ManEnd || (Man >= M_JUMP && Phase >= 9 && P.Physics == PHYS_Walking))
+    {
+        NextManeuver(PC, Now, Off, Fwd);
+        return;
+    }
+    Since = Now - PhaseAt;
+    switch (Man)
+    {
+    case M_RUN:
+        PC.aBaseY += MDir * 6000.0;
+        break;
+    case M_STRAFE:
+        PC.aStrafe += MDir * 6000.0;
+        break;
+    case M_JUMP:
+    case M_DJUMP:
+        PC.aStrafe += MDir * 6000.0;
+        if (Phase == 0 && P.Physics == PHYS_Walking)
+        {
+            PC.bPressedJump = true;
+            Phase = 1;
+            PhaseAt = Now;
+        }
+        else if (Phase == 1 && P.Physics == PHYS_Falling)
+        {
+            if (Man == M_JUMP) Phase = 9;
+            else if (P.Velocity.Z < 40 && !bJumped2)
+            {
+                PC.bPressedJump = true;
+                bJumped2 = true;
+                ManOk[Man]++;
+                Phase = 9;
+            }
+        }
+        break;
+    case M_DODGE:
+    case M_DODGEJUMP:
+        bHold = TapHeld(Since, Dil);
+        if (bHold)
+            PC.aStrafe += MDir * 6000.0;
+        if (!bChecked && Since > 0.32 * Dil)
+        {
+            bChecked = true;
+            if (Abs(Lat) > 480) ManOk[Man] += Eval1(Man == M_DODGE);
+        }
+        if (Man == M_DODGEJUMP && !bJumped2 && Since > 0.38 * Dil && P.Physics == PHYS_Falling)
+        {
+            PC.bPressedJump = true;
+            bJumped2 = true;
+            if (Abs(Lat) > 480) ManOk[Man]++;
+        }
+        if (Since > 0.4 * Dil)
+            Phase = 9;
+        break;
+    case M_WALLDODGE:
+    case M_WALLDODGEJUMP:
+        WallDist = WallTrace(PC, P.Location, Y * WallSide);
+        if (Phase == 0)
+        {
+            // run to the wall, jump near it
+            PC.aStrafe += WallSide * 6000.0;
+            if (WallDist < 110 && P.Physics == PHYS_Walking)
+            {
+                PC.bPressedJump = true;
+                Phase = 1;
+                PhaseAt = Now;
+            }
+        }
+        else if (Phase == 1)
+        {
+            PC.aStrafe += WallSide * 6000.0;
+            if (P.Physics == PHYS_Falling && WallDist < 45)
+            {
+                Phase = 2;
+                PhaseAt = Now;
+            }
+            else if (Since > 0.9 * Dil)
+                Phase = 9;   // missed the wall
+        }
+        else if (Phase == 2)
+        {
+            // dodge off the wall: press away, release, press away
+            if (Since < 0.05 * Dil || Since >= 0.1 * Dil)
+                PC.aStrafe -= WallSide * 6000.0;
+            if (!bChecked && Since > 0.25 * Dil)
+            {
+                bChecked = true;
+                if (Lat * -WallSide > 300) ManOk[Man] += Eval1(Man == M_WALLDODGE);
+            }
+            if (Man == M_WALLDODGEJUMP && !bJumped2 && Since > 0.3 * Dil && P.Physics == PHYS_Falling)
+            {
+                PC.bPressedJump = true;
+                bJumped2 = true;
+                if (Lat * -WallSide > 300) ManOk[Man]++;
+            }
+            if (Since > 0.35 * Dil)
+                Phase = 9;
+        }
+        break;
+    }
+}
+
+function int Eval1(bool B)
+{
+    if (B)
+        return 1;
+    return 0;
+}
+
+function string ManSummary()
+{
+    local string S;
+    local int i;
+
+    for (i = 0; i < 8; i++)
+    {
+        if (i > 0)
+            S = S $ ",";
+        S = S $ ManOk[i] $ "/" $ ManCount[i];
+    }
+    return "wall="$WallSide$" okcount="$S;
 }
 
 function float Rand01()
@@ -92,6 +318,11 @@ function Tick(float DeltaTime)
     }
     R.Yaw = PC.Rotation.Yaw;
     GetAxes(R, X, Y, Z);
+    if (bMover)
+    {
+        MoverTick(PC, Now, X, Y);
+        return;
+    }
     Off = (PC.Pawn.Location - Home) dot Y;
     if (Now >= SegEnd || Off * Dir > TurnBack)
         NextSegment(Now, Off);

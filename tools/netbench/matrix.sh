@@ -20,7 +20,8 @@ while IFS= read -r line; do
   python3 -I "$HERE/status.py" run "$SET" "$i" running "$RUN"
   TGT="${8:-bot}"; [[ "$TGT" == bot ]] && TGT=""
   RUN_DIR="$RUN" PU="${6:-${PU:-TRUUTComp_t23}}" MOVE="${7:-}" TARGET="$TGT" \
-    bash "$HERE/run.sh" "$1" "$2" "$3" "$SECS" "${4:-}" "${5:-1}" "${9:-90}" </dev/null 2>&1 | sed -n '/^label=/,$p'
+    bash "$HERE/run.sh" "$1" "$2" "$3" "$SECS" "${4:-}" "${5:-1}" "${9:-90}" </dev/null 2>&1 \
+    | timeout $((SECS + 900)) sed -n '/^label=/,$p'   # a leftover child of run.sh could keep the pipe open (26. 10.: two parts hung 1-2 h)
   if [[ -s "$RUN/result.json" ]]; then st=done; else st=failed; fi
   python3 -I "$HERE/status.py" run "$SET" "$i" "$st" "$RUN"
   i=$((i + 1))

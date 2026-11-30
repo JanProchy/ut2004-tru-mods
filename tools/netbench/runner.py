@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 URL = os.environ.get("UT_ADMIN_URL", "https://ut-admin.example")
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
-FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
+FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head|miss|move"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
           ("tick", r"\d{2,3}")]
 STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
@@ -79,20 +79,26 @@ def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
 def run_job(job: dict) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="netbench-job-") as tmp:
         procs = []
+        # each part writes to its own file: with pipes read one after the other, the parts not read yet
+        # filled their pipe and stopped (26. 10. 2026: parts 3 and 4 of "final" hung for hours)
         for i, (args, env) in enumerate(commands(job, Path(tmp))):
             if i:
                 time.sleep(STAGGER)
-            procs.append(subprocess.Popen(args, env=env, cwd=HERE.parent.parent, stdout=subprocess.PIPE,
-                                          stderr=subprocess.STDOUT, text=True))
+            log = open(Path(tmp) / f"part-{i + 1}.log", "w+")
+            procs.append((subprocess.Popen(args, env=env, cwd=HERE.parent.parent, stdout=log, stderr=subprocess.STDOUT), log))
         ok, details = True, []
-        for k, p in enumerate(procs, 1):
+        deadline = time.time() + 48 * 3600   # a whole set ("final" ~ 1 day with 4 parts)
+        for k, (p, log) in enumerate(procs, 1):
             try:
-                out, _ = p.communicate(timeout=8 * 3600)
+                p.wait(timeout=max(1, deadline - time.time()))
             except subprocess.TimeoutExpired:
                 p.kill()
-                out, _ = p.communicate()
+                p.wait()
+            log.seek(0)
+            out = log.read()
+            log.close()
             ok = ok and p.returncode == 0
-            details.append((f"[{k}] " if len(procs) > 1 else "") + (out or "").strip()[-300 // len(procs):])
+            details.append((f"[{k}] " if len(procs) > 1 else "") + out.strip()[-300 // len(procs):])
         return ok, "\n".join(details)
 
 

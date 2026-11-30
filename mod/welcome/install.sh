@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 #
-# Nasadí TRUWelcome na živý server z /srv/ut-build-welcome (viz build.sh).
-#   - <balíček>.u do /opt/ut2004/System, .uz2 na redirect
-#   - TAMServer.ini: ServerActors=<balíček>.TRUWelcome + ServerPackages=<balíček> (starší TRUWelcome_* nahradí)
-# Herní server se restartuje (ini se smí upravovat jen při zastaveném serveru), proto jen když je prázdný.
+# Deploys TRUWelcome to the live server from /srv/ut-build-welcome (see build.sh).
+#   - <package>.u into /opt/ut2004/System, .uz2 to redirect
+#   - TAMServer.ini: ServerActors=<package>.TRUWelcome + ServerPackages=<package> (replaces older TRUWelcome_*)
+# Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
 # Na serveru jako root:  bash install.sh TRUWelcome_v1 [--force]
 set -euo pipefail
-P="${1:?název balíčku, např. TRUWelcome_v1}"
+P="${1:?package name, e.g. TRUWelcome_v5}"
 SYS=/opt/ut2004/System
 INI="$SYS/TAMServer.ini"
 BUILT=/srv/ut-build-welcome/System/$P.u
 REDIRECT=/var/www/ut2004-redirect
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P" =~ ^TRUWelcome_[A-Za-z0-9]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
-[[ -f "$BUILT" && -f "$BUILT.uz2" ]] || { echo "Chybí $BUILT(.uz2), nejdřív build.sh $P." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P" =~ ^TRUWelcome_[A-Za-z0-9]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
+[[ -f "$BUILT" && -f "$BUILT.uz2" ]] || { echo "Missing $BUILT(.uz2), run build.sh $P first." >&2; exit 1; }
 
 players=$(python3 -I - <<'PY'
 import socket, struct
@@ -35,7 +35,7 @@ print(struct.unpack_from("<i", d, o)[0])
 PY
 )
 if [[ "$players" != "0" && "${2:-}" != "--force" ]]; then
-  echo "Na serveru hraje $players hráčů, nasazení počká (nebo --force)." >&2; exit 2
+  echo "$players player(s) online, aborting (pass --force to override)." >&2; exit 2
 fi
 
 /usr/local/sbin/ut-config-snapshot "before: $P install" || true
@@ -66,7 +66,7 @@ systemctl start ut2004
 sleep 10
 systemctl is-active ut2004
 grep -an "TRUWelcome" "$INI"
-# staré verze z redirectu i System uklidit
+# remove old versions from redirect and System
 for f in "$SYS"/TRUWelcome_*.u "$REDIRECT"/TRUWelcome_*.u.uz2; do
   [[ "$(basename "$f")" == "$P".* ]] || rm -f "$f"
 done

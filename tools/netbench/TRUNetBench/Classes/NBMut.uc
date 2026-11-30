@@ -6,7 +6,8 @@
 // Test servers only, never on the live server.
 //
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7 …):
-//   Aim       body | head    what the shooter aims at
+//   Aim       body | head | miss | move   what the shooter aims at (miss: beside the body, see NBClient);
+//             move = smoothness test: the target client (HumanTarget) runs every maneuver next to a wall, the shooter only watches
 //   Seed      target movement sequence (same seed = same movement)
 //   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
 //   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
@@ -40,6 +41,9 @@ var float LastShotNFT;
 var Weapon LastShotW;
 var float LastShotTime;
 var float ShooterHidden;
+var byte CurMan;                // smoothness test: maneuver the moving player runs now
+var int ManStarts;
+var float WallD;                // smoothness test: distance from the target spot to its wall
 
 function PreBeginPlay()
 {
@@ -102,11 +106,33 @@ function float OpenSpace(vector L, vector P, vector Eye)
     return S - 50;
 }
 
+function bool MoveTest()
+{
+    return Aim ~= "move";
+}
+
+// distance to a wall along Dir (world geometry only), 9999 = none within 700 uu
+function float WallAt(vector L, vector Dir)
+{
+    local vector HL, HN;
+
+    if (Trace(HL, HN, L + Dir * 700, L, false) == None)
+        return 9999;
+    return VSize((HL - L) * vect(1,1,0));
+}
+
+function SetManeuver(byte Man)
+{
+    CurMan = Man;
+    ManStarts++;
+}
+
 function PickSpots()
 {
     local NavigationPoint A, B;
     local float D, Score, Best, Open;
     local vector Dir, P;
+    local float W1, W2, Wall;
 
     Best = -1;
     for (A = Level.NavigationPointList; A != None; A = A.NextNavigationPoint)
@@ -126,6 +152,18 @@ function PickSpots()
             P = Dir cross vect(0,0,1);
             Open = FMin(OpenSpace(B.Location, P, A.Location), OpenSpace(B.Location, -P, A.Location));
             Score = FMin(Open, Leash) * 100 - Abs(D - PreferDist);
+            if (MoveTest())
+            {
+                // a wall 150-450 uu to one side for wall dodges, open floor (visible) on the other
+                W1 = WallAt(B.Location, P);
+                W2 = WallAt(B.Location, -P);
+                Wall = FMin(W1, W2);
+                if (W1 <= W2) Open = OpenSpace(B.Location, -P, A.Location);
+                else Open = OpenSpace(B.Location, P, A.Location);
+                Score = FMin(Open, 300) * 100 - Abs(D - PreferDist);
+                if (Wall >= 150 && Wall <= 450)
+                    Score += 100000;
+            }
             if (Score > Best)
             {
                 Best = Score;
@@ -140,7 +178,9 @@ function PickSpots()
         Log("NBERR no spot pair found");
         return;
     }
-    Log("NBSPOT shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize(TargetSpot.Location - ShooterSpot.Location))
+    if (MoveTest())
+        WallD = FMin(WallAt(TargetSpot.Location, Perp), WallAt(TargetSpot.Location, -Perp));
+    Log("NBSPOT wall="$int(WallD)$" shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize(TargetSpot.Location - ShooterSpot.Location))
         $" open="$int(FMin(OpenSpace(TargetSpot.Location, Perp, ShooterSpot.Location), OpenSpace(TargetSpot.Location, -Perp, ShooterSpot.Location))));
 }
 
@@ -162,6 +202,7 @@ function ModifyPlayer(Pawn Other)
         C = ClientFor(Other.Controller);
         C.bTargetRole = true;
         C.MoveSeed = Seed;
+        C.bMoveTest = MoveTest();
         Log("NBCFG human target pawn="$Other.Class$" seed="$Seed);
         return;
     }
@@ -174,7 +215,11 @@ function ModifyPlayer(Pawn Other)
 
     C = ClientFor(Other.Controller);
     C.bHead = (Aim ~= "head");
+    C.bMiss = (Aim ~= "miss");
     C.MoveSeed = MoveSeed;
+    C.bMoveTest = MoveTest();
+    if (C.bMoveTest)
+        C.NetUpdateFrequency = 30;   // the maneuver id goes to the watcher with every update
     if (Target == None && !bHumanTarget)
         SetTimer(2.0, false);
 }
@@ -190,6 +235,7 @@ function NBClient ClientFor(Controller PC)
     if (C == None)
     {
         C = Spawn(class'NBClient', PC);
+        C.Mut = self;
         Clients[Clients.Length] = C;
     }
     return C;
@@ -330,6 +376,8 @@ function Tick(float DeltaTime)
     Frames++;
     Now = Level.TimeSeconds;
     CountShots();
+    if (MoveTest())
+        PushManeuver();
     KeepShooter(DeltaTime);
     KeepHumanTarget();
     if (StatStart == 0)
@@ -341,10 +389,19 @@ function Tick(float DeltaTime)
         ShooterPawn.Weapon.SuperMaxOutAmmo();
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
-            $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
+            $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" man="$ManStarts$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
     LogNetcodeInfo();
     Frames = 0;
     StatStart = Now;
+}
+
+function PushManeuver()
+{
+    local int i;
+
+    for (i = 0; i < Clients.Length; i++)
+        if (Clients[i] != None && !Clients[i].bTargetRole)
+            Clients[i].CurMan = CurMan;
 }
 
 // third-party netcode diagnostics: HexedNET's per-player RTT estimate (read by property name, no package dependency)

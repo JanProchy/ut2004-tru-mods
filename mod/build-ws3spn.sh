@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Sestaví WSUTComp + WS3SPN ze zdrojáků (zenakuten, GPL-3.0) pod zvolenými názvy balíčků.
-# Běží na serveru jako root v oddělené kopii /srv/ut-build-mod, živé instalace se nedotkne.
+# Compiles WSUTComp + WS3SPN from source (zenakuten, GPL-3.0) under custom package names.
+# Runs on the server as root in /srv/ut-build-mod; does not touch /opt/ut2004.
 #
-#   bash build-ws3spn.sh <WS3SPN zdroj> <WSUTComp zdroj> <název WS3SPN balíčku> <název WSUTComp balíčku>
-#   např. bash build-ws3spn.sh /tmp/s3 /tmp/su WS3SPN_V30 WSUTComp_V30
+#   bash build-ws3spn.sh <WS3SPN src> <WSUTComp src> <WS3SPN package> <WSUTComp package>
+#   e.g. bash build-ws3spn.sh /tmp/s3 /tmp/su TRUTAM_v8 TRUUTComp_v8
 #
-# Zdrojové balíčky se v kódu jmenují WS3SPN a WSUTComp; skript je přejmenuje (celé slovo) na cílové
-# názvy, stejně jako to dělá upstream pro verzované releasy (WS3SPN_V30 apod.).
+# Upstream sources use WS3SPN and WSUTComp; this script renames whole-word references to the target
+# package names, just like upstream versioned releases (WS3SPN_V30, etc.).
 
 set -euo pipefail
 S3="$1"; SU="$2"; P3="$3"; PU="$4"
-B="${BUILD_DIR:-/srv/ut-build-mod}"   # BUILD_DIR=… pro paralelní build vedle jiného
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
+B="${BUILD_DIR:-/srv/ut-build-mod}"   # override BUILD_DIR for parallel builds
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
 
 rm -rf "$B"; install -d "$B"
 cp -a /opt/ut2004/System "$B/System"
@@ -25,7 +25,7 @@ rm -f "$B/System/$P3".* "$B/System/$PU".*
 # take them from the live install, or from their own build if they are not deployed yet
 for f in TRUCompImport_v1 TRUCompImportOmni_v1 TRUCompImportUTComp_v1 TRUCompImportV4_v1; do
   [[ -f "$B/System/$f.u" ]] || cp /srv/ut-build-compimport/System/"$f".u "$B/System/" \
-    || { echo "Chybí $f.u (sudo bash compimport/build.sh)" >&2; exit 1; }
+    || { echo "Missing $f.u (run: sudo bash compimport/build.sh)" >&2; exit 1; }
 done
 
 copy_pkg() {  # src dst-name
@@ -37,9 +37,9 @@ copy_pkg() {  # src dst-name
 }
 copy_pkg "$S3" "$P3"
 copy_pkg "$SU" "$PU"
-# Klientský config UTComp (Config(WSUTComp): F5 nastavení hráčů) dostane stálý název bez verze
-# (TRUUTComp_v2 → TRUUTComp.ini), jinak by si hráči s každou novou verzí balíčku nastavení vyresetovali.
-# Sekce v něm jsou PerObjectConfig ([ClientSettings UTComp_Settings]) a název balíčku neobsahují.
+# Client UTComp config (Config(WSUTComp): F5 settings) gets a version-independent filename
+# (TRUUTComp_v2 -> TRUUTComp.ini) so player settings persist across package upgrades.
+# Sections are PerObjectConfig ([ClientSettings UTComp_Settings]) and omit the package name.
 PU_CFG="${PU%_[vVtT][0-9]*}"
 find "$B/$PU/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/([Cc]onfig\s*\(\s*)WSUTComp(\s*\))/\${1}$PU_CFG\${2}/g"
 # rename package references (whole word only, so WS3SPN_V30-like names are not touched twice)

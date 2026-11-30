@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Spustí klienta UT2004 v kontejneru a provede kroky (viz session.sh), screenshoty do <out>.
-# Použití: bash run.sh <hra ~/ut2004-client> <out> <kroky> [URL] [W H]
+# Runs the containerized UT2004 client through a steps file (see session.sh), saving screenshots to <out>.
+# Usage: bash run.sh <game ~/ut2004-client> <out> <steps> [URL] [W H]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 UT="$1"; OUT="$2"; STEPS="$3"

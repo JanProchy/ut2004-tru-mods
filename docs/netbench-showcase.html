@@ -1808,7 +1808,7 @@ function renderBars(rows) {
     const pct = Math.max(1.2, (it.v / maxV) * 100), isTru = it.nk === 'TRUUTComp_t35';
     const ciHtml = it.ci ? `<div style="position:absolute;top:50%;left:${(it.ci[0]/maxV)*100}%;width:${Math.max(0.5,((it.ci[1]-it.ci[0])/maxV)*100)}%;height:2px;background:rgba(255,255,255,0.68);transform:translateY(-50%);pointer-events:none;"></div>` : '';
     return `
-      <div style="display:grid;grid-template-columns:138px 1fr 68px;align-items:center;gap:10px;margin-bottom:9px;cursor:pointer;" onclick="state.selectedNc='${it.nk}';renderOverview();">
+      <div style="display:grid;grid-template-columns:138px 1fr 68px;align-items:center;gap:10px;margin-bottom:9px;cursor:pointer;" data-pick-nc="${it.nk}">
         <div style="font-size:12px;font-weight:${isTru ? 700 : 500};color:${isTru ? '#fff' : 'var(--text-dim)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;">
           <span style="width:7px;height:7px;border-radius:50%;background:${it.color};flex-shrink:0;"></span>${it.short}
         </div>
@@ -2446,6 +2446,11 @@ renderRadialAndSankeyControls();
 renderWaveforms();
 triggerUnregShot();
 requestAnimationFrame(loop);
+// no inline handlers (the public site's CSP has script-src 'self')
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-pick-nc]');
+  if (el) { state.selectedNc = el.dataset.pickNc; renderOverview(); }
+});
 </script>
 </body>
 </html>

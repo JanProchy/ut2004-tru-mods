@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Sestaví TRUNetBench (měření registrace zásahů) pod zvoleným názvem balíčku v oddělené kopii /srv/ut-build-bench, živé instalace se nedotkne.
-# Na serveru jako root:  bash build.sh <název balíčku>     např. bash build.sh TRUNetBench_t1
-# Výstup: /srv/ut-build-bench/System/<název>.u a .u.uz2 (redirect)
+# Compiles TRUNetBench (hit registration benchmark) under the chosen package name in /srv/ut-build-bench.
+# Run on the server as root:  bash build.sh <package>     e.g. bash build.sh TRUNetBench_t1
+# Output: /srv/ut-build-bench/System/<package>.u and .u.uz2 (redirect)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-P="${1:?název balíčku, např. TRUNetBench_t1}"
+P="${1:?package name, e.g. TRUNetBench_t1}"
 B="${BUILD_DIR:-/srv/ut-build-bench}"
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P" =~ ^TRUNetBench[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku (TRUNetBench…)." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P" =~ ^TRUNetBench[A-Za-z0-9_]+$ ]] || { echo "Invalid package name (expected TRUNetBench...)." >&2; exit 1; }
 
 rm -rf "$B"; install -d "$B"
 cp -a /opt/ut2004/System "$B/System"
 for d in Textures Sounds StaticMeshes Animations Music; do [[ -e /opt/ut2004/$d ]] && ln -s /opt/ut2004/$d "$B/$d"; done
 rm -f "$B/System/$P".*
 cp -r "$HERE/TRUNetBench" "$B/$P"
-# odkazy na objekty balíčku přejmenovat; config(TRUNetBench) zůstává, ini má stálý název
+# rename package object refs; keep config(TRUNetBench) so ini filename stays stable
 find "$B/$P/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/'TRUNetBench\./'$P./g"
 
 python3 -I - "$B/System/Default.ini" "$B/System/make.ini" "$P" <<'PY'

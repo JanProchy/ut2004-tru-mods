@@ -1,0 +1,366 @@
+diff --git a/Classes/AM_HUD.uc b/Classes/AM_HUD.uc
+index 82169b1..2dd5a7a 100644
+--- a/Classes/AM_HUD.uc
++++ b/Classes/AM_HUD.uc
+@@ -310,6 +310,22 @@ simulated function DrawTimer(Canvas C)
+ }
+ 
+ 
++// AdrenalineMax is not replicated: take the server's cap from the GRI (Max adrenaline, default 200)
++simulated function CalculateEnergy()
++{
++    local Controller C;
++
++    Super.CalculateEnergy();
++    if(Misc_BaseGRI(PlayerOwner.GameReplicationInfo) == None || Misc_BaseGRI(PlayerOwner.GameReplicationInfo).MaxAdrenaline <= 0)
++        return;
++    PlayerOwner.AdrenalineMax = Misc_BaseGRI(PlayerOwner.GameReplicationInfo).MaxAdrenaline;
++    C = PlayerOwner;
++    if(PawnOwner != None && PawnOwner.Controller != None)
++        C = PawnOwner.Controller;
++    MaxEnergy = PlayerOwner.AdrenalineMax;
++    CurEnergy = Clamp(C.Adrenaline, 0, MaxEnergy);
++}
++
+ defaultproperties
+ {
+      TeamTex=Texture'HUDContent.Generic.HUD'
+diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
+index 868d5cd..a371649 100644
+--- a/Classes/ArenaMaster.uc
++++ b/Classes/ArenaMaster.uc
+@@ -14,6 +14,7 @@ var config bool     bDisableInvis;
+ var config bool     bDisableBerserk;
+ var config bool     bDisableNecro;
+ var config bool     bDisableNecroMessage;
++var config int      MaxAdrenaline;          // adrenaline cap for players and bots (stock 100, WS3SPN 120)
+ var array<string>   EnabledCombos;
+ 
+ var config bool     bChallengeMode;
+@@ -150,6 +151,7 @@ function InitGameReplicationInfo()
+     TAM_GRI(GameReplicationInfo).bDisableBerserk = bDisableBerserk;
+     TAM_GRI(GameReplicationInfo).bDisableNecro = bDisableNecro;
+     TAM_GRI(GameReplicationInfo).bDisableNecroMessage = bDisableNecroMessage;
++    TAM_GRI(GameReplicationInfo).MaxAdrenaline = MaxAdrenaline;
+ 
+     TAM_GRI(GameReplicationInfo).bForceRUP = bForceRUP;
+     TAM_GRI(GameReplicationInfo).ForceRUPMinPlayers = ForceRUPMinPlayers;
+@@ -1932,6 +1934,7 @@ defaultproperties
+      FlagTextureShowAcronym=True
+      bDisableNecro=true
+      bDisableNecroMessage=true
++     MaxAdrenaline=200
+      OvertimeSound=Sound'WS3SPN.Sounds.overtime'
+      ADR_MinorError=-5.000000
+      LoginMenuClass="WS3SPN.Menu_TAMLoginMenu"
+diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
+index 7ca7b4c..8724220 100644
+--- a/Classes/Misc_BaseGRI.uc
++++ b/Classes/Misc_BaseGRI.uc
+@@ -35,6 +35,8 @@ var bool bDisableInvis;
+ var bool bDisableBerserk;
+ var bool bDisableNecro;
+ var bool bDisableNecroMessage;
++var bool bForceRes;              // the dead player next to res may res himself with "mutate resmeow" (Team_GameBase.ForceRes)
++var float MaxAdrenaline;          // AdrenalineMax for players and bots (AdrenalineMax is not replicated, the HUD reads it here)
+ 
+ var int  TimeOuts;
+ 
+@@ -86,7 +88,7 @@ replication
+         SoundSpawnProtectionName,UseZAxisRadar,
+         FootstepVolume, FootstepRadius,
+         bLockRolloff, RollOffMinValue,
+-        bBoostedAltShieldJump, bAllowPauseSounds, bDisableNecro, bDisableNecroMessage, bAllowSetBehindView,
++        bBoostedAltShieldJump, bAllowPauseSounds, bDisableNecro, bDisableNecroMessage, bForceRes, MaxAdrenaline, bAllowSetBehindView,
+         bForceDeadToSpectate, ForceDeadSpectateDelay, bEnableAntiAwards, bEnableExtraAwards, 
+         bShowNumSpecs, ChallengeModeScale, FRankLimit, SRankLimit, EloLimit;
+ 
+@@ -292,7 +294,9 @@ simulated function Timer()
+         UpdateServerSkill();
+     }
+ 
+-    UpdateWhoToRes();
++    // server only: a client sees only its own controller and would overwrite the replicated NextWhoToRes with None
++    if(Role == ROLE_Authority)
++        UpdateWhoToRes();
+     if(Level.NetMode == NM_Client)
+     {
+         if(RoundMinute > 0)
+diff --git a/Classes/Misc_Bot.uc b/Classes/Misc_Bot.uc
+index 35a27e6..12cffb4 100644
+--- a/Classes/Misc_Bot.uc
++++ b/Classes/Misc_Bot.uc
+@@ -180,6 +180,9 @@ function TryCombo(string ComboName)
+ 
+ function AwardAdrenaline(float amount)
+ {
++    if(Misc_BaseGRI(Level.GRI) != None && Misc_BaseGRI(Level.GRI).MaxAdrenaline > 0)
++        AdrenalineMax = Misc_BaseGRI(Level.GRI).MaxAdrenaline;
++
+     if(bAdrenalineEnabled)
+     {
+         if((TAM_GRI(Level.GRI) == None || TAM_GRI(Level.GRI).bDisableTeamCombos) && (Pawn != None && Pawn.InCurrentCombo()))
+@@ -188,6 +191,13 @@ function AwardAdrenaline(float amount)
+     }
+ }
+ 
++// The stock AI uses a combo (TryCombo) only when adrenaline is full. With a cap above 100 bots would wait for it,
++// so they still count as full at 100, as before (necro/combos cost 100).
++function bool NeedsAdrenaline()
++{
++    return (Pawn != None) && !Pawn.InCurrentCombo() && (Adrenaline < 100);
++}
++
+ function BroadcastAward(class<LocalMessage> message)
+ {
+ 	local Controller C;
+diff --git a/Classes/Misc_Player.uc b/Classes/Misc_Player.uc
+index d72d68d..8944f9b 100644
+--- a/Classes/Misc_Player.uc
++++ b/Classes/Misc_Player.uc
+@@ -592,6 +592,9 @@ function ServerThrowWeapon()
+ 
+ function AwardAdrenaline(float amount)
+ {
++    if(Misc_BaseGRI(GameReplicationInfo) != None && Misc_BaseGRI(GameReplicationInfo).MaxAdrenaline > 0)
++        AdrenalineMax = Misc_BaseGRI(GameReplicationInfo).MaxAdrenaline;
++
+     if(bAdrenalineEnabled)
+     {
+         if((TAM_GRI(GameReplicationInfo) == None || TAM_GRI(GameReplicationInfo).bDisableTeamCombos) && (Pawn != None && Pawn.InCurrentCombo()))
+@@ -1612,6 +1615,17 @@ exec function UseBerserk()
+     DoCombo(class'ComboBerserk');
+ }
+ 
++// "mutate resmeow" / "mutate res meow": the TUS force res bind (Team_GameBase.ForceRes)
++function ServerMutate(string MutateString)
++{
++    if(Caps(Repl(MutateString, " ", "")) == "RESMEOW" && Team_GameBase(Level.Game) != None)
++    {
++        Team_GameBase(Level.Game).ForceRes(self);
++        return;
++    }
++    Super.ServerMutate(MutateString);
++}
++
+ exec function UseNecro()
+ {
+     if(Adrenaline < class'NecroCombo'.default.AdrenalineCost)
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index 5d57547..c853a65 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -21,6 +21,8 @@ var config bool     bDisableInvis;
+ var config bool     bDisableBerserk;
+ var config bool     bDisableNecro;
+ var config bool     bDisableNecroMessage;
++var config bool     bForceRes;              // "mutate resmeow": the dead player next to res uses a living teammate's adrenaline
++var config int      MaxAdrenaline;          // adrenaline cap for players and bots (stock 100, WS3SPN 120)
+ var array<string>   EnabledCombos;
+ var bool NoStatsForThisMatch;
+ var config bool     bForceRUP;              // force players to ready up after...
+@@ -274,6 +276,8 @@ function InitGameReplicationInfo()
+     Misc_BaseGRI(GameReplicationInfo).bDisableBooster = bDisableBooster;
+     Misc_BaseGRI(GameReplicationInfo).bDisableBerserk = bDisableBerserk;
+     Misc_BaseGRI(GameReplicationInfo).bDisableNecro = bDisableNecro;
++    Misc_BaseGRI(GameReplicationInfo).bForceRes = bForceRes;
++    Misc_BaseGRI(GameReplicationInfo).MaxAdrenaline = MaxAdrenaline;
+ 
+     Misc_BaseGRI(GameReplicationInfo).bForceRUP = bForceRUP;
+     Misc_BaseGRI(GameReplicationInfo).ForceRUPMinPlayers = ForceRUPMinPlayers;
+@@ -406,6 +410,8 @@ static function FillPlayInfo(PlayInfo PI)
+     PI.AddSetting("3SPN", "bDisableBooster", "Disable Booster", 0, Weight++, "Check");
+     PI.AddSetting("3SPN", "bDisableNecro", "Disable Necro", 0, Weight++, "Check");
+     PI.AddSetting("3SPN", "bDisableNecroMessage", "Disable 'Mate out res' message", 0, Weight++, "Check");
++    PI.AddSetting("3SPN", "bForceRes", "Force res (mutate resmeow)", 0, Weight++, "Check");
++    PI.AddSetting("3SPN", "MaxAdrenaline", "Max adrenaline", 0, Weight++, "Text", "3;100:999",, False);
+     PI.AddSetting("3SPN", "Timeouts", "TimeOuts Per Team", 0, Weight++, "Text", "3;0:999",, False);
+     PI.AddSetting("3SPN", "TimeOutDuration", "Time Out Duration", 0, Weight++, "Text", "3;0:999",, False);
+ 
+@@ -512,6 +518,8 @@ static event string GetDescriptionText(string PropName)
+       case "bDisableBerserk":     return "Disable the Berserk adrenaline combo.";
+       case "bDisableNecro":       return "Disable the Necro adrenaline combo.";
+       case "bDisableNecroMessage":return "Disable 'Mate out rez' message.";
++      case "bForceRes":           return "The dead player next to res may res himself (mutate resmeow) when a living teammate has 100 adrenaline; it costs that teammate 100.";
++      case "MaxAdrenaline":       return "Adrenaline cap for players and bots (combos still cost 100).";
+ 
+       case "bForceRUP":           return "Force players to ready up after a set amount of time";
+       case "ForceRUPMinPlayers":  return "Force players to ready only when at least this many players present.";
+@@ -2827,6 +2835,66 @@ function RestartLevel()
+ }
+ */
+ 
++// Force res (as on TUS, bind "mutate resmeow"): the dead player the necro combo would res next (Misc_BaseGRI.NextWhoToRes)
++// may res himself when a living teammate has the adrenaline. The teammate with the most adrenaline casts a normal
++// necro combo: he pays 100 and gets the credit, everybody sees "X has risen from the dead! (Necromancer: Y)".
++function ForceRes(PlayerController Dead)
++{
++    local Controller C, Best;
++    local TeamInfo Team;
++
++    if(!bForceRes || bDisableNecro)
++    {
++        Dead.ClientMessage("Force res is off on this server.");
++        return;
++    }
++    if(Dead.PlayerReplicationInfo == None || Dead.PlayerReplicationInfo.bOnlySpectator || Dead.PlayerReplicationInfo.Team == None)
++        return;
++    if(Dead.Pawn != None || !Dead.PlayerReplicationInfo.bOutOfLives)
++    {
++        Dead.ClientMessage("Force res: you are not dead.");
++        return;
++    }
++    if(bEndOfRound || bRespawning || EndOfRoundTime > 0 || NextRoundTime > 0 || bGameEnded)
++    {
++        Dead.ClientMessage("Force res: not between rounds.");
++        return;
++    }
++    Team = Dead.PlayerReplicationInfo.Team;
++    if(class'NecroCombo'.static.PickWhoToRes(Team) != Dead)
++    {
++        Dead.ClientMessage("Force res: another dead teammate is next to res.");
++        return;
++    }
++    for(C = Level.ControllerList; C != None; C = C.NextController)
++    {
++        if(C == Dead || C.PlayerReplicationInfo == None || C.PlayerReplicationInfo.Team != Team || C.PlayerReplicationInfo.bOutOfLives)
++            continue;
++        if(xPawn(C.Pawn) == None || C.Pawn.Health <= 0)
++            continue;
++        if(C.Adrenaline < class'NecroCombo'.default.AdrenalineCost)
++            continue;
++        if(Best == None || C.Adrenaline > Best.Adrenaline)
++            Best = C;
++    }
++    if(Best == None)
++    {
++        Dead.ClientMessage("Force res: no living teammate has"@int(class'NecroCombo'.default.AdrenalineCost)@"adrenaline.");
++        return;
++    }
++    if(xPawn(Best.Pawn).CurrentCombo == None)
++    {
++        xPawn(Best.Pawn).DoCombo(class'NecroCombo');
++        return;
++    }
++    // a (team) combo is running on the teammate, so DoCombo would refuse: cast the necro next to it. It resolves in
++    // PostBeginPlay and destroys itself without touching CurrentCombo; same stats as Misc_Pawn.DoCombo.
++    SpecialEvent(Best.PlayerReplicationInfo, ""$class'NecroCombo');
++    if(TeamPlayerReplicationInfo(Best.PlayerReplicationInfo) != None)
++        TeamPlayerReplicationInfo(Best.PlayerReplicationInfo).Combos[4] += 1;
++    Spawn(class'NecroCombo', Best.Pawn);
++}
++
+ function RestartPlayer(Controller C)
+ {
+     local Misc_Player MP;
+@@ -4426,6 +4494,8 @@ defaultproperties
+      bAllowPauseSounds=true
+      bDisableNecro=false
+      bDisableNecroMessage=false
++     bForceRes=true
++     MaxAdrenaline=200
+      bAllowSetBehindView=true
+      bForceDeadToSpectate=false
+      ForceDeadSpectateDelay=1.0
+diff --git a/Classes/Team_HUDBase.uc b/Classes/Team_HUDBase.uc
+index 24a8390..c6e26b2 100644
+--- a/Classes/Team_HUDBase.uc
++++ b/Classes/Team_HUDBase.uc
+@@ -35,6 +35,9 @@ var int CurrentStatsList;
+ var array<vector> TargetingLines;
+ var Actor TargetingActor;
+ var int HudTeamPlayersMax;
++var bool bForceResShown;      // the force res prompt is on screen (sound once when it appears)
++var localized string ForceResText, ForceResHint;
++var Sound ForceResSound;
+ 
+ exec function ShowStats()
+ {
+@@ -534,13 +537,23 @@ simulated function DrawResWarningIcon (Canvas C)
+   local float YL;
+   local Misc_BaseGRI GRI;
+ 
+-  if ( (PlayerOwner.PlayerReplicationInfo == None) || (PlayerOwner.PlayerReplicationInfo.Team == None) ||  !PlayerOwner.PlayerReplicationInfo.bOutOfLives )
++  GRI = Misc_BaseGRI(PlayerOwner.GameReplicationInfo);
++  if ( (GRI == None) || (PlayerOwner.PlayerReplicationInfo == None) || (PlayerOwner.PlayerReplicationInfo.Team == None) ||  !PlayerOwner.PlayerReplicationInfo.bOutOfLives )
+   {
++    bForceResShown = false;
+     return;
+   }
+-  GRI = Misc_BaseGRI(PlayerOwner.GameReplicationInfo);
+-  if ( GRI == None )
++
++  if ( (GRI.NextWhoToRes[0] != PlayerOwner.PlayerReplicationInfo) && (GRI.NextWhoToRes[1] != PlayerOwner.PlayerReplicationInfo) )
++  {
++    bForceResShown = false;
++    return;
++  }
++
++  // force res: a living teammate has the adrenaline and we are next, tell how to res ourselves
++  if(GRI.bForceRes && !GRI.bDisableNecro)
+   {
++    DrawForceRes(C);
+     return;
+   }
+ 
+@@ -549,10 +562,48 @@ simulated function DrawResWarningIcon (Canvas C)
+       return;
+   }
+ 
+-  if ( (GRI.NextWhoToRes[0] == PlayerOwner.PlayerReplicationInfo) || (GRI.NextWhoToRes[1] == PlayerOwner.PlayerReplicationInfo) )
++  Class'Message_Grave'.static.RenderComplexMessage(C,XL,YL,,0,PlayerOwner.PlayerReplicationInfo);
++}
++
++simulated function DrawForceRes(Canvas C)
++{
++  local float XL, YL, XL2, YL2, Pulse;
++
++  if(!bForceResShown)
+   {
+-    Class'Message_Grave'.static.RenderComplexMessage(C,XL,YL,,0,PlayerOwner.PlayerReplicationInfo);
++    bForceResShown = true;
++    PlayerOwner.ClientPlaySound(ForceResSound);
+   }
++  Pulse = 0.65 + 0.35 * Abs(Sin(Level.TimeSeconds * 3.0));
++  C.Style = ERenderStyle.STY_Alpha;
++
++  C.Font = GetFontSizeIndex(C, 0);
++  C.TextSize(ForceResText, XL, YL);
++  C.DrawColor = class'Canvas'.static.MakeColor(255, 70, 50, byte(255 * Pulse));
++  C.SetPos((C.ClipX - XL) * 0.5, C.ClipY * 0.30);
++  C.DrawTextClipped(ForceResText);
++
++  C.Font = GetFontSizeIndex(C, -2);
++  C.TextSize(ForceResHint, XL2, YL2);
++  C.DrawColor = class'Canvas'.static.MakeColor(235, 235, 235, 230);
++  C.SetPos((C.ClipX - XL2) * 0.5, C.ClipY * 0.30 + YL * 1.15);
++  C.DrawTextClipped(ForceResHint);
++}
++
++// AdrenalineMax is not replicated: take the server's cap from the GRI (Max adrenaline, default 200)
++simulated function CalculateEnergy()
++{
++    local Controller C;
++
++    Super.CalculateEnergy();
++    if(Misc_BaseGRI(PlayerOwner.GameReplicationInfo) == None || Misc_BaseGRI(PlayerOwner.GameReplicationInfo).MaxAdrenaline <= 0)
++        return;
++    PlayerOwner.AdrenalineMax = Misc_BaseGRI(PlayerOwner.GameReplicationInfo).MaxAdrenaline;
++    C = PlayerOwner;
++    if(PawnOwner != None && PawnOwner.Controller != None)
++        C = PawnOwner.Controller;
++    MaxEnergy = PlayerOwner.AdrenalineMax;
++    CurEnergy = Clamp(C.Adrenaline, 0, MaxEnergy);
+ }
+ 
+ simulated function CullDeathMessages ()
+@@ -1646,6 +1697,9 @@ function NewDraw2DLocationDot(Canvas C, vector Loc, int CenterX, int CenterY, in
+ 
+ defaultproperties
+ {
++     ForceResText="You can force res now"
++     ForceResHint="type  mutate resmeow  (bind it: set input <key> mutate resmeow)"
++     ForceResSound=Sound'WS3SPN.Sounds.MateOut'
+     TeamTex=Texture'HUDContent.Generic.HUD'
+     Hudzaxis=Texture'WS3SPN.textures.Hudzaxis'
+     TrackedPlayer=Texture'WS3SPN.textures.chair'

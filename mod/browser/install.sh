@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 #
-# Nasadí TRUBrowser na živý server z /srv/ut-build-browser (viz build.sh).
-#   - <balíček>.u do /opt/ut2004/System (jen server: žádný redirect, žádné ServerPackages)
-#   - TAMServer.ini: ServerActors=<balíček>.TRUBrowser (starší TRUBrowser_* nahradí)
-# Herní server se restartuje (ini se smí upravovat jen při zastaveném serveru), proto jen když je prázdný.
+# Deploys TRUBrowser to the live server from /srv/ut-build-browser (see build.sh).
+#   - <package>.u into /opt/ut2004/System (server-only: no redirect, no ServerPackages)
+#   - TAMServer.ini: ServerActors=<package>.TRUBrowser (replaces older TRUBrowser_*)
+# Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
 # Na serveru jako root:  bash install.sh TRUBrowser_v1 [--force]
-# Návrat (server zase jako TeamArenaMaster):  bash install.sh --remove [--force]
+# Revert (report TeamArenaMaster again):  bash install.sh --remove [--force]
 set -euo pipefail
-P="${1:?název balíčku, např. TRUBrowser_v1, nebo --remove}"
+P="${1:?package name, e.g. TRUBrowser_v2, or --remove}"
 SYS=/opt/ut2004/System
 INI="$SYS/TAMServer.ini"
 BUILT=/srv/ut-build-browser/System/$P.u
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 if [[ "$P" != "--remove" ]]; then
-  [[ "$P" =~ ^TRUBrowser_[A-Za-z0-9]+$ ]] || { echo "Neplatný název balíčku." >&2; exit 1; }
-  [[ -f "$BUILT" ]] || { echo "Chybí $BUILT, nejdřív build.sh $P." >&2; exit 1; }
+  [[ "$P" =~ ^TRUBrowser_[A-Za-z0-9]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
+  [[ -f "$BUILT" ]] || { echo "Missing $BUILT, run build.sh $P first." >&2; exit 1; }
 fi
 
 players=$(python3 -I - <<'PY'
@@ -37,7 +37,7 @@ print(struct.unpack_from("<i", d, o)[0])
 PY
 )
 if [[ "$players" != "0" && "${2:-}" != "--force" ]]; then
-  echo "Na serveru hraje $players hráčů, nasazení počká (nebo --force)." >&2; exit 2
+  echo "$players player(s) online, aborting (pass --force to override)." >&2; exit 2
 fi
 
 /usr/local/sbin/ut-config-snapshot "before: TRUBrowser $P" || true

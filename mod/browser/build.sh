@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Sestaví TRUBrowser pod zvoleným názvem balíčku v oddělené kopii /srv/ut-build-browser, živé instalace se nedotkne.
-# Na serveru jako root:  bash build.sh <název balíčku>     např. bash build.sh TRUBrowser_v1
-# Výstup: /srv/ut-build-browser/System/<název>.u (jen pro server, klienti nic nestahují)
+# Compiles TRUBrowser under the chosen package name in an isolated copy /srv/ut-build-browser.
+# Run on the server as root:  bash build.sh <package>     e.g. bash build.sh TRUBrowser_v2
+# Output: /srv/ut-build-browser/System/<package>.u (server-only; clients never download it)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-P="${1:?název balíčku, např. TRUBrowser_v1}"
+P="${1:?package name, e.g. TRUBrowser_v2}"
 B=/srv/ut-build-browser
-[[ $EUID -eq 0 ]] || { echo "Spusťte jako root." >&2; exit 1; }
-[[ "$P" =~ ^TRUBrowser[A-Za-z0-9_]+$ ]] || { echo "Neplatný název balíčku (TRUBrowser…)." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ "$P" =~ ^TRUBrowser[A-Za-z0-9_]+$ ]] || { echo "Invalid package name (expected TRUBrowser...)." >&2; exit 1; }
 
 rm -rf "$B"; install -d "$B"
 cp -a /opt/ut2004/System "$B/System"
