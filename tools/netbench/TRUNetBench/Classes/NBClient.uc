@@ -107,6 +107,8 @@ var vector LastEndL, LastEndV;
 // knockback and server confirmations
 var vector LastVel, LastDv, KnockMom;
 var float KBShotT, LastKBT, KnockT, LastDvT, AckT;
+var float GrenMinD, DetGD;  // grenade launcher: closest approach of the flying grenade, its distance at the detonation press
+var string DetPh;
 var int SelfTurn;          // aim=self: quarter turns of the aim side after a shot without knockback
 var bool bKBWait, bKnockWait;
 var NBSmooth KSmooth;
@@ -1164,6 +1166,8 @@ simulated function FireRelease(PlayerController PC, Pawn P, Weapon W, WeaponFire
 simulated function FireDetonate(PlayerController PC, Pawn P, Weapon W, WeaponFire FM, xPawn T, vector Eye, vector AimAt, rotator R)
 {
     local Projectile G;
+    local float D, R0;
+    local bool bNear;
 
     UpdateTap(PC, W);
     if (DetectShot(W, 0))
@@ -1172,14 +1176,11 @@ simulated function FireDetonate(PlayerController PC, Pawn P, Weapon W, WeaponFir
         LastShotTime = Level.TimeSeconds;
         LogShot(0, P, T, Eye, R, FM, "");
     }
+    // gd/gph: where the grenade was when the bench pressed detonate (F51 removes its own copy on the press)
     if (DetectShot(W, 1))
     {
         Dets++;
-        G = NewestOwn('Projectile', ModeShotT[0] - 0.05);
-        if (G != None)
-            Log("NBDET t="$Level.TimeSeconds$" n="$Dets$" fly_ms="$Ms(ModeShotT[0])$" gd="$int(VSize(G.Location - T.Location))$" gph="$GetEnum(enum'EPhysics', G.Physics));
-        else
-            Log("NBDET t="$Level.TimeSeconds$" n="$Dets$" fly_ms="$Ms(ModeShotT[0])$" gd=-1 gph=none");
+        Log("NBDET t="$Level.TimeSeconds$" n="$Dets$" fly_ms="$Ms(ModeShotT[0])$" gd="$int(DetGD)$" gph="$DetPh);
     }
     if (TapT > 0)
         return;
@@ -1190,17 +1191,32 @@ simulated function FireDetonate(PlayerController PC, Pawn P, Weapon W, WeaponFir
             PressTap(PC, W, 0);
             Phase = 1;
             PhaseT = Level.TimeSeconds;
+            GrenMinD = 100000;
         }
         return;
     }
     if (Phase == 1)
     {
         G = NewestOwn('Projectile', PhaseT - 0.05);
-        if ((G != None && (G.Physics == PHYS_None || G.Base != None || VSize(G.Velocity) < 30))
+        D = -1;
+        bNear = false;
+        if (G != None)
+        {
+            // a grenade that passes the target flies on and bounces away: set it off at the closest approach
+            D = VSize(G.Location - T.Location);
+            R0 = FMax(G.DamageRadius, 175);
+            bNear = D < 0.5 * R0 || (GrenMinD < R0 + 60 && D > GrenMinD + 20);
+            GrenMinD = FMin(GrenMinD, D);
+        }
+        if ((G != None && (bNear || G.Physics == PHYS_None || G.Base != None || VSize(G.Velocity) < 30))
             || Level.TimeSeconds - PhaseT > 2.5 * Level.TimeDilation)
         {
             if (ModeReady(W, 1))
             {
+                DetGD = D;
+                DetPh = "none";
+                if (G != None)
+                    DetPh = string(GetEnum(enum'EPhysics', G.Physics));
                 PressTap(PC, W, 1);
                 Phase = 2;
                 PhaseT = Level.TimeSeconds;

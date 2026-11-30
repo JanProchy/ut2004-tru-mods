@@ -28,7 +28,7 @@ The design keeps the existing LG bench and adds a weapon dimension:
   | 0 | single shot on a clear trace |
   | 1 | held trigger |
   | 2 | charge and release |
-  | 3 | fire, then detonate (Grenade Launcher) |
+  | 3 | fire, then detonate (Grenade Launcher): at the grenade's closest approach to the target within the blast radius (+60 uu), when it sticks or rests, or after 2.5 s |
   | 4 | core, then beam (shock combo) |
   | 5 | throw, then teleport (Translocator) |
 
@@ -160,7 +160,7 @@ All lines are `key=value`. Times `t` are the logging side's `Level.TimeSeconds`.
 | `NBKSMOOTH` | client, target | snap summary after knockback (`role=kb` own pawn, `kbobs` the shooter's view of the target) |
 | `NBCOMBO`, `NBCOMBOV` | client | lost cores; `ms` from the combo beam to the visible explosion |
 | `NBTELE`, `NBSTELE` | client, server | `n ms jump`; `jump` |
-| `NBDET` | client | `n fly_ms gd gph` (Grenade Launcher detonation, distance to the target, physics) |
+| `NBDET` | client | `n fly_ms gd gph` (Grenade Launcher detonation; distance to the target and physics when detonate was pressed) |
 | `NBCW` | client | per-weapon fire and confirmation counters |
 | `NBSTAT`, `NBCSTAT` | server, client | `tick ping`; `fps` |
 
