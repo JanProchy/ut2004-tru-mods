@@ -209,24 +209,6 @@
   .mobile-scroll-hint { display: none; font-family: var(--mono); font-size: 10px; color: var(--ice); margin-bottom: 6px; text-align: right; }
   @media (max-width: 740px) { .mobile-scroll-hint { display: block; } }
 
-  /* KPI Strip */
-  .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .kpi {
-    position: relative; padding: 17px 19px; background: var(--bg-card); border: 1px solid var(--border);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); border-radius: var(--radius); overflow: hidden;
-    transition: transform 0.2s, border-color 0.2s;
-  }
-  .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-  .kpi.hero { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(155deg, rgba(185, 28, 28, 0.2), rgba(16, 18, 26, 0.94) 65%); box-shadow: 0 8px 32px rgba(239, 68, 68, 0.14); }
-  .kpi::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent-line, var(--tru)), transparent); opacity: 0.85; }
-  .kpi-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); display: flex; justify-content: space-between; align-items: center; }
-  .kpi-val { font-family: var(--mono); font-size: 31px; font-weight: 700; color: #fff; margin: 6px 0 4px; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; }
-  .kpi-val small { font-size: 14px; color: var(--text-dim); font-weight: 500; }
-  .kpi-delta { font-size: 12px; color: var(--text-dim); }
-  .kpi-leader { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpi-delta b { color: #34d399; font-weight: 600; }
-  .kpi-delta .muted { color: var(--text-faint); }
-
   /* Filter Bar */
   .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 18px; }
   .filter-group, .weight-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -277,8 +259,8 @@
   /* Simulators & Balanced Equal-Height Layouts */
   .sim-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
   .sim-left { display: flex; flex-direction: column; min-width: 0; }
-  #tab-unreg .sim-layout { align-items: start; }
-  #tab-unreg .sim-left { position: sticky; top: 12px; }
+  #tab-how .sim-layout { align-items: start; }
+  #tab-how .sim-left { position: sticky; top: 12px; }
   .canvas-frame {
     position: relative; background: var(--bg-inset); border: 1px solid var(--border-strong);
     border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
@@ -342,11 +324,10 @@
 
   @media (max-width: 1100px) {
     .hero-banner, .viz-grid, .art-grid, .sim-layout { grid-template-columns: minmax(0, 1fr); }
-    #tab-unreg .sim-left { position: static; }
-    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #tab-how .sim-left { position: static; }
   }
   @media (max-width: 640px) {
-    .kpi-grid, .primer-cards { grid-template-columns: minmax(0, 1fr); }
+    .primer-cards { grid-template-columns: minmax(0, 1fr); }
     .app { padding: 10px 12px 24px; }
     .nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
     .hero-banner { padding: 16px; }
@@ -356,8 +337,6 @@
   .scatter-mobile-legend span { display: inline-flex; align-items: center; gap: 5px; line-height: 1.25; }
   .scatter-mobile-legend b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; font-size: 9.5px; color: #090a0e; flex-shrink: 0; }
   @media (max-width: 640px) { .scatter-mobile-legend { display: grid; } }
-  .wp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-bottom: 16px; }
-  .wp-kpis .kpi-val { font-size: 24px; }
   .wp-name { font-weight: 700; color: #fff; font-size: 13px; }
   .wp-tags { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
   .wp-metric { font-size: 12px; color: var(--text); }
@@ -366,10 +345,99 @@
   .wp-warn { color: #fbbf24; font-size: 11px; margin-left: 4px; cursor: help; }
   .wp-group td { background: rgba(255,255,255,0.025); font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); padding: 7px 12px; cursor: default; }
   .lb tbody tr.wp-group:hover { background: rgba(255,255,255,0.025); }
+  .lb tbody tr.wp-expand, .lb tbody tr.wp-expand:hover { background: rgba(255,255,255,0.03); cursor: default; }
+  .lb td.wp-detail { white-space: normal; padding: 4px 14px 16px; box-shadow: inset 3px 0 0 var(--tru); }
+  .wp-detail h4 { font-size: 14px; color: #fff; margin: 10px 0 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .wp-detail p { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
   .wp-detail table.lb td { padding: 7px 10px; }
   .wp-detail .wp-metric { white-space: normal; max-width: 340px; }
   .chip.warn { background: rgba(251, 191, 36, 0.12); color: #fcd34d; border-color: rgba(251, 191, 36, 0.3); }
   .chip.ok { background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
+
+  .block, #tab-lg > .card { margin-bottom: 18px; }
+
+  /* Results: current winner */
+  .winner-hero {
+    --wc: #fbbf24;
+    position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 18px;
+    border: 1px solid color-mix(in srgb, var(--wc) 45%, transparent);
+    background:
+      radial-gradient(ellipse 55% 130% at 0% 0%, color-mix(in srgb, var(--wc) 20%, transparent), transparent 70%),
+      linear-gradient(135deg, rgba(22, 24, 34, 0.96), rgba(12, 13, 19, 0.98));
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    padding: 24px 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px 26px; align-items: center;
+  }
+  .wh-kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .wh-name { font-size: 40px; font-weight: 700; color: #fff; line-height: 1.1; margin: 8px 0 6px; display: flex; align-items: center; gap: 12px; letter-spacing: -0.01em; }
+  .wh-name .nc-dot { width: 16px; height: 16px; }
+  .wh-tag { font-size: 13px; color: var(--text-dim); }
+  .wh-why { font-size: 13.5px; color: var(--text); margin-top: 12px; line-height: 1.55; }
+  .wh-why b { color: #34d399; font-family: var(--mono); font-weight: 700; }
+  .wh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .wh-stat { display: block; text-decoration: none; color: inherit; background: rgba(8, 10, 15, 0.72); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color 0.15s, transform 0.15s; }
+  .wh-stat:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .wh-stat-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+  .wh-rank { font-family: var(--mono); font-size: 32px; font-weight: 700; color: #fff; margin: 4px 0 2px; display: flex; align-items: baseline; gap: 8px; }
+  .wh-rank small { font-size: 13px; color: var(--text-dim); font-weight: 500; }
+  .wh-line { font-size: 13px; color: var(--text); }
+  .wh-line b { color: #34d399; font-family: var(--mono); }
+  .wh-cmp { font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-top: 6px; line-height: 1.5; }
+  .wh-more { font-family: var(--mono); font-size: 10.5px; color: var(--ice); margin-top: 8px; }
+  .wh-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 11.5px; color: var(--text-faint); border-top: 1px solid var(--border); padding-top: 12px; }
+  .wh-foot b { color: var(--text-dim); font-weight: 600; }
+
+  /* Results: ranking */
+  .rk td { padding: 10px 12px; }
+  .rk .nc-sub { display: block; font-size: 11px; color: var(--text-faint); font-weight: 400; margin-top: 1px; }
+  .rk-bar { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .rk-bar .track { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+  .rk-bar .fill { height: 100%; border-radius: 4px; min-width: 3px; }
+  .rk-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; }
+  .rk-bar .rk-val { min-width: 54px; text-align: right; }
+  .rk-val.best { color: #34d399; }
+  .rk-val small { font-weight: 400; color: var(--text-faint); font-size: 11px; }
+  .rk .na { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
+
+  /* Results: best netcode per weapon */
+  .wpn-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 11.5px; color: var(--text-dim); margin-bottom: 14px; align-items: center; }
+  .wpn-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+  .wpn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 12px; }
+  .wpn-tile { background: rgba(11, 13, 19, 0.92); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px 8px; }
+  .wpn-tile h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
+  .wpn-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer; border-top: 1px solid rgba(255, 255, 255, 0.045); }
+  .wpn-row:hover { background: rgba(255, 255, 255, 0.05); }
+  .wpn-what { flex: 1 1 150px; min-width: 0; font-size: 12.5px; color: var(--text); }
+  .wpn-what small { display: block; font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+  .wpn-res { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-left: auto; }
+  .nc-tag { --c: #a1a1aa; display: inline-flex; align-items: center; font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; color: #fff; white-space: nowrap; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+  .nc-tag.solo { font-weight: 700; background: color-mix(in srgb, var(--c) 32%, transparent); border-color: var(--c); }
+  .wpn-legend .nc-tag.solo { --c: #10b981; }
+  .wpn-none { font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); white-space: nowrap; }
+  .gloss-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; }
+  .gloss-grid > div { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+  .gloss-grid b { font-size: 13px; color: #fff; }
+  .gloss-grid p { font-size: 12px; color: var(--text-dim); margin-top: 3px; line-height: 1.45; }
+
+  /* Lightning Gun / How it works */
+  .section-intro { margin: 2px 2px 14px; }
+  .section-intro h2, .how-h { font-size: 22px; color: #fff; font-weight: 700; margin-bottom: 4px; }
+  .section-intro p { font-size: 13px; color: var(--text-dim); max-width: 1000px; }
+  .section-h { font-size: 15px; color: #fff; margin: 24px 2px 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .section-h small { font-size: 11.5px; color: var(--text-faint); font-weight: 400; }
+  .more-charts { margin-top: 18px; }
+  .more-charts > summary { cursor: pointer; list-style: none; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text-dim); font-weight: 600; font-size: 13.5px; }
+  .more-charts > summary::-webkit-details-marker { display: none; }
+  .more-charts > summary::before { content: "▸ "; color: var(--coral); }
+  .more-charts[open] > summary { margin-bottom: 16px; }
+  .more-charts[open] > summary::before { content: "▾ "; }
+  .more-charts > summary:hover { color: #fff; border-color: var(--border-strong); }
+  @media (max-width: 1100px) { .winner-hero { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    .winner-hero { padding: 18px; }
+    .wh-name { font-size: 30px; }
+    .wh-stats { grid-template-columns: minmax(0, 1fr); }
+    .rk-bar { min-width: 150px; }
+  }
 </style>
 </head>
 <body>
@@ -399,23 +467,314 @@
     </div>
 
     <nav class="nav" role="tablist" aria-label="Benchmark pages">
-      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-unreg" data-tab="unreg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How Unreg Happens</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-dataart" data-tab="dataart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Visual Data Explorer</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-overview" data-tab="overview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Benchmark & Ranking</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-scenarios" data-tab="scenarios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenarios & Headshots</button>
+      <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-results" data-tab="results"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Results</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>Lightning Gun</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13l3-3h2v6h-2l-3-3"/><path d="M6 12v4h3v-4"/><path d="M3 9h6"/></svg>All Weapons</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
     </nav>
   </header>
 
-  <!-- ==================== TAB 1: PRIMER + UNREG SIMULATOR ==================== -->
-  <section class="panel active" id="tab-unreg" role="tabpanel">
+  <!-- ==================== RESULTS (landing) ==================== -->
+  <section class="panel active" id="tab-results" role="tabpanel">
+    <div class="winner-hero" id="winner-hero"></div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Ranking</div>
+          <span class="pill" id="rk-pill"></span>
+        </div>
+        <div class="card-sub">Every tested netcode, best first. Lower is better in every column. Click a netcode for its details.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb rk">
+          <thead>
+            <tr>
+              <th style="text-align:center">#</th>
+              <th>Netcode</th>
+              <th title="Earned Lightning Gun damage the server didn't award: unregs plus headshots scored as body hits">Damage lost <small>Lightning Gun</small></th>
+              <th title="Headshots on the shooter's screen the server scored as a body hit or a miss">Headshots dropped <small>Lightning Gun</small></th>
+              <th title="Sure misses on the shooter's screen that the server counted as hits">Ghost hits <small>Lightning Gun</small></th>
+              <th title="Tests of the all-weapons benchmark where the netcode is best or tied for best, out of the tests where the netcodes differ">All weapons <small>tests won</small></th>
+            </tr>
+          </thead>
+          <tbody id="rk-body"></tbody>
+        </table>
+      </div>
+      <div class="footnote" id="rk-note"></div>
+    </div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Best netcode per weapon</div>
+          <span class="pill" id="wpn-pill"></span>
+        </div>
+        <div class="card-sub" id="wpn-sub"></div>
+      </div>
+      <div class="wpn-legend">
+        <span><span class="nc-tag solo">Name ✓</span> clear winner</span>
+        <span><span class="nc-tag">Name</span><span class="nc-tag">Name</span> tied for best</span>
+        <span><span class="wpn-none">no difference</span> every netcode within the best one's range</span>
+        <span><span class="wpn-none">not ranked</span> measured, but neither better nor worse</span>
+      </div>
+      <div class="wpn-grid" id="wpn-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">What the numbers mean</div></div>
+      <div class="gloss-grid">
+        <div><b>Unreg</b><p>Your shot clearly hit on your screen, but the server gave 0 damage.</p></div>
+        <div><b>Dropped headshot</b><p>You saw a 140 HP headshot, the server awarded a 70 HP body hit or nothing.</p></div>
+        <div><b>Damage lost</b><p>Both of the above as a share of the damage you earned: the fairest single number.</p></div>
+        <div><b>Ghost hit</b><p>You clearly missed on your screen, but the server counted a hit: the other side of the trade-off.</p></div>
+        <div><b>Tied for best</b><p>Every number has a 95% range. Netcodes whose range overlaps the best one's count as tied.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LIGHTNING GUN ==================== -->
+  <section class="panel" id="tab-lg" role="tabpanel">
+    <div class="section-intro">
+      <h2>Lightning Gun benchmark</h2>
+      <p id="lg-intro"></p>
+    </div>
+
+    <div class="controls-bar">
+      <div class="filter-group">
+        <span class="ctrl-strip-label" title="Apply to the ranking and the two charts below it">Filters:</span>
+        <select class="ctrl-select" id="f-move" aria-label="Shooter movement filter">
+          <option value="all">Shooter: still + moving</option>
+          <option value="0">Shooter: still</option>
+          <option value="1">Shooter: moving</option>
+        </select>
+        <select class="ctrl-select" id="f-target" aria-label="Target type filter">
+          <option value="all">Target: bot + client</option>
+          <option value="bot">Target: scripted bot</option>
+          <option value="client">Target: live client</option>
+        </select>
+        <select class="ctrl-select" id="f-netem" aria-label="Network profile filter">
+          <option value="all">Network: every profile</option>
+          <option value="25ms">25±8 ms · 0.5% loss</option>
+          <option value="30ms">30±15 ms pareto · 1% loss</option>
+          <option value="clean">Clean link (~17 ms)</option>
+        </select>
+        <select class="ctrl-select" id="f-tick" aria-label="Server tickrate filter">
+          <option value="all">Tickrate: all (90+120 Hz)</option>
+          <option value="90">90 Hz</option>
+          <option value="120">120 Hz</option>
+        </select>
+      </div>
+      <div class="weight-group">
+        <span class="ctrl-strip-label">Score Weights:</span>
+        <label class="weight-pill">Dmg lost <input type="number" class="ctrl-num" id="w-dmg" min="0" max="10" step="0.5" value="4"></label>
+        <label class="weight-pill">Ghost <input type="number" class="ctrl-num" id="w-ghost" min="0" max="10" step="0.5" value="1"></label>
+        <label class="weight-pill">Smooth <input type="number" class="ctrl-num" id="w-snaps" min="0" max="10" step="0.5" value="1"></label>
+        <button class="btn-chip" id="btn-reset-w">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Ranking</div>
+          <div class="pill" id="common-summary">11 dmg · 2 ghost · 3 smooth scenarios</div>
+        </div>
+        <div class="card-sub">Score = average place in the three scored columns, weighted as set above (lower is better). <b>🏆</b> best in the column, <b>≈</b> within the best one's 95% range. Click a row for how the netcode works.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb">
+          <thead>
+            <tr>
+              <th style="text-align:center">#</th>
+              <th>Netcode</th>
+              <th style="text-align:right">Score</th>
+              <th id="th-dmg">Damage lost <small>×4 · 11 scenarios</small></th>
+              <th id="th-ghost">Ghost hits <small>×1 · 2 scenarios</small></th>
+              <th id="th-snaps" title="Position corrections of a moving player per minute: fewer = smoother movement">Smoothness <small>×1 · 3 scenarios</small></th>
+              <th>Unreg <small>pooled all runs</small></th>
+              <th title="Client saw a 140 HP headshot, server only awarded a 70 HP body hit or missed">Dropped Headshots <small>140 → 70/0 HP</small></th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+      <div class="nc-detail-box" id="nc-detail"></div>
+      <div class="footnote" id="client-trust-note"><b>Client-side hit claims:</b> some netcodes use what the shooter's client reports. F51 HitReg lets the client decide body and head hits, within bounds the server checks against its position history; TRUnet v7 uses the client's "I hit" claim only to widen fixed server-side tolerances (10 UU body, 2.0× head radius). The benchmark clients always report honestly, so these results are the best case for such netcodes: how much a modified client could gain is not measured.</div>
+      <div class="footnote"><b>Methodology:</b> Scored columns (Damage lost, Ghost hits, Smoothness) pool the latest run per scenario over scenarios measured by all 10 netcodes (equal conditions, 95% Wilson / Poisson intervals). Reference columns (Unreg, Dropped Headshots) pool all matching runs weighted by shot count, so headline figures reflect total shot-weighted rates rather than an unweighted average of scenarios.</div>
+    </div>
+
+    <div class="viz-grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="12" cy="11" r="1.5" fill="currentColor"/><circle cx="18" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/></svg>The Netcode Trade-Off: Damage Lost vs. Ghost Hits</div>
+            <span class="pill tru">Lower is better</span>
+          </div>
+          <div class="card-sub">Bottom-left = sweet spot (registers earned hits without granting unearned ones). Crosshairs = 95% confidence intervals.</div>
+        </div>
+        <div id="scatter-wrap" style="margin-top:auto;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" id="bar-title">Damage Lost (%)</div>
+          <div class="card-sub" id="bar-sub">Unreg = whole shot lost (70/140 HP), dropped headshot = 70 HP lost</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Metric:</span>
+          <div class="ctrl-group" id="bar-metric-btns">
+            <button class="btn-chip active" data-m="dmg">Dmg lost</button>
+            <button class="btn-chip" data-m="unreg">Unreg</button>
+            <button class="btn-chip" data-m="head">Dropped Headshots</button>
+            <button class="btn-chip" data-m="ghost">Ghost</button>
+            <button class="btn-chip" data-m="snaps">Smooth</button>
+          </div>
+        </div>
+        <div id="bar-wrap" style="flex:1;display:flex;flex-direction:column;justify-content:center;"></div>
+      </div>
+    </div>
+
+    <h3 class="section-h">Per scenario <small>scenarios measured on every netcode; the filters above don't apply here</small></h3>
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title" id="dot-title">Behind the Best: Dropped Headshots</div>
+        <div class="card-sub">Each dot = one scenario measured by all 10 netcodes. Vertical bar = mean percentage points (pp) behind the winner.</div>
+      </div>
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Select Metric:</span>
+        <div class="ctrl-group" id="scen-metric-btns">
+          <button class="btn-chip active" data-sm="head">Dropped Headshots</button>
+          <button class="btn-chip" data-sm="dmg">Damage lost</button>
+          <button class="btn-chip" data-sm="unreg">Unreg</button>
+          <button class="btn-chip" data-sm="ghost">Ghost hits</button>
+        </div>
+      </div>
+      <div class="mobile-scroll-hint">← Scroll horizontally to view full ranking table →</div>
+      <div class="scroll-x"><div id="dotplot-wrap" class="min-w-wide"></div></div>
+      <div class="footnote"><b>Note on scenario counts & Wins–Losses:</b> Only scenarios completed by all 10 netcodes are compared head-to-head here (e.g., 5 common headshot scenarios vs. 11 combined body+head scenarios in Damage Lost). <b>Within Best CI</b> counts scenarios where a netcode's 95% confidence interval overlaps the scenario winner's interval. <b>Wins – Losses</b> counts pairwise head-to-head comparisons across those common scenarios where the two netcodes' 95% confidence intervals do not overlap (statistically separated wins vs. losses).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenario-by-Scenario Breakdown</div>
+          <span class="pill" id="scen-count-pill">5 scenarios</span>
+        </div>
+        <div class="card-sub">Head-to-head comparison of all 10 netcodes under identical network and movement conditions (latest run per scenario).</div>
+      </div>
+      <div class="scen-grid" id="scen-grid"></div>
+    </div>
+
+    <details class="more-charts" id="more-charts">
+      <summary>More charts: radar fingerprint, shot flow, scenario lines</summary>
+      <div class="art-grid">
+      <!-- Left Card: Radial Orbital Constellation -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Normalized 5-Metric Radar Fingerprint</div>
+          <div class="card-sub">Axes are scaled relative to the measured field (0% = worst measured netcode, 100% = best measured netcode). Select a netcode below to isolate its polygon.</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Select Netcode:</span>
+          <div class="ctrl-group" id="radial-pills"></div>
+        </div>
+        <div class="canvas-frame" style="flex:1;">
+          <canvas id="radial-canvas"></canvas>
+        </div>
+        <div class="stat-strip" id="radial-summary"></div>
+      </div>
+
+      <!-- Right Card: Animated Sankey Shot Flow -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6"/><path d="M8.5 8.5 15.5 15.5"/></svg>Shot Outcomes per 10,000 Shots (Normalized Projection)</div>
+          <div class="card-sub">Illustrative flow built from each netcode's disjoint body-only, head-only, and near-miss benchmark rates (4,500 head · 4,500 body · 1,000 near-miss).</div>
+        </div>
+        <div class="ctrl-strip">
+          <span class="ctrl-strip-label">Select Netcode:</span>
+          <div class="ctrl-group" id="sankey-nc-btns"></div>
+        </div>
+        <div class="canvas-frame" style="flex:1;">
+          <canvas id="sankey-canvas"></canvas>
+        </div>
+        <div class="stat-strip" id="sankey-summary"></div>
+        <div class="footnote" style="margin-top:6px;">Minimum bar/ribbon thickness is padded slightly so small rates remain visible.</div>
+      </div>
+    </div>
+
+      <div class="card">
+      <div class="card-head">
+        <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Scenario Stability Waveforms Across All Common Test Environments</div>
+        <div class="card-sub">Each spline traces one netcode across every scenario measured by all 10 netcodes (latest run per scenario). Lower and flatter = rock-solid consistency.</div>
+      </div>
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Select Metric:</span>
+        <div class="ctrl-group" id="wave-metric-btns">
+          <button class="btn-chip active" data-wm="head">Dropped Headshots</button>
+          <button class="btn-chip" data-wm="dmg">Damage Lost</button>
+          <button class="btn-chip" data-wm="unreg">Unreg</button>
+        </div>
+      </div>
+      <div class="mobile-scroll-hint">← Scroll horizontally to view all scenarios →</div>
+      <div class="scroll-x"><div id="wave-wrap" class="min-w-wide"></div></div>
+    </div>
+    </details>
+  </section>
+
+  <!-- ==================== TAB 6: ALL WEAPONS (universal benchmark) ==================== -->
+  <section class="panel" id="tab-weapons" role="tabpanel">
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">All weapons benchmark</div>
+          <div class="ctrl-group"><span class="pill live" id="wp-runs"></span><span class="pill ice" id="wp-gen"></span></div>
+        </div>
+        <div class="card-sub">Every UT2004 weapon and fire mode, tested on each netcode with the same scripted shooter, target and network. The tests follow the claims in the F51 HitReg release notes (hit registration per weapon, client-side knockback, predicted translocation, the shield's 68° angle, instant combos) and add what a hit counter can't see: lost fire commands, rate of fire, projectile spawn delay, duplicates and confirmation delay.</div>
+      </div>
+      <div class="footnote" id="wp-interim"><b>Preliminary.</b> One 90 s run per test and netcode on a clean link (~20 ms ping, 90 Hz server). Runs with jitter, packet loss and repeats come next. A single short run gives wide 95% ranges, so many tests can't separate the netcodes yet.</div>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Results per test</div>
+          <span class="pill" id="wp-count"></span>
+        </div>
+        <div class="card-sub">One row per test with its main number for each netcode; the <b>Best</b> column names the winner. <b>✓</b> clear winner (its 95% range doesn't overlap any other), green tint = tied for best. Click a row for every metric of the test.</div>
+      </div>
+      <div class="ctrl-strip">
+        <span class="ctrl-strip-label">Tests:</span>
+        <div class="ctrl-group" id="wp-family">
+          <button class="btn-chip active" data-wf="all">All</button>
+          <button class="btn-chip" data-wf="instant">Instant hit</button>
+          <button class="btn-chip" data-wf="proj">Projectiles</button>
+          <button class="btn-chip" data-wf="special">Knockback, shield, combo, translocator</button>
+        </div>
+        <span class="ctrl-divider"></span>
+        <select class="ctrl-select" id="wp-net" aria-label="Network profile"></select>
+      </div>
+      <div class="table-wrap">
+        <table class="lb" id="wp-table">
+          <thead id="wp-head"></thead>
+          <tbody id="wp-body"></tbody>
+        </table>
+      </div>
+      <div class="footnote"><b>Reading the tests:</b> <i>body/head/feet</i> aim at the target (feet = splash), <i>near miss</i> aims just past it (ghost hits), <i>into a shield</i> shoots at a bot holding the Shield Gun from angles around the 68° edge, <i>own knockback</i> fires at the ground below the shooter, <i>knockback on target</i> pushes a second client with rockets. "F51 claims" is the registration type the F51 release notes give for the weapon (client = the shooter's view decides within server checks, hybrid = the server also counts its own collisions). Projectile hits the shooter only saw graze (splash under 10 HP) are left out of unreg, because the engine's splash check doesn't register them on any netcode. Metric definitions: <code>docs/netbench/universal-benchmark.md</code> in the ut2004-tru-mods repository.</div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW IT WORKS ==================== -->
+  <section class="panel" id="tab-how" role="tabpanel">
     <div class="hero-banner">
       <div style="position:relative;z-index:1;">
-        <h1 style="margin-bottom:8px;">UT2004 Lightning Gun <em>Netcode Benchmark</em></h1>
+        <h2 class="how-h">How the benchmark works</h2>
         <ul class="bullet-list">
-          <li><b id="hero-shots">166,821 automated LG shots</b> fired by the same bots in the same scenarios on every netcode.</li>
-          <li>Real ping, jitter, packet loss and dodge movement, at 90 and 120 Hz server tickrate.</li>
-          <li>Measures unregs, dropped headshots, ghost hits and movement smoothness, with 95% confidence intervals.</li>
+          <li>Scripted shooters fire at scripted targets on a real UT2004 server, the same way on every netcode.</li>
+          <li>The shooter's client logs what it saw on screen; the server logs what it registered. Comparing the two gives unregs, dropped headshots and ghost hits.</li>
+          <li><b id="hero-shots">Lightning Gun</b>: real ping, jitter, packet loss and dodge movement, at 90 and 120 Hz server tickrate.</li>
+          <li><b>All weapons</b>: every weapon and fire mode, plus knockback, shield angle, combos and translocation.</li>
+          <li>Every number has a 95% range. Netcodes whose ranges overlap are reported as tied.</li>
           <li>Compared: <span id="hero-netcodes">every tested netcode</span>.</li>
         </ul>
       </div>
@@ -540,239 +899,6 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 3: VISUAL DATA EXPLORER ==================== -->
-  <section class="panel" id="tab-dataart" role="tabpanel">
-    <div class="art-grid">
-      <!-- Left Card: Radial Orbital Constellation -->
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Normalized 5-Metric Radar Fingerprint</div>
-          <div class="card-sub">Axes are scaled relative to the measured field (0% = worst measured netcode, 100% = best measured netcode). Select a netcode below to isolate its polygon.</div>
-        </div>
-        <div class="ctrl-strip">
-          <span class="ctrl-strip-label">Select Netcode:</span>
-          <div class="ctrl-group" id="radial-pills"></div>
-        </div>
-        <div class="canvas-frame" style="flex:1;">
-          <canvas id="radial-canvas"></canvas>
-        </div>
-        <div class="stat-strip" id="radial-summary"></div>
-      </div>
-
-      <!-- Right Card: Animated Sankey Shot Flow -->
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6"/><path d="M8.5 8.5 15.5 15.5"/></svg>Shot Outcomes per 10,000 Shots (Normalized Projection)</div>
-          <div class="card-sub">Illustrative flow built from each netcode's disjoint body-only, head-only, and near-miss benchmark rates (4,500 head · 4,500 body · 1,000 near-miss).</div>
-        </div>
-        <div class="ctrl-strip">
-          <span class="ctrl-strip-label">Select Netcode:</span>
-          <div class="ctrl-group" id="sankey-nc-btns"></div>
-        </div>
-        <div class="canvas-frame" style="flex:1;">
-          <canvas id="sankey-canvas"></canvas>
-        </div>
-        <div class="stat-strip" id="sankey-summary"></div>
-        <div class="footnote" style="margin-top:6px;">Minimum bar/ribbon thickness is padded slightly so small rates remain visible.</div>
-      </div>
-    </div>
-
-    <!-- Flowing Multi-Scenario Wave Ribbons -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Scenario Stability Waveforms Across All Common Test Environments</div>
-        <div class="card-sub">Each spline traces one netcode across every scenario measured by all 10 netcodes (latest run per scenario). Lower and flatter = rock-solid consistency.</div>
-      </div>
-      <div class="ctrl-strip">
-        <span class="ctrl-strip-label">Select Metric:</span>
-        <div class="ctrl-group" id="wave-metric-btns">
-          <button class="btn-chip active" data-wm="head">Dropped Headshots</button>
-          <button class="btn-chip" data-wm="dmg">Damage Lost</button>
-          <button class="btn-chip" data-wm="unreg">Unreg</button>
-        </div>
-      </div>
-      <div class="mobile-scroll-hint">← Scroll horizontally to view all scenarios →</div>
-      <div class="scroll-x"><div id="wave-wrap" class="min-w-wide"></div></div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 4: OVERVIEW & RANKING ==================== -->
-  <section class="panel" id="tab-overview" role="tabpanel">
-    <div class="kpi-grid" id="kpi-grid"></div>
-
-    <div class="controls-bar">
-      <div class="filter-group">
-        <span class="ctrl-strip-label">Filters:</span>
-        <select class="ctrl-select" id="f-move" aria-label="Shooter movement filter">
-          <option value="all">Shooter: still + moving</option>
-          <option value="0">Shooter: still</option>
-          <option value="1">Shooter: moving</option>
-        </select>
-        <select class="ctrl-select" id="f-target" aria-label="Target type filter">
-          <option value="all">Target: bot + client</option>
-          <option value="bot">Target: scripted bot</option>
-          <option value="client">Target: live client</option>
-        </select>
-        <select class="ctrl-select" id="f-netem" aria-label="Network profile filter">
-          <option value="all">Network: every profile</option>
-          <option value="25ms">25±8 ms · 0.5% loss</option>
-          <option value="30ms">30±15 ms pareto · 1% loss</option>
-          <option value="clean">Clean link (~17 ms)</option>
-        </select>
-        <select class="ctrl-select" id="f-tick" aria-label="Server tickrate filter">
-          <option value="all">Tickrate: all (90+120 Hz)</option>
-          <option value="90">90 Hz</option>
-          <option value="120">120 Hz</option>
-        </select>
-      </div>
-      <div class="weight-group">
-        <span class="ctrl-strip-label">Score Weights:</span>
-        <label class="weight-pill">Dmg lost <input type="number" class="ctrl-num" id="w-dmg" min="0" max="10" step="0.5" value="4"></label>
-        <label class="weight-pill">Ghost <input type="number" class="ctrl-num" id="w-ghost" min="0" max="10" step="0.5" value="1"></label>
-        <label class="weight-pill">Smooth <input type="number" class="ctrl-num" id="w-snaps" min="0" max="10" step="0.5" value="1"></label>
-        <button class="btn-chip" id="btn-reset-w">Reset</button>
-      </div>
-    </div>
-
-    <div class="viz-grid">
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title-row">
-            <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="12" cy="11" r="1.5" fill="currentColor"/><circle cx="18" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/></svg>The Netcode Trade-Off: Damage Lost vs. Ghost Hits</div>
-            <span class="pill tru">Lower is better</span>
-          </div>
-          <div class="card-sub">Bottom-left = sweet spot (registers earned hits without granting unearned ones). Crosshairs = 95% confidence intervals.</div>
-        </div>
-        <div id="scatter-wrap" style="margin-top:auto;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title" id="bar-title">Damage Lost (%)</div>
-          <div class="card-sub" id="bar-sub">Unreg = whole shot lost (70/140 HP), dropped headshot = 70 HP lost</div>
-        </div>
-        <div class="ctrl-strip">
-          <span class="ctrl-strip-label">Metric:</span>
-          <div class="ctrl-group" id="bar-metric-btns">
-            <button class="btn-chip active" data-m="dmg">Dmg lost</button>
-            <button class="btn-chip" data-m="unreg">Unreg</button>
-            <button class="btn-chip" data-m="head">Dropped Headshots</button>
-            <button class="btn-chip" data-m="ghost">Ghost</button>
-            <button class="btn-chip" data-m="snaps">Smooth</button>
-          </div>
-        </div>
-        <div id="bar-wrap" style="flex:1;display:flex;flex-direction:column;justify-content:center;"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Overall Netcode Ranking</div>
-          <div class="pill" id="common-summary">11 dmg · 2 ghost · 3 smooth scenarios</div>
-        </div>
-        <div class="card-sub">Click any netcode row to inspect its technical implementation. <b>≈</b> indicates the 95% confidence interval overlaps the metric winner.</div>
-      </div>
-      <div class="table-wrap">
-        <table class="lb">
-          <thead>
-            <tr>
-              <th style="text-align:center">#</th>
-              <th>Netcode</th>
-              <th style="text-align:right">Score</th>
-              <th id="th-dmg">Damage lost <small>×4 · 11 scenarios</small></th>
-              <th id="th-ghost">Ghost hits <small>×1 · 2 scenarios</small></th>
-              <th id="th-snaps">Smoothness <small>×1 · 3 scenarios</small></th>
-              <th>Unreg <small>pooled all runs</small></th>
-              <th title="Client saw a 140 HP headshot, server only awarded a 70 HP body hit or missed">Dropped Headshots <small>140 → 70/0 HP</small></th>
-            </tr>
-          </thead>
-          <tbody id="lb-body"></tbody>
-        </table>
-      </div>
-      <div class="nc-detail-box" id="nc-detail"></div>
-      <div class="footnote" id="client-trust-note"><b>Client-side hit claims:</b> some netcodes use what the shooter's client reports. F51 HitReg lets the client decide body and head hits, within bounds the server checks against its position history; TRUnet v7 uses the client's "I hit" claim only to widen fixed server-side tolerances (10 UU body, 2.0× head radius). The benchmark clients always report honestly, so these results are the best case for such netcodes: how much a modified client could gain is not measured.</div>
-      <div class="footnote"><b>Methodology:</b> Scored columns (Damage lost, Ghost hits, Smoothness) pool the latest run per scenario over scenarios measured by all 10 netcodes (equal conditions, 95% Wilson / Poisson intervals). Reference columns (Unreg, Dropped Headshots) pool all matching runs weighted by shot count, so headline figures reflect total shot-weighted rates rather than an unweighted average of scenarios.</div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 5: SCENARIOS & HEADSHOTS ==================== -->
-  <section class="panel" id="tab-scenarios" role="tabpanel">
-    <div class="card" style="margin-bottom: 16px;">
-      <div class="card-head">
-        <div class="card-title" id="dot-title">Behind the Best: Dropped Headshots</div>
-        <div class="card-sub">Each dot = one scenario measured by all 10 netcodes. Vertical bar = mean percentage points (pp) behind the winner.</div>
-      </div>
-      <div class="ctrl-strip">
-        <span class="ctrl-strip-label">Select Metric:</span>
-        <div class="ctrl-group" id="scen-metric-btns">
-          <button class="btn-chip active" data-sm="head">Dropped Headshots</button>
-          <button class="btn-chip" data-sm="dmg">Damage lost</button>
-          <button class="btn-chip" data-sm="unreg">Unreg</button>
-          <button class="btn-chip" data-sm="ghost">Ghost hits</button>
-        </div>
-      </div>
-      <div class="mobile-scroll-hint">← Scroll horizontally to view full ranking table →</div>
-      <div class="scroll-x"><div id="dotplot-wrap" class="min-w-wide"></div></div>
-      <div class="footnote"><b>Note on scenario counts & Wins–Losses:</b> Only scenarios completed by all 10 netcodes are compared head-to-head here (e.g., 5 common headshot scenarios vs. 11 combined body+head scenarios in Damage Lost). <b>Within Best CI</b> counts scenarios where a netcode's 95% confidence interval overlaps the scenario winner's interval. <b>Wins – Losses</b> counts pairwise head-to-head comparisons across those common scenarios where the two netcodes' 95% confidence intervals do not overlap (statistically separated wins vs. losses).</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenario-by-Scenario Breakdown</div>
-          <span class="pill" id="scen-count-pill">5 scenarios</span>
-        </div>
-        <div class="card-sub">Head-to-head comparison of all 10 netcodes under identical network and movement conditions (latest run per scenario).</div>
-      </div>
-      <div class="scen-grid" id="scen-grid"></div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 6: ALL WEAPONS (universal benchmark) ==================== -->
-  <section class="panel" id="tab-weapons" role="tabpanel">
-    <div class="card" style="margin-bottom: 16px;">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title">All Weapons: the Universal Benchmark</div>
-          <div class="ctrl-group"><span class="pill live" id="wp-runs"></span><span class="pill ice" id="wp-gen"></span></div>
-        </div>
-        <div class="card-sub">Every UT2004 weapon and fire mode, tested on each netcode with the same scripted shooter, target and network. The test list follows the claims in the F51 HitReg release notes (client, hybrid or server hit registration per weapon, client-side knockback, predicted translocation, the shield's 68° protection angle, immediate combo explosions), and adds checks a hit counter can't see: lost and phantom fire commands, rate of fire, projectile spawn delay, duplicates, handoff jumps, where the client's and the server's projectiles end, and confirmation latency.</div>
-      </div>
-      <div class="footnote" id="wp-interim"><b>Interim results.</b> Smoke runs: one 90 s run per test and netcode on a clean link (~20 ms ping, 90 Hz server), bench t21. The full set (jitter and bad-network profiles, repeats) follows; this page is regenerated as runs finish. Intervals are 95 %; a single short run gives wide ones.</div>
-    </div>
-
-    <div class="wp-kpis" id="wp-kpis"></div>
-
-    <div class="card" style="margin-bottom: 16px;">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title">Headline per test</div>
-          <span class="pill" id="wp-count"></span>
-        </div>
-        <div class="card-sub">One row per test: the main metric of that test for each netcode. <b>✓</b> = best, with a 95% interval that doesn't overlap any other netcode; green tint = within the best's interval. Click a row for every metric of the test.</div>
-      </div>
-      <div class="ctrl-strip">
-        <span class="ctrl-strip-label">Tests:</span>
-        <div class="ctrl-group" id="wp-family">
-          <button class="btn-chip active" data-wf="all">All</button>
-          <button class="btn-chip" data-wf="instant">Instant hit</button>
-          <button class="btn-chip" data-wf="proj">Projectiles</button>
-          <button class="btn-chip" data-wf="special">Knockback, shield, combo, translocator</button>
-        </div>
-        <span class="ctrl-divider"></span>
-        <select class="ctrl-select" id="wp-net" aria-label="Network profile"></select>
-      </div>
-      <div class="table-wrap">
-        <table class="lb" id="wp-table">
-          <thead id="wp-head"></thead>
-          <tbody id="wp-body"></tbody>
-        </table>
-      </div>
-      <div class="nc-detail-box wp-detail" id="wp-detail"></div>
-      <div class="footnote"><b>Reading the tests:</b> <i>body/head/feet</i> aim at the target (feet = splash), <i>near miss</i> aims just past it (ghost hits), <i>into a shield</i> shoots at a bot holding the Shield Gun from angles around the 68° edge, <i>own knockback</i> fires at the ground below the shooter, <i>knockback on target</i> pushes a second client with rockets. "F51 claims" is the registration type the F51 release notes give for the weapon (client = the shooter's view decides within server checks, hybrid = the server also counts its own collisions). Projectile hits the shooter only saw graze (splash under 10 HP) are left out of unreg, because the engine's splash check doesn't register them on any netcode. Metric definitions: <code>docs/netbench/universal-benchmark.md</code> in the ut2004-tru-mods repository.</div>
-    </div>
-  </section>
 </div>
 
 <script>
@@ -818,16 +944,16 @@ function drawHaloText(ctx, text, x, y, color, align = 'left', font = '600 11px u
 }
 
 const NETCODE_META = {
-  TRUUTComp_t35: { name: 'TRUnet v7', color: '#ef4444', short: 'TRUnet v7', desc: 'Built on WSUTComp+: combines headshot search + 2.0× head-radius tolerance with 10 UU body tolerance. Strictly gated on client-seen hits, so ghost hits stay low (0.76%).' },
-  UTCompv51__hr5:{ name: 'F51 HitReg', color: '#14b8a6', short: 'F51 HitReg', desc: 'F51 HitReg (UTCompv51 by Antowka, UTComp 1.8b-K4 base, HRFixLevel=5). The shooter\'s client reports what its LG beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. Near-perfect registration here, but the benchmark clients always report honestly: what a modified client could get away with is not measured.' },
-  WSUTComp_V30:  { name: 'WSUTComp', color: '#22c55e', short: 'WSUTComp', desc: 'Official UTComp V30 (zenakuten). Classic NewNet rewind + ±time body search. Strong body registration (0.39% unreg), but drops 24.3% of headshots due to server animation pose desync.' },
-  HexedNETv10rc1:{ name: 'HexedNET', color: '#3b82f6', short: 'HexedNET', desc: 'HexedNET v10rc1 (hexengraf). Uses smoothed average RTT instead of per-shot timestamps and a narrow ±1 tick search. Lowest ghost hits (0.65%), but loses 1.53% unreg and drops 29.2% of headshots under jitter.' },
-  TRUUTComp_t30: { name: 'TUS Legacy', color: '#a855f7', short: 'TUS Legacy', desc: 'TUS TAMv45 Legacy mode (1.75 × tick buffer): rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once with ±search disabled. Without search or anti-ghost revocation, it suffers 2.01% unreg and 7.00% ghost hits.' },
-  TRUUTComp_t92: { name: 'TUS Softmax Buffer', color: '#e879f9', short: 'TUS Softmax', desc: 'TUS Softmax Buffer (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms "low ping < 35 ms" boost applies up to ~140 ms. 2.65% unreg, 30.4% dropped headshots, 5.35% ghost hits.' },
-  TRUUTComp_t91: { name: 'TUS Clamp Mode Ultra', color: '#c4b5fd', short: 'TUS Clamp Ultra', desc: 'Copied literally from TUS: calls an integer clamp function on float milliseconds, so the buffer always adds 0 ms. Single check without ±search yields 3.71% unreg and 6.55% ghost hits.' },
-  TRUUTComp_t32: { name: 'TUS Clamp Mode', color: '#7c3aed', short: 'TUS Clamp', desc: 'Same integer clamp bug as Clamp Mode Ultra → 0 ms buffer, single check without ±search. 4.19% unreg, 30.8% dropped headshots, 4.81% ghost hits.' },
-  MiA_NewNetv4:  { name: 'MiA NewNet', color: '#eab308', short: 'MiA NewNet', desc: 'Third-party MiA server netcode (UTComp 1.7/1.8 base). Rewind + 1.75 ticks with ±search commented out. Solid movement smoothness (53.3/min), but 42.1% dropped headshots and 6.09% ghost hits.' },
-  stock:         { name: 'Stock', color: '#a1a1aa', short: 'Stock', desc: 'Vanilla UT2004 without ping compensation. Server checks shots against live target positions upon packet arrival. Smoothest movement (50.7/min), but 14.8% unreg, 63.4% dropped headshots, and 21.2% ghost hits.' }
+  TRUUTComp_t35: { name: 'TRUnet v7', color: '#ef4444', tag: 'The Real Unreal\'s netcode, built on WSUTComp: server rewind, wider tolerances for hits the client saw', short: 'TRUnet v7', desc: 'Built on WSUTComp+: combines headshot search + 2.0× head-radius tolerance with 10 UU body tolerance. Strictly gated on client-seen hits, so ghost hits stay low (0.76%).' },
+  UTCompv51__hr5:{ name: 'F51 HitReg', color: '#14b8a6', tag: 'UTCompv51 by Antowka, HRFixLevel=5: the shooter\'s client reports hits, the server checks them', short: 'F51 HitReg', desc: 'F51 HitReg (UTCompv51 by Antowka, UTComp 1.8b-K4 base, HRFixLevel=5). The shooter\'s client reports what its LG beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. Near-perfect registration here, but the benchmark clients always report honestly: what a modified client could get away with is not measured.' },
+  WSUTComp_V30:  { name: 'WSUTComp', color: '#22c55e', tag: 'UTComp V30 by zenakuten: classic NewNet server rewind', short: 'WSUTComp', desc: 'Official UTComp V30 (zenakuten). Classic NewNet rewind + ±time body search. Strong body registration (0.39% unreg), but drops 24.3% of headshots due to server animation pose desync.' },
+  HexedNETv10rc1:{ name: 'HexedNET', color: '#3b82f6', tag: 'HexedNET v10rc1 by hexengraf: rewind by smoothed ping', short: 'HexedNET', desc: 'HexedNET v10rc1 (hexengraf). Uses smoothed average RTT instead of per-shot timestamps and a narrow ±1 tick search. Lowest ghost hits (0.65%), but loses 1.53% unreg and drops 29.2% of headshots under jitter.' },
+  TRUUTComp_t30: { name: 'TUS Legacy', color: '#a855f7', tag: 'TUS TAMv45 in Legacy mode', short: 'TUS Legacy', desc: 'TUS TAMv45 Legacy mode (1.75 × tick buffer): rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once with ±search disabled. Without search or anti-ghost revocation, it suffers 2.01% unreg and 7.00% ghost hits.' },
+  TRUUTComp_t92: { name: 'TUS Softmax Buffer', color: '#e879f9', tag: 'TUS TAMv45 in Softmax Buffer mode', short: 'TUS Softmax', desc: 'TUS Softmax Buffer (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms "low ping < 35 ms" boost applies up to ~140 ms. 2.65% unreg, 30.4% dropped headshots, 5.35% ghost hits.' },
+  TRUUTComp_t91: { name: 'TUS Clamp Mode Ultra', color: '#c4b5fd', tag: 'TUS TAMv45 in Clamp Mode Ultra', short: 'TUS Clamp Ultra', desc: 'Copied literally from TUS: calls an integer clamp function on float milliseconds, so the buffer always adds 0 ms. Single check without ±search yields 3.71% unreg and 6.55% ghost hits.' },
+  TRUUTComp_t32: { name: 'TUS Clamp Mode', color: '#7c3aed', tag: 'TUS TAMv45 in Clamp Mode', short: 'TUS Clamp', desc: 'Same integer clamp bug as Clamp Mode Ultra → 0 ms buffer, single check without ±search. 4.19% unreg, 30.8% dropped headshots, 4.81% ghost hits.' },
+  MiA_NewNetv4:  { name: 'MiA NewNet', color: '#eab308', tag: 'MiA server netcode on a UTComp base', short: 'MiA NewNet', desc: 'Third-party MiA server netcode (UTComp 1.7/1.8 base). Rewind + 1.75 ticks with ±search commented out. Solid movement smoothness (53.3/min), but 42.1% dropped headshots and 6.09% ghost hits.' },
+  stock:         { name: 'Stock', color: '#a1a1aa', tag: 'UT2004 without ping compensation', short: 'Stock', desc: 'Vanilla UT2004 without ping compensation. Server checks shots against live target positions upon packet arrival. Smoothest movement (50.7/min), but 14.8% unreg, 63.4% dropped headshots, and 21.2% ghost hits.' }
 };
 
 const MOVES_LIKE = { TRUUTComp_t30: 'WSUTComp_V30', TRUUTComp_t32: 'WSUTComp_V30', TRUUTComp_t91: 'WSUTComp_V30', TRUUTComp_t92: 'WSUTComp_V30' };
@@ -874,7 +1000,7 @@ function shortNetem(s) {
 }
 
 const state = {
-  tab: 'unreg',
+  tab: 'results',
   fMove: 'all', fTarget: 'all', fNetem: 'all', fTick: 'all',
   weights: { dmg: 4, ghost: 1, snaps: 1 },
   barMetric: 'dmg', scenMetric: 'head', waveMetric: 'head',
@@ -1377,31 +1503,6 @@ function renderWaveforms() {
 // ==================== RENDER OVERVIEW ====================
 function renderOverview() {
   const { rows, pooled } = computeOverview();
-  const stock = rows.find(r => r.nk === 'stock');
-
-  // One card per metric: who leads it under the active filters, the runner-up and the Stock baseline (lower is better everywhere)
-  const leaderCard = (label, accent, get, show, hero = false) => {
-    const have = rows.filter(r => get(r) != null).sort((a, b) => get(a) - get(b));
-    if (!have.length) return '';
-    const [a, b] = have;
-    const base = stock && stock !== a && get(stock) != null ? ` <span class="muted">· Stock ${show(get(stock))}</span>` : '';
-    return `<div class="kpi${hero ? ' hero' : ''}" style="--accent-line:${accent};cursor:pointer;" data-pick-nc="${a.nk}" title="Select ${a.name}">
-      <div class="kpi-label">${label} <span class="pill live">${TROPHY_SVG}#1</span></div>
-      <div class="kpi-leader"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${a.name}</div>
-      <div class="kpi-val">${show(get(a), true)}</div>
-      <div class="kpi-delta">${b ? `#2 ${b.short} <b>${show(get(b))}</b>` : ''}${base}</div>
-    </div>`;
-  };
-  const pct = (v, big) => v == null ? '–' : `${fmt(v)}${big ? '<small>%</small>' : '%'}`;
-  const cards = [
-    leaderCard('Overall Score', '#ef4444', r => r.score, (v, big) => v == null ? '–' : `${v.toFixed(2)}${big ? ' <small>avg. place</small>' : ''}`, true),
-    leaderCard('Damage Lost', '#10b981', r => r.stats.dmg?.v, pct),
-    leaderCard('Unreg (All Shots)', '#38bdf8', r => r.unreg, pct),
-    leaderCard('Dropped Headshots', '#fbbf24', r => r.head, pct),
-    leaderCard('Ghost Hits', '#a855f7', r => r.stats.ghost?.v, pct),
-  ].join('');
-  document.getElementById('kpi-grid').innerHTML = cards || '<div class="kpi">No data matches the active filter.</div>';
-
   document.getElementById('th-dmg').innerHTML = `Damage lost <small>×${state.weights.dmg} · ${pooled.dmg.common} scenarios</small>`;
   document.getElementById('th-ghost').innerHTML = `Ghost hits <small>×${state.weights.ghost} · ${pooled.ghost.common} scenarios</small>`;
   document.getElementById('th-snaps').innerHTML = `Smoothness <small>×${state.weights.snaps} · ${pooled.snaps.common} scenarios</small>`;
@@ -1993,7 +2094,7 @@ let lastTs = performance.now(), animT = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTs) / 1000);
   lastTs = now; animT += dt;
-  if (state.tab === 'unreg') {
+  if (state.tab === 'how') {
     if (unregSim.freeze > 0) {
       unregSim.freeze = Math.max(0, unregSim.freeze - dt);
     } else if (!unregSim.paused) {
@@ -2003,7 +2104,7 @@ function loop(now) {
     }
     unregSim.shotFlash = Math.min(1, unregSim.freeze / BEAM_FADE_SECS);
     drawUnregCanvas();
-  } else if (state.tab === 'dataart') {
+  } else if (state.tab === 'lg' && document.getElementById('more-charts').open) {
     drawRadialConstellation(animT);
     drawSankeyFlow(dt);
   }
@@ -2089,55 +2190,64 @@ function wpTestName(s) {
   if (s.approx) tags.push(`<span class="chip warn" title="${esc(s.approx)}">approx.</span>`);
   return `<div class="wp-name">${esc(WEAPONS.weapons[s.weapon] || s.weapon)}</div><div class="wp-tags">${tags.join('')}</div>`;
 }
-function renderWeaponKpis(list) {
-  const tally = Object.fromEntries(WP_NC.map(nk => [nk, { win: 0, tie: 0, tests: 0 }]));
-  list.forEach(s => {
-    const m = s.head[0];
-    if (!m) return;
-    const r = wpRank(s, m);
-    WP_NC.forEach(nk => {
-      if (!s.cells[nk]?.[m] || !wpMeta(m).better) return;
-      tally[nk].tests++;
-      if (r[nk] === 'win') tally[nk].win++;
-      if (r[nk] === 'win' || r[nk] === 'tie' || !Object.keys(r).length) tally[nk].tie++;
-    });
-  });
-  document.getElementById('wp-kpis').innerHTML = WP_NC.map(nk => {
-    const a = wpNcMeta(nk), t = tally[nk];
-    return `<div class="kpi" style="--accent-line:${a.color}">
-      <div class="kpi-label">Clear wins · at best</div>
-      <div class="kpi-leader"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.name)}</div>
-      <div class="kpi-val">${t.win} <small>· ${t.tie} / ${t.tests}</small></div>
-      <div class="kpi-delta">tests where it is the clear best · within the best's interval / ranked tests shown</div>
-    </div>`;
-  }).join('');
+// Verdict of a test on its main metric: who is best, or tied for best (95% ranges overlap the best one's)
+function wpVerdict(s) {
+  const m = s.head[0], better = m && wpMeta(m).better;
+  if (!better) return { m, kind: 'desc' };
+  const pts = WP_NC.map(nk => [nk, wpScore(s.cells[nk]?.[m], better)]).filter(x => x[1]);
+  if (pts.length < 2 || pts.some(x => x[1][1] == null)) return { m, kind: 'few' };
+  pts.sort((a, b) => a[1][0] - b[1][0]);
+  const hi = pts[0][1][2];
+  const best = pts.filter((x, i) => i === 0 || x[1][1] <= hi).map(x => x[0]);
+  if (best.length === pts.length) return { m, kind: 'same', best, behind: [] };
+  return { m, kind: 'diff', best, behind: pts.filter(x => !best.includes(x[0])).map(x => x[0]) };
+}
+// per netcode over the tests where the netcodes differ: best or tied for best, sole best, behind
+function wpTally() {
+  const t = Object.fromEntries(WP_NC.map(nk => [nk, { nk, best: 0, sole: 0, behind: 0, tests: 0, soleTests: [] }]));
+  for (const s of WEAPONS.scen) {
+    const v = wpVerdict(s);
+    if (v.kind !== 'diff') continue;
+    for (const nk of v.best) { t[nk].tests++; t[nk].best++; if (v.best.length === 1) { t[nk].sole++; t[nk].soleTests.push(s); } }
+    for (const nk of v.behind) { t[nk].tests++; t[nk].behind++; }
+  }
+  const list = Object.values(t).filter(x => x.tests).sort((a, b) => b.best - a.best || a.behind - b.behind || b.sole - a.sole);
+  list.forEach(x => { x.place = 1 + list.filter(o => o.best > x.best || (o.best === x.best && o.behind < x.behind)).length; });
+  return { list, by: t, decided: WEAPONS.scen.filter(s => wpVerdict(s).kind === 'diff').length };
+}
+const ncTag = (nk, solo) => { const a = wpNcMeta(nk); return `<span class="nc-tag${solo ? ' solo' : ''}" style="--c:${a.color}">${esc(a.short || a.name)}${solo ? ' ✓' : ''}</span>`; };
+function wpVerdictHtml(v) {
+  if (v.kind === 'diff') return v.best.map(nk => ncTag(nk, v.best.length === 1)).join('');
+  return `<span class="wpn-none">${{ same: 'no difference', few: 'too few data', desc: 'not ranked' }[v.kind]}</span>`;
 }
 function renderWeaponDetail(s) {
-  const box = document.getElementById('wp-detail');
-  if (!s) { box.innerHTML = '<p>Select a test above for all of its metrics.</p>'; return; }
   const all = new Set(); WP_NC.forEach(nk => Object.keys(s.cells[nk] || {}).forEach(m => all.add(m)));
   const pref = ['hit', 'base', 'proj', 'ack', 'kb', 'block', 'combo', 'tele', 'det', 'shot', 'net', 'srv', 'cli'];
   const ms = s.head.concat([...all].filter(m => !s.head.includes(m)).sort((a, b) =>
     (pref.indexOf(a.split('.')[0]) - pref.indexOf(b.split('.')[0])) || a.localeCompare(b)));
   const warns = WP_NC.filter(nk => s.warn[nk]).map(nk => `<li><b>${esc(wpNcMeta(nk).name)}:</b> ${s.warn[nk].map(esc).join('; ')}</li>`).join('');
-  box.innerHTML = `<h4>${esc(WEAPONS.weapons[s.weapon] || s.weapon)} · ${esc(WEAPONS.aims[s.aim] || s.aim)} <span class="chip">${esc(s.id)}</span>${s.claim ? `<span class="chip ok">F51 claims: ${esc(s.claim)}</span>` : ''}</h4>
+  return `<h4>${esc(WEAPONS.weapons[s.weapon] || s.weapon)} · ${esc(WEAPONS.aims[s.aim] || s.aim)}: all metrics <span class="chip">${esc(s.id)}</span>${s.claim ? `<span class="chip ok">F51 claims: ${esc(s.claim)}</span>` : ''}</h4>
     <p>Runs per netcode: ${WP_NC.map(nk => `${esc(wpNcMeta(nk).name)} ${s.runs[nk] || 0}`).join(' · ')}${s.approx ? ` · approximate: ${esc(s.approx)}` : ''}</p>
     ${warns ? `<ul class="bullet-list">${warns}</ul>` : ''}
     <div class="table-wrap"><table class="lb"><thead><tr><th>Metric</th>${WP_NC.map(nk => `<th>${esc(wpNcMeta(nk).short || wpNcMeta(nk).name)}</th>`).join('')}</tr></thead><tbody>
     ${ms.map(m => { const mm = wpMeta(m), r = wpRank(s, m); return `<tr><td class="wp-metric" title="${esc(m)}">${s.head.includes(m) ? '<b>' + esc(mm.label) + '</b>' : esc(mm.label)}<small>${esc(mm.desc)}${mm.better ? ` · better: ${{ low: 'lower', high: 'higher', one: 'closer to 1' }[mm.better]}` : ''}</small></td>${WP_NC.map(nk => wpCell(s, m, nk, r[nk])).join('')}</tr>`; }).join('')}
     </tbody></table></div>`;
 }
+function wpNets() {
+  return [...new Set(WEAPONS.scen.map(s => s.net))].sort((a, b) => (a !== 'clean') - (b !== 'clean') || a.localeCompare(b));
+}
 function renderWeapons() {
-  const nets = [...new Set(WEAPONS.scen.map(s => s.net))].sort((a, b) => (a !== 'clean') - (b !== 'clean') || a.localeCompare(b));
+  const nets = wpNets();
   if (!wpState.net || !nets.includes(wpState.net)) wpState.net = nets[0] || 'clean';
   const sel = document.getElementById('wp-net');
   sel.innerHTML = nets.map(n => `<option value="${esc(n)}"${n === wpState.net ? ' selected' : ''}>Network: ${esc(WP_NETS[n] || n)}</option>`).join('');
   document.getElementById('wp-runs').textContent = `${WEAPONS.runs} runs`;
   document.getElementById('wp-gen').textContent = WEAPONS.generated ? `updated ${WEAPONS.generated}` : 'no data yet';
+  document.querySelectorAll('#wp-family .btn-chip').forEach(x => x.classList.toggle('active', x.dataset.wf === wpState.family));
   const list = wpVisible();
   document.getElementById('wp-count').textContent = `${list.length} tests`;
-  renderWeaponKpis(list);
-  document.getElementById('wp-head').innerHTML = `<tr><th>Test</th><th>F51 claims</th><th>Headline metric</th>${WP_NC.map(nk => { const a = wpNcMeta(nk); return `<th><span class="nc-cell"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</span></th>`; }).join('')}</tr>`;
+  const cols = 4 + WP_NC.length;
+  document.getElementById('wp-head').innerHTML = `<tr><th>Test</th><th>F51 claims</th><th>Main metric</th>${WP_NC.map(nk => { const a = wpNcMeta(nk); return `<th><span class="nc-cell"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</span></th>`; }).join('')}<th>Best</th></tr>`;
   let fam = null;
   document.getElementById('wp-body').innerHTML = list.map(s => {
     const m = s.head[0];
@@ -2145,52 +2255,205 @@ function renderWeapons() {
     const f = wpFamily(s);
     if (wpState.family === 'all' && f !== fam) {
       fam = f;
-      pre = `<tr class="wp-group"><td colspan="${3 + WP_NC.length}">${{ instant: 'Instant hit', proj: 'Projectiles', special: 'Knockback, shield, combo, translocator' }[f]}</td></tr>`;
+      pre = `<tr class="wp-group"><td colspan="${cols}">${{ instant: 'Instant hit', proj: 'Projectiles', special: 'Knockback, shield, combo, translocator' }[f]}</td></tr>`;
     }
     if (!m) return pre;
-    const mm = wpMeta(m), r = wpRank(s, m);
+    const mm = wpMeta(m), r = wpRank(s, m), open = s.id === wpState.sel;
     const warn = WP_NC.some(nk => s.warn[nk]) ? `<span class="wp-warn" title="${esc(WP_NC.filter(nk => s.warn[nk]).map(nk => wpNcMeta(nk).name + ': ' + s.warn[nk].join('; ')).join(' | '))}">⚠</span>` : '';
-    return pre + `<tr data-wp="${esc(s.id)}" class="${s.id === wpState.sel ? 'highlighted' : ''}">
+    return pre + `<tr data-wp="${esc(s.id)}" class="${open ? 'highlighted' : ''}" aria-expanded="${open}">
       <td>${wpTestName(s)}</td>
       <td>${s.claim ? `<span class="chip">${esc(s.claim)}</span>` : ''}</td>
       <td class="wp-metric">${esc(mm.label)}${warn}<small>${mm.better ? { low: 'lower is better', high: 'higher is better', one: '1 = matches the shooter' }[mm.better] : 'descriptive'}</small></td>
-      ${WP_NC.map(nk => wpCell(s, m, nk, r[nk])).join('')}</tr>`;
-  }).join('') || `<tr><td colspan="${3 + WP_NC.length}" class="info-val">No runs for this selection yet.</td></tr>`;
-  renderWeaponDetail(WEAPONS.scen.find(s => s.id === wpState.sel && list.includes(s)));
+      ${WP_NC.map(nk => wpCell(s, m, nk, r[nk])).join('')}
+      <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(wpVerdict(s))}</div></td></tr>`
+      + (open ? `<tr class="wp-expand"><td class="wp-detail" colspan="${cols}">${renderWeaponDetail(s)}</td></tr>` : '');
+  }).join('') || `<tr><td colspan="${cols}" class="info-val">No runs for this selection yet.</td></tr>`;
+}
+function openWeaponTest(id) {
+  const s = WEAPONS.scen.find(x => x.id === id);
+  if (!s) return;
+  wpState.sel = id; wpState.net = s.net; wpState.family = 'all';
+  showTab('weapons', true);
+  document.querySelector(`tr[data-wp="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'auto', block: 'center' });
 }
 document.getElementById('wp-body').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-wp]');
   if (!tr) return;
   wpState.sel = wpState.sel === tr.dataset.wp ? null : tr.dataset.wp;
   renderWeapons();
-  if (wpState.sel) document.getElementById('wp-detail').scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'nearest' });
 });
 document.querySelectorAll('#wp-family .btn-chip').forEach(b => {
-  b.addEventListener('click', () => { wpState.family = b.dataset.wf; document.querySelectorAll('#wp-family .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderWeapons(); });
+  b.addEventListener('click', () => { wpState.family = b.dataset.wf; renderWeapons(); });
 });
 document.getElementById('wp-net').addEventListener('change', e => { wpState.net = e.target.value; renderWeapons(); });
 
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.tab = btn.dataset.tab;
-    btn.scrollIntoView?.({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    document.querySelectorAll('.tab-btn').forEach(b => {
-      const act = b === btn;
-      b.classList.toggle('active', act);
-      b.setAttribute('aria-selected', act ? 'true' : 'false');
-    });
-    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + state.tab));
-    if (state.tab === 'overview') renderOverview();
-    if (state.tab === 'scenarios') renderScenarios();
-    if (state.tab === 'weapons') renderWeapons();
-    if (state.tab === 'dataart') { renderRadialAndSankeyControls(); renderWaveforms(); }
+// ==================== RESULTS (landing) ====================
+const WPN_GROUPS = [
+  ['Shield Gun', ['shield']], ['Assault Rifle', ['ar', 'ar-alt']], ['Bio Rifle', ['bio', 'bio-alt']],
+  ['Shock Rifle', ['shock', 'shock-alt', 'combo']], ['Link Gun', ['link-alt', 'link']], ['Minigun', ['mini', 'mini-alt']],
+  ['Flak Cannon', ['flak', 'flak-alt']], ['Rocket Launcher', ['rocket', 'rocket-alt']], ['Lightning Gun', ['lg']],
+  ['Sniper Rifle', ['sniper']], ['Translocator', ['trans']], ['Mine Layer', ['mine']], ['Grenade Launcher', ['gl']],
+  ['AVRiL', ['avril']], ['Redeemer', ['redeemer']],
+];
+const WPN_FIRE = { shock: 'beam', 'shock-alt': 'core', mini: 'primary', 'mini-alt': 'alt fire', ar: 'bullets', 'ar-alt': 'grenade',
+  link: 'plasma', 'link-alt': 'beam', flak: 'chunks', 'flak-alt': 'shell', rocket: 'rocket', 'rocket-alt': 'spread', bio: 'glob', 'bio-alt': 'charged glob' };
+const WPN_AIM = { body: 'body shots', head: 'headshots', feet: 'splash at the feet', miss: 'near misses', block: 'into a shield', self: 'own knockback', knock: 'knockback on target' };
+function wpnWhat(s) {
+  let t = s.weapon === 'combo' ? 'combo' : s.weapon === 'trans' ? 'teleport'
+    : (WPN_FIRE[s.weapon] ? WPN_FIRE[s.weapon] + ' · ' : '') + (WPN_AIM[s.aim] || WEAPONS.aims[s.aim] || s.aim);
+  if (s.shooter !== 'still') t += ` · shooter ${s.shooter}`;
+  if (s.net !== 'clean') t += ` · ${WP_NETS[s.net] || s.net}`;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function wpnShort(s) {
+  if (s.weapon === 'combo') return 'Shock combo';
+  if (s.weapon === 'trans') return 'Translocator';
+  return `${WEAPONS.weapons[s.weapon] || s.weapon} ${WPN_AIM[s.aim] || s.aim}`;
+}
+const fmtPct = v => v == null ? '–' : (v >= 10 ? v.toFixed(1) : v.toFixed(2)) + '%';
+const listAnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function lgUpdated() {
+  const last = ALL_RUNS.reduce((a, r) => (r.set_id > a ? r.set_id : a), '');
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(last);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+
+function renderResults() {
+  const rows = GLOBAL_OVERVIEW.rows;
+  const lgRanked = rows.filter(r => r.complete);
+  const w = lgRanked[0];
+  const T = wpTally(), wt = w && T.by[w.nk], lead = T.list[0];
+  const stock = rows.find(r => r.nk === 'stock');
+  const nWp = WP_NC.length, shots = RAW.totalShots.toLocaleString('en-US');
+
+  if (w) {
+    const meta = NETCODE_META[w.nk] || {};
+    const second = lgRanked[1];
+    let why = `Loses only <b>${fmtPct(w.stats.dmg?.v)}</b> of the Lightning Gun damage you earn on your screen${stock && stock !== w ? ` (Stock loses ${fmtPct(stock.stats.dmg?.v)})` : ''}.`;
+    if (wt && wt.tests) {
+      why += wt.behind === 0
+        ? ` In the all-weapons tests it is never behind: best or tied in all ${wt.best} tests where the netcodes differ${wt.sole ? `, and the only best one in ${wt.sole}: ${esc(listAnd(wt.soleTests.map(wpnShort)))}` : ''}.`
+        : ` In the all-weapons tests it is best or tied in ${wt.best} of ${wt.tests} tests where the netcodes differ.`;
+    }
+    const lgBox = `<a class="wh-stat" href="#lightning-gun" data-goto="lg">
+      <div class="wh-stat-label">Lightning Gun · full benchmark</div>
+      <div class="wh-rank">#1 <small>of ${lgRanked.length} netcodes</small></div>
+      <div class="wh-line">loses <b>${fmtPct(w.stats.dmg?.v)}</b> of earned damage</div>
+      <div class="wh-cmp">${second ? `#2 ${esc(second.name)} ${fmtPct(second.stats.dmg?.v)}` : ''}${stock && stock !== w && stock !== second ? ` · Stock ${fmtPct(stock.stats.dmg?.v)}` : ''}</div>
+      <div class="wh-more">Ranking and charts →</div></a>`;
+    const others = T.list.filter(x => x.nk !== w.nk).map(x => `${esc(wpNcMeta(x.nk).name)} ${x.best}`).join(' · ');
+    const wpBox = `<a class="wh-stat" href="#all-weapons" data-goto="weapons">
+      <div class="wh-stat-label">All weapons · preliminary</div>
+      ${wt && wt.tests
+        ? `<div class="wh-rank">#${wt.place} <small>of ${T.list.length} netcodes</small></div>
+           <div class="wh-line">best or tied in <b>${wt.best} of ${T.decided}</b> tests where netcodes differ</div>
+           <div class="wh-cmp">${others ? `Others: ${others}` : ''}</div>`
+        : `<div class="wh-rank">– <small>not tested yet</small></div>
+           <div class="wh-line">${lead ? `leader: <b>${esc(wpNcMeta(lead.nk).name)}</b>, best or tied in ${lead.best} of ${T.decided} tests` : 'no data yet'}</div>`}
+      <div class="wh-more">Every weapon test →</div></a>`;
+    const hero = document.getElementById('winner-hero');
+    hero.style.setProperty('--wc', w.color);
+    hero.innerHTML = `<div>
+        <div class="wh-kicker">${TROPHY_SVG} Current winner</div>
+        <div class="wh-name"><span class="nc-dot" style="background:${w.color};color:${w.color}"></span>${esc(w.name)}</div>
+        <div class="wh-tag">${esc(meta.tag || meta.desc || '')}</div>
+        <div class="wh-why">${why}</div>
+      </div>
+      <div class="wh-stats">${lgBox}${wpBox}</div>
+      <div class="wh-foot"><span><b>Lightning Gun:</b> ${shots} shots · ${RAW.totalRuns || ALL_RUNS.length} runs · ${rows.length} netcodes${lgUpdated() ? ` · ${lgUpdated()}` : ''}</span>
+        <span><b>All weapons:</b> ${WEAPONS.runs} runs · ${nWp} netcodes · ${esc(WEAPONS.generated || 'no data yet')}</span>
+        <span>Measured with unmodified game clients; resistance to cheating clients is not tested.</span></div>`;
+  }
+
+  // ranking, best first; lower is better in the Lightning Gun columns
+  const col = f => { const v = rows.map(f).filter(x => x != null); return v.length ? Math.min(...v) : null; };
+  const bDmg = col(r => r.stats.dmg?.v), bHead = col(r => r.head), bGhost = col(r => r.stats.ghost?.v);
+  const maxDmg = Math.max(...rows.map(r => r.stats.dmg?.v ?? 0), 0.01);
+  const bWp = Math.max(0, ...T.list.map(x => x.best));
+  const val = (v, best, title) => v == null ? '<span class="na">–</span>'
+    : `<span class="rk-val${Math.abs(v - best) < 1e-9 ? ' best' : ''}"${title ? ` title="${title}"` : ''}>${fmtPct(v)}</span>`;
+  document.getElementById('rk-pill').textContent = `Lightning Gun · ${shots} shots`;
+  document.getElementById('rk-body').innerHTML = rows.map(r => {
+    const d = r.stats.dmg, g = r.stats.ghost, t = T.by[r.nk];
+    const ci = s => s?.ci ? `95% range ${s.ci[0]}–${s.ci[1]}%` : '';
+    return `<tr data-goto="lg" data-nk="${r.nk}" title="Open ${esc(r.name)} in the Lightning Gun benchmark">
+      <td class="rank-num">${r.place === 1 ? TROPHY_SVG : (r.place ?? '–')}</td>
+      <td><span class="nc-cell"><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span>${esc(r.name)}<span class="nc-sub">${esc((NETCODE_META[r.nk] || {}).tag || '')}</span></span></span></td>
+      <td>${d ? `<div class="rk-bar">${val(d.v, bDmg, ci(d))}<div class="track"><div class="fill" style="width:${(100 * d.v / maxDmg).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
+      <td>${val(r.head, bHead)}</td>
+      <td>${val(g?.v, bGhost, ci(g))}</td>
+      <td>${t && t.tests ? `<span class="rk-val${t.best === bWp ? ' best' : ''}">${t.best} <small>of ${t.tests}</small></span>` : '<span class="na">not tested</span>'}</td></tr>`;
+  }).join('');
+  document.getElementById('rk-note').innerHTML = `Order: Lightning Gun benchmark score (damage lost ×4, ghost hits ×1, smoothness ×1). ${TROPHY_SVG} marks the winner. Green is the best value in a column. <b>All weapons</b> counts tests where the netcode is best or tied for best, out of the ${T.decided} tests where the netcodes measurably differ (preliminary, ${nWp} netcodes).`;
+
+  // best netcode per weapon
+  const used = new Set(WPN_GROUPS.flatMap(g => g[1]));
+  const groups = WPN_GROUPS.concat([...new Set(WEAPONS.scen.map(s => s.weapon))].filter(k => !used.has(k)).map(k => [WEAPONS.weapons[k] || k, [k]]));
+  const tip = s => { const m = s.head[0], u = wpMeta(m).unit; return esc(`${wpMeta(m).label}: ` + WP_NC.filter(nk => s.cells[nk]?.[m]).map(nk => `${wpNcMeta(nk).short || wpNcMeta(nk).name} ${wpFmt(s.cells[nk][m][0], u)}`).join(' · ')); };
+  const lgRow = () => {
+    const best = rows.filter(r => r.stats.dmg && (r.stats.dmg.win || r.stats.dmg.tie));
+    if (!best.length) return '';
+    const solo = best.length === 1;
+    return `<div class="wpn-row" data-goto="lg" title="Damage lost: ${esc(rows.filter(r => r.stats.dmg).map(r => `${r.short} ${fmtPct(r.stats.dmg.v)}`).join(' · '))}">
+      <div class="wpn-what">Full benchmark · ${rows.length} netcodes<small>Damage lost, every network</small></div>
+      <div class="wpn-res">${best.map(r => `<span class="nc-tag${solo ? ' solo' : ''}" style="--c:${r.color}">${esc(r.short)}${solo ? ' ✓' : ''}</span>`).join('')}</div></div>`;
+  };
+  document.getElementById('wpn-grid').innerHTML = groups.map(([name, keys]) => {
+    const tests = WEAPONS.scen.filter(s => keys.includes(s.weapon) && s.head[0])
+      .sort((a, b) => keys.indexOf(a.weapon) - keys.indexOf(b.weapon));
+    const extra = keys.includes('lg') ? lgRow() : '';
+    if (!tests.length && !extra) return '';
+    return `<div class="wpn-tile"><h4>${esc(name)}</h4>${extra}${tests.map(s => {
+      const v = wpVerdict(s);
+      return `<div class="wpn-row" data-wp-go="${esc(s.id)}" title="${tip(s)}">
+        <div class="wpn-what">${esc(wpnWhat(s))}<small>${esc(wpMeta(v.m).label)}${s.approx ? ' · approximate' : ''}</small></div>
+        <div class="wpn-res">${wpVerdictHtml(v)}</div></div>`;
+    }).join('')}</div>`;
+  }).join('');
+  document.getElementById('wpn-pill').textContent = `${T.decided} of ${WEAPONS.scen.length} tests differ`;
+  document.getElementById('wpn-sub').textContent = `Preliminary: ${WP_NC.map(nk => wpNcMeta(nk).name).join(', ')} on a clean link, ${WEAPONS.runs} runs. One line per test; click it for every number.`;
+}
+
+// ==================== TABS ====================
+const TAB_HASH = { results: '', lg: 'lightning-gun', weapons: 'all-weapons', how: 'how-it-works' };
+function tabFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  return (h && Object.keys(TAB_HASH).find(t => TAB_HASH[t] === h)) || 'results';
+}
+function showTab(tab, push) {
+  if (!(tab in TAB_HASH)) tab = 'results';
+  state.tab = tab;
+  const nav = document.querySelector('.nav');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const act = b.dataset.tab === tab;
+    b.classList.toggle('active', act);
+    b.setAttribute('aria-selected', act ? 'true' : 'false');
+    if (act && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
   });
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+  if (tab === 'lg') {
+    renderOverview(); renderScenarios();
+    if (document.getElementById('more-charts').open) { renderRadialAndSankeyControls(); renderWaveforms(); }
+  }
+  if (tab === 'weapons') renderWeapons();
+  if (push) {
+    const url = TAB_HASH[tab] ? '#' + TAB_HASH[tab] : location.pathname + location.search;
+    try { if (tabFromHash() !== tab) history.pushState(null, '', url); } catch (_) { /* file:// */ }
+    const top = nav.getBoundingClientRect().top;
+    if (top < 0) window.scrollBy(0, top - 8);
+  }
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
+window.addEventListener('popstate', () => { if (tabFromHash() !== state.tab) showTab(tabFromHash(), false); });
+window.addEventListener('hashchange', () => { if (tabFromHash() !== state.tab) showTab(tabFromHash(), false); });
+document.getElementById('more-charts').addEventListener('toggle', e => {
+  if (e.currentTarget.open) { renderRadialAndSankeyControls(); renderWaveforms(); }
 });
 
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  const map = { '1': 'unreg', '2': 'dataart', '3': 'overview', '4': 'scenarios', '5': 'weapons' };
-  if (map[e.key]) document.querySelector(`.tab-btn[data-tab="${map[e.key]}"]`)?.click();
+  if (e.ctrlKey || e.metaKey || e.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const map = { '1': 'results', '2': 'lg', '3': 'weapons', '4': 'how' };
+  if (map[e.key]) showTab(map[e.key], true);
 });
 
 document.getElementById('btn-fw').addEventListener('click', e => {
@@ -2237,16 +2500,33 @@ document.getElementById('sl-speed').addEventListener('input', e => { unregSim.sp
 document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tick = +e.target.value; if (unregSim.freeze > 0) triggerUnregShot(); document.getElementById('val-tick').textContent = `${unregSim.tick} Hz (${(1000/unregSim.tick).toFixed(1)} ms/tick)`; });
 
 // Init
-document.getElementById('meta-runs').textContent = `UT2004 Hitscan Netcode Benchmark · ${RAW.totalShots.toLocaleString('en-US')} Lightning Gun Shots · ${Object.keys(NETCODE_META).length} Netcodes`;
-document.getElementById('hero-shots').textContent = `${RAW.totalShots.toLocaleString('en-US')} automated LG shots`;
-document.getElementById('hero-netcodes').textContent = Object.values(NETCODE_META).map(m => m.name).sort((a, b) => a.localeCompare(b)).join(', ');
+{
+  const shots = RAW.totalShots.toLocaleString('en-US'), nLg = GLOBAL_OVERVIEW.rows.length;
+  const nets = new Set(ALL_RUNS.map(r => r.netem)).size, ticks = [...new Set(ALL_RUNS.map(r => r.tick))].sort((a, b) => a - b);
+  document.getElementById('meta-runs').textContent = `UT2004 Netcode Benchmark · Lightning Gun: ${shots} shots, ${nLg} netcodes · All weapons: ${WEAPONS.runs} runs, ${WP_NC.length} netcodes`;
+  document.getElementById('lg-intro').textContent = `The most complete test: ${shots} automated shots in ${RAW.totalRuns || ALL_RUNS.length} runs on ${nLg} netcodes, over ${nets} network profiles (clean link up to 30±15 ms with 1% loss), at ${ticks.join(' and ')} Hz, with still and dodging shooters, bots and live clients. The filters change the ranking and the two charts below it.`;
+  document.getElementById('hero-shots').textContent = `Lightning Gun (${shots} shots)`;
+  document.getElementById('hero-netcodes').textContent = Object.values(NETCODE_META).map(m => m.name).sort((a, b) => a.localeCompare(b)).join(', ');
+}
+renderResults();
 renderOverview();
 renderRadialAndSankeyControls();
 renderWaveforms();
 triggerUnregShot();
+showTab(tabFromHash(), false);
 requestAnimationFrame(loop);
 // no inline handlers (the public site's CSP has script-src 'self')
-document.addEventListener('click', (e) => {
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-goto]');
+  if (go) {
+    e.preventDefault();
+    if (go.dataset.nk) selectNc(go.dataset.nk);
+    showTab(go.dataset.goto, true);
+    if (go.dataset.nk) document.getElementById('nc-detail')?.scrollIntoView({ block: 'center' });
+    return;
+  }
+  const wp = e.target.closest('[data-wp-go]');
+  if (wp) { e.preventDefault(); openWeaponTest(wp.dataset.wpGo); return; }
   const el = e.target.closest('[data-pick-nc]');
   if (el) { selectNc(el.dataset.pickNc); renderOverview(); }
 });
