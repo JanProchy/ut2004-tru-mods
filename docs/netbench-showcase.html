@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TRUnet v7: UT2004 Netcode Benchmark</title>
+<title>UT2004 Netcode Benchmark</title>
 <style>
   :root {
     --bg: #090a0e;
@@ -138,7 +138,6 @@
     background: linear-gradient(135deg, rgba(22, 24, 34, 0.94), rgba(12, 13, 19, 0.97));
     padding: 22px 26px; margin-bottom: 18px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: center;
   }
-  .hero-art-bg { position: absolute; right: -20px; top: -15px; width: 480px; height: 290px; opacity: 0.4; pointer-events: none; }
   .hero-kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--coral); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 8px; }
   .hero-banner h1 { font-size: 26px; line-height: 1.2; font-weight: 700; color: #fff; letter-spacing: -0.015em; margin-bottom: 9px; }
   .hero-banner h1 em { font-style: normal; background: linear-gradient(90deg, #ff6b6b, #58a6ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -151,65 +150,7 @@
   .bullet-list li { position: relative; padding-left: 13px; font-size: 12px; color: var(--text-dim); line-height: 1.44; }
   .bullet-list li::before { content: "•"; position: absolute; left: 0; color: var(--coral); font-weight: 700; }
   .bullet-list li b { color: var(--text); }
-  .server-cta {
-    margin-top: 12px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    padding: 7px 10px 7px 12px; border-radius: 10px;
-    background: rgba(10, 12, 18, 0.88); border: 1px solid rgba(56, 189, 248, 0.28);
-    font-size: 12px; color: var(--text-dim);
-  }
-  .server-cta .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.75); flex-shrink: 0; }
-  .server-cta code {
-    font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff;
-    background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
-    user-select: all;
-  }
-  .copy-ip-btn {
-    appearance: none; cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.4);
-    background: rgba(56, 189, 248, 0.14); color: #bae6fd; transition: all 0.15s;
-  }
-  .copy-ip-btn:hover { background: rgba(56, 189, 248, 0.24); color: #fff; }
-  .copy-ip-btn.copied { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
-  .join-link {
-    font-family: var(--mono); font-size: 11px; font-weight: 600; color: #fca5a5; text-decoration: none;
-    padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12);
-    transition: all 0.15s;
-  }
-  .join-link:hover { background: rgba(239, 68, 68, 0.22); color: #fff; }
 
-  /* Big punchy headline phrases at top of Tab 2 */
-  .tru-hero-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .tru-phrase {
-    background: linear-gradient(145deg, rgba(22, 25, 36, 0.94), rgba(12, 14, 20, 0.96));
-    border: 1px solid var(--border);
-    border-top: 2px solid var(--p-accent, var(--tru));
-    border-radius: 12px;
-    padding: 15px 16px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-  }
-  .tru-phrase-big {
-    font-size: 19px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #fff;
-    letter-spacing: -0.01em;
-    margin-bottom: 6px;
-  }
-  .tru-phrase-top {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
-  }
-  .tru-ico-badge {
-    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    background: color-mix(in srgb, var(--p-accent, #ef4444) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--p-accent, #ef4444) 36%, transparent);
-    color: var(--p-accent, #ef4444);
-  }
   .ico { width: 14px; height: 14px; flex-shrink: 0; vertical-align: -2px; }
   .ico-sm { width: 12px; height: 12px; flex-shrink: 0; vertical-align: -1.5px; }
   .card-title .ico { width: 16px; height: 16px; color: var(--coral); opacity: 0.92; }
@@ -218,13 +159,6 @@
   .primer-card h3 { display: flex; align-items: center; gap: 6px; }
   .slider-head > span { display: inline-flex; align-items: center; gap: 6px; }
   .mode-title-left { display: inline-flex; align-items: center; gap: 7px; }
-  .pillar-tag { display: inline-flex; align-items: center; gap: 5px; }
-  .tru-phrase-sub {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--text-dim);
-  }
-  .tru-phrase-sub b { color: #34d399; }
 
   .panel { display: none; animation: fadeIn 0.24s ease; }
   .panel.active { display: block; }
@@ -275,7 +209,7 @@
   @media (max-width: 740px) { .mobile-scroll-hint { display: block; } }
 
   /* KPI Strip */
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
   .kpi {
     position: relative; padding: 17px 19px; background: var(--bg-card); border: 1px solid var(--border);
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); border-radius: var(--radius); overflow: hidden;
@@ -288,6 +222,7 @@
   .kpi-val { font-family: var(--mono); font-size: 31px; font-weight: 700; color: #fff; margin: 6px 0 4px; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; }
   .kpi-val small { font-size: 14px; color: var(--text-dim); font-weight: 500; }
   .kpi-delta { font-size: 12px; color: var(--text-dim); }
+  .kpi-leader { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kpi-delta b { color: #34d399; font-weight: 600; }
   .kpi-delta .muted { color: var(--text-faint); }
 
@@ -341,6 +276,8 @@
   /* Simulators & Balanced Equal-Height Layouts */
   .sim-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
   .sim-left { display: flex; flex-direction: column; min-width: 0; }
+  #tab-unreg .sim-layout { align-items: start; }
+  #tab-unreg .sim-left { position: sticky; top: 12px; }
   .canvas-frame {
     position: relative; background: var(--bg-inset); border: 1px solid var(--border-strong);
     border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.6);
@@ -386,27 +323,9 @@
   .slider-head b { font-family: var(--mono); color: #fff; background: rgba(255,255,255,0.06); padding: 1px 7px; border-radius: 5px; font-size: 11px; }
   input[type="range"] { width: 100%; accent-color: var(--tru); cursor: pointer; height: 5px; }
 
-  .pillar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
-  .pillar { background: var(--bg-card); border: 1px solid var(--border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); border-radius: var(--radius); padding: 17px 19px; }
-  .pillar-tag { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 5px; display: inline-block; margin-bottom: 8px; }
-  .pillar h3 { font-size: 15px; color: #fff; margin-bottom: 6px; }
-  .pillar p { font-size: 12.5px; color: var(--text-dim); line-height: 1.56; }
 
-  details.tech-notes { margin-top: 14px; background: rgba(12, 14, 20, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 11px 15px; font-size: 12px; color: var(--text-dim); }
-  details.tech-notes summary { cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ice); user-select: none; }
-  details.tech-notes p { margin-top: 8px; line-height: 1.55; }
-  details.tech-notes code { font-family: var(--mono); font-size: 11px; background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; color: #fca5a5; }
 
-  .tel-bar { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #141720; border: 1px solid var(--border); margin: 10px 0 8px; }
-  .tel-seg { height: 100%; transition: width 0.4s ease; }
-  .tel-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
-  .tel-legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .tel-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 
-  .mini-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-  .mini-kpi { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
-  .mini-kpi span { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
-  .mini-kpi b { font-family: var(--mono); font-size: 16px; color: #34d399; }
 
   .stat-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
 
@@ -421,11 +340,12 @@
   .tooltip .tt-row b { color: #fff; }
 
   @media (max-width: 1100px) {
-    .hero-banner, .viz-grid, .art-grid, .sim-layout, .pillar-grid { grid-template-columns: minmax(0, 1fr); }
-    .kpi-grid, .tru-hero-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-banner, .viz-grid, .art-grid, .sim-layout { grid-template-columns: minmax(0, 1fr); }
+    #tab-unreg .sim-left { position: static; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
-    .kpi-grid, .primer-cards, .tru-hero-strip { grid-template-columns: minmax(0, 1fr); }
+    .kpi-grid, .primer-cards { grid-template-columns: minmax(0, 1fr); }
     .app { padding: 10px 12px 24px; }
     .nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
     .hero-banner { padding: 16px; }
@@ -455,7 +375,7 @@
           <circle cx="100" cy="103" r="9" fill="#fff" stroke="#ef4444" stroke-width="4"/>
         </svg>
         <div>
-          <div class="brand-title"><span>THE REAL UNREAL</span> <span class="accent">// TRUNET v7</span></div>
+          <div class="brand-title"><span>THE REAL UNREAL</span> <span class="accent">// NETCODE BENCHMARK</span></div>
           <div class="brand-sub" id="meta-runs">UT2004 Hitscan Netcode Benchmark · 166,821 Lightning Gun Shots · 10 Netcodes</div>
         </div>
       </div>
@@ -465,7 +385,6 @@
 
     <nav class="nav" role="tablist" aria-label="Benchmark pages">
       <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-unreg" data-tab="unreg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How Unreg Happens</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trunet" data-tab="trunet"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>What TRUnet v7 Does</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-dataart" data-tab="dataart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Visual Data Explorer</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-overview" data-tab="overview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Benchmark & Ranking</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-scenarios" data-tab="scenarios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenarios & Headshots</button>
@@ -475,21 +394,14 @@
   <!-- ==================== TAB 1: PRIMER + UNREG SIMULATOR ==================== -->
   <section class="panel active" id="tab-unreg" role="tabpanel">
     <div class="hero-banner">
-      <canvas class="hero-art-bg" id="hero-art-canvas"></canvas>
       <div style="position:relative;z-index:1;">
-        <h1 style="margin-bottom:8px;"><em>TRUnet v7</em> · UT2004 Lightning Gun Netcode Benchmark</h1>
+        <h1 style="margin-bottom:8px;">UT2004 Lightning Gun <em>Netcode Benchmark</em></h1>
         <ul class="bullet-list">
-          <li><b>166,821 automated LG shots</b> tested across 10 UT2004 netcodes.</li>
-          <li>Measured with real ping, jitter, packet loss, and dodge movement.</li>
-          <li>Compare Stock, WSUTComp, HexedNET, TUS, MiA, F51 HitReg, and <b>TRUnet v7</b>.</li>
+          <li><b id="hero-shots">166,821 automated LG shots</b> fired by the same bots in the same scenarios on every netcode.</li>
+          <li>Real ping, jitter, packet loss and dodge movement, at 90 and 120 Hz server tickrate.</li>
+          <li>Measures unregs, dropped headshots, ghost hits and movement smoothness, with 95% confidence intervals.</li>
+          <li>Compared: <span id="hero-netcodes">every tested netcode</span>.</li>
         </ul>
-        <div class="server-cta">
-          <span class="live-dot"></span>
-          <span>Try it yourself in UT2004:</span>
-          <code id="server-ip-text">159.195.136.120:7777</code>
-          <button class="copy-ip-btn" id="btn-copy-ip" type="button"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy IP</button>
-          <a class="join-link" href="ut2004://159.195.136.120:7777"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polygon points="6 3 20 12 6 21 6 3"/></svg>Join</a>
-        </div>
       </div>
       <div class="primer-cards">
         <div class="primer-card">
@@ -515,7 +427,7 @@
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>Interactive Unreg Simulator</div>
           <div class="pill" id="unreg-readout">Offset: 26 UU · Result: UNREG</div>
         </div>
-        <div class="card-sub">Pick a failure mode, tweak ping or speed, or click <b>Fire LG</b> to test shots live.</div>
+        <div class="card-sub">Pick a failure mode, tweak ping or speed, or click <b>Fire LG</b>. Each shot freezes time for a moment, so you see where you aimed and where the server checked.</div>
       </div>
 
       <!-- Unified Top Control Strip (matches every other tab!) -->
@@ -612,149 +524,6 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 2: WHAT TRUNET v7 DOES ==================== -->
-  <section class="panel" id="tab-trunet" role="tabpanel">
-    <!-- Big Headline Phrases on Top -->
-    <div class="tru-hero-strip">
-      <div class="tru-phrase" style="--p-accent:#ef4444;">
-        <div class="tru-phrase-top">
-          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
-          <div class="tru-phrase-big" style="margin-bottom:0;">Putting More Trust in the Client</div>
-        </div>
-        <div class="tru-phrase-sub">Uses what the shooter saw to guide close-call checks</div>
-      </div>
-      <div class="tru-phrase" style="--p-accent:#10b981;">
-        <div class="tru-phrase-top">
-          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
-          <div class="tru-phrase-big" style="margin-bottom:0;">Improving Server Algorithms</div>
-        </div>
-        <div class="tru-phrase-sub">Searches ±time rewind history for both body and headshots</div>
-      </div>
-      <div class="tru-phrase" style="--p-accent:#38bdf8;">
-        <div class="tru-phrase-top">
-          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></span>
-          <div class="tru-phrase-big" style="margin-bottom:0;">Bounded Hitbox Tolerances</div>
-        </div>
-        <div class="tru-phrase-sub">10 UU body and 2.0× head radius to absorb engine desync</div>
-      </div>
-      <div class="tru-phrase" style="--p-accent:#a855f7;">
-        <div class="tru-phrase-top">
-          <span class="tru-ico-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <div class="tru-phrase-big" style="margin-bottom:0;">Keeping Server Authority on Misses</div>
-        </div>
-        <div class="tru-phrase-sub">Tolerances stay off on misses; stray server hits are revoked</div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:16px;">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Interactive Shot Evaluation Pipeline</div>
-          <button class="action-btn" id="btn-replay-tru"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay Shot</button>
-        </div>
-        <div class="card-sub">Watch how each netcode handles the exact same dodge, jumping headshot, or near-miss.</div>
-      </div>
-
-      <div class="ctrl-strip">
-        <span class="ctrl-strip-label">Netcode:</span>
-        <div class="ctrl-group" id="tru-nc-btns">
-          <button class="btn-chip" data-tnc="stock"><i class="dot" style="background:#a1a1aa"></i>Stock</button>
-          <button class="btn-chip" data-tnc="tus"><i class="dot" style="background:#a855f7"></i>TUS / MiA</button>
-          <button class="btn-chip" data-tnc="ws"><i class="dot" style="background:#22c55e"></i>WSUTComp</button>
-          <button class="btn-chip active" data-tnc="trunet"><i class="dot" style="background:#ef4444"></i>TRUnet v7</button>
-        </div>
-        <div class="ctrl-divider"></div>
-        <span class="ctrl-strip-label">Test Case:</span>
-        <div class="ctrl-group" id="tru-case-btns">
-          <button class="btn-chip active" data-tcase="dodge">Dodge (Body)</button>
-          <button class="btn-chip" data-tcase="head">Jump (Headshot)</button>
-          <button class="btn-chip" data-tcase="miss">Miss (Anti-Ghost)</button>
-        </div>
-      </div>
-
-      <div class="sim-layout">
-        <div class="sim-left">
-          <div class="canvas-frame">
-            <canvas id="trunet-canvas"></canvas>
-            <div class="canvas-legend">
-              <span><i style="background:#38bdf8"></i>Client view / aim</span>
-              <span><i style="background:#10b981"></i>Server hitbox</span>
-              <span><i style="background:#ef4444"></i>TRUnet v7 tolerance zone (client-hit gated)</span>
-            </div>
-          </div>
-        </div>
-
-        <div style="background:rgba(11,13,19,0.88);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;">
-          <div>
-            <div class="card-title" style="font-size:14.5px;margin-bottom:4px;">Server Decision Steps · <span id="tru-active-name" style="color:var(--tru);">TRUnet v7</span></div>
-            <div id="tru-step-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
-          </div>
-
-          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-            <div class="card-title" style="font-size:13px;" id="tel-heading">Recorded TRUnet v7 Telemetry (61 benchmark runs)</div>
-            <div class="card-sub" style="margin-bottom:6px;font-size:11.5px;">Outcome breakdown of every recorded TRUnet v7 shot where either client or server saw a hit</div>
-            <div class="tel-bar" id="tel-bar"></div>
-            <div class="tel-legend" id="tel-legend"></div>
-
-            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-              <div style="font-family:var(--mono);font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);margin-bottom:8px;">TRUnet v7 Benchmark Headline Rates (Pooled)</div>
-              <div class="mini-kpi-grid" style="margin-top:0;padding-top:0;border-top:none;">
-                <div class="mini-kpi"><span>Damage Lost</span><b>1.24%</b></div>
-                <div class="mini-kpi"><span>Unreg Rate</span><b>0.09%</b></div>
-                <div class="mini-kpi"><span>Dropped Headshots</span><b>3.71%</b></div>
-                <div class="mini-kpi"><span>Ghost Hits</span><b>0.76%</b></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="pillar-grid">
-      <div class="pillar">
-        <span class="pillar-tag" style="background:rgba(239,68,68,0.16);color:#fca5a5;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>1 · Body Tolerance (≤ 10 UU)</span>
-        <h3>Handling Client Extrapolation</h3>
-        <ul class="bullet-list">
-          <li>Runs only when your client saw a hit and ±time search still missed.</li>
-          <li>Accepts the hit if your beam grazed within <b>10 UU</b> of the rewound cylinder.</li>
-          <li><b>Measured:</b> unreg drops from 0.39% to <b>0.09%</b>.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <span class="pillar-tag" style="background:rgba(16,185,129,0.16);color:#6ee7b7;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg>2 · Headshot Search + 2.0× Head Tolerance</span>
-        <h3>Compensating for Animation Desync</h3>
-        <ul class="bullet-list">
-          <li>Standard UTComp stops searching as soon as it finds a body hit.</li>
-          <li>TRUnet v7 checks within <b>2.0× head radius</b> and scans the ±time window when you saw a headshot.</li>
-          <li><b>Measured:</b> dropped headshots fall from 24.3% to <b>3.71%</b> (<span id="pillar-hs-record">5/5 common scenarios won, 40–0</span>).</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <span class="pillar-tag" style="background:rgba(56,189,248,0.16);color:#7dd3fc;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>3 · Anti-Ghost Guard (0.76%)</span>
-        <h3>Client-Gated Checks Only</h3>
-        <ul class="bullet-list">
-          <li>Both tolerances stay <b>off</b> whenever your client missed.</li>
-          <li>Accidental server hits on missed shots are still revoked (41 ghosts blocked).</li>
-          <li><b>Measured:</b> <b>0.76% ghost hits</b> (95% CI overlaps HexedNET at 0.65%).</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <span class="pillar-tag" style="background:rgba(168,85,247,0.16);color:#d8b4fe;"><svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>4 · Comparison with TUS & MiA</span>
-        <h3>How Other Modded Buffers Differ</h3>
-        <ul class="bullet-list">
-          <li>TUS Legacy and MiA disable ±time search, leading to more unregs and 5–7% ghost hits.</li>
-          <li><b>TUS Clamp & Ultra</b> use an integer clamp on float ms, so their buffer evaluates to <b>0 ms</b>.</li>
-          <li><b>TUS Softmax</b> reads quarter-scaled ping, applying its "&lt;35 ms" boost up to ~140 ms.</li>
-        </ul>
-      </div>
-    </div>
-
-    <details class="tech-notes">
-      <summary>Technical implementation notes (UnrealScript identifiers & telemetry codes)</summary>
-      <p><b>Body tolerance:</b> <code>TRUNearMiss()</code> evaluates closest point-to-cylinder distance across <code>±(0.04 + 2·AverDT)</code> when <code>bBelievesHit == true</code>; accepted hits log <code>res=TOL</code> with <code>TRUBodyTolerance=10.0</code>. <b>Headshot search & tolerance:</b> <code>TRUIsHeadShot()</code> checks <code>TRUHeadDist() &lt; HeadRadius * HeadScale * 2.0</code> when <code>bBelievesHead == true</code>, followed by ±time rewind search (<code>TelHeadFix</code>). <b>Anti-ghost guard:</b> when <code>bBelievesHit == false</code>, both tolerances are skipped and WSUTComp's revocation path (<code>res=REV</code>) remains active. <b>TUS bugs:</b> <code>Clamp(Ping * 0.001, ...)</code> uses integer <code>Clamp</code> instead of <code>FClamp</code> (returns 0), and <code>PRI.Ping</code> stores <code>ping / 4</code>. <b>Hitbox rewind:</b> <code>PawnCollisionCopy</code> stores rewound position/rotation/crouch only; <code>IsReasonable</code> enforces a 35 UU eye-position delta.</p>
-    </details>
-  </section>
-
   <!-- ==================== TAB 3: VISUAL DATA EXPLORER ==================== -->
   <section class="panel" id="tab-dataart" role="tabpanel">
     <div class="art-grid">
@@ -788,7 +557,7 @@
           <canvas id="sankey-canvas"></canvas>
         </div>
         <div class="stat-strip" id="sankey-summary"></div>
-        <div class="footnote" style="margin-top:6px;">Minimum bar/ribbon thickness is padded slightly so small rates remain visible; 4,500 head + 4,500 body split yields 8 unregs/10k for TRUnet v7 (0.09% pooled).</div>
+        <div class="footnote" style="margin-top:6px;">Minimum bar/ribbon thickness is padded slightly so small rates remain visible.</div>
       </div>
     </div>
 
@@ -906,7 +675,7 @@
         </table>
       </div>
       <div class="nc-detail-box" id="nc-detail"></div>
-      <div class="footnote" id="f51-note"><b>F51 HitReg and client trust:</b> F51 HitReg lets the shooter's client decide body and head hits, within bounds the server checks against its position history. TRUnet v7 also relies on the client's "I hit" claim, but only to widen fixed server-side tolerances (10 UU body, 2.0× head radius around the server's own head estimate). The benchmark clients always report honestly, so these numbers are the best case for both; how much a modified client could gain is not measured yet.</div>
+      <div class="footnote" id="client-trust-note"><b>Client-side hit claims:</b> some netcodes use what the shooter's client reports. F51 HitReg lets the client decide body and head hits, within bounds the server checks against its position history; TRUnet v7 uses the client's "I hit" claim only to widen fixed server-side tolerances (10 UU body, 2.0× head radius). The benchmark clients always report honestly, so these results are the best case for such netcodes: how much a modified client could gain is not measured.</div>
       <div class="footnote"><b>Methodology:</b> Scored columns (Damage lost, Ghost hits, Smoothness) pool the latest run per scenario over scenarios measured by all 10 netcodes (equal conditions, 95% Wilson / Poisson intervals). Reference columns (Unreg, Dropped Headshots) pool all matching runs weighted by shot count, so headline figures reflect total shot-weighted rates rather than an unweighted average of scenarios.</div>
     </div>
   </section>
@@ -961,9 +730,7 @@ function initHiDPI(id, W, H) {
   return { cvs, ctx, W, H };
 }
 
-const C_HERO   = initHiDPI('hero-art-canvas', 480, 290);
 const C_UNREG  = initHiDPI('unreg-canvas', 720, 420);
-const C_TRUNET = initHiDPI('trunet-canvas', 720, 390);
 const C_RADIAL = initHiDPI('radial-canvas', 600, 480);
 const C_SANKEY = initHiDPI('sankey-canvas', 600, 480);
 
@@ -1047,7 +814,7 @@ const state = {
   fMove: 'all', fTarget: 'all', fNetem: 'all', fTick: 'all',
   weights: { dmg: 4, ghost: 1, snaps: 1 },
   barMetric: 'dmg', scenMetric: 'head', waveMetric: 'head',
-  selectedNc: 'TRUUTComp_t35', radialFocus: 'TRUUTComp_t35', sankeyNc: 'TRUUTComp_t35',
+  selectedNc: null, radialFocus: null, sankeyNc: null,
 };
 
 function getFilteredRuns(ignoreFilters = false) {
@@ -1154,6 +921,9 @@ function computeOverview(ignoreFilters = false) {
 }
 
 const GLOBAL_OVERVIEW = computeOverview(true);
+// every chart starts on the overall #1 of the unfiltered data
+function selectNc(nk) { state.selectedNc = state.radialFocus = state.sankeyNc = nk; }
+selectNc(GLOBAL_OVERVIEW.rows[0]?.nk ?? null);
 
 const tt = document.getElementById('tooltip');
 function showTip(ev, html) {
@@ -1165,34 +935,6 @@ function showTip(ev, html) {
   tt.style.left = x + 'px'; tt.style.top = y + 'px';
 }
 function hideTip() { tt.classList.remove('show'); }
-
-// ==================== HERO ART ====================
-function drawHeroArt(t) {
-  const { ctx, W, H } = C_HERO;
-  ctx.clearRect(0, 0, W, H);
-  const cx = W * 0.72, cy = H * 0.52;
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2 + t * 0.04;
-    const isCoral = i % 2 === 0;
-    const r = 68 + (i % 5) * 26 + Math.sin(t * 0.8 + i) * 5;
-    ctx.strokeStyle = isCoral ? 'rgba(240, 86, 75, 0.36)' : 'rgba(88, 166, 255, 0.34)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx, cy);
-    ctx.quadraticCurveTo(cx + Math.cos(a + 0.18) * r * 0.6, cy + Math.sin(a + 0.18) * r * 0.6, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-    ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, isCoral ? 3 : 2.3, 0, Math.PI * 2);
-    ctx.fillStyle = isCoral ? '#f0564b' : '#58a6ff'; ctx.fill();
-  }
-  for (let k = 0; k < 5; k++) {
-    ctx.beginPath();
-    for (let x = 0; x <= W; x += 8) {
-      const y = cy + Math.sin(x * 0.018 + t * 0.6 + k * 0.55) * (22 + k * 9) + Math.cos(x * 0.008 - k) * 16;
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = k % 2 === 0 ? 'rgba(88, 166, 255, 0.26)' : 'rgba(240, 86, 75, 0.24)';
-    ctx.lineWidth = 1.2; ctx.stroke();
-  }
-}
 
 // ==================== TAB 3: RADIAL POLYGON + DISJOINT SANKEY + WAVEFORMS ====================
 function drawRadialConstellation(t) {
@@ -1451,24 +1193,24 @@ function renderRadialAndSankeyControls() {
     </button>
   `).join('');
   document.querySelectorAll('#radial-pills .btn-chip').forEach(b => {
-    b.addEventListener('click', () => { state.radialFocus = b.dataset.rnk; renderRadialAndSankeyControls(); renderWaveforms(); });
+    b.addEventListener('click', () => { selectNc(b.dataset.rnk); renderRadialAndSankeyControls(); renderWaveforms(); });
   });
 
   const sel = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.radialFocus) || GLOBAL_OVERVIEW.rows[0];
   document.getElementById('radial-summary').innerHTML = `
     <span>Rank: <b style="color:#fff">#${sel.place ?? '–'} (${sel.name})</b></span>
-    <span>Dmg Lost: <b style="color:${sel.nk==='TRUUTComp_t35'?'#34d399':'#fff'}">${sel.stats.dmg ? fmt(sel.stats.dmg.v)+'%' : '–'}</b></span>
-    <span>Dropped Headshots: <b style="color:${sel.nk==='TRUUTComp_t35'?'#34d399':'#fff'}">${fmt(sel.head)}%</b></span>
+    <span>Dmg Lost: <b style="color:#fff">${sel.stats.dmg ? fmt(sel.stats.dmg.v)+'%' : '–'}</b></span>
+    <span>Dropped Headshots: <b style="color:#fff">${fmt(sel.head)}%</b></span>
     <span>Ghost: <b style="color:#fff">${sel.stats.ghost ? fmt(sel.stats.ghost.v)+'%' : '–'}</b></span>
   `;
 
-  const sankeyList = ['TRUUTComp_t35', 'WSUTComp_V30', 'HexedNETv10rc1', 'TRUUTComp_t30', 'TRUUTComp_t92', 'MiA_NewNetv4', 'stock'];
+  const sankeyList = GLOBAL_OVERVIEW.rows.map(r => r.nk);
   document.getElementById('sankey-nc-btns').innerHTML = sankeyList.map(nk => {
     const m = NETCODE_META[nk];
     return `<button class="btn-chip ${state.sankeyNc === nk ? 'active' : ''}" data-snc="${nk}"><i class="dot" style="background:${m.color}"></i>${m.short}</button>`;
   }).join('');
   document.querySelectorAll('#sankey-nc-btns .btn-chip').forEach(b => {
-    b.addEventListener('click', () => { state.sankeyNc = b.dataset.snc; renderRadialAndSankeyControls(); });
+    b.addEventListener('click', () => { selectNc(b.dataset.snc); renderRadialAndSankeyControls(); renderWaveforms(); });
   });
 }
 
@@ -1512,14 +1254,14 @@ function renderWaveforms() {
   // Collect endpoints for collision-free right-hand label placement!
   const endLabels = [];
   for (const nk of order) {
-    const meta = NETCODE_META[nk], isTru = nk === 'TRUUTComp_t35', isFoc = nk === focus;
+    const meta = NETCODE_META[nk], isFoc = nk === focus;
     const pts = scens.map(([, obj], i) => ({ x: sx(i), y: sy(obj.map.get(nk)) }));
     let d = `M ${pts[0].x} ${pts[0].y}`;
     for (let i = 0; i < pts.length - 1; i++) {
       const mx = (pts[i].x + pts[i + 1].x) / 2;
       d += ` C ${mx} ${pts[i].y}, ${mx} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
     }
-    svg += `<path class="wave-path" data-nk="${nk}" d="${d}" fill="none" stroke="${meta.color}" stroke-width="${isFoc ? 3.2 : (isTru ? 2.4 : 1.5)}" opacity="${isFoc ? 1 : (isTru ? 0.85 : 0.42)}" style="cursor:pointer;"/>`;
+    svg += `<path class="wave-path" data-nk="${nk}" d="${d}" fill="none" stroke="${meta.color}" stroke-width="${isFoc ? 3.2 : 1.5}" opacity="${isFoc ? 1 : 0.42}" style="cursor:pointer;"/>`;
     pts.forEach(p => {
       svg += `<circle class="wave-dot" data-nk="${nk}" cx="${p.x}" cy="${p.y}" r="${isFoc ? 4.2 : 2.6}" fill="${isFoc ? '#fff' : meta.color}" stroke="${meta.color}" stroke-width="${isFoc ? 2 : 0}" opacity="${isFoc ? 1 : 0.65}" style="cursor:pointer;"/>`;
     });
@@ -1553,7 +1295,7 @@ function renderWaveforms() {
 
   wrap.querySelectorAll('.wave-path, .wave-dot').forEach(el => {
     const nk = el.dataset.nk, meta = NETCODE_META[nk];
-    el.addEventListener('click', () => { state.radialFocus = nk; renderRadialAndSankeyControls(); renderWaveforms(); });
+    el.addEventListener('click', () => { selectNc(nk); renderRadialAndSankeyControls(); renderWaveforms(); });
     el.addEventListener('mousemove', ev => {
       const vals = scens.map(([, o]) => o.map.get(nk));
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -1567,38 +1309,34 @@ function renderWaveforms() {
   });
 }
 
-const placePill = p => p == null ? '–' : (p === 1 ? TROPHY_SVG : '') + '#' + p;
-const rankOf = (rows, row, key) => row[key] == null ? null : 1 + rows.filter(o => o[key] != null && Math.round(o[key] * 100) < Math.round(row[key] * 100)).length;
 
 // ==================== RENDER OVERVIEW ====================
 function renderOverview() {
   const { rows, pooled } = computeOverview();
-  const tru = rows.find(r => r.nk === 'TRUUTComp_t35') || rows[0];
-  const ws = rows.find(r => r.nk === 'WSUTComp_V30');
   const stock = rows.find(r => r.nk === 'stock');
 
-  document.getElementById('kpi-grid').innerHTML = tru ? `
-    <div class="kpi hero" style="--accent-line:#ef4444">
-      <div class="kpi-label">Overall <span class="pill tru">#${tru.place ?? '–'} OVERALL</span></div>
-      <div class="kpi-val">${tru.score != null ? tru.score.toFixed(2) : '–'} <small>score</small></div>
-      <div class="kpi-delta"><b>TRUnet v7</b> · WSUTComp ${ws?.score != null ? ws.score.toFixed(2) : '–'} <span class="muted">· Stock ${stock?.score != null ? stock.score.toFixed(2) : '–'}</span></div>
-    </div>
-    <div class="kpi" style="--accent-line:#10b981">
-      <div class="kpi-label">Damage Lost <span class="pill live">${placePill(tru.stats.dmg?.place)}</span></div>
-      <div class="kpi-val">${tru.stats.dmg ? fmt(tru.stats.dmg.v) : '–'}<small>%</small></div>
-      <div class="kpi-delta"><b>${ws?.stats.dmg && tru.stats.dmg ? (ws.stats.dmg.v / tru.stats.dmg.v).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${ws?.stats.dmg ? fmt(ws.stats.dmg.v) + '%' : '–'}) <span class="muted">· Stock ${stock?.stats.dmg ? fmt(stock.stats.dmg.v) + '%' : '–'}</span></div>
-    </div>
-    <div class="kpi" style="--accent-line:#38bdf8">
-      <div class="kpi-label">Unreg (All Shots) <span class="pill live">${placePill(rankOf(rows, tru, 'unreg'))}</span></div>
-      <div class="kpi-val">${fmt(tru.unreg)}<small>%</small></div>
-      <div class="kpi-delta"><b>${ws?.unreg && tru.unreg ? (ws.unreg / tru.unreg).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${fmt(ws?.unreg)}%) <span class="muted">· Stock ${fmt(stock?.unreg)}%</span></div>
-    </div>
-    <div class="kpi" style="--accent-line:#fbbf24">
-      <div class="kpi-label">Dropped Headshots <span class="pill live">${placePill(rankOf(rows, tru, 'head'))}</span></div>
-      <div class="kpi-val">${fmt(tru.head)}<small>%</small></div>
-      <div class="kpi-delta"><b>${ws?.head && tru.head ? (ws.head / tru.head).toFixed(1) + '× lower' : ''}</b> than WSUTComp (${fmt(ws?.head)}%) <span class="muted">· Stock ${fmt(stock?.head)}%</span></div>
-    </div>
-  ` : '<div class="kpi">No data matches the active filter.</div>';
+  // One card per metric: who leads it under the active filters, the runner-up and the Stock baseline (lower is better everywhere)
+  const leaderCard = (label, accent, get, show, hero = false) => {
+    const have = rows.filter(r => get(r) != null).sort((a, b) => get(a) - get(b));
+    if (!have.length) return '';
+    const [a, b] = have;
+    const base = stock && stock !== a && get(stock) != null ? ` <span class="muted">· Stock ${show(get(stock))}</span>` : '';
+    return `<div class="kpi${hero ? ' hero' : ''}" style="--accent-line:${accent};cursor:pointer;" data-pick-nc="${a.nk}" title="Select ${a.name}">
+      <div class="kpi-label">${label} <span class="pill live">${TROPHY_SVG}#1</span></div>
+      <div class="kpi-leader"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${a.name}</div>
+      <div class="kpi-val">${show(get(a), true)}</div>
+      <div class="kpi-delta">${b ? `#2 ${b.short} <b>${show(get(b))}</b>` : ''}${base}</div>
+    </div>`;
+  };
+  const pct = (v, big) => v == null ? '–' : `${fmt(v)}${big ? '<small>%</small>' : '%'}`;
+  const cards = [
+    leaderCard('Overall Score', '#ef4444', r => r.score, (v, big) => v == null ? '–' : `${v.toFixed(2)}${big ? ' <small>avg. place</small>' : ''}`, true),
+    leaderCard('Damage Lost', '#10b981', r => r.stats.dmg?.v, pct),
+    leaderCard('Unreg (All Shots)', '#38bdf8', r => r.unreg, pct),
+    leaderCard('Dropped Headshots', '#fbbf24', r => r.head, pct),
+    leaderCard('Ghost Hits', '#a855f7', r => r.stats.ghost?.v, pct),
+  ].join('');
+  document.getElementById('kpi-grid').innerHTML = cards || '<div class="kpi">No data matches the active filter.</div>';
 
   document.getElementById('th-dmg').innerHTML = `Damage lost <small>×${state.weights.dmg} · ${pooled.dmg.common} scenarios</small>`;
   document.getElementById('th-ghost').innerHTML = `Ghost hits <small>×${state.weights.ghost} · ${pooled.ghost.common} scenarios</small>`;
@@ -1627,7 +1365,7 @@ function renderOverview() {
     </tr>`;
   }).join('');
 
-  tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { state.selectedNc = tr.dataset.nk; renderOverview(); }));
+  tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { selectNc(tr.dataset.nk); renderOverview(); }));
 
   const sel = rows.find(r => r.nk === state.selectedNc) || rows[0];
   if (sel) {
@@ -1710,8 +1448,8 @@ function renderScatter(rows) {
     return { x1, y1: y - 12, x2: x1 + w, y2: y + 4 };
   };
   for (const item of density) {
-    const p = item.p, cx = sx(p.stats.dmg.v), cy = sy(p.stats.ghost.v), isTru = p.nk === 'TRUUTComp_t35';
-    mCtx.font = `${isTru ? 700 : 500} ${isTru ? 11.5 : 10}px ${sansStack}`;
+    const p = item.p, cx = sx(p.stats.dmg.v), cy = sy(p.stats.ghost.v), isSel = p.nk === state.selectedNc;
+    mCtx.font = `${isSel ? 700 : 500} ${isSel ? 11.5 : 10}px ${sansStack}`;
     const w = Math.ceil(mCtx.measureText(p.short).width) + 10;
     let best = null, bestScore = Infinity;
     for (const [dx, dy, anchor] of cands) {
@@ -1755,7 +1493,7 @@ function renderScatter(rows) {
   }
 
   for (const lb of placed) {
-    const p = lb.p, isTru = p.nk === 'TRUUTComp_t35';
+    const p = lb.p, isSel = p.nk === state.selectedNc;
     svg += `<line x1="${sx(p.stats.dmg.ci[0])}" y1="${lb.cy}" x2="${sx(p.stats.dmg.ci[1])}" y2="${lb.cy}" stroke="${p.color}" stroke-width="1.5" opacity="0.45"/>`;
     svg += `<line x1="${lb.cx}" y1="${sy(p.stats.ghost.ci[0])}" x2="${lb.cx}" y2="${sy(p.stats.ghost.ci[1])}" stroke="${p.color}" stroke-width="1.5" opacity="0.45"/>`;
     if (!isMob && Math.hypot(lb.x - lb.cx, lb.y - lb.cy) > 15) {
@@ -1763,12 +1501,12 @@ function renderScatter(rows) {
       svg += `<line x1="${lb.cx}" y1="${lb.cy}" x2="${lx}" y2="${lb.y - 3}" stroke="${p.color}" stroke-width="1" opacity="0.55"/>`;
     }
     const px = isMob ? lb.bx : lb.cx, py = isMob ? lb.by : lb.cy;
-    if (isTru) svg += `<circle cx="${px}" cy="${py}" r="15" fill="${p.color}" opacity="0.18"/>`;
-    svg += `<circle class="sc-pt" data-nk="${p.nk}" cx="${px}" cy="${py}" r="${isMob ? 11 : (isTru ? 7.5 : 5.5)}" fill="${p.color}" stroke="#0b0d12" stroke-width="1.8" style="cursor:pointer"/>`;
+    if (isSel) svg += `<circle cx="${px}" cy="${py}" r="15" fill="${p.color}" opacity="0.18"/>`;
+    svg += `<circle class="sc-pt" data-nk="${p.nk}" cx="${px}" cy="${py}" r="${isMob ? 11 : (isSel ? 7.5 : 5.5)}" fill="${p.color}" stroke="#0b0d12" stroke-width="1.8" style="cursor:pointer"/>`;
     if (isMob) {
       svg += `<text x="${px}" y="${py + 4}" text-anchor="middle" fill="#090a0e" font-size="12" font-weight="800" font-family="var(--mono)" style="pointer-events:none">${lb.rankIdx}</text>`;
     } else {
-      svg += `<text x="${lb.x}" y="${lb.y}" text-anchor="${lb.anchor}" fill="${isTru ? '#fff' : '#d2cfd9'}" font-size="${isTru ? 11.5 : 10}" font-weight="${isTru ? 700 : 500}" font-family="var(--sans)">${p.short}</text>`;
+      svg += `<text x="${lb.x}" y="${lb.y}" text-anchor="${lb.anchor}" fill="${isSel ? '#fff' : '#d2cfd9'}" font-size="${isSel ? 11.5 : 10}" font-weight="${isSel ? 700 : 500}" font-family="var(--sans)">${p.short}</text>`;
     }
   }
   svg += `</svg>`;
@@ -1784,7 +1522,7 @@ function renderScatter(rows) {
       <div class="tt-row"><span>Smoothness:</span><b>${p.stats.snaps ? fmt(p.stats.snaps.v) + '/min' : '–'}</b></div>
     `));
     el.addEventListener('mouseleave', hideTip);
-    el.addEventListener('click', () => { state.selectedNc = p.nk; renderOverview(); });
+    el.addEventListener('click', () => { selectNc(p.nk); renderOverview(); });
   });
 }
 
@@ -1810,15 +1548,15 @@ function renderBars(rows) {
   if (!items.length) { wrap.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-dim);">No data for this filter.</div>'; return; }
   const maxV = Math.max(...items.map(i => i.ci ? i.ci[1] : i.v), 1) * 1.08;
   wrap.innerHTML = items.map((it, idx) => {
-    const pct = Math.max(1.2, (it.v / maxV) * 100), isTru = it.nk === 'TRUUTComp_t35';
+    const pct = Math.max(1.2, (it.v / maxV) * 100), isSel = it.nk === state.selectedNc;
     const ciHtml = it.ci ? `<div style="position:absolute;top:50%;left:${(it.ci[0]/maxV)*100}%;width:${Math.max(0.5,((it.ci[1]-it.ci[0])/maxV)*100)}%;height:2px;background:rgba(255,255,255,0.68);transform:translateY(-50%);pointer-events:none;"></div>` : '';
     return `
       <div style="display:grid;grid-template-columns:138px 1fr 68px;align-items:center;gap:10px;margin-bottom:9px;cursor:pointer;" data-pick-nc="${it.nk}">
-        <div style="font-size:12px;font-weight:${isTru ? 700 : 500};color:${isTru ? '#fff' : 'var(--text-dim)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;">
+        <div style="font-size:12px;font-weight:${isSel ? 700 : 500};color:${isSel ? '#fff' : 'var(--text-dim)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;">
           <span style="width:7px;height:7px;border-radius:50%;background:${it.color};flex-shrink:0;"></span>${it.short}
         </div>
         <div style="position:relative;height:19px;background:rgba(255,255,255,0.045);border-radius:5px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:${it.color};opacity:${isTru ? 0.96 : 0.74};border-radius:5px;transition:width 0.35s ease;${isTru ? 'box-shadow:0 0 14px rgba(239,68,68,0.55);' : ''}"></div>
+          <div style="height:100%;width:${pct}%;background:${it.color};opacity:${isSel ? 0.96 : 0.74};border-radius:5px;transition:width 0.35s ease;${isSel ? `box-shadow:0 0 14px ${it.color}8c;` : ''}"></div>
           ${ciHtml}
         </div>
         <div style="font-family:var(--mono);font-size:12px;font-weight:${idx === 0 ? 700 : 500};color:${idx === 0 ? '#34d399' : '#fff'};text-align:right;">
@@ -1875,12 +1613,12 @@ function renderScenarios() {
   });
 
   ncStats.forEach((nc, i) => {
-    const y = mt + i * rowH + rowH / 2, isTru = nc.nk === 'TRUUTComp_t35';
-    if (isTru) svg += `<rect x="0" y="${y - rowH/2 + 2}" width="${W}" height="${rowH - 4}" rx="6" fill="rgba(239,68,68,0.09)"/>`;
+    const y = mt + i * rowH + rowH / 2, isSel = nc.nk === state.selectedNc;
+    if (isSel) svg += `<rect x="0" y="${y - rowH/2 + 2}" width="${W}" height="${rowH - 4}" rx="6" fill="${nc.color}" fill-opacity="0.1"/>`;
     svg += `<line x1="${ml}" y1="${y}" x2="${ml + pw}" y2="${y}" stroke="rgba(255,255,255,0.06)"/>`;
     svg += `<text x="12" y="${y + 4}" fill="#787688" font-size="11" font-family="var(--mono)">${i + 1}</text>`;
     svg += `<circle cx="34" cy="${y}" r="4.5" fill="${nc.color}"/>`;
-    svg += `<text x="46" y="${y + 4}" fill="${isTru ? '#fff' : '#d2cfd9'}" font-size="12" font-weight="${isTru ? 700 : 500}" font-family="var(--sans)">${nc.name}</text>`;
+    svg += `<text x="46" y="${y + 4}" fill="${isSel ? '#fff' : '#d2cfd9'}" font-size="12" font-weight="${isSel ? 700 : 500}" font-family="var(--sans)">${nc.name}</text>`;
     for (const d of nc.diffs) svg += `<circle class="dp-dot" data-sk="${d.sk}" data-nk="${nc.nk}" cx="${sx(d.diff)}" cy="${y}" r="4.2" fill="rgba(10,12,18,0.85)" stroke="${nc.color}" stroke-width="1.8" style="cursor:pointer;"/>`;
     const mx = sx(nc.meanBehind);
     svg += `<line x1="${mx}" y1="${y - 9}" x2="${mx}" y2="${y + 9}" stroke="#fff" stroke-width="2.2"/>`;
@@ -1918,7 +1656,7 @@ function renderScenarios() {
       <div class="scen-chips"><span class="chip hi">${shortNetem(r.netem).split(' · ')[0]}</span><span class="chip">${r.move ? 'moving' : 'still'}</span><span class="chip">${r.target === 'bot' ? 'bot' : 'client'}</span><span class="chip">${r.tick} Hz</span></div>
       ${list.map((it, i) => `
         <div style="display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;">
-          <span style="color:${it.nk==='TRUUTComp_t35'?'#fff':'var(--text-dim)'};font-weight:${it.nk==='TRUUTComp_t35'?700:400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.short}</span>
+          <span style="color:${it.nk===state.selectedNc?'#fff':'var(--text-dim)'};font-weight:${it.nk===state.selectedNc?700:400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.short}</span>
           <div style="height:7px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${Math.max(2,(it.v/maxV)*100)}%;background:${it.color};border-radius:4px;"></div></div>
           <span style="font-family:var(--mono);text-align:right;color:${i===0?'#34d399':'var(--text)'};font-weight:${i===0?700:400};">${fmt(it.v)}%</span>
         </div>`).join('')}
@@ -1932,9 +1670,11 @@ const R_PX = 26;
 const HITBOX_R_UU = 25.0;
 const UU_PER_PX = HITBOX_R_UU / R_PX;
 
+// Hit-stop: a shot freezes simulation time so the beam, the aim point and the server's hitbox are shown at the same instant
+const SHOT_FREEZE_SECS = 1.8, BEAM_FADE_SECS = 0.35, AUTOFIRE_GAP_SECS = 2.2;
 const unregSim = {
   mode: 'stock', ping: 55, jitter: 8, speed: 580, tick: 90, timeScale: 0.5,
-  paused: REDUCED_MOTION, autoFire: !REDUCED_MOTION, t: 0, realT: 0, lastShotRealT: -10, shotFlash: 0, lastShotInfo: null
+  paused: REDUCED_MOTION, autoFire: !REDUCED_MOTION, t: 0, realT: 0, lastShotRealT: -10, freeze: 0, shotFlash: 0, lastShotInfo: null
 };
 
 function getTargetX(t, mode, speed) {
@@ -2024,7 +1764,7 @@ function getTopDownPositions(t) {
 }
 
 function triggerUnregShot() {
-  unregSim.shotFlash = 1.0; unregSim.lastShotRealT = unregSim.realT;
+  unregSim.freeze = SHOT_FREEZE_SECS; unregSim.shotFlash = 1.0; unregSim.lastShotRealT = unregSim.realT;
   if (unregSim.mode === 'head') {
     const h = getHeadPositions(unregSim.t);
     const isHead = h.distPx <= h.headR;
@@ -2044,6 +1784,18 @@ function triggerUnregShot() {
   }
   unregSim.lastShotInfo = { clientX: p.clientX, serverX: p.evalServerX, offsetUU: p.offsetUU, verdict, color };
   document.getElementById('unreg-readout').innerHTML = `Offset: <b style="color:#fff">${p.offsetUU} UU</b> · <b style="color:${color}">${verdict}</b>`;
+}
+
+function drawFreezeBadge(ctx, W, color) {
+  if (unregSim.freeze <= 0) return;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.globalAlpha = 0.55 * unregSim.shotFlash; ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, W - 3, C_UNREG.H - 3);
+  ctx.restore();
+  drawHaloText(ctx, '❚❚ TIME FROZEN AT SHOT', W - 20, 50, '#e5e2eb', 'right', '700 10.5px ui-monospace, monospace');
+  const bw = 150, left = unregSim.freeze / SHOT_FREEZE_SECS;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 20 - bw, 57, bw, 3);
+  ctx.fillStyle = color; ctx.fillRect(W - 20 - bw, 57, bw * left, 3);
 }
 
 function drawUnregCanvas() {
@@ -2091,6 +1843,7 @@ function drawUnregCanvas() {
       ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.lineTo(info.cliHeadX, info.cliHeadY); ctx.stroke();
       ctx.beginPath(); ctx.arc(info.cliHeadX, info.cliHeadY, 13 * (1.35 - unregSim.shotFlash * 0.35), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       drawHaloText(ctx, info.verdict, W / 2, 108, info.color, 'center', '700 17px ui-monospace, monospace');
+      drawFreezeBadge(ctx, W, info.color);
     }
 
     // Fixed-column anchored labels (NEVER collide with spheres or each other!)
@@ -2129,10 +1882,15 @@ function drawUnregCanvas() {
 
   if (unregSim.shotFlash > 0 && unregSim.lastShotInfo) {
     const info = unregSim.lastShotInfo, sAng = Math.atan2(p.targetY - p.shooterY, info.clientX - p.shooterX);
-    ctx.save(); ctx.strokeStyle = info.color; ctx.lineWidth = 4 * Math.min(1, unregSim.shotFlash * 1.3); ctx.shadowColor = info.color; ctx.shadowBlur = 16;
+    const reach = Math.hypot(info.clientX - p.shooterX, p.targetY - p.shooterY) + 46;
+    ctx.save(); ctx.globalAlpha = unregSim.shotFlash; ctx.strokeStyle = info.color; ctx.lineWidth = 4; ctx.shadowColor = info.color; ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.moveTo(p.shooterX + Math.cos(sAng) * 18, p.shooterY + Math.sin(sAng) * 18);
-    ctx.lineTo(p.shooterX + Math.cos(sAng) * 355, p.shooterY + Math.sin(sAng) * 355); ctx.stroke(); ctx.restore();
-    drawHaloText(ctx, info.verdict, W / 2, 82, info.color, 'center', '700 16.5px ui-monospace, monospace');
+    ctx.lineTo(p.shooterX + Math.cos(sAng) * reach, p.shooterY + Math.sin(sAng) * reach); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(info.clientX - 7, p.targetY - 7); ctx.lineTo(info.clientX + 7, p.targetY + 7);
+    ctx.moveTo(info.clientX + 7, p.targetY - 7); ctx.lineTo(info.clientX - 7, p.targetY + 7); ctx.stroke(); ctx.restore();
+    drawHaloText(ctx, info.verdict, W / 2, 92, info.color, 'center', '700 16.5px ui-monospace, monospace');
+    drawFreezeBadge(ctx, W, info.color);
   }
 
   // Circles (radius = R_PX = 26px === 25.0 UU!)
@@ -2160,181 +1918,21 @@ function drawUnregCanvas() {
   drawHaloText(ctx, 'Shooter (LG)', p.shooterX, p.shooterY + 34, '#f4f1ea', 'center', '600 11px ui-monospace, monospace');
 }
 
-// ==================== TAB 2: TRUNET PIPELINE (EXACT GEOMETRY & UNIFIED MUZZLE ORIGIN) ====================
-const truSim = { nc: 'trunet', tcase: 'dodge', prog: 0 };
-const TRU_SHOOTER_X = 360, TRU_SHOOTER_Y = 342, TRU_MUZZLE_Y = TRU_SHOOTER_Y - 16, TRU_CY = 165;
-const TRU_DODGE_AIM_X = 393.4, TRU_MISS_AIM_X = 396.0;
-function truEdgeUU(aimX, cylX) {
-  const rdx = aimX - TRU_SHOOTER_X, rdy = TRU_CY - TRU_MUZZLE_Y, rlen = Math.hypot(rdx, rdy) || 1;
-  const perpPx = Math.abs((cylX - TRU_SHOOTER_X) * rdy - (TRU_CY - TRU_MUZZLE_Y) * rdx) / rlen;
-  return Math.max(0, (perpPx - R_PX) * UU_PER_PX);
-}
-const DODGE_UU_STR = truEdgeUU(TRU_DODGE_AIM_X, 360).toFixed(1);
-
-const TRU_SCENARIOS = {
-  dodge: {
-    title: 'Dodge Reversal: Client Saw Hit',
-    steps: {
-      stock: [{ ok: false, label: '1. No Time Rewind', text: 'Checks live position. Target already dodged 31 UU away → UNREG (0 HP).' }],
-      tus: [{ ok: true, label: '1. Fixed-Buffer Rewind', text: 'Rewinds using a fixed buffer (0 ms in TUS Clamp Mode due to an integer bug).' }, { ok: false, label: '2. Single Trace (no search)', text: `Extrapolated shot sits ${DODGE_UU_STR} UU outside the cylinder → UNREG (0 HP).` }],
-      ws: [{ ok: true, label: '1. Time-Travel Rewind', text: 'Rewinds the hitbox cylinder to the firing timestamp.' }, { ok: false, label: '2. ±Time Window Search', text: `Client extrapolated into empty space. Beam stays ${DODGE_UU_STR} UU outside → UNREG (0 HP).` }],
-      trunet: [{ ok: true, label: '1. Rewind + ±Time Search', text: 'First tries an exact cylinder hit in the history window.' }, { ok: true, label: '2. Body Tolerance (≤ 10.0 UU)', text: `Client saw a hit. Beam grazed ${DODGE_UU_STR} UU ≤ 10.0 UU → HIT REGISTERED (70 HP)!` }]
-    }
-  },
-  head: {
-    title: 'Jump / Strafe: Client Saw Headshot',
-    steps: {
-      stock: [{ ok: false, label: '1. No Time Rewind', text: 'Both body and head moved away on the live server → UNREG (0 HP).' }],
-      tus: [{ ok: true, label: '1. Body Rewind', text: 'Hits the body cylinder (70 HP).' }, { ok: false, label: '2. Static Pose Head Check', text: 'Server head sphere is offset from animation → dropped headshot (-70 HP).' }],
-      ws: [{ ok: true, label: '1. Body Hit Found', text: 'Hits the body cylinder (70 HP), so ±time search stops.' }, { ok: false, label: '2. Standard Head Check (1.0× R)', text: 'Ray misses the server\'s guessed head sphere → DROPPED HEADSHOT (70 HP).' }],
-      trunet: [{ ok: true, label: '1. Body Hit + Client Saw Headshot', text: 'Server knows your client aimed at and hit the head.' }, { ok: true, label: '2. Headshot Tolerance (2.0× R) + Search', text: 'Ray passes within 2.0× head radius → HEADSHOT REGISTERED (140 HP)!' }]
-    }
-  },
-  miss: {
-    title: 'Player Missed by 8 UU: Anti-Ghost Test',
-    steps: {
-      stock: [{ ok: false, label: '1. Target Walks Into Ray', text: 'Player missed, but target walked into the ray → GHOST HIT (21.2%).' }],
-      tus: [{ ok: false, label: '1. Fixed Buffer, No Anti-Ghost Guard', text: 'Buffer mismatch slides target under the missed ray → GHOST HIT (4.8–7.0%).' }],
-      ws: [{ ok: true, label: '1. Anti-Ghost Revocation', text: 'Client missed → server checks ±window and revokes the accidental hit.' }],
-      trunet: [{ ok: true, label: '1. Tolerance Locked (Client Missed)', text: 'Body and headshot tolerances NEVER run when you miss.' }, { ok: true, label: '2. Active Anti-Ghost Guard', text: 'Full revocation check → 0.76% ghost hits (95% CI overlaps HexedNET).' }]
-    }
-  }
-};
-
-function renderTruSteps() {
-  document.getElementById('tru-active-name').textContent = { stock: 'Stock', tus: 'TUS / MiA', ws: 'WSUTComp', trunet: 'TRUnet v7' }[truSim.nc];
-  document.getElementById('tru-step-list').innerHTML = TRU_SCENARIOS[truSim.tcase].steps[truSim.nc].map(s => `
-    <div style="padding:10px 12px;border-radius:9px;background:${s.ok ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)'};border:1px solid ${s.ok ? 'rgba(16,185,129,0.34)' : 'rgba(239,68,68,0.34)'};">
-      <div style="font-size:12.5px;font-weight:700;color:${s.ok ? '#34d399' : '#fca5a5'};margin-bottom:3px;">${s.ok ? '✓' : '✕'} ${s.label}</div>
-      <div style="font-size:12px;color:var(--text-dim);line-height:1.45;">${s.text}</div>
-    </div>`).join('');
-}
-
-function drawTrunetCanvas() {
-  const { ctx, W, H } = C_TRUNET;
-  ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,0.032)'; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-  const p = Math.min(1, truSim.prog), nc = truSim.nc, tc = truSim.tcase;
-  drawHaloText(ctx, TRU_SCENARIOS[tc].title.toUpperCase(), 20, 26, '#b4b2c0', 'left', '600 10.5px ui-monospace, monospace');
-  const cx = TRU_SHOOTER_X, cy = TRU_CY;
-
-  if (tc === 'head') {
-    const headR = 23;
-    const srvShift = nc === 'stock' ? 124 : 0;
-    const srvX = cx - 10 + srvShift, srvY = cy - 22;
-    const cliX = cx + 14, cliY = cy - 2;
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.setLineDash([5, 4]);
-    ctx.strokeRect(cx - 48 + srvShift, cy - 50, 96, 152); ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(cx - 48 + srvShift, cy - 50, 96, 152);
-
-    if (nc === 'trunet') {
-      ctx.beginPath(); ctx.arc(srvX, srvY, headR * 2.0 * Math.min(1, p * 1.8), 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
-    }
-    ctx.beginPath(); ctx.arc(srvX, srvY, headR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(16,185,129,0.2)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cliX, cliY, headR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56,189,248,0.16)'; ctx.fill(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
-
-    const bx = W / 2 + (cliX - W / 2) * Math.min(1, p * 2.0);
-    const by = H + (cliY - H) * Math.min(1, p * 2.0);
-    const hitCol = nc === 'trunet' ? '#10b981' : (nc === 'stock' ? '#ef4444' : '#f59e0b');
-    ctx.strokeStyle = hitCol; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.moveTo(W / 2, H); ctx.lineTo(bx, by); ctx.stroke();
-    if (p > 0.45) { ctx.beginPath(); ctx.arc(cliX, cliY, 9, 0, Math.PI * 2); ctx.stroke(); }
-
-    const distRatio = (Math.hypot(cliX - srvX, cliY - srvY) / headR).toFixed(2);
-    if (nc === 'trunet') drawHaloText(ctx, '2.0× Head Tolerance', srvX - 54, srvY - 34, '#fca5a5', 'right', '600 10.5px ui-monospace, monospace');
-    drawHaloText(ctx, nc === 'stock' ? 'Live server (moved)' : 'Server head estimate', srvX + (nc==='stock'?30:-34), srvY + 4, '#34d399', nc==='stock'?'left':'right', '600 10.5px ui-monospace, monospace');
-    drawHaloText(ctx, 'Client head (aim)', cliX + (nc==='stock'?-34:34), cliY + 18, '#7dd3fc', nc==='stock'?'right':'left', '600 10.5px ui-monospace, monospace');
-
-    if (p > 0.45) {
-      const txt = nc === 'trunet' ? `HEADSHOT REGISTERED (140 HP) · Offset = ${distRatio}× R ≤ 2.0×`
-                : (nc === 'stock' ? 'UNREG (0 HP): Live body & head moved clear' : `DROPPED HEADSHOT (70 HP Body Only) · Offset ${distRatio}× R > 1.0×`);
-      drawHaloText(ctx, txt, W / 2, 344, nc === 'trunet' ? '#34d399' : '#f87171', 'center', '700 14px ui-monospace, monospace');
-    }
-    return;
-  }
-
-  const shooterX = TRU_SHOOTER_X, shooterY = TRU_SHOOTER_Y, muzzleY = TRU_MUZZLE_Y, cylR = R_PX;
-  const tolPx = 10.0 / UU_PER_PX;
-  const beamTargetX = tc === 'miss' ? TRU_MISS_AIM_X : TRU_DODGE_AIM_X;
-  [280, 305, 332, 356, 360, 352, 335].forEach((tx, idx) => { ctx.beginPath(); ctx.arc(tx, cy, 3.6, 0, Math.PI * 2); ctx.fillStyle = `rgba(16, 185, 129, ${0.2 + idx * 0.08})`; ctx.fill(); });
-
-  const srvCylX = tc === 'miss'
-    ? (nc === 'stock' ? 402 : (nc === 'tus' ? 382 : 360))
-    : (nc === 'stock' ? 438 : 360);
-
-  const edgeUU = truEdgeUU(beamTargetX, srvCylX);
-
-  if (nc === 'trunet' && tc === 'dodge') {
-    ctx.beginPath(); ctx.arc(srvCylX, cy, (cylR + tolPx) * Math.min(1, p * 1.8), 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.14)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
-  }
-
-  const curY = muzzleY - (muzzleY - 82) * Math.min(1, p * 2.0);
-  const curX = shooterX + (beamTargetX - shooterX) * ((muzzleY - curY) / (muzzleY - cy));
-  const hitOk = (tc === 'dodge' && nc === 'trunet') || (tc === 'miss' && (nc === 'trunet' || nc === 'ws'));
-  ctx.strokeStyle = hitOk ? '#10b981' : '#ef4444'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(shooterX, muzzleY); ctx.lineTo(curX, curY); ctx.stroke();
-
-  ctx.beginPath(); ctx.arc(srvCylX, cy, cylR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(16, 185, 129, 0.22)'; ctx.fill(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.4; ctx.stroke();
-  if (tc === 'dodge') {
-    ctx.beginPath(); ctx.arc(beamTargetX, cy, cylR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(56, 189, 248, 0.12)'; ctx.fill();
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
-  }
-  ctx.beginPath(); ctx.arc(shooterX, shooterY, 16, 0, Math.PI * 2); ctx.fillStyle = 'rgba(239, 68, 68, 0.25)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
-
-  // Labels placed cleanly left/right away from BOTH beam and trail dots!
-  if (nc === 'trunet' && tc === 'dodge') drawHaloText(ctx, '+10.0 UU Tolerance', srvCylX - 46, cy - 30, '#fca5a5', 'right', '600 10.5px ui-monospace, monospace');
-  if (nc === 'trunet' && tc === 'miss') drawHaloText(ctx, 'Client missed → LOCKED', srvCylX - 40, cy - 30, '#7dd3fc', 'right', '600 10.5px ui-monospace, monospace');
-  const lblSide = srvCylX > shooterX ? 1 : -1;
-  drawHaloText(ctx, nc === 'stock' ? 'Live server target' : (nc === 'tus' && tc === 'miss' ? 'Buffered target' : 'Rewound hitbox'), srvCylX + lblSide * 34, cy + 32, '#34d399', lblSide < 0 ? 'right' : 'left', '600 10.5px ui-monospace, monospace');
-  if (tc === 'dodge') drawHaloText(ctx, 'Client (extrapolated)', beamTargetX + 34, cy - 12, '#7dd3fc', 'left', '600 10.5px ui-monospace, monospace');
-
-  if (p > 0.45) {
-    const msg = tc === 'dodge'
-      ? (nc === 'trunet' ? `HIT REGISTERED (${edgeUU.toFixed(1)} UU ≤ 10.0 UU · 70 HP)` : `UNREG (0 HP): grazed ${edgeUU.toFixed(1)} UU outside cylinder`)
-      : ((nc === 'trunet' || nc === 'ws') ? `PROPERLY MISSED (${edgeUU.toFixed(1)} UU clear · anti-ghost)` : 'FALSE GHOST HIT: target intersected missed ray!');
-    drawHaloText(ctx, msg, W / 2, 66, hitOk ? '#34d399' : '#f87171', 'center', '700 14px ui-monospace, monospace');
-  }
-}
-
-function renderTelemetry() {
-  const t = RAW.telV7;
-  document.getElementById('tel-heading').textContent = `Recorded TRUnet v7 Telemetry (${RAW.v7Runs} TRUnet v7 runs)`;
-  const items = [
-    { k: 'HIT', label: 'Direct Hit', color: '#059669', v: t.HIT },
-    { k: 'FIX', label: '±Time Fix', color: '#3b82f6', v: t.FIX },
-    { k: 'TOL', label: 'Tolerance Save', color: '#22d3ee', v: t.TOL },
-    { k: 'REV', label: 'Ghost Revoked', color: '#a855f7', v: t.REV },
-    { k: 'GHOST', label: 'Ghost Hit', color: '#d97706', v: t.GHOST },
-    { k: 'UNREG', label: 'Unreg', color: '#ef4444', v: t.UNREG },
-  ];
-  const sum = items.reduce((a, x) => a + x.v, 0) || 1;
-  document.getElementById('tel-bar').innerHTML = items.map(x => `<div class="tel-seg" style="width:${Math.max(x.v ? 0.8 : 0, (x.v / sum) * 100)}%;background:${x.color}" title="${x.label}: ${x.v}"></div>`).join('');
-  document.getElementById('tel-legend').innerHTML = items.map(x => `<span><i style="background:${x.color}"></i>${x.label}: <b style="color:#fff">${x.v.toLocaleString('en-US')}</b></span>`).join('');
-}
-
 // ==================== ANIMATION LOOP ====================
 let lastTs = performance.now(), animT = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTs) / 1000);
   lastTs = now; animT += dt;
   if (state.tab === 'unreg') {
-    if (!REDUCED_MOTION) drawHeroArt(animT * 0.55); else if (animT < 0.1) drawHeroArt(0);
-    if (!unregSim.paused) {
+    if (unregSim.freeze > 0) {
+      unregSim.freeze = Math.max(0, unregSim.freeze - dt);
+    } else if (!unregSim.paused) {
       unregSim.realT += dt;
       unregSim.t += dt * unregSim.timeScale;
-      if (unregSim.autoFire && unregSim.realT - unregSim.lastShotRealT > 3.2) triggerUnregShot();
+      if (unregSim.autoFire && unregSim.realT - unregSim.lastShotRealT > AUTOFIRE_GAP_SECS) triggerUnregShot();
     }
-    if (unregSim.shotFlash > 0) unregSim.shotFlash = Math.max(0, unregSim.shotFlash - dt * 0.42);
+    unregSim.shotFlash = Math.min(1, unregSim.freeze / BEAM_FADE_SECS);
     drawUnregCanvas();
-  } else if (state.tab === 'trunet') {
-    if (truSim.prog < 1) truSim.prog = Math.min(1, truSim.prog + (REDUCED_MOTION ? 1 : dt * 0.36));
-    drawTrunetCanvas();
   } else if (state.tab === 'dataart') {
     drawRadialConstellation(animT);
     drawSankeyFlow(dt);
@@ -2362,13 +1960,12 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     if (state.tab === 'overview') renderOverview();
     if (state.tab === 'scenarios') renderScenarios();
     if (state.tab === 'dataart') { renderRadialAndSankeyControls(); renderWaveforms(); }
-    if (state.tab === 'trunet') { truSim.prog = 0; renderTruSteps(); }
   });
 });
 
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  const map = { '1': 'unreg', '2': 'trunet', '3': 'dataart', '4': 'overview', '5': 'scenarios' };
+  const map = { '1': 'unreg', '2': 'dataart', '3': 'overview', '4': 'scenarios' };
   if (map[e.key]) document.querySelector(`.tab-btn[data-tab="${map[e.key]}"]`)?.click();
 });
 
@@ -2410,43 +2007,16 @@ document.querySelectorAll('#unreg-speed-btns .btn-chip').forEach(b => {
 });
 document.getElementById('chk-autofire').checked = unregSim.autoFire;
 document.getElementById('chk-autofire').addEventListener('change', e => { unregSim.autoFire = e.target.checked; });
-document.getElementById('sl-ping').addEventListener('input', e => { unregSim.ping = +e.target.value; document.getElementById('val-ping').textContent = `${unregSim.ping} ms`; });
-document.getElementById('sl-jitter').addEventListener('input', e => { unregSim.jitter = +e.target.value; document.getElementById('val-jitter').textContent = `${unregSim.jitter} ms`; });
-document.getElementById('sl-speed').addEventListener('input', e => { unregSim.speed = +e.target.value; document.getElementById('val-speed').textContent = `${unregSim.speed} UU/s`; });
-document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tick = +e.target.value; document.getElementById('val-tick').textContent = `${unregSim.tick} Hz (${(1000/unregSim.tick).toFixed(1)} ms/tick)`; });
-document.querySelectorAll('#tru-nc-btns .btn-chip').forEach(b => {
-  b.addEventListener('click', () => { truSim.nc = b.dataset.tnc; truSim.prog = 0; document.querySelectorAll('#tru-nc-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderTruSteps(); });
-});
-document.querySelectorAll('#tru-case-btns .btn-chip').forEach(b => {
-  b.addEventListener('click', () => { truSim.tcase = b.dataset.tcase; truSim.prog = 0; document.querySelectorAll('#tru-case-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b)); renderTruSteps(); });
-});
-document.getElementById('btn-replay-tru').addEventListener('click', () => { truSim.prog = 0; });
-document.getElementById('btn-copy-ip').addEventListener('click', () => {
-  const ip = '159.195.136.120:7777';
-  const btn = document.getElementById('btn-copy-ip');
-  const origHtml = btn.innerHTML;
-  const markCopied = () => {
-    btn.innerHTML = '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><polyline points="20 6 9 17 4 12"/></svg>Copied!';
-    btn.classList.add('copied');
-    setTimeout(() => { btn.innerHTML = origHtml; btn.classList.remove('copied'); }, 1800);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(ip).then(markCopied).catch(() => {
-      const ta = document.createElement('textarea'); ta.value = ip; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); markCopied(); } finally { ta.remove(); }
-    });
-  } else {
-    const ta = document.createElement('textarea'); ta.value = ip; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); markCopied(); } finally { ta.remove(); }
-  }
-});
+document.getElementById('sl-ping').addEventListener('input', e => { unregSim.ping = +e.target.value; if (unregSim.freeze > 0) triggerUnregShot(); document.getElementById('val-ping').textContent = `${unregSim.ping} ms`; });
+document.getElementById('sl-jitter').addEventListener('input', e => { unregSim.jitter = +e.target.value; if (unregSim.freeze > 0) triggerUnregShot(); document.getElementById('val-jitter').textContent = `${unregSim.jitter} ms`; });
+document.getElementById('sl-speed').addEventListener('input', e => { unregSim.speed = +e.target.value; if (unregSim.freeze > 0) triggerUnregShot(); document.getElementById('val-speed').textContent = `${unregSim.speed} UU/s`; });
+document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tick = +e.target.value; if (unregSim.freeze > 0) triggerUnregShot(); document.getElementById('val-tick').textContent = `${unregSim.tick} Hz (${(1000/unregSim.tick).toFixed(1)} ms/tick)`; });
 
 // Init
 document.getElementById('meta-runs').textContent = `UT2004 Hitscan Netcode Benchmark · ${RAW.totalShots.toLocaleString('en-US')} Lightning Gun Shots · ${Object.keys(NETCODE_META).length} Netcodes`;
-drawHeroArt(0);
+document.getElementById('hero-shots').textContent = `${RAW.totalShots.toLocaleString('en-US')} automated LG shots`;
+document.getElementById('hero-netcodes').textContent = Object.values(NETCODE_META).map(m => m.name).sort((a, b) => a.localeCompare(b)).join(', ');
 renderOverview();
-renderTelemetry();
-renderTruSteps();
 renderRadialAndSankeyControls();
 renderWaveforms();
 triggerUnregShot();
@@ -2454,7 +2024,7 @@ requestAnimationFrame(loop);
 // no inline handlers (the public site's CSP has script-src 'self')
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-pick-nc]');
-  if (el) { state.selectedNc = el.dataset.pickNc; renderOverview(); }
+  if (el) { selectNc(el.dataset.pickNc); renderOverview(); }
 });
 </script>
 </body>
