@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Summarises one TRUNetBench run: client shots (NBSHOT) against server hits (NBHIT), the NewNet shot
 telemetry (TRUNET), server tick rate and ping. Prints a text summary and writes result.json (the "result"
-object of the status feed, see README). Usage: python3 -I analyze.py <run directory>"""
+object of the status feed, see README). Bench t21+ runs (any weapon) get the weapon metrics of wmetrics.py
+on top. Usage: python3 -I analyze.py <run directory>"""
 import json
 import math
 import statistics
@@ -9,6 +10,9 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wmetrics  # noqa: E402
 
 KV = re.compile(r"(\w+)=(\S*)")
 
@@ -177,6 +181,9 @@ def result(d):
         out["tick"] = r1(mean(ticks))
     if fps:
         out["client_fps"] = round(mean(fps))
+    # bench t21+ (weapon profiles): weapon metrics; runs of older bench versions keep exactly the keys above
+    if wmetrics.has_weapon_logs(d) and not out.get("move_test"):
+        out.update(wmetrics.extend(d, out))
     return out
 
 
@@ -190,6 +197,19 @@ def main(d):
     tel = lines(d / "server.log", "TRUNET")
 
     print(info.strip())
+    if wmetrics.has_weapon_logs(d) and not lines(d / "client.log", "NBSMOOTH"):
+        add = wmetrics.extend(d, {})
+        print(wmetrics.text(add))
+        if add["weapon"] != "lg" or add["w"]["aim"] in ("self", "block"):
+            r = result(d)
+            if r.get("aim_miss"):
+                print(f"GHOST (shots the client saw miss, server registered): {r.get('ghost_pct')} % (95% CI {r.get('ghost_ci')})")
+            elif r.get("unreg_pct") is not None:
+                print(f"UNREG ({add['weapon']}): {r.get('unreg_pct')} % (95% CI {r.get('unreg_ci')}), shots {r.get('shots')}, registered {r.get('hits')}")
+            else:
+                print(f"shots {r.get('shots')}, server registered {r.get('hits')} (no hit registration headline for "
+                      f"{add['weapon']} with aim {add['w']['aim']}, see the metrics above)")
+            return
     aimhead = any(s.get("aimhead") == "1" for s in shots)
     body_bel = shots
     head_bel = shots if any(s.get("aimhead") == "1" for s in shots) else []

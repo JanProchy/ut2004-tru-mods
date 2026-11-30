@@ -23,9 +23,9 @@ HERE = Path(__file__).resolve().parent
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
-FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head|miss|move"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
+FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head|miss|move|feet|self|block|knock"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
-          ("tick", r"\d{2,3}")]
+          ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}")]
 STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
 
 
@@ -69,6 +69,8 @@ def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
         env["PU"] = job["package"]
     if job.get("move") is not None:
         env["MOVE"] = str(job["move"])
+    if job.get("weapon"):
+        env["WEAPON"] = str(job["weapon"])
     label = job.get("label") or f"admin-{job['mode']}-{job['aim']}"
     args = ["bash", str(HERE / "run.sh"), label, job["mode"], job["aim"], secs]
     if job.get("netem"):

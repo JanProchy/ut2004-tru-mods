@@ -1,0 +1,73 @@
+# Universal benchmark: every weapon profile and aim under moderate jitter (jit) and pareto jitter with bursty loss
+# (bad); one netcode per part, the same rows and seeds in every part, so the parts run side by side and pair by row
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21, 240 s per run (~5.5 h per part).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+ws-w-lg-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  101  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  102  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  103  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-block-jit  newnet  block  'delay 25ms 8ms distribution normal loss 0.5%'  104  WSUTComp_V30  ""  bot  90  lg
+ws-w-sniper-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  WSUTComp_V30  ""  bot  90  sniper
+ws-w-sniper-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  106  WSUTComp_V30  ""  bot  90  sniper
+ws-w-shock-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  WSUTComp_V30  ""  bot  90  shock
+ws-w-shock-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  108  WSUTComp_V30  ""  bot  90  shock
+ws-w-combo-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  WSUTComp_V30  ""  bot  90  combo
+ws-w-shock-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  110  WSUTComp_V30  ""  bot  90  shock-alt
+ws-w-mini-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  WSUTComp_V30  ""  bot  90  mini
+ws-w-mini-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  112  WSUTComp_V30  ""  bot  90  mini-alt
+ws-w-ar-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  113  WSUTComp_V30  ""  bot  90  ar
+ws-w-ar-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  WSUTComp_V30  ""  bot  90  ar-alt
+ws-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  WSUTComp_V30  ""  bot  90  link
+ws-w-link-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  116  WSUTComp_V30  ""  bot  90  link-alt
+ws-w-flak-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  117  WSUTComp_V30  ""  bot  90  flak
+ws-w-flak-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  118  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-feet-jit  newnet  feet  'delay 25ms 8ms distribution normal loss 0.5%'  119  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  120  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-rocket-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-feet-jit  newnet  feet  'delay 25ms 8ms distribution normal loss 0.5%'  122  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  123  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  WSUTComp_V30  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
+ws-w-rocket-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  125  WSUTComp_V30  ""  bot  90  rocket-alt
+ws-w-bio-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  WSUTComp_V30  ""  bot  90  bio
+ws-w-bio-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  127  WSUTComp_V30  ""  bot  90  bio-alt
+ws-w-shield-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  128  WSUTComp_V30  ""  bot  90  shield
+ws-w-shield-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  129  WSUTComp_V30  ""  bot  90  shield
+ws-w-trans-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  130  WSUTComp_V30  ""  bot  90  trans
+ws-w-mine-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  131  WSUTComp_V30  ""  bot  90  mine
+ws-w-gl-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  132  WSUTComp_V30  ""  bot  90  gl
+ws-w-avril-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  133  WSUTComp_V30  ""  bot  90  avril
+ws-w-redeemer-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  134  WSUTComp_V30  ""  bot  90  redeemer
+ws-w-lg-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  141  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  142  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  143  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-block-bad  newnet  block  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  WSUTComp_V30  ""  bot  90  lg
+ws-w-sniper-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  WSUTComp_V30  ""  bot  90  sniper
+ws-w-sniper-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  146  WSUTComp_V30  ""  bot  90  sniper
+ws-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  WSUTComp_V30  ""  bot  90  shock
+ws-w-shock-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  148  WSUTComp_V30  ""  bot  90  shock
+ws-w-combo-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  WSUTComp_V30  ""  bot  90  combo
+ws-w-shock-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  150  WSUTComp_V30  ""  bot  90  shock-alt
+ws-w-mini-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  WSUTComp_V30  ""  bot  90  mini
+ws-w-mini-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  WSUTComp_V30  ""  bot  90  mini-alt
+ws-w-ar-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  153  WSUTComp_V30  ""  bot  90  ar
+ws-w-ar-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  154  WSUTComp_V30  ""  bot  90  ar-alt
+ws-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  WSUTComp_V30  ""  bot  90  link
+ws-w-link-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  156  WSUTComp_V30  ""  bot  90  link-alt
+ws-w-flak-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  157  WSUTComp_V30  ""  bot  90  flak
+ws-w-flak-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-feet-bad  newnet  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  159  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  160  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-rocket-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  161  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-feet-bad  newnet  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  162  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  163  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-knock-bad  newnet  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  WSUTComp_V30  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket
+ws-w-rocket-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  165  WSUTComp_V30  ""  bot  90  rocket-alt
+ws-w-bio-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  166  WSUTComp_V30  ""  bot  90  bio
+ws-w-bio-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  167  WSUTComp_V30  ""  bot  90  bio-alt
+ws-w-shield-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  WSUTComp_V30  ""  bot  90  shield
+ws-w-shield-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  WSUTComp_V30  ""  bot  90  shield
+ws-w-trans-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  170  WSUTComp_V30  ""  bot  90  trans
+ws-w-mine-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  WSUTComp_V30  ""  bot  90  mine
+ws-w-gl-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  WSUTComp_V30  ""  bot  90  gl
+ws-w-avril-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  WSUTComp_V30  ""  bot  90  avril
+ws-w-redeemer-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  WSUTComp_V30  ""  bot  90  redeemer

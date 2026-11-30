@@ -1,0 +1,38 @@
+# Universal benchmark smoke test: every weapon profile and aim once on a clean network, one netcode per part
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21. Run short (90-120 s per run).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+stock-w-lg-body-0  stock  body  ""  1  ""  ""  bot  90  lg
+stock-w-lg-head-0  stock  head  ""  2  ""  ""  bot  90  lg
+stock-w-lg-miss-0  stock  miss  ""  3  ""  ""  bot  90  lg
+stock-w-lg-block-0  stock  block  ""  4  ""  ""  bot  90  lg
+stock-w-sniper-head-0  stock  head  ""  5  ""  ""  bot  90  sniper
+stock-w-sniper-miss-0  stock  miss  ""  6  ""  ""  bot  90  sniper
+stock-w-shock-body-0  stock  body  ""  7  ""  ""  bot  90  shock
+stock-w-shock-miss-0  stock  miss  ""  8  ""  ""  bot  90  shock
+stock-w-combo-body-0  stock  body  ""  9  ""  ""  bot  90  combo
+stock-w-shock-alt-body-0  stock  body  ""  10  ""  ""  bot  90  shock-alt
+stock-w-mini-body-0  stock  body  ""  11  ""  ""  bot  90  mini
+stock-w-mini-alt-body-0  stock  body  ""  12  ""  ""  bot  90  mini-alt
+stock-w-ar-body-0  stock  body  ""  13  ""  ""  bot  90  ar
+stock-w-ar-alt-body-0  stock  body  ""  14  ""  ""  bot  90  ar-alt
+stock-w-link-body-0  stock  body  ""  15  ""  ""  bot  90  link
+stock-w-link-alt-body-0  stock  body  ""  16  ""  ""  bot  90  link-alt
+stock-w-flak-body-0  stock  body  ""  17  ""  ""  bot  90  flak
+stock-w-flak-alt-body-0  stock  body  ""  18  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-feet-0  stock  feet  ""  19  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-self-0  stock  self  ""  20  ""  ""  bot  90  flak-alt
+stock-w-rocket-body-0  stock  body  ""  21  ""  ""  bot  90  rocket
+stock-w-rocket-feet-0  stock  feet  ""  22  ""  ""  bot  90  rocket
+stock-w-rocket-self-0  stock  self  ""  23  ""  ""  bot  90  rocket
+stock-w-rocket-knock-0  stock  knock  ""  24  ""  ""  none  90  rocket
+stock-w-rocket-alt-body-0  stock  body  ""  25  ""  ""  bot  90  rocket-alt
+stock-w-bio-body-0  stock  body  ""  26  ""  ""  bot  90  bio
+stock-w-bio-alt-body-0  stock  body  ""  27  ""  ""  bot  90  bio-alt
+stock-w-shield-body-0  stock  body  ""  28  ""  ""  bot  90  shield
+stock-w-shield-self-0  stock  self  ""  29  ""  ""  bot  90  shield
+stock-w-trans-body-0  stock  body  ""  30  ""  ""  bot  90  trans
+stock-w-mine-body-0  stock  body  ""  31  ""  ""  bot  90  mine
+stock-w-gl-body-0  stock  body  ""  32  ""  ""  bot  90  gl
+stock-w-avril-body-0  stock  body  ""  33  ""  ""  bot  90  avril
+stock-w-redeemer-body-0  stock  body  ""  34  ""  ""  bot  90  redeemer

@@ -1,6 +1,6 @@
 //-----------------------------------------------------------
-// TRUNetBench: logs hits on the scripted target, then zeroes damage and momentum
-// so nobody dies and the hit does not push the target off its movement pattern.
+// TRUNetBench: hands every damage event to NBMut (NBHIT/NBDMG lines, hit confirmations), then zeroes the damage
+// so nobody dies. NBMut also zeroes the momentum, except where a test measures knockback (aim=self, aim=knock).
 //-----------------------------------------------------------
 class NBRules extends GameRules;
 
@@ -10,10 +10,9 @@ function int NetDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn Instig
 {
     if (NextGameRules != None)
         Damage = NextGameRules.NetDamage(OriginalDamage, Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType);
-    // only the LG's main arc counts (70, or 140 for a headshot); a child arc (35) hitting the target means the main arc missed
-    if (M != None && M.TargetPawn != None && Injured == M.TargetPawn && InstigatedBy != None && InstigatedBy != Injured
-        && OriginalDamage >= 50)
-        M.LogHit(OriginalDamage, Injured, InstigatedBy, HitLocation, DamageType);
-    Momentum = vect(0,0,0);
+    if (M != None)
+        M.OnDamage(OriginalDamage, Damage, Injured, InstigatedBy, HitLocation, Momentum, DamageType);
+    else
+        Momentum = vect(0,0,0);
     return 0;
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the ut2004-netbench container: optional tc netem on eth0, Xvfb, client with the null renderer,
-# then stops after <seconds> and copies the client log to /out.
+# then stops after <seconds> and copies the client log to /out. <who>-net.txt: the container's bytes from 20 s in
+# (map loaded) to the end, the bandwidth the netcode costs.
 # Usage: client-session.sh <seconds> <URL> [netem options, e.g. "delay 20ms 5ms loss 0.5%"] [name: client | target]
 set -uo pipefail
 SECS="$1"; URL="$2"; NETEM="${3:-}"; WHO="${4:-client}"
@@ -16,10 +17,17 @@ LOGF="bench-$WHO-$HOSTNAME.log"   # several clients share the game directory
 rm -f "$LOGF"
 ./ut2004-bin "$URL" ini=BenchClient.ini userini=BenchUser.ini -nohomedir log="$LOGF" >"/out/$WHO-stdout.log" 2>&1 &
 PID=$!
+NS=/sys/class/net/eth0/statistics
+NET0=""; T0=0
 for ((i = 0; i < SECS; i++)); do
   sleep 1
+  (( i == 19 )) && { NET0="rx0=$(cat $NS/rx_bytes) tx0=$(cat $NS/tx_bytes)"; T0=$(date +%s%N); }
   kill -0 $PID 2>/dev/null || { echo "client exited after ${i}s"; break; }
   (( i % 30 == 29 )) && cp "$LOGF" "/out/$WHO.log" 2>/dev/null
 done
+if [[ -n "$NET0" ]]; then
+  MS=$(( ($(date +%s%N) - T0) / 1000000 ))
+  printf '%s rx1=%s tx1=%s secs=%d.%03d\n' "$NET0" "$(cat $NS/rx_bytes)" "$(cat $NS/tx_bytes)" $((MS / 1000)) $((MS % 1000)) > "/out/$WHO-net.txt"
+fi
 kill $PID 2>/dev/null; sleep 2; kill -9 $PID 2>/dev/null
 cp "$LOGF" "/out/$WHO.log" 2>/dev/null && rm -f "$LOGF"

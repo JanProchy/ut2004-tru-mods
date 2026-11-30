@@ -1,0 +1,383 @@
+# NetBench: Universal Weapon Benchmark (bench t21+)
+
+NetBench started as a Lightning Gun hit-registration benchmark (`tools/netbench/README.md`). Bench `TRUNetBench_t21` extends it to every UT2004 weapon and fire mode. Each netcode runs through the same scenarios, and the results are comparable across runs, sets, netcodes and bench versions.
+
+The checklist is the set of claims in the UTComp F51 release notes ("F51 HitReg", `UTCompv51.UTCompv20_MutUTComp__hr5`): client, hybrid and server hit registration, projectile sync, client-side knockback, the shield angle, spread parity and translocator prediction. The same tests also run against stock netcode, WSUTComp and TRUnet.
+
+## Contents
+
+- [Design](#design)
+- [Weapon profiles](#weapon-profiles)
+- [Tests (aims)](#tests-aims)
+- [Scenario files](#scenario-files)
+- [Log lines](#log-lines)
+- [Metric catalogue](#metric-catalogue)
+- [F51 claim coverage](#f51-claim-coverage)
+- [Comparing results](#comparing-results)
+- [Limitations and phase 2](#limitations-and-phase-2)
+
+## Design
+
+The design keeps the existing LG bench and adds a weapon dimension:
+
+- **Server** (`NBMut`): gives the shooter the weapon of the profile (`?NBWeapon=<id>` on the URL) with unlimited ammo, and logs every server-side fire (`NBSSHOT`). It also logs every damage event (`NBDMG`), and the spawn and end of every server projectile (`NBPROJ`, `NBPEND`). Damage is zeroed in `NBRules` after logging. Momentum stays only where a test measures knockback.
+- **Shooter client** (`NBClient`): aims at the target according to the aim. Projectiles lead the target, and falling projectiles use a ballistic solution. The client fires according to the weapon's style:
+
+  | Style | Fire mode |
+  |---|---|
+  | 0 | single shot on a clear trace |
+  | 1 | held trigger |
+  | 2 | charge and release |
+  | 3 | fire, then detonate (Grenade Launcher) |
+  | 4 | core, then beam (shock combo) |
+  | 5 | throw, then teleport (Translocator) |
+
+  Every client-side fire is logged (`NBSHOT`), with the hit chance as the shooter sees it (`p`) and the expected damage (`edmg`). The client also logs its own copies of the projectiles (`NBPROJ`, `NBPEND`), knockback (`NBKB`), the server confirmation (`NBACK`) and teleports (`NBTELE`).
+- **Target**: by default a seeded scripted bot (`NBTarget`). In the `knock` test the target is a second human client, which logs the knockback it receives (`NBKNOCK`, `NBKBT`). In the `block` test the bot holds the Shield Gun's shield and sweeps its view ±110°.
+- **Analysis** (`analyze.py` → `wmetrics.extend`): pairs client and server shots in time, attributes each damage event to a server shot, and computes the metrics below. Every metric has a 95 % interval. The result goes into `result.json` (`schema: 2`) next to the older LG fields.
+
+### Shot pairing
+
+Client and server clocks are unrelated. `align()` finds the offset from a histogram of client-to-server time differences of the first 40 shots, then pairs the shots greedily and monotonically within a window of `min(250 ms, 0.45 × median shot gap)`. The offset follows slow drift as a median of the last 15 pairs.
+
+Client shots without a server pair count as **lost**. Server shots without a client pair count as **phantom**. The spread of the residuals is the fire-command jitter.
+
+### Damage attribution
+
+- **Projectile weapons**: a damage event belongs to the server shot whose projectile was alive at that moment, or ended within 350 ms before it. If several qualify, the shot whose projectile ended nearest in time wins.
+- **Instant weapons**: a damage event belongs to the latest server shot at or before it. The slack is `min(40 ms, 0.3 × median gap)`, because the mutator may notice the fire one tick after the damage. The shot must be no more than `max(0.6 s, 2 × median gap)` old.
+- Damage events that the shield absorbed completely (`odmg=0`) don't count as registered.
+
+## Weapon profiles
+
+The profile id is the 10th scenario column (or `WEAPON=` for `run.sh`); `lg` is the default. `dist` is the min–max shooter-target distance in uu.
+
+| id | Class | Mode | Style | dist | F51 claim |
+|---|---|---|---|---|---|
+| `lg` | XWeapons.SniperRifle | 0 | single | default | client |
+| `sniper` | UTClassic.ClassicSniperRifle | 0 | single | 900–3500 | client |
+| `shock` | XWeapons.ShockRifle | 0 | single | 900–3500 | client |
+| `shock-alt` | XWeapons.ShockRifle | 1 | single (core) | 600–1600 | client |
+| `combo` | XWeapons.ShockRifle | 1+0 | combo | 600–1600 | client |
+| `mini` | XWeapons.Minigun | 0 | held | 500–1300 | client |
+| `mini-alt` | XWeapons.Minigun | 1 | held | 500–1300 | client |
+| `ar` | XWeapons.AssaultRifle | 0 | held | 500–1300 | client |
+| `ar-alt` | XWeapons.AssaultRifle | 1 | charge 0.25 s | 600–1400 | hybrid |
+| `link` | XWeapons.LinkGun | 0 (plasma) | held | 500–1300 | hybrid |
+| `link-alt` | XWeapons.LinkGun | 1 (beam) | held | 400–1000 | client |
+| `flak` | XWeapons.FlakCannon | 0 | single | 400–1100 | hybrid |
+| `flak-alt` | XWeapons.FlakCannon | 1 | single | 600–1400 | hybrid |
+| `rocket` | XWeapons.RocketLauncher | 0 | single | 600–1600 | hybrid |
+| `rocket-alt` | XWeapons.RocketLauncher | 1 | charge 1.0 s | 600–1600 | hybrid |
+| `bio` | XWeapons.BioRifle | 0 | single | 500–1300 | client |
+| `bio-alt` | XWeapons.BioRifle | 1 | charge 1.0 s | 500–1300 | client |
+| `shield` | XWeapons.ShieldGun | 0 | charge 0.6 s, melee | 400–1600, leash 60 | client |
+| `trans` | XWeapons.TransLauncher | 0+1 | throw/teleport | 600–1600 | predicted |
+| `mine` | Onslaught.ONSMineLayer | 0 | single | 400–1100 | client |
+| `gl` | Onslaught.ONSGrenadeLauncher | 0+1 | fire/detonate | 500–1300 | client |
+| `avril` | Onslaught.ONSAVRiL | 0 | single | 600–1600 | client |
+| `redeemer` | XWeapons.Redeemer | 0 | single | 1200–3500 | client |
+
+Netcodes replace weapon classes, for example with `NewNet_*` subclasses. The bench finds the weapon the shooter actually holds by `IsA()`, and logs the real class in `NBCFG weapon` and `NBCCFG`.
+
+## Tests (aims)
+
+| Aim | Target | What it measures |
+|---|---|---|
+| `body` | the body, leading for projectiles | hit registration, projectile sync, confirmation latency |
+| `head` | the animated head bone | headshot registration (instant weapons) |
+| `miss` | beside the body (a random gap) | ghost hits: damage the shooter didn't see |
+| `feet` | the floor in front of the target | splash registration |
+| `self` | the floor next to the shooter (Shield Gun: straight down) | own knockback: delay, rate, correction snaps |
+| `block` | the body of a bot that holds the shield and sweeps ±110° | shield protection angle on client and server |
+| `knock` | the body of a second human client | knockback from another player: client prediction, corrections |
+| `move` | (t20 smoothness test, unchanged) | position snaps |
+
+The `self` test fires only while the shooter stands still on the floor, with one knockback at a time. `knock` needs a human target (`TARGET=` netem, or `none` for a clean network).
+
+## Scenario files
+
+Scenario files (`matrix.sh`) gain a 10th column, `weapon` (empty = `lg`). Rows with fewer columns keep their meaning.
+
+```
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
+```
+
+`run.sh` picks the bench package. Weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, and everything else uses t19. Set `PB=` to override.
+
+Ready-made sets:
+
+- `scen-weapons-smoke-{1..4}.txt` (one per bench instance): stock, WSUTComp, TRUnet and F51. 34 rows each (every profile and its main tests), clean network.
+- `scen-weapons-{1..4}.txt`: the same 34 rows at two network qualities. `jit` is `delay 25ms 8ms normal, loss 0.5 %`; `bad` is `delay 30ms 15ms pareto, loss 1 % 25 %`.
+
+Label scheme: `<netcode>-w-<weapon>-<aim>-<net>`.
+
+Each run also records the client's interface byte counters for the measured part of the run (`client-net.txt`, `target-net.txt`: `rx0 tx0 rx1 tx1 secs=`).
+
+## Log lines
+
+All lines are `key=value`. Times `t` are the logging side's `Level.TimeSeconds`.
+
+| Tag | Side | Fields |
+|---|---|---|
+| `NBCFG weapon` | server | `id class loaded mode style hold aimkind melee leash dist td` |
+| `NBCCFG` | client | `weapon class loaded mode style hold` |
+| `NBSHOT` | client | `n mode w p edmg proj body head aimhead dist tv ph miss gap sv`, `bang` (block), `combo cd` (combo) |
+| `NBSSHOT` | server | `mode n bang tv` |
+| `NBDMG` | server | `odmg dmg type head who(t/s/o) by mz keep hz hd tv bang` |
+| `NBPROJ` | server | `id cls shot hid x y z v dx dy dz` (direction ×1000) |
+| `NBPROJ` | client | `id cls shot ms d0 v ho jump dx dy dz` (`ho=1`: a handoff successor) |
+| `NBPEND` | server | `id age x y z td hit hdmg shot` |
+| `NBPEND` | client | `id age x y z direct sdmg td corr corrmax hid shot` (`hid=1`: handed off) |
+| `NBACK` | client | `st odmg n shot_ms pend_ms` (server confirmation of a hit) |
+| `NBKB` | client | `shot_ms end_ms dv` (own knockback, `dv=0` = none within 3 s) |
+| `NBKNOCK`, `NBKBT` | target | `n mz ago_ms`; `ms dv` (push from the shooter: seen before or after the server's notice) |
+| `NBKSMOOTH` | client, target | snap summary after knockback (`role=kb` own pawn, `kbobs` the shooter's view of the target) |
+| `NBCOMBO`, `NBCOMBOV` | client | lost cores; `ms` from the combo beam to the visible explosion |
+| `NBTELE`, `NBSTELE` | client, server | `n ms jump`; `jump` |
+| `NBDET` | client | `n fly_ms gd gph` (Grenade Launcher detonation, distance to the target, physics) |
+| `NBCW` | client | per-weapon fire and confirmation counters |
+| `NBSTAT`, `NBCSTAT` | server, client | `tick ping`; `fps` |
+
+## Metric catalogue
+
+Every metric is `{v, lo, hi, n, unit}` in `result.json` → `w.metrics`. The confidence intervals are 95 %:
+
+- rates: Wilson
+- counts per minute: Poisson
+- ratios against an expected count: delta method
+- means: normal
+- medians and percentiles: seeded bootstrap with 400 resamples, so re-analysing a run reproduces the numbers
+
+### Shots: the input path
+
+| Metric | Definition |
+|---|---|
+| `shot.client`, `shot.server` | fires of the measured mode on each side |
+| `shot.parity` | server ÷ client fires |
+| `shot.lost_pct` | client fires the server never executed |
+| `shot.phantom_pct` | server fires without a client fire |
+| `shot.cmd_jitter_ms` | interquartile range of the client→server fire delay |
+| `shot.rof_client`, `shot.rof_server` | nominal ÷ median fire interval (1.0 = stock rate; for example the dual-AR warmup rate bug, or refire timer drift) |
+
+### Hits: instant weapons (lg, sniper, shock, mini, ar, link-alt, shield)
+
+| Metric | Definition |
+|---|---|
+| `hit.unreg_pct` | shots with `p ≥ 0.99` (a sure hit on the shooter's screen) that the server didn't register |
+| `hit.ghost_pct` | shots with `p ≤ 0.01` (a sure miss) that the server registered |
+| `hit.reg_ratio` | server-hit shots ÷ Σp. For spread weapons `p` is the share of 48 rays of the engine's spread cone that hit the target, as the client sees it; 1.0 = registration matches what the shooter saw |
+| `hit.brier` | mean (p − registered)²: calibration of the shooter's view against the server (0 = perfect) |
+| `hit.dmg_ratio` | server damage ÷ expected damage on the client |
+| `hit.server_events` | damage events on the target |
+| `hit.unattributed` | damage events not tied to any shot (should be 0) |
+
+### Hits: projectiles (shock-alt, flak, flak-alt, rocket, rocket-alt, bio, bio-alt, link, ar-alt, mine, gl, avril, redeemer)
+
+The client tracks its own copy of each projectile to the end: did it hit the target on the shooter's screen (`sdmg > 0`), and was it a direct hit?
+
+| Metric | Definition |
+|---|---|
+| `proj.seen_hit_pct`, `proj.direct_pct` | shots that hit on the shooter's screen (splash or direct) |
+| `proj.unreg_pct` | hits on the shooter's screen without server damage |
+| `proj.server_only_pct` | misses on the shooter's screen with server damage (hybrid registration, fly-through) |
+| `proj.agree_pct` | shots where client and server agree (hit/hit or miss/miss) |
+| `proj.dmg_ratio` | server damage ÷ damage the client expected |
+
+### Projectile sync
+
+| Metric | Definition |
+|---|---|
+| `proj.spawn_ms`, `proj.spawn_p95_ms` | client fire → its projectile visible |
+| `proj.copies` | client tracks ÷ server projectiles (above 1 = duplicates) |
+| `proj.handoff_pct`, `proj.handoff_jump_uu` | shots whose client projectile was replaced (fake → replicated), and the visible jump |
+| `proj.corr_pct`, `proj.corrmax_p95_uu` | client projectiles corrected in flight, largest correction |
+| `proj.dir_err_deg`, `proj.dir_err_p95_deg` | angle between the client's and the server's initial direction of the same projectile (spread pattern parity, flak chunks) |
+| `proj.end_div_uu`, `proj.end_div_p95_uu` | distance between where the client's copy ended (following handoffs) and where the server's ended |
+| `proj.life_diff_ms` | client lifetime − server lifetime (fuse and bounce sync) |
+
+### Confirmation and knockback
+
+| Metric | Definition |
+|---|---|
+| `ack.ms`, `ack.minus_ping_ms` | fire (instant) or impact (projectile) → server hit confirmation on the client. Minus ping = server-side overhead. Skipped for rapid fire (< 0.5 s) |
+| `kb.self_rate_pct`, `kb.self_ms`, `kb.self_p95_ms` | own knockback (`self`): share that arrived, delay from fire (instant) or impact (projectile). Client-side knockback shows `≪ ping` |
+| `kb.self_dv`, `kb.self_server_mz` | velocity change on the client, momentum on the server |
+| `kb.self_snaps_min`, `kb.self_snap_uu` | position corrections ≥ 10 uu within 1.5 s after an own knockback |
+| `kb.other_pre_pct`, `kb.other_pre_ms` | (`knock`) pushes the target client applied before the server's notice, and by how much earlier |
+| `kb.other_after_ms`, `kb.other_none_pct` | pushes applied only after the notice; pushes never seen |
+| `kb.view_snaps_min`, `kb.view_snap_uu` | snaps of the target in the shooter's view after a confirmed hit |
+
+### Weapon-specific
+
+| Metric | Definition |
+|---|---|
+| `block.leak_pct` | shots registered within 0–59° of the shield's axis (server angle) |
+| `block.false_pct` | shots blocked at ≥ 80° |
+| `block.edge_deg` | angle where half of the shots get through, interpolated between 10° bins. Stock ≈ 68°; F51 claims a restored 68°. `w.block_bins` has the raw bins |
+| `block.angle_err_deg` | client vs server shield angle of the same shot |
+| `combo.tried`, `combo.reg_pct` | combo beams fired; combos damaging the target |
+| `combo.seen_pct`, `combo.vis_ms` | combo explosion visible on the shooter's client, delay from the beam |
+| `combo.lost_cores` | cores that vanished before the beam |
+| `tele.ok_pct`, `tele.ms`, `tele.p95_ms` | teleports done on the client, delay from the teleport command |
+| `tele.server`, `tele.parity` | teleports on the server, server ÷ client |
+| `det.count`, `det.gd_uu`, `det.stuck_pct` | Grenade Launcher detonations, distance to the target, grenades stuck to a pawn |
+
+### Cost and run health
+
+| Metric | Definition |
+|---|---|
+| `net.client_rx_kbps`, `net.client_tx_kbps` | client bandwidth (interface counters) |
+| `net.ping_ms` | median scoreboard ping |
+| `srv.tick_p5` | 5th percentile of the server tick rate |
+| `cli.fps_p5` | 5th percentile of the client fps |
+
+`w.warnings` lists health problems:
+
+- server tick or client fps p5 below 80 % of nominal
+- fewer than 90 % of the shots paired
+- fewer than 20 shots
+- more than 5 % of the damage events unattributed
+
+The metrics stay, but such runs shouldn't be compared without a look.
+
+### Headline fields
+
+For non-LG weapons and the aims `self` and `block`, `result.json` overrides the LG headline fields, so the existing set views show one number per run:
+
+- `shots` and `hits` in the weapon's own terms.
+- `unreg_pct` and `unreg_ci`:
+  - instant weapons: `hit.unreg_pct` with at least 20 sure shots, otherwise 1 − `hit.reg_ratio`
+  - projectiles: `proj.unreg_pct`
+  - combo: 1 − `combo.reg_pct`
+  - `self`, `block`, `trans`: `None`
+- `ghost_pct` for `miss`.
+
+### Metrics added beyond the original LG benchmark
+
+The F51 notes don't mention these, but they catch problems a hit counter cannot see:
+
+- **Fire-command loss, phantom fire and command jitter**: the input path itself. A netcode can register every shot it receives and still lose fires under packet loss.
+- **Rate-of-fire parity** on both sides: refire timer drift, and bugs like the dual-AR warmup rate.
+- **Brier score and the spread-aware registration ratio**: a valid registration rate for spread and held-trigger weapons, where "the shooter saw a hit" is a probability.
+- **Damage parity**: registered damage against the damage the shooter expected, which catches wrong falloff and charge on the server.
+- **Projectile duplicates, handoff jumps, in-flight corrections, end divergence and lifetime difference**: what the shooter sees against where the server applied damage.
+- **Confirmation latency minus ping**: hit-sound delay beyond the network.
+- **Block angle error**: the shield's angle on the client against the server.
+- **Bandwidth and run health**: the cost of a netcode, and a guard against comparing broken runs.
+
+## F51 claim coverage
+
+Every testable claim in the release notes maps to a test and a metric. "visual" means the claim is about rendering only; "–" means no test yet (see [phase 2](#limitations-and-phase-2)).
+
+| Weapon | Claim | Test (weapon/aim) | Metrics |
+|---|---|---|---|
+| Shield Gun | primary uses client registration | shield/body | `hit.unreg_pct`, `hit.reg_ratio`, `hit.dmg_ratio` |
+| | no desync between charge and shield dome | shield/body | `shot.parity`, `shot.lost_pct`, `hit.dmg_ratio` |
+| | protection threshold back to ≈ 68° | lg/block | `block.edge_deg`, `block.leak_pct`, `block.false_pct`, `block.angle_err_deg` |
+| | shield jump knockback on the client | shield/self | `kb.self_ms` (≪ ping), `kb.self_rate_pct`, `kb.self_snaps_min` |
+| | meshes, sparks, animations, ammo bar | – | visual |
+| Assault Rifle | bullets client, grenades hybrid | ar/body, ar-alt/body | `hit.reg_ratio`, `hit.brier`; `proj.unreg_pct`, `proj.server_only_pct` |
+| | grenades no longer fly through on a server hit | ar-alt/body | `proj.end_div_uu`, `proj.server_only_pct` |
+| | grenade visible immediately, one synced copy | ar-alt/body | `proj.spawn_ms`, `proj.copies`, `proj.corr_pct`, `proj.end_div_uu` |
+| | charge computed on the client | ar-alt/body | `proj.dir_err_deg`, `proj.end_div_uu` (indirect) |
+| | own grenade knockback on the client | – | ar-alt/self is possible, not in the default set |
+| | point-blank fuse, dual AR warmup rate | – | `shot.rof_*` would show the rate in warmup (not run) |
+| Bio Rifle | glob hits client | bio/body, bio-alt/body | `proj.unreg_pct`, `proj.agree_pct` |
+| | globs no longer shift after sticking at high ping | bio/body (bad net) | `proj.end_div_uu`, `proj.corr_pct`, `proj.corrmax_p95_uu` |
+| | lift, animation | – | map-specific / visual |
+| Shock Rifle | beam, core and combo client | shock/body, shock-alt/body, combo/body | `hit.unreg_pct`, `proj.unreg_pct`, `combo.reg_pct` |
+| | a miss on the shooter's screen doesn't count | shock/miss | `hit.ghost_pct` |
+| | combo explosion immediate | combo/body | `combo.vis_ms`, `combo.seen_pct`, `combo.lost_cores` |
+| | own core and combo knockback on the client | – | shock-alt/self is possible |
+| Link Gun | beam client, plasma hybrid | link-alt/body, link/body | `hit.reg_ratio`, `hit.dmg_ratio`; `proj.*` |
+| | beam rendering, colors | – | visual |
+| Minigun | both modes client | mini/body, mini-alt/body | `hit.reg_ratio`, `hit.brier`, `hit.dmg_ratio` |
+| | direction updates immediately | mini/body | `hit.brier` (indirect), otherwise visual |
+| Flak Cannon | chunks and shells hybrid | flak/body, flak-alt/body | `proj.unreg_pct`, `proj.server_only_pct`, `proj.agree_pct` |
+| | same spread pattern on client and server | flak/body | `proj.dir_err_deg` (≈ 0 with a shared seed) |
+| | same shell trajectory | flak-alt/body, flak-alt/feet | `proj.end_div_uu`, `proj.life_diff_ms` |
+| | own shell knockback on the client | flak-alt/self | `kb.self_*` |
+| Rocket Launcher | rockets hybrid, no fly-through | rocket/body, rocket-alt/body, rocket/feet | `proj.*`, `proj.end_div_uu` |
+| | own rocket knockback on the client | rocket/self | `kb.self_*` |
+| Lightning Gun | main beam client | lg/body, lg/head | `unreg_pct`, `head_lost_pct`, `hit.*` |
+| | a miss on the shooter's screen doesn't count | lg/miss | `ghost_pct` |
+| | headshots from the side | lg/head | `head_lost_pct` (the bot doesn't crouch) |
+| | secondary arcs on the server, zoom, models | – | not isolated / visual |
+| Sniper Rifle | bullets client, no server-only hits, headshots | sniper/head, sniper/miss | `head_lost_pct`, `hit.unreg_pct`, `hit.ghost_pct` |
+| Translocator | throws and teleports predicted | trans/body | `tele.ok_pct`, `tele.ms` (≪ ping), `tele.parity`, `shot.parity` |
+| | telefrags confirmed by the server | – | phase 2 |
+| Mine Layer | mine explosion hits client | mine/body | `proj.unreg_pct` (approximate: spider mines) |
+| Grenade Launcher | explosion hits client | gl/body | `proj.unreg_pct`, `det.*` |
+| | grenade visible immediately, bounce sync | gl/body | `proj.spawn_ms`, `proj.end_div_uu`, `det.gd_uu` |
+| | grenades stick to the player's skeleton | gl/body | `det.stuck_pct` |
+| AVRiL | rocket hits client | avril/body | `proj.unreg_pct` |
+| Redeemer | warhead impact client, explosion server | redeemer/body | `proj.unreg_pct` (few shots per run) |
+| Movement | own knockback immediate | */self | `kb.self_ms` |
+| | knockback from others computed on the client | rocket/knock | `kb.other_pre_pct`, `kb.other_after_ms`, `kb.self_snaps_min`, `kb.view_snaps_min` |
+| | movement continues through packet loss | move (t20) | `snaps_min` on the bad network |
+| | player collisions, teleporters, jump pads, lifts | – | phase 2 |
+
+## Comparing results
+
+### Conditions and scenario id
+
+`wmetrics.conditions()` describes a run by everything except the netcode:
+
+```
+bench weapon aim net tick map fps netspeed shooter target secs   (+ seed, move_seed)
+```
+
+- `net` is a slug of the netem string (`clean`, `d25j8l0.5`, `d30j15l1`).
+- `shooter` is `still` or `moving`.
+- `target` is `bot` or `h-<net>` (a human target with its netem).
+
+The **scenario id** `weapon.aim.net.shooter.target.tick` names the test. The **condition fingerprint** `cond_fp` (10 hex characters) hashes the conditions without the seeds. Runs with the same `cond_fp` are repeats of the same measurement and can be pooled. Runs that differ only in the netcode are directly comparable.
+
+Rules:
+
+1. Compare netcodes only within the same `cond_fp`.
+2. Repeats use different seeds (`seed`, `MOVE`). Pool them, never pick one.
+3. Different bench versions, for example t19 against t21 for LG, compare only after a validation run shows equal results. Then use `--ignore bench`.
+4. A run with `w.warnings` needs a look before it is compared.
+
+### `export.py`
+
+```bash
+# long format: one row per run × metric (JSON lines, or CSV for spreadsheets and other benchmarks)
+python3 -I tools/netbench/export.py rows --csv all.csv ~/netbench-results
+# compare netcodes per condition against an anchor (default stock), all metrics or a prefix
+python3 -I tools/netbench/export.py compare --anchor stock ~/netbench-results/sets/<set>...
+python3 -I tools/netbench/export.py compare --anchor WSUTComp_V30 --metric proj. --json <paths>
+```
+
+Columns of `rows`: `run set label netcode netcode_name scenario_id cond_fp weapon aim net shooter target tick bench seed move_seed secs metric v lo hi n unit`. The `rows` mode also reads runs older than t21, whose LG headline fields come out as `base.*` metrics, so old and new sets land in one table.
+
+`compare` pools each netcode's repeats of the same condition:
+
+- rates (`%` with `n`): pooled k/n with a Wilson interval
+- other metrics: mean over the runs with a t interval; a single run keeps its own interval
+
+The difference to the anchor gets a normal-approximation interval, `d ± 1.96·√(se² + se_anchor²)` with `se = (hi − lo) / 3.92`. `*` marks a difference whose interval excludes 0.
+
+To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
+
+## Limitations and phase 2
+
+Limitations:
+
+- The bot target doesn't crouch. Headshot claims for crouching targets aren't tested.
+- Spider mines, the Redeemer and AVRiL lock-on are approximate. The Redeemer fires too rarely for narrow intervals in a short run.
+- Shot pairing is greedy. Very rapid fire with heavy jitter can mis-pair, which shows as a `w.warnings` entry about pairing.
+- Projectile views of third parties aren't measured: the shooter logs its own copies, the target only the knockback it receives.
+- `kb.*` needs `MutUTComp`-style client knockback to show `kb.self_ms ≪ ping`. On stock it equals about one round trip.
+
+Phase 2 candidates:
+
+- `self` for ar-alt, shock-alt, bio and gl.
+- An observer client logging projectile copies (the "separate copies" claim).
+- Map-feature tests: teleporters, jump pads, lifts.
+- Telefrag tests.
+- A crouching target mode.
+- A pickup-state test after packet loss.

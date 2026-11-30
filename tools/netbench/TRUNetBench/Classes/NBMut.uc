@@ -1,12 +1,16 @@
 //-----------------------------------------------------------
-// TRUNetBench: measures how many Lightning Gun hits the client saw that the server registered.
+// TRUNetBench: measures how many hits the client saw that the server registered, for any weapon.
 // Server side: picks a shooter spot and a target spot with open space for strafing, spawns
-// a scripted target (NBTarget), gives the human shooter an LG with endless ammo, zeroes all
+// a scripted target (NBTarget), gives the human shooter the bench weapon with endless ammo, zeroes all
 // damage (NBRules) and logs every hit on the target. The client side (NBClient) aims and fires.
 // Test servers only, never on the live server.
 //
-// Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7 …):
-//   Aim       body | head | miss | move   what the shooter aims at (miss: beside the body, see NBClient);
+// Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7?NBWeapon=rocket …):
+//   BenchWeapon  bench weapon profile (URL NBWeapon), see ApplyWeapon: lg sniper shock shock-alt combo mini mini-alt
+//             ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer
+//   Aim       body | head | miss | feet | self | block | knock | move   what the shooter aims at (miss: beside the body,
+//             feet: the floor in front of the target (splash), self: the floor next to itself (own knockback),
+//             block: the target holds a shield (protection angle), knock: hits push the target (knockback corrections));
 //             move = smoothness test: the target client (HumanTarget) runs every maneuver next to a wall, the shooter only watches
 //   Seed      target movement sequence (same seed = same movement)
 //   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
@@ -18,6 +22,7 @@
 class NBMut extends Mutator config(TRUNetBench);
 
 var config string Aim;
+var config string BenchWeapon;
 var config int Seed;
 var config int MoveSeed;
 var config bool bHumanTarget;
@@ -36,14 +41,43 @@ var int Frames;
 var float StatStart;
 var int Hits, HeadHits;
 var int ShooterResets, TargetResets;
-var int ServerShots;            // shooter's LG shots seen by the server (any netcode, also without TRUNET)
-var float LastShotNFT;
-var Weapon LastShotW;
-var float LastShotTime;
+var int ServerShots;            // shooter's shots in the bench fire mode seen by the server (any netcode, also without TRUNET)
 var float ShooterHidden;
 var byte CurMan;                // smoothness test: maneuver the moving player runs now
 var int ManStarts;
 var float WallD;                // smoothness test: distance from the target spot to its wall
+
+// bench weapon profile (ApplyWeapon) and aim kind (NBClient constants)
+var string WClassName;
+var class<Weapon> WClass;       // base class: the netcode mods' subclasses match too
+var byte WMode, WStyle, AimKind;
+var float WHold;
+var int HitMin;                 // NBHIT threshold (one-hit instant weapons); 0 = no NBHIT lines
+var bool bMelee;
+var vector ShooterHome;         // where the shooter stands (the shooter spot, or next to the target for melee)
+var float ShooterLeash;
+
+// server shot counting per fire mode
+var float ModeNFT[2], ModeShotT[2];
+var int ModeShots[2];
+var Weapon ModeW;
+
+// the shooter's projectiles as the server sees them
+struct SProj
+{
+    var Projectile P;
+    var int Id, Shot;
+    var float T0;
+    var vector L, V;
+    var bool bHid;
+};
+var array<SProj> Projs;
+var int ProjIds;
+var float LastTDmgT;
+var int LastTDmg;
+var float NextGive;
+var vector LastShooterLoc;
+var Pawn LastShooterPawn;
 
 function PreBeginPlay()
 {
@@ -59,9 +93,13 @@ function PreBeginPlay()
         Level.Game.GameRulesModifiers.AddGameRules(Rules);
 
     PickSpots();
+    PickHome();
     Log("NBCFG cfg map="$Left(string(Level), InStr(string(Level), "."))$" aim="$Aim$" seed="$Seed$" move="$MoveSeed$" humantarget="$bHumanTarget$" leash="$int(Leash)
         $" dodge="$DodgeChance$" jump="$JumpChance$" seg="$MinSeg$"-"$MaxSeg
         $" tickmax="$ConsoleCommand("get IpDrv.TcpNetDriver NetServerMaxTickRate"));
+    Log("NBCFG weapon id="$BenchWeapon$" class="$WClassName$" loaded="$int(WClass != None)$" mode="$WMode$" style="$WStyle$" hold="$WHold
+        $" aimkind="$AimKind$" melee="$int(bMelee)$" leash="$int(ShooterLeash)$" dist="$int(MinDist)$"/"$int(MaxDist)$"/"$int(PreferDist)
+        $" td="$Level.TimeDilation);
 }
 
 function ReadOptions()
@@ -70,8 +108,15 @@ function ReadOptions()
 
     URL = Level.GetLocalURL();
     if (InStr(URL, "?") < 0)
+    {
+        ApplyWeapon();
+        ApplyAim();
         return;
+    }
     URL = Mid(URL, InStr(URL, "?"));
+    // the weapon profile first: it sets distances and movement that the options below may still override
+    S = Level.Game.ParseOption(URL, "NBWeapon");    if (S != "") BenchWeapon = Locs(S);
+    ApplyWeapon();
     S = Level.Game.ParseOption(URL, "NBAim");       if (S != "") Aim = S;
     S = Level.Game.ParseOption(URL, "NBSeed");      if (S != "") Seed = int(S);
     S = Level.Game.ParseOption(URL, "NBLeash");     if (S != "") Leash = float(S);
@@ -80,6 +125,111 @@ function ReadOptions()
     S = Level.Game.ParseOption(URL, "NBDist");      if (S != "") PreferDist = float(S);
     S = Level.Game.ParseOption(URL, "NBMove");      if (S != "") MoveSeed = int(S);
     S = Level.Game.ParseOption(URL, "NBHumanTarget"); if (S != "") bHumanTarget = bool(S);
+    ApplyAim();
+}
+
+function SetDist(float Lo, float Hi, float Pref)
+{
+    MinDist = Lo;
+    MaxDist = Hi;
+    PreferDist = Pref;
+}
+
+// bench weapon profiles: class, fire mode, how the client fires it (NBClient ST_*) and a fitting distance.
+// lg keeps the configured values, so Lightning Gun runs stay comparable with older bench versions.
+function ApplyWeapon()
+{
+    WMode = 0;
+    WStyle = 0;
+    WHold = 0;
+    HitMin = 0;
+    bMelee = false;
+    if (BenchWeapon == "")
+        BenchWeapon = "lg";
+    switch (BenchWeapon)
+    {
+        case "lg":         WClassName = "XWeapons.SniperRifle"; HitMin = 50; break;
+        case "sniper":     WClassName = "UTClassic.ClassicSniperRifle"; HitMin = 50; SetDist(900, 3500, 1600); break;
+        case "shock":      WClassName = "XWeapons.ShockRifle"; HitMin = 40; SetDist(900, 3500, 1600); break;
+        case "shock-alt":  WClassName = "XWeapons.ShockRifle"; WMode = 1; SetDist(600, 1600, 1000); break;
+        case "combo":      WClassName = "XWeapons.ShockRifle"; WMode = 1; WStyle = 4; SetDist(600, 1600, 1000); break;
+        case "mini":       WClassName = "XWeapons.Minigun"; WStyle = 1; SetDist(500, 1300, 900); break;
+        case "mini-alt":   WClassName = "XWeapons.Minigun"; WMode = 1; WStyle = 1; SetDist(500, 1300, 900); break;
+        case "ar":         WClassName = "XWeapons.AssaultRifle"; WStyle = 1; SetDist(500, 1300, 900); break;
+        case "ar-alt":     WClassName = "XWeapons.AssaultRifle"; WMode = 1; WStyle = 2; WHold = 0.25; SetDist(600, 1400, 900); break;
+        case "link":       WClassName = "XWeapons.LinkGun"; WStyle = 1; SetDist(500, 1300, 900); break;
+        case "link-alt":   WClassName = "XWeapons.LinkGun"; WMode = 1; WStyle = 1; SetDist(400, 1000, 700); break;
+        case "flak":       WClassName = "XWeapons.FlakCannon"; SetDist(400, 1100, 700); break;
+        case "flak-alt":   WClassName = "XWeapons.FlakCannon"; WMode = 1; SetDist(600, 1400, 1000); break;
+        case "rocket":     WClassName = "XWeapons.RocketLauncher"; SetDist(600, 1600, 1000); break;
+        case "rocket-alt": WClassName = "XWeapons.RocketLauncher"; WMode = 1; WStyle = 2; WHold = 1.0; SetDist(600, 1600, 1000); break;
+        case "bio":        WClassName = "XWeapons.BioRifle"; SetDist(500, 1300, 800); break;
+        case "bio-alt":    WClassName = "XWeapons.BioRifle"; WMode = 1; WStyle = 2; WHold = 1.0; SetDist(500, 1300, 800); break;
+        case "shield":     WClassName = "XWeapons.ShieldGun"; WStyle = 2; WHold = 0.6; bMelee = true;
+                           Leash = 60; DodgeChance = 0; JumpChance = 0; SetDist(400, 1600, 900); break;
+        case "trans":      WClassName = "XWeapons.TransLauncher"; WStyle = 5; SetDist(600, 1600, 1000); break;
+        case "mine":       WClassName = "Onslaught.ONSMineLayer"; SetDist(400, 1100, 700); break;
+        case "gl":         WClassName = "Onslaught.ONSGrenadeLauncher"; WStyle = 3; SetDist(500, 1300, 800); break;
+        case "avril":      WClassName = "Onslaught.ONSAVRiL"; SetDist(600, 1600, 1000); break;
+        case "redeemer":   WClassName = "XWeapons.Redeemer"; SetDist(1200, 3500, 1600); break;
+        default:
+            Log("NBERR unknown weapon "$BenchWeapon$", using lg");
+            BenchWeapon = "lg";
+            WClassName = "XWeapons.SniperRifle";
+            HitMin = 50;
+    }
+    WClass = class<Weapon>(DynamicLoadObject(WClassName, class'Class', true));
+    if (WClass == None)
+        Log("NBERR weapon class "$WClassName$" not loaded");
+}
+
+function ApplyAim()
+{
+    switch (Locs(Aim))
+    {
+        case "head":  AimKind = 1; break;
+        case "miss":  AimKind = 2; break;
+        case "feet":  AimKind = 3; break;
+        case "self":  AimKind = 4; break;
+        case "block": AimKind = 5; break;
+        case "knock": AimKind = 6; break;
+        case "move":  AimKind = 7; break;
+        default:      AimKind = 0;
+    }
+    ShooterLeash = 450;
+    if (AimKind == 4)
+        ShooterLeash = 600;
+    if (WStyle == 5)
+        ShooterLeash = 1500;
+}
+
+// melee: the shooter stands right in front of the target's strafe line
+function PickHome()
+{
+    local vector Dir, L, HL, HN;
+
+    if (TargetSpot == None)
+        return;
+    ShooterHome = ShooterSpot.Location;
+    if (!bMelee)
+        return;
+    Dir = Normal((ShooterSpot.Location - TargetSpot.Location) * vect(1,1,0));
+    L = TargetSpot.Location + Dir * 90;
+    if (FastTrace(L, TargetSpot.Location) && Trace(HL, HN, L - vect(0,0,140), L, false) != None)
+        ShooterHome = L;
+    else
+        Log("NBERR no room for the melee spot, shooter stays at its spot");
+}
+
+function bool IsBenchWeapon(Weapon W)
+{
+    return W != None && WClass != None && ClassIsChildOf(W.Class, WClass);
+}
+
+function PlaceShooter(Pawn P)
+{
+    if (!P.SetLocation(ShooterHome))
+        P.SetLocation(ShooterSpot.Location);
 }
 
 function bool IsSpot(NavigationPoint N)
@@ -197,25 +347,33 @@ function ModifyPlayer(Pawn Other)
         TargetPawn = Other;
         Other.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection
         Other.SetLocation(TargetSpot.Location);
-        Other.SetRotation(rotator(ShooterSpot.Location - TargetSpot.Location));
-        Other.Controller.ClientSetRotation(rotator(ShooterSpot.Location - TargetSpot.Location));
+        Other.SetRotation(rotator(ShooterHome - TargetSpot.Location));
+        Other.Controller.ClientSetRotation(rotator(ShooterHome - TargetSpot.Location));
         C = ClientFor(Other.Controller);
         C.bTargetRole = true;
         C.MoveSeed = Seed;
         C.bMoveTest = MoveTest();
+        C.AimKind = AimKind;
         Log("NBCFG human target pawn="$Other.Class$" seed="$Seed);
         return;
     }
 
     ShooterPawn = Other;
-    Other.SetLocation(ShooterSpot.Location);
-    Other.SetRotation(rotator(TargetSpot.Location - ShooterSpot.Location));
-    Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterSpot.Location));
-    Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.SniperRifle"));
+    PlaceShooter(Other);
+    Other.SetRotation(rotator(TargetSpot.Location - ShooterHome));
+    Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterHome));
+    Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride(WClassName));
 
     C = ClientFor(Other.Controller);
     C.bHead = (Aim ~= "head");
     C.bMiss = (Aim ~= "miss");
+    C.WId = BenchWeapon;
+    C.WClassName = WClassName;
+    C.WMode = WMode;
+    C.WStyle = WStyle;
+    C.WHold = WHold;
+    C.AimKind = AimKind;
+    C.Home = ShooterHome;
     C.MoveSeed = MoveSeed;
     C.bMoveTest = MoveTest();
     if (C.bMoveTest)
@@ -252,7 +410,7 @@ function Timer()
     Target.PlayerReplicationInfo.SetPlayerName("Target");
     Target.PlayerReplicationInfo.CharacterName = "Jakob";
     PawnClass = class<Pawn>(DynamicLoadObject(Level.Game.DefaultPlayerClassName, class'Class'));
-    P = Spawn(PawnClass,,, TargetSpot.Location, rotator(ShooterSpot.Location - TargetSpot.Location));
+    P = Spawn(PawnClass,,, TargetSpot.Location, rotator(ShooterHome - TargetSpot.Location));
     if (P == None)
     {
         Log("NBERR target pawn spawn failed at "$TargetSpot.Name);
@@ -300,7 +458,7 @@ function LogHit(int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation,
     if (bHeadHit)
         HeadHits++;
     Log("NBHIT t="$Level.TimeSeconds$" dmg="$Damage$" type="$DamageType.Name$" head="$int(bHeadHit)
-        $" dist="$int(VSize(Injured.Location - ShooterSpot.Location))$" tv="$int(VSize(Injured.Velocity))
+        $" dist="$int(VSize(Injured.Location - ShooterHome))$" tv="$int(VSize(Injured.Velocity))
         $" ph="$GetEnum(enum'EPhysics', Injured.Physics)$" hz="$int(HitLocation.Z - Injured.Location.Z));
 }
 
@@ -311,45 +469,235 @@ function KeepShooter(float DeltaTime)
 
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None)
         return;
-    if (TargetPawn != None && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    // the translocator and own-knockback tests move the shooter on purpose
+    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;
-    D = (ShooterPawn.Location - ShooterSpot.Location) * vect(1,1,0);
-    if (VSize(D) > 450 || ShooterHidden > 2.0 * Level.TimeDilation || ShooterPawn.Location.Z < ShooterSpot.Location.Z - 150)
+    D = (ShooterPawn.Location - ShooterHome) * vect(1,1,0);
+    if (VSize(D) > ShooterLeash || ShooterHidden > 2.0 * Level.TimeDilation || ShooterPawn.Location.Z < ShooterHome.Z - 150)
     {
         ShooterResets++;
-        ShooterPawn.SetLocation(ShooterSpot.Location);
+        PlaceShooter(ShooterPawn);
         ShooterPawn.Velocity = vect(0,0,0);
         ShooterHidden = 0;
-        Log("NBMOVE shooter reset t="$Level.TimeSeconds$" resets="$ShooterResets$" d2="$int(VSize(D))$" dz="$int(ShooterPawn.Location.Z - ShooterSpot.Location.Z)$" hidden="$ShooterHidden);
+        LastShooterLoc = ShooterPawn.Location;
+        Log("NBMOVE shooter reset t="$Level.TimeSeconds$" resets="$ShooterResets$" d2="$int(VSize(D))$" dz="$int(ShooterPawn.Location.Z - ShooterHome.Z)$" hidden="$ShooterHidden);
     }
 }
 
-// every shot moves the weapon's next fire time forward on the server too
+// every shot moves the weapon's next fire time forward on the server too.
+// Tap weapons: any move counts, at most one per debounce (one LG shot can move the timer more than once with HexedNET).
+// Other styles: only a move to at least a quarter of the refire time ahead (pressing the button sets it to now + PreFireTime).
 function CountShots()
 {
     local Weapon W;
+    local WeaponFire FM;
+    local int M;
+    local float NFT, Now, Deb;
+    local bool bShot;
 
     if (ShooterPawn == None || ShooterPawn.Weapon == None)
         return;
     W = ShooterPawn.Weapon;
-    if (W != LastShotW)
+    Now = Level.TimeSeconds;
+    if (W != ModeW)
     {
-        LastShotW = W;
-        LastShotNFT = W.GetFireMode(0).NextFireTime;
+        ModeW = W;
+        for (M = 0; M < 2; M++)
+            if (W.GetFireMode(M) != None)
+                ModeNFT[M] = W.GetFireMode(M).NextFireTime;
         return;
     }
-    if (W.GetFireMode(0).NextFireTime != LastShotNFT)
+    if (!IsBenchWeapon(W))
+        return;
+    for (M = 0; M < 2; M++)
     {
-        LastShotNFT = W.GetFireMode(0).NextFireTime;
-        // one LG shot can move the timer more than once (HexedNET); the LG refires every 1.6 s
-        if (W.IsA('SniperRifle') && Level.TimeSeconds - LastShotTime > 0.5 * Level.TimeDilation)
-        {
+        FM = W.GetFireMode(M);
+        if (FM == None || FM.NextFireTime == ModeNFT[M])
+            continue;
+        NFT = FM.NextFireTime;
+        ModeNFT[M] = NFT;
+        Deb = FMin(0.5 * Level.TimeDilation, 0.5 * FM.FireRate);
+        if (Now - ModeShotT[M] <= Deb)
+            continue;
+        if (WStyle == 0 && M == WMode)
+            bShot = true;
+        else
+            bShot = NFT - Now > 0.25 * FM.FireRate && !(FM.PreFireTime > 0 && Abs(NFT - Now - FM.PreFireTime) < 0.005);
+        if (!bShot)
+            continue;
+        ModeShotT[M] = Now;
+        ModeShots[M]++;
+        if (M == WMode)
             ServerShots++;
-            LastShotTime = Level.TimeSeconds;
-        }
+        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed());
     }
+}
+
+function int TargetSpeed()
+{
+    if (TargetPawn == None)
+        return -1;
+    return int(VSize(TargetPawn.Velocity));
+}
+
+// block test: angle between the target's view and the direction to the shooter (the shield blocks up to about 68 degrees)
+function int BlockAngle()
+{
+    local vector F, D;
+
+    if (AimKind != 5 || TargetPawn == None || TargetPawn.Controller == None || ShooterPawn == None)
+        return -1;
+    F = vector(TargetPawn.Controller.Rotation) * vect(1,1,0);
+    D = (ShooterPawn.Location + ShooterPawn.EyePosition() - TargetPawn.Location) * vect(1,1,0);
+    return int(Acos(FClamp(Normal(F) dot Normal(D), -1.0, 1.0)) * 180.0 / Pi);
+}
+
+// every damage event (NBRules zeroes it). NBHIT keeps the Lightning Gun line of older bench versions; NBDMG has every event.
+// Momentum stays only where the test measures knockback: own explosions (aim=self) and hits on the target (aim=knock).
+function OnDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn InstigatedBy, vector HitLocation, out vector Momentum, class<DamageType> DamageType)
+{
+    local string Who, TypeName;
+    local bool bHeadHit, bKeep;
+    local int i;
+
+    if (HitMin > 0 && TargetPawn != None && Injured == TargetPawn && InstigatedBy != None && InstigatedBy != Injured
+        && OriginalDamage >= HitMin)
+        LogHit(OriginalDamage, Injured, InstigatedBy, HitLocation, DamageType);
+
+    if (Injured == None)
+        return;
+    if (Injured == TargetPawn)
+        Who = "t";
+    else if (Injured == ShooterPawn)
+        Who = "s";
+    else
+        Who = "o";
+    TypeName = "none";
+    if (DamageType != None)
+        TypeName = string(DamageType.Name);
+    bHeadHit = InStr(Caps(TypeName), "HEAD") >= 0;
+    bKeep = (Who == "s" && AimKind == 4) || (Who == "t" && AimKind == 6);
+    Log("NBDMG t="$Level.TimeSeconds$" odmg="$OriginalDamage$" dmg="$Damage$" type="$TypeName$" head="$int(bHeadHit)$" who="$Who
+        $" by="$int(InstigatedBy == ShooterPawn)$" mz="$int(VSize(Momentum))$" keep="$int(bKeep)$" hz="$int(HitLocation.Z - Injured.Location.Z)
+        $" hd="$int(VSize((HitLocation - Injured.Location) * vect(1,1,0)))$" tv="$int(VSize(Injured.Velocity))$" bang="$BlockAngle());
+    if (Who == "t" && InstigatedBy == ShooterPawn)
+    {
+        LastTDmgT = Level.TimeSeconds;
+        LastTDmg = OriginalDamage;
+        for (i = 0; i < Clients.Length; i++)
+            if (Clients[i] != None && !Clients[i].bTargetRole && Clients[i].Owner == ShooterPawn.Controller)
+                Clients[i].ClientHitAck(Level.TimeSeconds, OriginalDamage);
+        if (bKeep && bHumanTarget)
+            for (i = 0; i < Clients.Length; i++)
+                if (Clients[i] != None && Clients[i].bTargetRole)
+                    Clients[i].ClientKnock(Momentum);
+    }
+    if (!bKeep)
+        Momentum = vect(0,0,0);
+}
+
+// the shooter's projectiles on the server: spawn (NBPROJ) and end (NBPEND), to compare with what the client saw
+function TrackProjectiles(float DeltaTime)
+{
+    local Projectile Pr;
+    local int i, n;
+    local bool bKnown;
+    local vector V;
+
+    for (i = Projs.Length - 1; i >= 0; i--)
+    {
+        Pr = Projs[i].P;
+        if (Pr == None || Pr.bDeleteMe || (Pr.bHidden && !Projs[i].bHid))
+        {
+            EndProj(i, DeltaTime);
+            continue;
+        }
+        Projs[i].L = Pr.Location;
+        Projs[i].V = Pr.Velocity;
+    }
+    if (ShooterPawn == None)
+        return;
+    foreach DynamicActors(class'Projectile', Pr)
+    {
+        if (Pr.Instigator != ShooterPawn || Pr.bDeleteMe)
+            continue;
+        bKnown = false;
+        for (i = 0; i < Projs.Length && !bKnown; i++)
+            bKnown = Projs[i].P == Pr;
+        if (bKnown)
+            continue;
+        n = Projs.Length;
+        Projs.Length = n + 1;
+        Projs[n].P = Pr;
+        Projs[n].Id = ++ProjIds;
+        Projs[n].T0 = Level.TimeSeconds;
+        Projs[n].L = Pr.Location;
+        Projs[n].V = Pr.Velocity;
+        Projs[n].bHid = Pr.bHidden;
+        Projs[n].Shot = ServerShots;
+        V = Normal(Pr.Velocity);
+        if (VSize(Pr.Velocity) < 1)
+            V = vector(Pr.Rotation);
+        Log("NBPROJ t="$Level.TimeSeconds$" id="$Projs[n].Id$" cls="$Pr.Class.Name$" shot="$ServerShots$" hid="$int(Pr.bHidden)
+            $" x="$int(Pr.Location.X)$" y="$int(Pr.Location.Y)$" z="$int(Pr.Location.Z)$" v="$int(VSize(Pr.Velocity))
+            $" dx="$int(1000 * V.X)$" dy="$int(1000 * V.Y)$" dz="$int(1000 * V.Z));
+    }
+}
+
+function EndProj(int i, float DeltaTime)
+{
+    local vector E, HL, HN;
+    local float TD;
+
+    E = Projs[i].L;
+    if (Projs[i].P != None)
+        E = Projs[i].P.Location;
+    else if (Trace(HL, HN, E + Projs[i].V * DeltaTime * 1.5, E, true) != None)
+        E = HL;
+    TD = -1;
+    if (TargetPawn != None)
+        TD = VSize(E - TargetPawn.Location);
+    Log("NBPEND t="$Level.TimeSeconds$" id="$Projs[i].Id$" age="$(Level.TimeSeconds - Projs[i].T0)$" x="$int(E.X)$" y="$int(E.Y)$" z="$int(E.Z)
+        $" td="$int(TD)$" hit="$int(LastTDmgT >= Level.TimeSeconds - DeltaTime - 0.02)$" hdmg="$LastTDmg$" shot="$Projs[i].Shot);
+    Projs.Remove(i, 1);
+}
+
+// endless ammo for the bench weapon (also when it is not in hand), and a new one if it is gone (Redeemer)
+function KeepWeapon()
+{
+    local Inventory Inv;
+    local Weapon Found;
+    local int i;
+
+    if (ShooterPawn == None || ShooterPawn.Health <= 0 || Level.TimeSeconds < NextGive)
+        return;
+    NextGive = Level.TimeSeconds + 0.5;
+    for (Inv = ShooterPawn.Inventory; Inv != None && i < 100; Inv = Inv.Inventory)
+    {
+        i++;
+        if (Weapon(Inv) != None && WClass != None && ClassIsChildOf(Inv.Class, WClass))
+            Found = Weapon(Inv);
+    }
+    if (Found == None)
+    {
+        ShooterPawn.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride(WClassName));
+        Log("NBCFG weapon given again t="$Level.TimeSeconds);
+        return;
+    }
+    Found.SuperMaxOutAmmo();
+}
+
+// translocator test: the server sees the shooter teleport
+function CheckTeleport()
+{
+    if (ShooterPawn == None || WStyle != 5)
+        return;
+    if (ShooterPawn == LastShooterPawn && VSize(ShooterPawn.Location - LastShooterLoc) > 150)
+        Log("NBSTELE t="$Level.TimeSeconds$" jump="$int(VSize(ShooterPawn.Location - LastShooterLoc)));
+    LastShooterPawn = ShooterPawn;
+    LastShooterLoc = ShooterPawn.Location;
 }
 
 // a player-controlled target must stay on its strafe line too
@@ -376,10 +724,13 @@ function Tick(float DeltaTime)
     Frames++;
     Now = Level.TimeSeconds;
     CountShots();
+    TrackProjectiles(DeltaTime);
     if (MoveTest())
         PushManeuver();
     KeepShooter(DeltaTime);
+    CheckTeleport();
     KeepHumanTarget();
+    KeepWeapon();
     if (StatStart == 0)
         StatStart = Now;
     if (Now - StatStart < 2.0 * Level.TimeDilation)
@@ -420,8 +771,9 @@ function LogNetcodeInfo()
 defaultproperties
 {
     FriendlyName="TRU NetBench"
-    Description="Measures Lightning Gun hit registration with a scripted target. Test servers only."
+    Description="Measures hit registration of any weapon with a scripted target. Test servers only."
     Aim="body"
+    BenchWeapon="lg"
     Seed=1
     Leash=450
     MinDist=900

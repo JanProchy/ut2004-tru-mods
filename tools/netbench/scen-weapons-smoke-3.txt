@@ -1,0 +1,38 @@
+# Universal benchmark smoke test: every weapon profile and aim once on a clean network, one netcode per part
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21. Run short (90-120 s per run).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+trunet7-w-lg-body-0  newnet  body  ""  1  TRUUTComp_t35  ""  bot  90  lg
+trunet7-w-lg-head-0  newnet  head  ""  2  TRUUTComp_t35  ""  bot  90  lg
+trunet7-w-lg-miss-0  newnet  miss  ""  3  TRUUTComp_t35  ""  bot  90  lg
+trunet7-w-lg-block-0  newnet  block  ""  4  TRUUTComp_t35  ""  bot  90  lg
+trunet7-w-sniper-head-0  newnet  head  ""  5  TRUUTComp_t35  ""  bot  90  sniper
+trunet7-w-sniper-miss-0  newnet  miss  ""  6  TRUUTComp_t35  ""  bot  90  sniper
+trunet7-w-shock-body-0  newnet  body  ""  7  TRUUTComp_t35  ""  bot  90  shock
+trunet7-w-shock-miss-0  newnet  miss  ""  8  TRUUTComp_t35  ""  bot  90  shock
+trunet7-w-combo-body-0  newnet  body  ""  9  TRUUTComp_t35  ""  bot  90  combo
+trunet7-w-shock-alt-body-0  newnet  body  ""  10  TRUUTComp_t35  ""  bot  90  shock-alt
+trunet7-w-mini-body-0  newnet  body  ""  11  TRUUTComp_t35  ""  bot  90  mini
+trunet7-w-mini-alt-body-0  newnet  body  ""  12  TRUUTComp_t35  ""  bot  90  mini-alt
+trunet7-w-ar-body-0  newnet  body  ""  13  TRUUTComp_t35  ""  bot  90  ar
+trunet7-w-ar-alt-body-0  newnet  body  ""  14  TRUUTComp_t35  ""  bot  90  ar-alt
+trunet7-w-link-body-0  newnet  body  ""  15  TRUUTComp_t35  ""  bot  90  link
+trunet7-w-link-alt-body-0  newnet  body  ""  16  TRUUTComp_t35  ""  bot  90  link-alt
+trunet7-w-flak-body-0  newnet  body  ""  17  TRUUTComp_t35  ""  bot  90  flak
+trunet7-w-flak-alt-body-0  newnet  body  ""  18  TRUUTComp_t35  ""  bot  90  flak-alt
+trunet7-w-flak-alt-feet-0  newnet  feet  ""  19  TRUUTComp_t35  ""  bot  90  flak-alt
+trunet7-w-flak-alt-self-0  newnet  self  ""  20  TRUUTComp_t35  ""  bot  90  flak-alt
+trunet7-w-rocket-body-0  newnet  body  ""  21  TRUUTComp_t35  ""  bot  90  rocket
+trunet7-w-rocket-feet-0  newnet  feet  ""  22  TRUUTComp_t35  ""  bot  90  rocket
+trunet7-w-rocket-self-0  newnet  self  ""  23  TRUUTComp_t35  ""  bot  90  rocket
+trunet7-w-rocket-knock-0  newnet  knock  ""  24  TRUUTComp_t35  ""  none  90  rocket
+trunet7-w-rocket-alt-body-0  newnet  body  ""  25  TRUUTComp_t35  ""  bot  90  rocket-alt
+trunet7-w-bio-body-0  newnet  body  ""  26  TRUUTComp_t35  ""  bot  90  bio
+trunet7-w-bio-alt-body-0  newnet  body  ""  27  TRUUTComp_t35  ""  bot  90  bio-alt
+trunet7-w-shield-body-0  newnet  body  ""  28  TRUUTComp_t35  ""  bot  90  shield
+trunet7-w-shield-self-0  newnet  self  ""  29  TRUUTComp_t35  ""  bot  90  shield
+trunet7-w-trans-body-0  newnet  body  ""  30  TRUUTComp_t35  ""  bot  90  trans
+trunet7-w-mine-body-0  newnet  body  ""  31  TRUUTComp_t35  ""  bot  90  mine
+trunet7-w-gl-body-0  newnet  body  ""  32  TRUUTComp_t35  ""  bot  90  gl
+trunet7-w-avril-body-0  newnet  body  ""  33  TRUUTComp_t35  ""  bot  90  avril
+trunet7-w-redeemer-body-0  newnet  body  ""  34  TRUUTComp_t35  ""  bot  90  redeemer

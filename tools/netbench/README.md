@@ -2,6 +2,8 @@
 
 Repeatable benchmark measuring how many client-seen Lightning Gun hits are actually registered by the server. Runs identical scenarios against stock netcode, upstream WSUTComp, and our TRUnet fork.
 
+Bench t21 extends it to every weapon and fire mode (hit registration, projectile sync, knockback, shield angle, translocator); see [All Weapons](#all-weapons-bench-t21) and the design doc [`docs/netbench/universal-benchmark.md`](../../docs/netbench/universal-benchmark.md).
+
 ## How It Works
 
 - **Server** (netcup, isolated `/opt/ut2004-bench`, port `7807/udp`, unlisted): DeathMatch with `TRUNetBench_tN.NBMut`, optionally with `TRUUTComp_tN.MutUTComp` (NewNet lag compensation).
@@ -22,10 +24,26 @@ bash tools/netbench/run.sh newnet-body newnet body 300 "delay 25ms 8ms distribut
 bash tools/netbench/matrix.sh 300                            # all scenarios from scenarios.txt
 ```
 
-- `run.sh <label> <newnet|stock> <body|head|move> <seconds> ["netem"] [seed] [tick] [map]`
-- Output: `~/netbench-results/<ts>-<label>/` (`client.log`, `server.log`, `result.txt`, `result.json`, `run.txt`, `netem.txt`).
+- `run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock> <seconds> ["netem"] [seed] [tick] [map]`; `WEAPON=<id>` picks the weapon profile (default `lg`).
+- Output: `~/netbench-results/<ts>-<label>/` (`client.log`, `server.log`, `result.txt`, `result.json`, `run.txt`, `netem.txt`, `client-net.txt` with the client's interface byte counters).
 - Re-analyze a run: `python3 -I tools/netbench/analyze.py <dir>`.
+- `NB_NO_FEED=1 bash tools/netbench/matrix.sh …` keeps a test set local: `status.json` is written to the set dir but not pushed to netcup, so the set does not appear in ut-admin.
 - Stop bench server: `ssh ut2004 'sudo bash /tmp/netbench/server-bench.sh stop'`.
+
+## All Weapons (bench t21)
+
+- Scenario files take a 10th column, `weapon` (empty = `lg`): `label mode aim netem seed package move target tick weapon`.
+- Profiles: `lg sniper shock shock-alt combo mini mini-alt ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer`.
+- Aims added in t21: `feet` (splash), `self` (own knockback), `block` (shield protection angle), `knock` (knockback from another player, needs a human target).
+- `run.sh` picks `TRUNetBench_t21` for weapon runs and the new aims (`PB=` overrides).
+- Sets: `scen-weapons-smoke-{1..4}.txt` (clean network, one file per bench instance and netcode) and `scen-weapons-{1..4}.txt` (jitter and bad network).
+- `result.json` of t21 runs has `schema: 2`, `scenario_id`, `cond`, `cond_fp` and `w` (profile, metrics with 95 % intervals, warnings); `analyze.py` prints them. Older runs are analysed as before.
+- Export and compare across runs, sets and netcodes:
+
+```bash
+python3 -I tools/netbench/export.py rows --csv all.csv ~/netbench-results             # one row per run x metric
+python3 -I tools/netbench/export.py compare --anchor stock ~/netbench-results/sets/<set>  # pooled per condition, diff to the anchor
+```
 
 ## Running from `ut-admin` (Runner)
 

@@ -2,16 +2,22 @@
 # One benchmark run: starts the bench server on netcup (server-bench.sh), connects the bench client from this
 # machine (Docker, null renderer, optional tc netem), collects both logs and prints the result (analyze.py).
 #
-# Usage: bash run.sh <label> <newnet|stock> <body|head> <seconds> ["netem options"] [seed] [tick] [map]
+# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock> <seconds> ["netem options"] [seed] [tick] [map]
 #   e.g. bash run.sh newnet-body-20ms newnet body 300 "delay 20ms 4ms" 1 90
 # Env: BENCH_INSTANCE (1-3: which bench server, port 7807/7817/7827; default 1),
 #      TARGET (set = the target is a second client "BenchTarget" with this netem, "none" = no netem; unset = scripted bot target),
-#      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13), PB (bench package, default TRUNetBench_t19),
+#      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13),
+#      WEAPON (bench weapon profile, e.g. rocket, flak, shock, combo; empty = lg, see docs/netbench/universal-benchmark.md),
+#      PB (bench package; default TRUNetBench_t19, t20 for aim move, t21 for any other weapon and the aims feet/self/block/knock),
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK="${7:-90}"; MAP="${8:-DM-Rankin}"
-PU="${PU:-TRUUTComp_t13}"; PB="${PB:-$([[ "$AIM" == move ]] && echo TRUNetBench_t20 || echo TRUNetBench_t19)}"   # move (smoothness) needs t20
+PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
+# move (smoothness) needs t20, weapon profiles and the knockback/shield aims t21
+if [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21
+elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi
+PB="${PB:-$PBDEF}"
 FPS="${FPS:-120}"; NETSPEED="${NETSPEED:-25000}"
 HOST=ut2004; IP=159.195.136.120
 BI="${BENCH_INSTANCE:-1}"; SUF=""; [[ "$BI" != 1 ]] && SUF="$BI"
@@ -23,7 +29,7 @@ DIR="${RUN_DIR:-${OUT:-$HOME/netbench-results}/$(date +%Y%m%d-%H%M%S)-$LABEL}"
 mkdir -p "$DIR"
 
 ssh "$HOST" "rm -rf $NB && mkdir $NB" && tar -C "$HERE" -czf - . | ssh "$HOST" "tar -C $NB -xzf -"
-ssh "$HOST" "sudo BENCH_INSTANCE=$BI bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)'" | tee "$DIR/server-start.txt"
+ssh "$HOST" "sudo BENCH_INSTANCE=$BI bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)${WEAPON:+?NBWeapon=$WEAPON}'" | tee "$DIR/server-start.txt"
 for p in "${PU%%.*}" "$PB"; do
   ssh "$HOST" "cat $TB/System/$p.u" > "$UT/System/$p.u.tmp$BI" && mv "$UT/System/$p.u.tmp$BI" "$UT/System/$p.u"
 done
@@ -31,7 +37,7 @@ PASS=$(ssh "$HOST" "sudo grep -m1 '^GamePassword=' $TB/System/BenchServer.ini" |
 python3 -I "$HERE/setup-client.py" "$UT/System" "$FPS" "$NETSPEED"
 cat > "$DIR/run.txt" <<INFO
 label=$LABEL mode=$MODE aim=$AIM secs=$SECS netem=$NETEM seed=$SEED tick=$TICK map=$MAP fps=$FPS netspeed=$NETSPEED move=${MOVE:-} target=${TARGET:-bot} bench_instance=$BI
-pu=$PU pb=$PB date=$(date -Is)
+pu=$PU pb=$PB weapon=${WEAPON:-lg} date=$(date -Is)
 INFO
 
 set +e

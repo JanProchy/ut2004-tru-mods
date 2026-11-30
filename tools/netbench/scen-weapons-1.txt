@@ -1,0 +1,73 @@
+# Universal benchmark: every weapon profile and aim under moderate jitter (jit) and pareto jitter with bursty loss
+# (bad); one netcode per part, the same rows and seeds in every part, so the parts run side by side and pair by row
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21, 240 s per run (~5.5 h per part).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+stock-w-lg-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  101  ""  ""  bot  90  lg
+stock-w-lg-head-jit  stock  head  'delay 25ms 8ms distribution normal loss 0.5%'  102  ""  ""  bot  90  lg
+stock-w-lg-miss-jit  stock  miss  'delay 25ms 8ms distribution normal loss 0.5%'  103  ""  ""  bot  90  lg
+stock-w-lg-block-jit  stock  block  'delay 25ms 8ms distribution normal loss 0.5%'  104  ""  ""  bot  90  lg
+stock-w-sniper-head-jit  stock  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  ""  ""  bot  90  sniper
+stock-w-sniper-miss-jit  stock  miss  'delay 25ms 8ms distribution normal loss 0.5%'  106  ""  ""  bot  90  sniper
+stock-w-shock-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  ""  ""  bot  90  shock
+stock-w-shock-miss-jit  stock  miss  'delay 25ms 8ms distribution normal loss 0.5%'  108  ""  ""  bot  90  shock
+stock-w-combo-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  ""  ""  bot  90  combo
+stock-w-shock-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  110  ""  ""  bot  90  shock-alt
+stock-w-mini-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  ""  ""  bot  90  mini
+stock-w-mini-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  112  ""  ""  bot  90  mini-alt
+stock-w-ar-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  113  ""  ""  bot  90  ar
+stock-w-ar-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  ""  ""  bot  90  ar-alt
+stock-w-link-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  ""  ""  bot  90  link
+stock-w-link-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  116  ""  ""  bot  90  link-alt
+stock-w-flak-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  117  ""  ""  bot  90  flak
+stock-w-flak-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  118  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-feet-jit  stock  feet  'delay 25ms 8ms distribution normal loss 0.5%'  119  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-self-jit  stock  self  'delay 25ms 8ms distribution normal loss 0.5%'  120  ""  ""  bot  90  flak-alt
+stock-w-rocket-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  ""  ""  bot  90  rocket
+stock-w-rocket-feet-jit  stock  feet  'delay 25ms 8ms distribution normal loss 0.5%'  122  ""  ""  bot  90  rocket
+stock-w-rocket-self-jit  stock  self  'delay 25ms 8ms distribution normal loss 0.5%'  123  ""  ""  bot  90  rocket
+stock-w-rocket-knock-jit  stock  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  ""  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
+stock-w-rocket-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  125  ""  ""  bot  90  rocket-alt
+stock-w-bio-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  ""  ""  bot  90  bio
+stock-w-bio-alt-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  127  ""  ""  bot  90  bio-alt
+stock-w-shield-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  128  ""  ""  bot  90  shield
+stock-w-shield-self-jit  stock  self  'delay 25ms 8ms distribution normal loss 0.5%'  129  ""  ""  bot  90  shield
+stock-w-trans-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  130  ""  ""  bot  90  trans
+stock-w-mine-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  131  ""  ""  bot  90  mine
+stock-w-gl-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  132  ""  ""  bot  90  gl
+stock-w-avril-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  133  ""  ""  bot  90  avril
+stock-w-redeemer-body-jit  stock  body  'delay 25ms 8ms distribution normal loss 0.5%'  134  ""  ""  bot  90  redeemer
+stock-w-lg-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  141  ""  ""  bot  90  lg
+stock-w-lg-head-bad  stock  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  142  ""  ""  bot  90  lg
+stock-w-lg-miss-bad  stock  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  143  ""  ""  bot  90  lg
+stock-w-lg-block-bad  stock  block  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  ""  ""  bot  90  lg
+stock-w-sniper-head-bad  stock  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  ""  ""  bot  90  sniper
+stock-w-sniper-miss-bad  stock  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  146  ""  ""  bot  90  sniper
+stock-w-shock-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  ""  ""  bot  90  shock
+stock-w-shock-miss-bad  stock  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  148  ""  ""  bot  90  shock
+stock-w-combo-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  ""  ""  bot  90  combo
+stock-w-shock-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  150  ""  ""  bot  90  shock-alt
+stock-w-mini-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  ""  ""  bot  90  mini
+stock-w-mini-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  ""  ""  bot  90  mini-alt
+stock-w-ar-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  153  ""  ""  bot  90  ar
+stock-w-ar-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  154  ""  ""  bot  90  ar-alt
+stock-w-link-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  ""  ""  bot  90  link
+stock-w-link-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  156  ""  ""  bot  90  link-alt
+stock-w-flak-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  157  ""  ""  bot  90  flak
+stock-w-flak-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-feet-bad  stock  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  159  ""  ""  bot  90  flak-alt
+stock-w-flak-alt-self-bad  stock  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  160  ""  ""  bot  90  flak-alt
+stock-w-rocket-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  161  ""  ""  bot  90  rocket
+stock-w-rocket-feet-bad  stock  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  162  ""  ""  bot  90  rocket
+stock-w-rocket-self-bad  stock  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  163  ""  ""  bot  90  rocket
+stock-w-rocket-knock-bad  stock  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  ""  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket
+stock-w-rocket-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  165  ""  ""  bot  90  rocket-alt
+stock-w-bio-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  166  ""  ""  bot  90  bio
+stock-w-bio-alt-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  167  ""  ""  bot  90  bio-alt
+stock-w-shield-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  ""  ""  bot  90  shield
+stock-w-shield-self-bad  stock  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  ""  ""  bot  90  shield
+stock-w-trans-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  170  ""  ""  bot  90  trans
+stock-w-mine-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  ""  ""  bot  90  mine
+stock-w-gl-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  ""  ""  bot  90  gl
+stock-w-avril-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  ""  ""  bot  90  avril
+stock-w-redeemer-body-bad  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  ""  ""  bot  90  redeemer

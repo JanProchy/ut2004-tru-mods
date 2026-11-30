@@ -1,0 +1,38 @@
+# Universal benchmark smoke test: every weapon profile and aim once on a clean network, one netcode per part
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21. Run short (90-120 s per run).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+ws-w-lg-body-0  newnet  body  ""  1  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-head-0  newnet  head  ""  2  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-miss-0  newnet  miss  ""  3  WSUTComp_V30  ""  bot  90  lg
+ws-w-lg-block-0  newnet  block  ""  4  WSUTComp_V30  ""  bot  90  lg
+ws-w-sniper-head-0  newnet  head  ""  5  WSUTComp_V30  ""  bot  90  sniper
+ws-w-sniper-miss-0  newnet  miss  ""  6  WSUTComp_V30  ""  bot  90  sniper
+ws-w-shock-body-0  newnet  body  ""  7  WSUTComp_V30  ""  bot  90  shock
+ws-w-shock-miss-0  newnet  miss  ""  8  WSUTComp_V30  ""  bot  90  shock
+ws-w-combo-body-0  newnet  body  ""  9  WSUTComp_V30  ""  bot  90  combo
+ws-w-shock-alt-body-0  newnet  body  ""  10  WSUTComp_V30  ""  bot  90  shock-alt
+ws-w-mini-body-0  newnet  body  ""  11  WSUTComp_V30  ""  bot  90  mini
+ws-w-mini-alt-body-0  newnet  body  ""  12  WSUTComp_V30  ""  bot  90  mini-alt
+ws-w-ar-body-0  newnet  body  ""  13  WSUTComp_V30  ""  bot  90  ar
+ws-w-ar-alt-body-0  newnet  body  ""  14  WSUTComp_V30  ""  bot  90  ar-alt
+ws-w-link-body-0  newnet  body  ""  15  WSUTComp_V30  ""  bot  90  link
+ws-w-link-alt-body-0  newnet  body  ""  16  WSUTComp_V30  ""  bot  90  link-alt
+ws-w-flak-body-0  newnet  body  ""  17  WSUTComp_V30  ""  bot  90  flak
+ws-w-flak-alt-body-0  newnet  body  ""  18  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-feet-0  newnet  feet  ""  19  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-flak-alt-self-0  newnet  self  ""  20  WSUTComp_V30  ""  bot  90  flak-alt
+ws-w-rocket-body-0  newnet  body  ""  21  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-feet-0  newnet  feet  ""  22  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-self-0  newnet  self  ""  23  WSUTComp_V30  ""  bot  90  rocket
+ws-w-rocket-knock-0  newnet  knock  ""  24  WSUTComp_V30  ""  none  90  rocket
+ws-w-rocket-alt-body-0  newnet  body  ""  25  WSUTComp_V30  ""  bot  90  rocket-alt
+ws-w-bio-body-0  newnet  body  ""  26  WSUTComp_V30  ""  bot  90  bio
+ws-w-bio-alt-body-0  newnet  body  ""  27  WSUTComp_V30  ""  bot  90  bio-alt
+ws-w-shield-body-0  newnet  body  ""  28  WSUTComp_V30  ""  bot  90  shield
+ws-w-shield-self-0  newnet  self  ""  29  WSUTComp_V30  ""  bot  90  shield
+ws-w-trans-body-0  newnet  body  ""  30  WSUTComp_V30  ""  bot  90  trans
+ws-w-mine-body-0  newnet  body  ""  31  WSUTComp_V30  ""  bot  90  mine
+ws-w-gl-body-0  newnet  body  ""  32  WSUTComp_V30  ""  bot  90  gl
+ws-w-avril-body-0  newnet  body  ""  33  WSUTComp_V30  ""  bot  90  avril
+ws-w-redeemer-body-0  newnet  body  ""  34  WSUTComp_V30  ""  bot  90  redeemer

@@ -2,6 +2,8 @@
 // TRUNetBench: scripted target. Faces the shooter and strafes sideways in segments of
 // random length, sometimes starting a segment with a dodge or a jump. The sequence comes
 // from its own generator, so the same seed gives the same movement in every run.
+// Block test (aim=block): holds the Shield Gun's shield up and sweeps its view left and right
+// (a triangle wave of BlockSweep degrees at BlockRate degrees/s), so shots arrive at every angle to the shield.
 //-----------------------------------------------------------
 class NBTarget extends AIController;
 
@@ -12,6 +14,8 @@ var float SegEnd, StuckTime;
 var vector Anchor, Perp;
 var int Dodges, Jumps, Resets;
 var float HiddenTime;
+var float SweepPhase;
+var float BlockSweep, BlockRate;
 
 function Init(NBMut InM)
 {
@@ -20,6 +24,37 @@ function Init(NBMut InM)
     Anchor = M.TargetSpot.Location;
     Perp = M.Perp;
     NextSegment();
+    if (M.AimKind == 5)
+        Pawn.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.ShieldGun"));
+}
+
+// keep the shield up: the native weapon code stops firing when bAltFire is 0
+function HoldShield()
+{
+    if (Pawn.Weapon == None)
+        return;
+    bFire = 0;
+    bAltFire = 1;
+    if (Pawn.Weapon.GetFireMode(1) != None && !Pawn.Weapon.GetFireMode(1).bIsFiring)
+        Pawn.Weapon.StartFire(1);
+    if (Pawn.Weapon.AmmoAmount(1) < 50)
+        Pawn.Weapon.SuperMaxOutAmmo();
+}
+
+function int SweepYaw(float DeltaTime)
+{
+    local float A, Period;
+
+    Period = 4 * BlockSweep / BlockRate;
+    SweepPhase += DeltaTime;
+    if (SweepPhase > Period)
+        SweepPhase -= Period;
+    A = SweepPhase * BlockRate;          // 0 .. 4*BlockSweep
+    if (A >= 3 * BlockSweep)
+        A = A - 4 * BlockSweep;
+    else if (A >= BlockSweep)
+        A = 2 * BlockSweep - A;
+    return int(A * 65536.0 / 360.0);
 }
 
 function float Rand01()
@@ -129,8 +164,14 @@ function Tick(float DeltaTime)
     if (M.ShooterPawn != None)
         Look = M.ShooterPawn.Location;
     else
-        Look = M.ShooterSpot.Location;
+        Look = M.ShooterHome;
     R = rotator((Look - Pawn.Location) * vect(1,1,0));
+    if (M.AimKind == 5)
+    {
+        R.Yaw += SweepYaw(DeltaTime);
+        HoldShield();
+        Look = Pawn.Location + vector(R) * 500;
+    }
     SetRotation(R);
     Pawn.SetRotation(R);
     Focus = None;
@@ -139,6 +180,8 @@ function Tick(float DeltaTime)
 
 defaultproperties
 {
+    BlockSweep=110
+    BlockRate=55
     bIsPlayer=true
     PlayerReplicationInfoClass=Class'XGame.xPlayerReplicationInfo'
 }

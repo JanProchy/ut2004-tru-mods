@@ -1,0 +1,73 @@
+# Universal benchmark: every weapon profile and aim under moderate jitter (jit) and pareto jitter with bursty loss
+# (bad); one netcode per part, the same rows and seeds in every part, so the parts run side by side and pair by row
+# (part 1 stock, 2 WSUTComp, 3 TRUnet v7, 4 F51 HitReg). Bench TRUNetBench_t21, 240 s per run (~5.5 h per part).
+# See docs/netbench/universal-benchmark.md.
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+utc51-w-lg-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  101  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  102  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  103  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-block-jit  newnet  block  'delay 25ms 8ms distribution normal loss 0.5%'  104  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-sniper-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper
+utc51-w-sniper-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  106  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper
+utc51-w-shock-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock
+utc51-w-shock-miss-jit  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  108  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock
+utc51-w-combo-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  combo
+utc51-w-shock-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  110  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock-alt
+utc51-w-mini-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mini
+utc51-w-mini-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  112  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mini-alt
+utc51-w-ar-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  113  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  ar
+utc51-w-ar-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  ar-alt
+utc51-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  link
+utc51-w-link-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  116  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  link-alt
+utc51-w-flak-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  117  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak
+utc51-w-flak-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  118  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-flak-alt-feet-jit  newnet  feet  'delay 25ms 8ms distribution normal loss 0.5%'  119  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-flak-alt-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  120  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-rocket-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-feet-jit  newnet  feet  'delay 25ms 8ms distribution normal loss 0.5%'  122  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  123  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
+utc51-w-rocket-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  125  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket-alt
+utc51-w-bio-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  bio
+utc51-w-bio-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  127  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  bio-alt
+utc51-w-shield-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  128  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shield
+utc51-w-shield-self-jit  newnet  self  'delay 25ms 8ms distribution normal loss 0.5%'  129  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shield
+utc51-w-trans-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  130  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  trans
+utc51-w-mine-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  131  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mine
+utc51-w-gl-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  132  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  gl
+utc51-w-avril-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  133  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  avril
+utc51-w-redeemer-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  134  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  redeemer
+utc51-w-lg-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  141  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  142  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  143  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-lg-block-bad  newnet  block  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-w-sniper-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper
+utc51-w-sniper-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  146  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper
+utc51-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock
+utc51-w-shock-miss-bad  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  148  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock
+utc51-w-combo-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  combo
+utc51-w-shock-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  150  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock-alt
+utc51-w-mini-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mini
+utc51-w-mini-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mini-alt
+utc51-w-ar-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  153  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  ar
+utc51-w-ar-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  154  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  ar-alt
+utc51-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  link
+utc51-w-link-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  156  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  link-alt
+utc51-w-flak-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  157  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak
+utc51-w-flak-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-flak-alt-feet-bad  newnet  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  159  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-flak-alt-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  160  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  flak-alt
+utc51-w-rocket-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  161  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-feet-bad  newnet  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  162  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  163  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket
+utc51-w-rocket-knock-bad  newnet  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket
+utc51-w-rocket-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  165  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  rocket-alt
+utc51-w-bio-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  166  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  bio
+utc51-w-bio-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  167  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  bio-alt
+utc51-w-shield-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shield
+utc51-w-shield-self-bad  newnet  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shield
+utc51-w-trans-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  170  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  trans
+utc51-w-mine-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  mine
+utc51-w-gl-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  gl
+utc51-w-avril-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  avril
+utc51-w-redeemer-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  redeemer
