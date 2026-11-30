@@ -26,10 +26,17 @@ if [[ "${1:-}" == stop ]]; then
 fi
 [[ "${1:-}" == start ]] || { sed -n '2,13p' "$0"; exit 1; }
 MODE="$2"; PU="$3"; PB="$4"; TICK="${5:-90}"; MAP="${6:-DM-Rankin}"; EXTRA="${7:-}"
-# "Package.Class" = another netcode mutator (e.g. a third-party NewNet), otherwise a UTComp package (<pkg>.MutUTComp)
+# "Package.Class" = another netcode mutator (e.g. a third-party NewNet), otherwise a UTComp package (<pkg>.MutUTComp).
+# "Package.Class__<variant>" = that mutator with netcodes/Package__<variant>.ini as the package's own config file.
+VARIANT=""; [[ "$PU" == *__* ]] && { VARIANT="${PU##*__}"; PU="${PU%__*}"; }
 PKG="${PU%%.*}"; NETMUT="$PU.MutUTComp"; [[ "$PU" == *.* ]] && NETMUT="$PU"
 [[ "$MODE" == newnet || "$MODE" == stock ]] || { echo "mode: newnet | stock" >&2; exit 1; }
-[[ "$PU$PB$TICK$MAP" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid argument." >&2; exit 1; }
+[[ "$PU$PB$TICK$MAP$VARIANT" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid argument." >&2; exit 1; }
+VINI=""
+if [[ -n "$VARIANT" ]]; then
+  VINI="$(cd "$(dirname "$0")" && pwd)/netcodes/${PKG}__${VARIANT}.ini"
+  [[ -f "$VINI" ]] || { echo "No config for variant: $VINI" >&2; exit 1; }
+fi
 
 systemctl stop "$UNIT" 2>/dev/null || true
 systemctl reset-failed "$UNIT" 2>/dev/null || true
@@ -95,6 +102,9 @@ if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut
 open(dst, "w", encoding="latin-1").write("\n".join(out))
 PY
 chown ut2004:ut2004 "$T/System/BenchServer.ini"
+# the package's own config file: the variant's; one an earlier variant installed is removed (marker line)
+grep -qs "^; netbench variant" "$T/System/$PKG.ini" && rm -f "$T/System/$PKG.ini"
+[[ -n "$VINI" ]] && install -o ut2004 -g ut2004 -m 644 "$VINI" "$T/System/$PKG.ini"
 grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPackages not added (no AssaultBP line?)" >&2; exit 1; }
 
 MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"

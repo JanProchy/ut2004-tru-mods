@@ -71,7 +71,9 @@ def scenarios(path):
     for r in runs:
         if r["package"] in NETCODE:
             r["netcode"] = NETCODE[r["package"]]
-        r["package"] = r["package"].split(".")[0]   # "Package.MutatorClass" (third-party netcode) -> package name
+        # "Package.MutatorClass" (third-party netcode) -> package name; a config variant stays: "Package__variant"
+        var = r["package"].split("__", 1)[1] if "__" in r["package"] else ""
+        r["package"] = r["package"].split(".")[0].split("__")[0] + (f"__{var}" if var else "")
     return runs
 
 
