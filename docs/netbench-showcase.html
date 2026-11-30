@@ -80,6 +80,7 @@
     font-family: var(--mono); font-size: 10.5px; background: rgba(255, 255, 255, 0.055);
     border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap;
   }
+  #unreg-readout { width: 37ch; max-width: 100%; justify-content: center; font-variant-numeric: tabular-nums; }
   .pill.live { background: rgba(16, 185, 129, 0.13); border-color: rgba(16, 185, 129, 0.34); color: #34d399; }
   .pill.tru { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; }
   .pill.ice { background: rgba(88, 166, 255, 0.12); border-color: rgba(88, 166, 255, 0.34); color: #93c5fd; }
@@ -171,10 +172,10 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.045), 0 8px 28px rgba(0,0,0,0.32);
     border-radius: var(--radius); padding: 20px; position: relative; display: flex; flex-direction: column;
   }
-  .card-head { margin-bottom: 12px; }
+  .card-head { margin-bottom: 12px; flex-wrap: wrap; }
   .card-title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .card-title { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
-  .card-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.45; }
+  .card-sub { flex: 1 1 320px; font-size: 12.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.45; }
 
   /* Unified Top Interactive Control Strip */
   .ctrl-strip {
@@ -425,7 +426,7 @@
       <div class="card-head">
         <div class="card-title-row">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>Interactive Unreg Simulator</div>
-          <div class="pill" id="unreg-readout">Offset: 26 UU · Result: UNREG</div>
+          <div class="pill" id="unreg-readout">Offset <b>0 UU</b> · <b>READY</b></div>
         </div>
         <div class="card-sub">Pick a failure mode, tweak ping or speed, or click <b>Fire LG</b>. Each shot freezes time for a moment, so you see where you aimed and where the server checked.</div>
       </div>
@@ -1771,7 +1772,8 @@ function triggerUnregShot() {
     const verdict = isHead ? 'HEADSHOT! (140 HP)' : (h.inCyl ? 'DROPPED HEADSHOT · BODY ONLY (70 HP)' : 'FULL UNREG · MISSED CYLINDER (0 HP)');
     const color = isHead ? '#10b981' : (h.inCyl ? '#f59e0b' : '#ef4444');
     unregSim.lastShotInfo = { isHead, cliHeadX: h.cliHeadX, cliHeadY: h.cliHeadY, offsetUU: h.offsetUU, verdict, color };
-    document.getElementById('unreg-readout').innerHTML = `Head desync: <b style="color:#fff">${h.offsetUU} UU</b> · <b style="color:${color}">${verdict}</b>`;
+    const short = isHead ? 'HEADSHOT · 140 HP' : (h.inCyl ? 'BODY ONLY · 70 HP' : 'UNREG · 0 HP');
+    setUnregReadout('Desync', h.offsetUU, short, color);
     return;
   }
   const p = getTopDownPositions(unregSim.t);
@@ -1783,7 +1785,12 @@ function triggerUnregShot() {
             : 'UNREG (0 HP)';
   }
   unregSim.lastShotInfo = { clientX: p.clientX, serverX: p.evalServerX, offsetUU: p.offsetUU, verdict, color };
-  document.getElementById('unreg-readout').innerHTML = `Offset: <b style="color:#fff">${p.offsetUU} UU</b> · <b style="color:${color}">${verdict}</b>`;
+  setUnregReadout('Offset', p.offsetUU, p.isHit ? 'HIT · 70 HP' : 'UNREG · 0 HP', color);
+}
+
+// Short, fixed-width readout: the full reason is drawn on the canvas, so the header never reflows.
+function setUnregReadout(label, uu, verdict, color) {
+  document.getElementById('unreg-readout').innerHTML = `${label} <b style="color:#fff">${String(uu).padStart(3, '\u2007')} UU</b> · <b style="color:${color}">${verdict}</b>`;
 }
 
 function drawFreezeBadge(ctx, W, color) {
