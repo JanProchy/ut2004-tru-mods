@@ -68,6 +68,7 @@ META = {
     "ack.ms": ("Confirmation", "low", "fire (instant) or impact (projectile) → server hit confirmation on the client"),
     "ack.minus_ping_ms": ("Confirmation − ping", "low", "confirmation delay beyond the round trip"),
     "kb.self_ms": ("Own knockback delay", "low", "fire or impact → own knockback on the client (≪ ping = client-side)"),
+    "kb.self_shot_ms": ("Own knockback after fire", "low", "fire → own knockback on the client, projectile flight included (projectiles)"),
     "kb.self_p95_ms": ("Own knockback p95", "low", "95th percentile of the own knockback delay"),
     "kb.self_rate_pct": ("Own knockback rate", "high", "self shots that pushed the shooter"),
     "kb.self_dv": ("Knockback Δv", None, "velocity change on the client"),
@@ -122,7 +123,7 @@ def headline(weapon, aim):
     if aim == "miss":
         return ["hit.ghost_pct", "proj.server_only_pct"]
     if aim == "self":
-        return ["kb.self_ms", "kb.self_rate_pct", "kb.self_snaps_min"]
+        return ["kb.self_ms", "kb.self_shot_ms", "kb.self_rate_pct", "kb.self_snaps_min"]
     if aim == "knock":
         return ["kb.other_pre_pct", "kb.other_after_ms", "kb.view_snaps_min"]
     if weapon == "combo":

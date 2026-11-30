@@ -230,7 +230,8 @@ The client tracks its own copy of each projectile to the end: did it hit the tar
 | Metric | Definition |
 |---|---|
 | `ack.ms`, `ack.minus_ping_ms` | fire (instant, combo: the beam) or the end of the client's projectile → server hit confirmation on the client. For projectiles the confirmation can come before the client's copy ends, so the value can be negative. Minus ping = server-side overhead. Skipped for rapid fire (< 0.5 s) |
-| `kb.self_rate_pct`, `kb.self_ms`, `kb.self_p95_ms` | own knockback (`self`): share of the client's self shots that pushed the shooter, delay from fire (instant) or impact (projectile). Client-side knockback shows `≪ ping`. F51 pushes the shield jump in the release frame, before the bench counts the shot; it is logged with `pre=1` and 0 ms. Logs from builds before that fix show the landing instead (≈ 800 ms) |
+| `kb.self_rate_pct`, `kb.self_ms`, `kb.self_p95_ms` | own knockback (`self`): share of the client's self shots that pushed the shooter, delay from fire (instant) or impact (projectile). Client-side knockback shows `≪ ping`. F51 pushes the shield jump in the release frame, before the bench counts the shot; it is logged with `pre=1` and 0 ms. Logs from builds before that fix show the landing instead (≈ 800 ms). For projectiles, wmetrics measures from the end (NBPEND) of the shot's own projectile nearest to the knock, not from the bench's `end_ms`: after a handoff (ws, TRUnet) that points at the previous shot's end, and the knock arrives in the explosion frame, a tick before the bench notices the projectile gone (clamped to 0) |
+| `kb.self_shot_ms` | projectiles: fire → own knockback, flight included. An explosion the server draws carries its knock with it, so `kb.self_ms` is 0 there too; this one shows the round trip under latency |
 | `kb.self_dv`, `kb.self_server_mz` | velocity change on the client, momentum on the server |
 | `kb.self_snaps_min`, `kb.self_snap_uu` | position corrections ≥ 10 uu within 1.5 s after an own knockback |
 | `kb.other_pre_pct`, `kb.other_pre_ms` | (`knock`) pushes the target client applied before the server's notice, and by how much earlier |
@@ -343,7 +344,7 @@ Every testable claim in the release notes maps to a test and a metric. "visual" 
 | | grenades stick to the player's skeleton | gl/body | `det.stuck_pct` |
 | AVRiL | rocket hits client | avril/body | `proj.unreg_pct` |
 | Redeemer | warhead impact client, explosion server | redeemer/body | `proj.unreg_pct` (few shots per run) |
-| Movement | own knockback immediate | */self | `kb.self_ms` |
+| Movement | own knockback immediate | */self | `kb.self_ms`, `kb.self_shot_ms` (projectiles, under latency) |
 | | knockback from others computed on the client | rocket/knock | `kb.other_pre_pct`, `kb.other_after_ms`, `kb.self_snaps_min`, `kb.view_snaps_min` |
 | | movement continues through packet loss | move (t20) | `snaps_min` on the bad network |
 | | player collisions, teleporters, jump pads, lifts | – | phase 2 |

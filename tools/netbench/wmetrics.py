@@ -623,6 +623,27 @@ def extend(d, base):
         put("kb.self_rate_pct", m_rate(len(got), len(cshots) if aim == "self" else len(kb)))
         key = "end_ms" if is_proj else "shot_ms"
         if is_proj:
+            # from the end of the shot's own projectile nearest to the knock. The bench's end_ms can point at the
+            # previous shot: a handoff successor (ws, TRUnet) restores the older end, and the knock comes in the
+            # frame of the explosion, one tick before the bench notices the projectile gone (clamped to 0).
+            pt, pn, k = [], [], 0
+            for s in cli["NBSHOT"]:
+                if s.get("proj") == "1" and s.get("t"):
+                    k += 1
+                    pt.append(f(s["t"]))
+                    pn.append(k)
+            ends = defaultdict(list)
+            for e in cli["NBPEND"]:
+                if e.get("t"):
+                    ends[int(e.get("shot", 0))].append(f(e["t"]))
+            for x in got:
+                t = f(x["t"])
+                i = bisect.bisect_right(pt, t + 1e-6) - 1
+                own = ends.get(pn[i], []) if i >= 0 else []
+                if own:
+                    e = min(own, key=lambda e: abs(t - e))
+                    if t - e > -0.05:
+                        x[key] = str(max(0, round(1000 * (t - e))))
             # builds before the fix left end_ms at -1 when the own copy was hidden (F51) instead of destroyed
             pend = sorted(f(e["t"]) for e in cli["NBPEND"] if e.get("t"))
             for x in got:
@@ -631,6 +652,9 @@ def extend(d, base):
                     if i >= 0 and f(x["t"]) - pend[i] < 3:
                         x[key] = str(round(1000 * (f(x["t"]) - pend[i])))
         kbms = [f(x.get(key)) for x in got if 0 <= f(x.get(key), -1) < 3000]
+        if is_proj:
+            # an impact the server drew carries the knock with it: 0 from impact, but late after the fire
+            put("kb.self_shot_ms", m_quant([f(x.get("shot_ms")) for x in got if 0 <= f(x.get("shot_ms"), -1) < 3000], 0.5, "ms"))
         put("kb.self_ms", m_quant(kbms, 0.5, "ms"))
         put("kb.self_p95_ms", m_quant(kbms, 0.95, "ms"))
         put("kb.self_dv", m_mean([f(x.get("dv")) for x in got], "uu/s", nd=0))
