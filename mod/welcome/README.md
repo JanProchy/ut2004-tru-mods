@@ -1,6 +1,6 @@
 # TRUWelcome: Join Welcome Overlay
 
-Small client package that fades in the emblem (`brand/logo/the-real-unreal-raster-logo.png`), *THE REAL UNREAL* title, and `WELCOME, <name> - <game> - <map>` for 6 seconds after map load without blocking input, accompanied by the 15 s welcome jingle (`Sounds/Welcome.wav`).
+Small client package that fades in the emblem (`brand/logo/the-real-unreal-raster-logo.png` in the server repo's brand kit), *THE REAL UNREAL* title, and `WELCOME, <name> - <game> - <map>` for 6 seconds after map load without blocking input, accompanied by the 15 s welcome jingle (`Sounds/Welcome.wav`).
 
 | Class | Role |
 |---|---|

@@ -4,7 +4,7 @@ After=network-online.target docker.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 %h/.t3/projects/ut2004-server/tools/netbench/runner.py
+ExecStart=/usr/bin/python3 %h/.t3/projects/ut2004-tru-mods/tools/netbench/runner.py
 Restart=always
 RestartSec=30
 

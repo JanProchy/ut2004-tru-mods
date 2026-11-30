@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs netbench jobs queued in ut-admin (Netcode benchmark → Start a session).
 
-Polls https://ut-admin.example/api/runner/next every 30 s with the runner token (ut-admin data/runner_token, copy in
+Polls $UT_ADMIN_URL/api/runner/next every 30 s with the runner token (ut-admin data/runner_token, copy in
 ~/.config/ut-netbench/runner_token), runs one job at a time and reports the result. A job is either a scenario set
 (the rows come with the job, edited in ut-admin; part k runs as BENCH_INSTANCE=k matrix.sh <secs> <file>, all parts at
 the same time) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed.
@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-URL = os.environ.get("UT_ADMIN_URL", "https://ut-admin.example")
+URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
 FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head|miss|move"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
