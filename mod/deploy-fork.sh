@@ -7,7 +7,7 @@
 #   - server.env: UT_GAME
 # Restarts the server, so refuses if players are online unless --force. Creates *.bak-<ts> backups and config snapshots.
 #
-# Na serveru jako root:  bash deploy-fork.sh TRUTAM_v1 TRUUTComp_v1 [--force]
+# On the server as root: bash deploy-fork.sh TRUTAM_v1 TRUUTComp_v1 [--force]
 # Rollback:              bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30   (upstream files stay in System)
 set -euo pipefail
 P3="${1:?TAM package, e.g. TRUTAM_v8}"; PU="${2:?UTComp package, e.g. TRUUTComp_v8}"

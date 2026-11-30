@@ -5,7 +5,7 @@
 #   - TAMServer.ini: ServerActors=<package>.TRUBrowser (replaces older TRUBrowser_*)
 # Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
-# Na serveru jako root:  bash install.sh TRUBrowser_v1 [--force]
+# On the server as root: bash install.sh TRUBrowser_v1 [--force]
 # Revert (report TeamArenaMaster again):  bash install.sh --remove [--force]
 set -euo pipefail
 P="${1:?package name, e.g. TRUBrowser_v2, or --remove}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compiles the TRUCompImport reader packages (first-run UTComp settings import) in an isolated
 # copy /srv/ut-build-compimport; independent of the deployed fork.
-# Na serveru jako root:  bash build.sh
+# On the server as root: bash build.sh
 # Output: /srv/ut-build-compimport/System/TRUCompImport*_v1.{u,u.uz2,ucl,int}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -3,15 +3,15 @@
 # Adds iTAM to the live server map vote from /srv/ut-build-itam (see build.sh).
 #   - <package>.{u,ucl,int} into /opt/ut2004/System, .u.uz2 to redirect (~12 KB client download)
 #   - TAMServer.ini:
-#       GameConfig iTAM v [xVoting.xVotingHandler] (prefix DM, vedle TAM a AM)
+#       GameConfig iTAM in [xVoting.xVotingHandler] (prefix DM, alongside TAM and AM)
 #       [<package>.iTeamArenaMaster]: copy of TAM settings with FriendlyFireScale=0, Necro off,
 #         PickupMode=0, and iTAM lives/respawn settings (renamed if already present)
 #       [<package>.iTAM_MapList]: copy of TAM map pool (kept in sync by ut-agent)
-#       [TRUBrowser_vN.TRUBrowser]: ForGames i pro iTeamArenaMaster (server browser = Deathmatch)
+#       [TRUBrowser_vN.TRUBrowser]: ForGames also for iTeamArenaMaster (server browser = Deathmatch)
 #     Older TRUiTAM_* references in ini are renamed to the new package.
 # Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
-# Na serveru jako root:  bash install.sh TRUiTAM_v1 [--force]
+# On the server as root: bash install.sh TRUiTAM_v1 [--force]
 # Revert (remove iTAM from map vote, keep ini sections):  bash install.sh --remove [--force]
 set -euo pipefail
 P="${1:?package name, e.g. TRUiTAM_v6, or --remove}"

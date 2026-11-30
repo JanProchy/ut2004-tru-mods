@@ -15,7 +15,7 @@
 #         are also votable in TAM/AM/iTAM. Re-run after pool changes; script is idempotent.
 # Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
-# Na serveru jako root:  bash install.sh [--test] [--force]
+# On the server as root: bash install.sh [--test] [--force]
 #   --test   run on the test instance (/opt/ut2004-test, ut2004-test.service, no config snapshot)
 # Revert (remove Duel from map vote, keep ini sections):  bash install.sh --remove [--test] [--force]
 set -euo pipefail

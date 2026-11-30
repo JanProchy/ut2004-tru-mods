@@ -16,7 +16,7 @@ for l in lines:
     elif k in ("WindowedViewportY", "FullscreenViewportY", "MenuViewportY"): l = f"{k}={H}"
     elif k == "StartupFullscreen": l = "StartupFullscreen=False"
     elif k in (";RenderDevice", ";ViewportManager"): continue
-    elif sec == "[Engine.GameReplicationInfo]" and k == "ShortName": l = "ShortName=The Real Unreal"   # jako na serveru
+    elif sec == "[Engine.GameReplicationInfo]" and k == "ShortName": l = "ShortName=The Real Unreal"   # same as on the server
     out.append(l)
 open(f"{sysdir}/Client.ini", "w", encoding="latin-1").write("\n".join(out))
 u = open(f"{sysdir}/DefUser.ini", encoding="latin-1").read()

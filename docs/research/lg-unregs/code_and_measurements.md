@@ -1,53 +1,53 @@
-# LG unregy: analýza kódu a měření (21. 10. 2026)
+# LG unregs: code analysis and measurements (21 Oct 2026)
 
-## 1. Co TUS skutečně provozuje (UT2004 query typ 1 = rules, 21. 10. 2026 ~23:45 CEST)
+## 1. What TUS actually runs (UT2004 query type 1 = rules, 21 Oct 2026 ~23:45 CEST)
 
-**TUS hlavní, 185.107.97.16:7777 ("The Usual Suspects TAM v4.5")**
-- ServerVersion = 3369 (ne 3374, i když 333networks dříve hlásilo 3374)
-- TAM: `ReTAM_Mutator`, "Re - Version = 4.5" – vlastní/privátní TAM, ne 3SPN/WS3SPN
-- Žádný klíč "Enhanced Netcode", žádný UTComp → nejspíš **bez ping kompenzace (NewNet)**
-- GameSpeed = 1.04 (hra o 4 % rychlejší → vyšší rychlosti pohybu)
-- Mutátory: TRUltimateAdmin, MutVendetta, MutAIAimCorrection, Zound v5.5, MutDMOverride, MutNecro, splitadre, MutGameSpeed, MutEmoticons, MutSoLToolz v12, MutClanManager, Misc_StatsAdminMutator, HorstieZound100(xl), MutRealtimeEditRecords, MutTunnelcast
-- Pravidla: StartingHealth 100, StartingArmor 100, RoundTimeLimit 2, RoundScoreLimit 11, bRandomPickups, overtime health drain 5/3 s, FF 50 % reverse, všechny adrenalinové komba vypnuté
+**TUS main, 185.107.97.16:7777 ("The Usual Suspects TAM v4.5")**
+- ServerVersion = 3369 (not 3374, even though 333networks previously reported 3374)
+- TAM: `ReTAM_Mutator`, "Re - Version = 4.5" – a custom/private TAM, not 3SPN/WS3SPN
+- No "Enhanced Netcode" key, no UTComp → most likely **without ping compensation (NewNet)**
+- GameSpeed = 1.04 (game 4 % faster → higher movement speeds)
+- Mutators: TRUltimateAdmin, MutVendetta, MutAIAimCorrection, Zound v5.5, MutDMOverride, MutNecro, splitadre, MutGameSpeed, MutEmoticons, MutSoLToolz v12, MutClanManager, Misc_StatsAdminMutator, HorstieZound100(xl), MutRealtimeEditRecords, MutTunnelcast
+- Rules: StartingHealth 100, StartingArmor 100, RoundTimeLimit 2, RoundScoreLimit 11, bRandomPickups, overtime health drain 5/3 s, FF 50 % reverse, all adrenaline combos disabled
 - AdminEmail = https://discord.gg/6BWEmmqQfS
 
 **TUS pickup, 185.107.97.18:7777 ("Hitscan]x[TuS TAM PICKUP")**
 - 3369, `TAM_Mutator` + **UTComp/3SPN "Wicked Sick V26"** (= zenakuten WSUTComp/WS3SPN), **Enhanced Netcode = True**, Max Tick Rate 90, Current 83.58
 
 **{New} International, 185.107.96.227:7777**
-- 3374, 3SPN 3.195 AT (Freon), TickRate 60/60, MutUTAN, GameSpeed 1.10, bez UTComp/NewNet
+- 3374, 3SPN 3.195 AT (Freon), TickRate 60/60, MutUTAN, GameSpeed 1.10, no UTComp/NewNet
 
-## 2. Odhad tickrate z fáze odpovědí na query
+## 2. Estimating tickrate from the phase of query replies
 
-Server odpovídá na UDP query jen na hranici ticku → časy příchodu odpovědí jsou fázově zarovnané s periodou ticku. Pro kandidátní frekvence se počítá Rayleighova koncentrace fáze R (0 = náhodné, 1 = dokonale pravidelné). Ověřeno na serverech, které tickrate hlásí.
+The server replies to UDP queries only at a tick boundary → reply arrival times are phase-aligned with the tick period. For candidate frequencies, the Rayleigh phase concentration R is computed (0 = random, 1 = perfectly regular). Verified on servers that report their tickrate.
 
-| Server | Hlášeno | Změřeno | R v 10s oknech |
+| Server | Reported | Measured | R in 10 s windows |
 |---|---|---|---|
 | {New} | 60/60 | 60.00 Hz | 0.70–0.92 |
 | TUS pickup | 83.58 (max 90) | 83.60 Hz | 0.80–0.85 |
-| TUS hlavní (8/16 hráčů) | nehlásí | 71.3–71.7 Hz | 0.39–0.61 |
-| TUS Leaseweb (0/16) | nehlásí | ~67 Hz | slabé |
+| TUS main (8/16 players) | not reported | 71.3–71.7 Hz | 0.39–0.61 |
+| TUS Leaseweb (0/16) | not reported | ~67 Hz | weak |
 
-Všechny tři NFO servery jsou na stejné síti a trase (185.107.96–97.x), takže rozdíl v R není síťový. Interpretace: hlavní TUS má při zátěži nepravidelnější délku ticku (frame-time jitter, CPU hitche), což je pro hitscan i pohyb horší. Jde o nepřímý ukazatel, ne o důkaz.
+All three NFO servers are on the same network and route (185.107.96–97.x), so the difference in R is not network-related. Interpretation: under load the main TUS has a more irregular tick length (frame-time jitter, CPU hitches), which is worse for both hitscan and movement. This is an indirect indicator, not proof.
 
-## 3. Jak funguje ping kompenzace WSUTComp (NewNet) pro LG – z kódu
+## 3. How WSUTComp (NewNet) ping compensation works for the LG – from the code
 
-Zdroj: github.com/zenakuten/WSUTComp, Classes/NewNet_SniperRifle.uc, NewNet_SniperFire.uc, PawnCollisionCopy.uc, MutUTComp.uc, TimeStamp*.uc
+Source: github.com/zenakuten/WSUTComp, Classes/NewNet_SniperRifle.uc, NewNet_SniperFire.uc, PawnCollisionCopy.uc, MutUTComp.uc, TimeStamp*.uc
 
-1. Server každý tick zvýší čítač, uloží čas do `StampArray[counter%256]` a zakóduje čítač do rotace neviditelného `TimeStamp_Pawn` (bAlwaysRelevant, NetPriority 50).
-2. Klient při výstřelu pošle `NewNet_ServerStartFire(mode, stamp, dt, rotace, pozice oka, bBelievesHit, zasažený aktér)`. `dt` = čas od příchodu posledního razítka.
-3. Server spočte `PingDT = now − StampArray[stamp] − dt + 0.5·AverDT` a „přetočí“ kopie hráčů (`PawnCollisionCopy`) do minulosti lineární interpolací v historii pozic (historie max. 0.35 s, záznam každý server tick).
-4. Výstřel se trasuje z klientem poslané pozice a směru, **jen pokud** `IsReasonable`: vzdálenost klientské pozice oka od serverové < √1250 ≈ 35 UU. Jinak server použije **svou vlastní** pozici i rotaci.
-5. Pokud klient tvrdí zásah a server ho nenajde, server zkouší časové posuny ±0.01 s až do ±(0.04 + 2·AverDT) s (při 35 Hz ≈ ±97 ms, při 90 Hz ≈ ±62 ms). Obráceně umí i „odebrat“ zásah, který klient neviděl.
-6. **Headshot** se vyhodnocuje `Pawn(Other).IsHeadShot(PawnHitLocation, ...)` na **skutečném** (nepřetočeném) hráči – zásahový bod je jen posunut o rozdíl pozic. Kopie nese jen pozici, rotaci a crouch; ne fyziku/animaci. V kódu je TODO „handle crouching differences“.
+1. Every tick the server increments a counter, stores the time in `StampArray[counter%256]` and encodes the counter into the rotation of an invisible `TimeStamp_Pawn` (bAlwaysRelevant, NetPriority 50).
+2. When firing, the client sends `NewNet_ServerStartFire(mode, stamp, dt, rotation, eye position, bBelievesHit, hit actor)`. `dt` = time since the last stamp arrived.
+3. The server computes `PingDT = now − StampArray[stamp] − dt + 0.5·AverDT` and "rewinds" copies of the players (`PawnCollisionCopy`) into the past by linear interpolation in the position history (history max. 0.35 s, one entry per server tick).
+4. The shot is traced from the client-sent position and direction **only if** `IsReasonable`: the distance of the client eye position from the server's < √1250 ≈ 35 UU. Otherwise the server uses **its own** position and rotation.
+5. If the client claims a hit and the server does not find it, the server tries time offsets of ±0.01 s up to ±(0.04 + 2·AverDT) s (at 35 Hz ≈ ±97 ms, at 90 Hz ≈ ±62 ms). Conversely, it can also "remove" a hit the client did not see.
+6. A **headshot** is evaluated with `Pawn(Other).IsHeadShot(PawnHitLocation, ...)` on the **real** (non-rewound) player – the hit point is only shifted by the position difference. The copy carries only position, rotation and crouch; not physics/animation. The code has a TODO "handle crouching differences".
 
-HexedNET (hexengraf) používá stejný princip, ale vlastní RTT odhad a přísnější kontrolu pozice: `(Diff dot Diff) < 360` (≈ 19 UU) **a** úhel pohledu `dot > −0.5`. Má volitelnou „client-side collision“ s rekonsiliací (`ReconTrace`) po krocích kolem odhadnutého času.
+HexedNET (hexengraf) uses the same principle, but its own RTT estimate and a stricter position check: `(Diff dot Diff) < 360` (≈ 19 UU) **and** view angle `dot > −0.5`. It has an optional "client-side collision" with reconciliation (`ReconTrace`) in steps around the estimated time.
 
-## 4. Mechanismy vzniku unregů (z kódu + UE2 netcode)
+## 4. Mechanisms that cause unregs (from the code + UE2 netcode)
 
-- **Bez ping kompenzace (stock 3369/3374, ReTAM?)**: server trasuje v okamžiku, kdy RPC dorazí, proti aktuálním pozicím. Hráč vidí cíl o ~ping/2 (stav ze serveru) + extrapolaci starý; výstřel dorazí o další ~ping/2 později. Při rychlosti 440 UU/s (chůze) až ~660 UU/s (dodge), ×1.04 GameSpeed na TUS, a ping 30–60 ms je posun 15–40 UU, srovnatelný s poloměrem válce 25 UU. Kdo nemíří „s předstihem o ping“, minul.
-- **Extrapolace na klientu**: UE2 nemá interpolační buffer, simulované proxy se extrapolují rychlostí. Při změně směru (dodge, skok, dopad) klient vidí pozici, která na serveru nikdy neexistovala → i s NewNet může být „zásah“ mimo historii; řeší to jen hledání ±40–100 ms.
-- **Kontrola věrohodnosti pozice (IsReasonable)**: při dodgi, výtahu, korekci pozice nebo ztrátě paketu se klientská a serverová pozice střelce rozejdou o víc než 35 UU → server střílí ze své pozice a se svou rotací → unreg u jinak přesné rány.
-- **Headshoty**: hlava se počítá z aktuální (ne přetočené) animace na serveru; na dedikovaném serveru se animace odhaduje (stock xPawn.IsHeadShot přehrává idle/air pózu). LG headshot = 2× damage → „unreg headshotu“ je pro TAM s 100/100 HP velmi citelný.
-- **Nízký nebo nepravidelný tickrate**: hrubší historie, hrubší razítka, delší čekání na zpracování RPC, horší extrapolace. Nepravidelné ticky (jitter) zhoršují všechny výše uvedené.
-- **Netspeed / šířka pásma**: při saturaci (netspeed 10000, 10+ hráčů, efekty) server neposílá aktualizace všech pawnů každý tick → klient vidí cíl starší, než odpovídá razítku → NewNet přetočí na špatný čas.
+- **Without ping compensation (stock 3369/3374, ReTAM?)**: the server traces at the moment the RPC arrives, against current positions. The player sees the target ~ping/2 old (state from the server) + extrapolation; the shot arrives another ~ping/2 later. At a speed of 440 UU/s (walking) up to ~660 UU/s (dodge), ×1.04 GameSpeed on TUS, and a ping of 30–60 ms, the offset is 15–40 UU, comparable to the cylinder radius of 25 UU. Anyone who does not aim "ahead by the ping" misses.
+- **Client-side extrapolation**: UE2 has no interpolation buffer, simulated proxies are extrapolated by velocity. On a change of direction (dodge, jump, landing) the client sees a position that never existed on the server → even with NewNet a "hit" can fall outside the history; only the ±40–100 ms search addresses this.
+- **Position plausibility check (IsReasonable)**: on a dodge, lift, position correction or packet loss, the client and server positions of the shooter diverge by more than 35 UU → the server fires from its own position with its own rotation → unreg on an otherwise accurate shot.
+- **Headshots**: the head is computed from the current (not rewound) animation on the server; on a dedicated server the animation is estimated (stock xPawn.IsHeadShot plays the idle/air pose). LG headshot = 2× damage → an "unregged headshot" is very noticeable in TAM with 100/100 HP.
+- **Low or irregular tickrate**: coarser history, coarser stamps, longer wait for RPC processing, worse extrapolation. Irregular ticks (jitter) make all of the above worse.
+- **Netspeed / bandwidth**: under saturation (netspeed 10000, 10+ players, effects) the server does not send updates for all pawns every tick → the client sees the target older than the stamp implies → NewNet rewinds to the wrong time.

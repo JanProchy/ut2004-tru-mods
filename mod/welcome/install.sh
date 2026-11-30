@@ -5,7 +5,7 @@
 #   - TAMServer.ini: ServerActors=<package>.TRUWelcome + ServerPackages=<package> (replaces older TRUWelcome_*)
 # Restarts the game server (ini must only be edited while stopped), so refuses if players are online unless --force.
 #
-# Na serveru jako root:  bash install.sh TRUWelcome_v1 [--force]
+# On the server as root: bash install.sh TRUWelcome_v1 [--force]
 set -euo pipefail
 P="${1:?package name, e.g. TRUWelcome_v5}"
 SYS=/opt/ut2004/System
