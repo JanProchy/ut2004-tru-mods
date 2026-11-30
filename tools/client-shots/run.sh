@@ -4,7 +4,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 UT="$1"; OUT="$2"; STEPS="$3"
-URL="${4:-DM-Rankin-FE?game=WS3SPN_V30.TeamArenaMaster?NumBots=9?Name=Morte}"
+URL="${4:-DM-Rankin-FE?game=WS3SPN_V30.TeamArenaMaster?NumBots=9?Name=Player}"
 W="${5:-1600}"; H="${6:-900}"
 mkdir -p "$OUT"
 python3 -I "$HERE/setup-client.py" "$UT/System" "$W" "$H"
