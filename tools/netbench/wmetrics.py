@@ -5,6 +5,7 @@ analyze.py calls extend(); the metric catalogue is in docs/netbench/universal-be
 {"v": value, "lo": CI low, "hi": CI high, "n": sample size, "unit": ...}; CIs are 95 % (Wilson for rates,
 Poisson for counts per minute, delta method for ratios, seeded bootstrap for medians and percentiles, so
 re-analysing a run gives the same numbers)."""
+import bisect
 import hashlib
 import math
 import random
@@ -161,6 +162,10 @@ def greedy(c, s, o, w):
     return pairs, res
 
 
+def eff_dmg(e):
+    return f(e.get("dmg"), f(e.get("odmg"), 0))
+
+
 def align(c, s):
     """Pairs (client index, server index) of the same shot, residuals s-c of the pairs, window used."""
     if not c or not s:
@@ -203,14 +208,60 @@ def profile(srv, cli):
         if x["_raw"].startswith("weapon "):
             return {"id": x.get("id") or "lg", "class": x.get("class", ""), "mode": int(x.get("mode", 0)),
                     "style": int(x.get("style", 0)), "hold": f(x.get("hold"), 0.0), "aimkind": int(x.get("aimkind", 0)),
-                    "melee": x.get("melee") == "1"}
+                    "melee": x.get("melee") == "1", "td": f(x.get("td"), 1.1)}
     for x in cli["NBCCFG"]:
         return {"id": x.get("weapon") or "lg", "class": x.get("class", ""), "mode": int(x.get("mode", 0)),
                 "style": int(x.get("style", 0)), "hold": f(x.get("hold"), 0.0), "aimkind": int(x.get("aim", 0)), "melee": False}
     return {"id": "lg", "class": "XWeapons.SniperRifle", "mode": 0, "style": 0, "hold": 0.0, "aimkind": 0, "melee": False}
 
 
+COMBO_NEAR, COMBO_FAR = 250, 300   # uu core-target at the beam: the combo's damage radius is 275
+EDGE_DMG = 10   # a client-side splash prediction below this (not direct) is a graze, not a hit to register
+
 AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move")
+
+
+def pkey(cls):
+    """A projectile class without the netcode's fake-copy marker: the client's own copy pairs with the server's."""
+    return re.sub(r"Fake_", "", cls or "")
+
+
+def replaced_ends(projs, ends):
+    """Ids of the client's projectile ends where the netcode swapped the copy (destroyed or hidden, and the copy
+    that took over starts there: ho=1, NBClient takes the last end for it); the other ends are where the shooter
+    saw the projectile end."""
+    cls = {p["id"]: pkey(p.get("cls")) for p in projs}
+    ends = sorted(ends, key=lambda e: f(e["t"], 0))
+    times = [f(e["t"], 0) for e in ends]
+    out = set()
+    for p in projs:
+        if p.get("ho") != "1":
+            continue
+        t = f(p["t"], 0)
+        i = bisect.bisect_right(times, t) - 1
+        while i >= 0 and t - times[i] < 0.25:
+            if cls.get(ends[i]["id"]) == cls[p["id"]] and ends[i]["id"] not in out:
+                out.add(ends[i]["id"])
+                break
+            i -= 1
+    return out
+
+
+def fix_early_shots(projs, shots, fr):
+    """Builds before the ShotPending fix numbered a client copy that showed up a frame after its own shot
+    (F51 shifts NextFireTime once more after the shot) as the coming shot. Such a copy precedes the shot
+    it names by a refire; give it back to the shot just fired. Returns how many were renumbered."""
+    st = {int(s["n"]): f(s["t"]) for s in shots if s.get("proj") == "1"}
+    lim = max(0.1, 0.5 * fr) if fr else 0.1
+    k = 0
+    for p in projs:
+        n, t = int(p.get("shot", 0)), f(p["t"])
+        if n - 1 in st and n in st and st[n] - t > lim and st[n - 1] <= t + 0.02:
+            p["shot"] = str(n - 1)
+            if p.get("ms") == "0":
+                p["ms"] = str(round(1000 * (t - st[n - 1])))
+            k += 1
+    return k
 
 
 def spans_by_shot(projs, ends):
@@ -333,6 +384,7 @@ def extend(d, base):
     tgt = read(d / "target.log", TARGET_TAGS)
     prof = profile(srv, cli)
     wid, wm = prof["id"], prof["mode"]
+    fix_early_shots(cli["NBPROJ"], cli["NBSHOT"], NOMINAL_FR.get(wid))
     aim = AIMS[prof["aimkind"]] if prof["aimkind"] < len(AIMS) else "body"
     cond, sid, fp = conditions(d, prof, aim)
     M = {}
@@ -369,8 +421,12 @@ def extend(d, base):
 
     # ---- server outcome per server shot
     sshot_t = {int(s["n"]): f(s["t"]) for s in sshots}
-    # a hit the shield fully absorbed reaches the game rules with odmg=0: not registered
-    dmg = [e for e in srv["NBDMG"] if e.get("who") == "t" and e.get("by") == "1" and f(e.get("odmg"), 0) > 0]
+    # registered = damage left after the netcode's own game rules (dmg). A hit the shield fully absorbed arrives
+    # with 0, and so does a duplicate report a hybrid registration suppresses (UTComp v51 minigun: client report
+    # and server collision both reach TakeDamage, the second one zeroed).
+    tdmg = [e for e in srv["NBDMG"] if e.get("who") == "t" and e.get("by") == "1"]
+    dmg = [e for e in tdmg if eff_dmg(e) > 0]
+    zeroed = sum(1 for e in tdmg if f(e.get("odmg"), 0) > 0 and eff_dmg(e) <= 0)
     is_proj = wid in PROJ or wid == "combo"
     spans = spans_by_shot(srv["NBPROJ"], srv["NBPEND"])
     att = attribute(dmg, sshot_t, spans, is_proj)
@@ -379,6 +435,8 @@ def extend(d, base):
         if n is not None:
             reg[n].append(e)
     orphan = sum(1 for n in att if n is None)
+    if zeroed:
+        put("hit.zeroed_events", m_val(zeroed, "events", nd=0))
     sn = [int(s["n"]) for s in sshots]
 
     # ---- client view per client shot
@@ -386,11 +444,12 @@ def extend(d, base):
     for p in cli["NBPROJ"]:
         cproj[int(p.get("shot", 0))].append(p)
     cend = {e["id"]: e for e in cli["NBPEND"]}
+    swapped = replaced_ends(cli["NBPROJ"], cli["NBPEND"])
     cn = [int(s.get("n", 0)) for s in cshots]
 
     def client_seen(i):
         """(seen hit, expected damage, direct) of client shot i from its own projectiles' ends."""
-        tr = [cend[p["id"]] for p in cproj.get(cn[i], []) if p["id"] in cend and cend[p["id"]].get("hid") == "0"]
+        tr = [cend[p["id"]] for p in cproj.get(cn[i], []) if p["id"] in cend and p["id"] not in swapped]
         dm = sum(f(e.get("sdmg"), 0) for e in tr)
         return dm > 0, dm, any(e.get("direct") == "1" for e in tr)
 
@@ -418,7 +477,7 @@ def extend(d, base):
         if pp:
             put("hit.brier", m_val(sum((p - o) ** 2 for p, o in pp) / len(pp), "score", n=len(pp), nd=4))
         ed = sum(f(s.get("edmg"), 0) for s in cshots)
-        sd = sum(f(e.get("odmg"), 0) for e in dmg)
+        sd = sum(eff_dmg(e) for e in dmg)
         if ed > 0 and aim != "miss":
             put("hit.dmg_ratio", m_val(sd / ed, "ratio", n=len(cshots), nd=3))
         put("hit.server_events", m_val(nreg, "events", nd=0))
@@ -438,19 +497,25 @@ def extend(d, base):
                     out_extra.update(unreg_pct=rnd(100 * (1 - r["v"])), unreg_ci=[rnd(100 * (1 - r["hi"])), rnd(100 * (1 - r["lo"]))])
     if is_proj and wid != "combo" and not no_hits:
         seen = [client_seen(i) for i in range(len(cshots))]
-        both = sum(1 for i, j in pairs if seen[i][0] and reg.get(sn[j]))
-        cs = sum(1 for i, j in pairs if seen[i][0])
-        cm = [(i, j) for i, j in pairs if not seen[i][0]]
+        # a splash the shooter saw only graze the target (a few hp at the edge of the radius) either side may call
+        # by a few units: left out of the registration rates
+        edge = [x[0] and not x[2] and x[1] < EDGE_DMG for x in seen]
+        cpairs = [(i, j) for i, j in pairs if not edge[i]]
+        both = sum(1 for i, j in cpairs if seen[i][0] and reg.get(sn[j]))
+        cs = sum(1 for i, j in cpairs if seen[i][0])
+        cm = [(i, j) for i, j in cpairs if not seen[i][0]]
         sonly = sum(1 for i, j in cm if reg.get(sn[j]))
         put("proj.seen_hit_pct", m_rate(sum(1 for x in seen if x[0]), len(seen)))
         put("proj.direct_pct", m_rate(sum(1 for x in seen if x[2]), len(seen)))
+        if any(edge):
+            put("proj.edge_pct", m_rate(sum(edge), len(seen)))
         put("proj.unreg_pct", m_rate(cs - both, cs))
         put("proj.server_only_pct", m_rate(sonly, len(cm)))
-        if pairs:
-            agree = sum(1 for i, j in pairs if bool(seen[i][0]) == bool(reg.get(sn[j])))
-            put("proj.agree_pct", m_rate(agree, len(pairs)))
+        if cpairs:
+            agree = sum(1 for i, j in cpairs if bool(seen[i][0]) == bool(reg.get(sn[j])))
+            put("proj.agree_pct", m_rate(agree, len(cpairs)))
         ed = sum(x[1] for x in seen)
-        sd = sum(f(e.get("odmg"), 0) for e in dmg)
+        sd = sum(eff_dmg(e) for e in dmg)
         if ed > 0:
             put("proj.dmg_ratio", m_val(sd / ed, "ratio", n=len(seen), nd=3))
         out_extra["shots"] = len(cshots)
@@ -484,7 +549,7 @@ def extend(d, base):
         ho = [p for p in cli["NBPROJ"] if p.get("ho") == "1"]
         put("proj.handoff_pct", m_rate(len({int(p.get('shot', 0)) for p in ho}), len(first)))
         put("proj.handoff_jump_uu", m_quant([f(p.get("jump")) for p in ho], 0.5, "uu"))
-        ends = [e for e in cli["NBPEND"] if e.get("hid") == "0"]
+        ends = [e for e in cli["NBPEND"] if e["id"] not in swapped]
         put("proj.corr_pct", m_rate(sum(1 for e in ends if int(e.get("corr", 0)) > 0), len(ends)))
         put("proj.corrmax_p95_uu", m_quant([f(e.get("corrmax")) for e in ends if int(e.get("corr", 0)) > 0], 0.95, "uu"))
         # pair the client's projectiles with the server's (same shot, nearest direction)
@@ -502,7 +567,7 @@ def extend(d, base):
             for cp in cs_:
                 best = None
                 for k, sp_ in enumerate(ss_):
-                    if k in used or sp_.get("cls") != cp.get("cls"):
+                    if k in used or pkey(sp_.get("cls")) != pkey(cp.get("cls")):
                         continue
                     dot = sum(f(cp[a], 0) * f(sp_[a], 0) for a in ("dx", "dy", "dz")) / 1e6
                     ang = math.degrees(math.acos(max(-1.0, min(1.0, dot))))
@@ -515,11 +580,11 @@ def extend(d, base):
                 ce, se = cend.get(cp["id"]), send.get(ss_[best[1]]["id"])
                 # the netcode replaced this copy: follow it to the copy that took over
                 hops = 0
-                while ce and ce.get("hid") == "1" and hops < 3:
-                    nxt = next((p for p in succ if p.get("cls") == cp.get("cls") and 0 <= f(p["t"]) - f(ce["t"]) < 0.25), None)
+                while ce and ce["id"] in swapped and hops < 3:
+                    nxt = next((p for p in succ if pkey(p.get("cls")) == pkey(cp.get("cls")) and 0 <= f(p["t"]) - f(ce["t"]) < 0.25), None)
                     ce = cend.get(nxt["id"]) if nxt else None
                     hops += 1
-                if ce and se and ce.get("hid") == "0":
+                if ce and se and ce["id"] not in swapped:
                     end_div.append(math.dist([f(ce[a], 0) for a in "xyz"], [f(se[a], 0) for a in "xyz"]))
                     life.append(1000 * (f(ce["t"]) - f(cp["t"]) - f(se["age"], 0)))
         put("proj.dir_err_deg", m_quant(dir_err, 0.5, "deg", nd=2))
@@ -533,8 +598,19 @@ def extend(d, base):
     pings = [f(c["ping"]) for c in cli["NBCSTAT"] if "ping" in c and "fps" in c]
     ping = statistics.median(pings) if pings else None
     if acks and (fr is None or fr >= 0.5):   # rapid fire: an ack cannot be tied to its shot
-        key = "pend_ms" if is_proj else "shot_ms"
-        a = [f(x.get(key)) for x in acks if 0 <= f(x.get(key), -1) < 2000]
+        if is_proj and wid != "combo":
+            # from the end of the projectile on this client (the ack may come first: negative); the client's
+            # pend_ms would point at the previous projectile then
+            td = prof.get("td") or 1.1
+            ends = [f(e.get("t")) for e in cli["NBPEND"] if e.get("t")]
+            a = []
+            for x in acks:
+                t = f(x.get("t"))
+                e = min(ends, key=lambda e: abs(e - t), default=None)
+                if t is not None and e is not None and abs(e - t) <= 0.5 * td:
+                    a.append(rnd(1000 * (t - e) / td))
+        else:   # hitscan, and the combo: from the shot that set it off (the beam)
+            a = [f(x.get("shot_ms")) for x in acks if 0 <= f(x.get("shot_ms"), -1) < 2000]
         put("ack.ms", m_quant(a, 0.5, "ms"))
         if ping is not None and a:
             put("ack.minus_ping_ms", m_quant([x - ping for x in a], 0.5, "ms"))
@@ -543,10 +619,20 @@ def extend(d, base):
     kb = cli["NBKB"]
     if kb:
         got = [x for x in kb if f(x.get("dv"), 0) > 0]
-        put("kb.self_rate_pct", m_rate(len(got), len(kb)))
+        # NBKB: one per self shot that pushed (or timed out); a shot the next one overtook has none
+        put("kb.self_rate_pct", m_rate(len(got), len(cshots) if aim == "self" else len(kb)))
         key = "end_ms" if is_proj else "shot_ms"
-        put("kb.self_ms", m_quant([f(x.get(key)) for x in got if 0 <= f(x.get(key), -1) < 3000], 0.5, "ms"))
-        put("kb.self_p95_ms", m_quant([f(x.get(key)) for x in got if 0 <= f(x.get(key), -1) < 3000], 0.95, "ms"))
+        if is_proj:
+            # builds before the fix left end_ms at -1 when the own copy was hidden (F51) instead of destroyed
+            pend = sorted(f(e["t"]) for e in cli["NBPEND"] if e.get("t"))
+            for x in got:
+                if f(x.get(key), -1) < 0 and pend:
+                    i = bisect.bisect_right(pend, f(x["t"]) + 1e-6) - 1
+                    if i >= 0 and f(x["t"]) - pend[i] < 3:
+                        x[key] = str(round(1000 * (f(x["t"]) - pend[i])))
+        kbms = [f(x.get(key)) for x in got if 0 <= f(x.get(key), -1) < 3000]
+        put("kb.self_ms", m_quant(kbms, 0.5, "ms"))
+        put("kb.self_p95_ms", m_quant(kbms, 0.95, "ms"))
         put("kb.self_dv", m_mean([f(x.get("dv")) for x in got], "uu/s", nd=0))
         sm = [f(e.get("mz")) for e in srv["NBDMG"] if e.get("who") == "s" and e.get("keep") == "1"]
         put("kb.self_server_mz", m_mean(sm, "uu/s", nd=0))
@@ -577,9 +663,13 @@ def extend(d, base):
     # ---- shield protection angle (aim=block): registered share per 10 degree bin of the server's angle
     if aim == "block":
         bins = defaultdict(lambda: [0, 0])
+        down = 0
         for s in sshots:
             b = int(s.get("bang", -1))
             if b < 0:
+                continue
+            if s.get("sh") == "0":   # t21 logs whether the target's shield was up; a shot at a lowered shield says nothing
+                down += 1
                 continue
             bins[min(17, b // 10)][0] += 1
             bins[min(17, b // 10)][1] += 1 if reg.get(int(s["n"])) else 0
@@ -602,19 +692,38 @@ def extend(d, base):
             if cb >= 0 and sb >= 0:
                 diff.append(abs(cb - sb))
         put("block.angle_err_deg", m_quant(diff, 0.5, "deg"))
+        out_extra["shield_down"] = (down, len(sshots))
 
     # ---- shock combo
     if wid == "combo":
         beams = [s for s in cli["NBSHOT"] if s.get("mode") == "0" and s.get("combo") == "1"]
         cd = [e for e in dmg if "Combo" in e.get("type", "")]
         put("combo.tried", m_val(len(beams), "combos", nd=0))
-        put("combo.reg_pct", m_rate(min(len(cd), len(beams)), len(beams)))
+        # the netcode's part: combos the shooter saw go off next to the target (core within COMBO_NEAR uu of it
+        # at the beam) that the server did not count. A core that passed the target further away misses by
+        # geometry (aim, not netcode): counted apart.
+        sbeams = [f(s["t"]) for s in srv["NBSSHOT"] if s.get("mode") == "0"]
+        bpairs, _, _ = align([f(s["t"]) for s in beams], sbeams)
+        cdt = [f(e["t"]) for e in cd]
+        near = far = near_reg = 0
+        for i, j in bpairs:
+            dist = f(beams[i].get("cd"), -1)
+            if dist < 0:
+                continue
+            if dist >= COMBO_FAR:
+                far += 1
+            elif dist < COMBO_NEAR:
+                near += 1
+                near_reg += any(-0.05 <= t - sbeams[j] <= 0.35 for t in cdt)
+        put("combo.reg_pct", m_rate(near_reg, near))
+        put("combo.geo_miss_pct", m_rate(far, len(bpairs)))
+        put("combo.hit_pct", m_rate(min(len(cd), len(beams)), len(beams)))
         cv = cli["NBCOMBOV"]
         put("combo.seen_pct", m_rate(sum(1 for x in cv if f(x.get("ms"), -1) >= 0), len(cv)))
         put("combo.vis_ms", m_quant([f(x["ms"]) for x in cv if f(x.get("ms"), -1) >= 0], 0.5, "ms"))
         put("combo.lost_cores", m_val(len(cli["NBCOMBO"]), "cores", nd=0))
-        out_extra["shots"] = len(beams)
-        out_extra["hits"] = len(cd)
+        out_extra["shots"] = near
+        out_extra["hits"] = near_reg
         r = M.get("combo.reg_pct")
         if r:
             out_extra.update(unreg_pct=rnd(100 - r["v"]), unreg_ci=[rnd(100 - r["hi"]), rnd(100 - r["lo"])])
@@ -665,6 +774,9 @@ def extend(d, base):
         warn.append(f"few shots ({len(cshots)})")
     if dmg and orphan > 0.05 * len(dmg):
         warn.append(f"{orphan} of {len(dmg)} damage events not tied to a shot")
+    sd_, st_ = out_extra.pop("shield_down", (0, 0))
+    if st_ and sd_ > 0.1 * st_:
+        warn.append(f"target shield down for {sd_} of {st_} shots (left out of the block bins)")
 
     w = {"profile": prof, "aim": aim, "f51_reg": F51_REG.get(wid), "pairing": {"pairs": len(pairs), "window_ms": rnd(1000 * win) if win else None},
          "metrics": M, "warnings": warn}

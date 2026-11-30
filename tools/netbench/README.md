@@ -45,6 +45,14 @@ python3 -I tools/netbench/export.py rows --csv all.csv ~/netbench-results       
 python3 -I tools/netbench/export.py compare --anchor stock ~/netbench-results/sets/<set>  # pooled per condition, diff to the anchor
 ```
 
+- The "All Weapons" tab of `docs/netbench-showcase.html` (public: /netcode/) gets its data from `showcase-weapons.py`. It pools the schema-2 runs per scenario and netcode and rewrites the line between the `WEAPONS` markers:
+
+```bash
+python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/netbench-results   # --bench TRUNetBench_t21, --dry
+```
+
+`--latest` keeps only the newest run of each label, so a re-run after a bench fix replaces the earlier run. After a `wmetrics.py` change, re-run `analyze.py` on the runs first; `result.json` holds the computed metrics.
+
 ## Running from `ut-admin` (Runner)
 
 `ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`.

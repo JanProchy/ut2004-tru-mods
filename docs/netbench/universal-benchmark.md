@@ -33,7 +33,7 @@ The design keeps the existing LG bench and adds a weapon dimension:
   | 5 | throw, then teleport (Translocator) |
 
   Every client-side fire is logged (`NBSHOT`), with the hit chance as the shooter sees it (`p`) and the expected damage (`edmg`). The client also logs its own copies of the projectiles (`NBPROJ`, `NBPEND`), knockback (`NBKB`), the server confirmation (`NBACK`) and teleports (`NBTELE`).
-- **Target**: by default a seeded scripted bot (`NBTarget`). In the `knock` test the target is a second human client, which logs the knockback it receives (`NBKNOCK`, `NBKBT`). In the `block` test the bot holds the Shield Gun's shield and sweeps its view ±110°.
+- **Target**: by default a seeded scripted bot (`NBTarget`). In the `knock` test the target is a second human client, which logs the knockback it receives (`NBKNOCK`, `NBKBT`). In the `block` test the bot holds the Shield Gun's shield and sweeps its view ±110°. The server logs with each shot whether the shield was up (`sh=1`).
 - **Analysis** (`analyze.py` → `wmetrics.extend`): pairs client and server shots in time, attributes each damage event to a server shot, and computes the metrics below. Every metric has a 95 % interval. The result goes into `result.json` (`schema: 2`) next to the older LG fields.
 
 ### Shot pairing
@@ -46,7 +46,31 @@ Client shots without a server pair count as **lost**. Server shots without a cli
 
 - **Projectile weapons**: a damage event belongs to the server shot whose projectile was alive at that moment, or ended within 350 ms before it. If several qualify, the shot whose projectile ended nearest in time wins.
 - **Instant weapons**: a damage event belongs to the latest server shot at or before it. The slack is `min(40 ms, 0.3 × median gap)`, because the mutator may notice the fire one tick after the damage. The shot must be no more than `max(0.6 s, 2 × median gap)` old.
-- Damage events that the shield absorbed completely (`odmg=0`) don't count as registered.
+- Damage counts with its **effective** value, the damage left after the netcode's own game rules (`dmg`, else `odmg`). Events the shield absorbed completely, and duplicate reports a hybrid registration zeroes, don't count as registered. F51's Minigun is an example: both the client report and the server collision reach `TakeDamage`, and the second one arrives with 0. These events are counted in `hit.zeroed_events`.
+
+### Server shots without a fire event
+
+A server fire is normally detected when the weapon's fire mode moves its next-fire time. F51's Bio Rifle fires through an RPC (`HR_ServerGlob`) and never moves it. When no fire was ever detected that way in a run, a new projectile of the measured class counts as a server shot (`NBSSHOT … src=proj`) if:
+
+- the mode is a projectile or translocator fire,
+- the projectile is within `200 + 0.3·|v|` uu of the shooter's eye, which leaves out split globs and chunks,
+- no shot was counted in the last `min(0.5 × time dilation, 0.5 × fire rate)` seconds.
+
+### Client projectiles and their shots
+
+The client logs each of its own projectiles (`NBPROJ`) with the shot it belongs to. The netcodes spawn them at different moments:
+
+- **Stock**: the replicated projectile arrives after a round trip.
+- **NewNet** (WSUTComp, TRUnet): a local fake `NewNet_Fake_*` is spawned, sometimes before the fire is counted. The fake is destroyed when the replicated projectile arrives, and the arrival is logged as a handoff successor (`ho=1`).
+- **F51**: a local `HR_Fake_*` is spawned. F51 moves the fire timer by slots, so the fake can appear after the fire was counted. Its projectiles end hidden (`hid=1`) where they explode, without a successor; the owner never sees the real projectile. A hidden end therefore counts as an impact for `end_ms` (`NBKB`) and `pend_ms` (`NBACK`) unless a handoff successor follows.
+
+A projectile goes to the pending shot (`ShotPending`): the fire timer moved, but no projectile shot was counted in the last half fire interval. The second condition matters for F51, which moves the timer once more right after the shot, so its fake would otherwise go to the next shot. Older logs with that shift are renumbered by `wmetrics.fix_early_shots`: a client copy that appears more than half a fire interval before the shot it names goes back to the shot just fired. On a net client, a projectile spawned locally (`Role == ROLE_Authority`) goes to the coming shot (`ShotDue`) if no shot of a projectile mode was counted in the last half fire interval. `Fake_` is stripped from class names, so fakes pair with the server's classes. Flak chunks are only tracked when the chunk is the measured projectile; the shell's chunks are not.
+
+A client end is **replaced** when a handoff successor of the same class appears within 0.25 s after it. Every client-side measure of where a projectile ended (did it hit on the shooter's screen, end divergence, corrections) uses the **terminal** end, the last copy that was not replaced.
+
+### Edge splashes
+
+UT2004's `HurtRadius` traces from the explosion to the target's center. At the edge of the radius the trace often fails, while the client's prediction (`distance < radius + collision radius`) still gives a few HP. A shot the client saw hit only by splash for under `EDGE_DMG = 10` HP is a graze. Grazes are left out of `proj.unreg_pct`, `proj.server_only_pct` and `proj.agree_pct`, and counted in `proj.edge_pct`. With this rule, stock rocket splash went from 21 % to 0 % unreg in the smoke runs.
 
 ## Weapon profiles
 
@@ -93,7 +117,7 @@ Netcodes replace weapon classes, for example with `NewNet_*` subclasses. The ben
 | `knock` | the body of a second human client | knockback from another player: client prediction, corrections |
 | `move` | (t20 smoothness test, unchanged) | position snaps |
 
-The `self` test fires only while the shooter stands still on the floor, with one knockback at a time. `knock` needs a human target (`TARGET=` netem, or `none` for a clean network).
+The `self` test fires only while the shooter stands still on the floor, with one knockback at a time. A charged fire (Shield Gun) is pressed again only half a second after its release was seen, so the next charge doesn't start in the air. `knock` needs a human target (`TARGET=` netem, or `none` for a clean network).
 
 ## Scenario files
 
@@ -124,14 +148,14 @@ All lines are `key=value`. Times `t` are the logging side's `Level.TimeSeconds`.
 | `NBCFG weapon` | server | `id class loaded mode style hold aimkind melee leash dist td` |
 | `NBCCFG` | client | `weapon class loaded mode style hold` |
 | `NBSHOT` | client | `n mode w p edmg proj body head aimhead dist tv ph miss gap sv`, `bang` (block), `combo cd` (combo) |
-| `NBSSHOT` | server | `mode n bang tv` |
+| `NBSSHOT` | server | `mode n bang tv sh`, `src=proj` (`sh=1`: the target's shield was up; `src=proj`: counted from a new projectile, see below) |
 | `NBDMG` | server | `odmg dmg type head who(t/s/o) by mz keep hz hd tv bang` |
 | `NBPROJ` | server | `id cls shot hid x y z v dx dy dz` (direction ×1000) |
 | `NBPROJ` | client | `id cls shot ms d0 v ho jump dx dy dz` (`ho=1`: a handoff successor) |
 | `NBPEND` | server | `id age x y z td hit hdmg shot` |
-| `NBPEND` | client | `id age x y z direct sdmg td corr corrmax hid shot` (`hid=1`: handed off) |
+| `NBPEND` | client | `id age x y z direct sdmg td corr corrmax hid shot` (`hid=1`: hidden, not destroyed: a NewNet handoff or an F51 impact) |
 | `NBACK` | client | `st odmg n shot_ms pend_ms` (server confirmation of a hit) |
-| `NBKB` | client | `shot_ms end_ms dv` (own knockback, `dv=0` = none within 3 s) |
+| `NBKB` | client | `shot_ms end_ms dv [pre]` (own knockback, `dv=0` = none within 3 s; `pre=1`: applied in the release frame before the shot was counted, F51 shield) |
 | `NBKNOCK`, `NBKBT` | target | `n mz ago_ms`; `ms dv` (push from the shooter: seen before or after the server's notice) |
 | `NBKSMOOTH` | client, target | snap summary after knockback (`role=kb` own pawn, `kbobs` the shooter's view of the target) |
 | `NBCOMBO`, `NBCOMBOV` | client | lost cores; `ms` from the combo beam to the visible explosion |
@@ -171,6 +195,7 @@ Every metric is `{v, lo, hi, n, unit}` in `result.json` → `w.metrics`. The con
 | `hit.brier` | mean (p − registered)²: calibration of the shooter's view against the server (0 = perfect) |
 | `hit.dmg_ratio` | server damage ÷ expected damage on the client |
 | `hit.server_events` | damage events on the target |
+| `hit.zeroed_events` | damage events with damage before rules but 0 after (a suppressed duplicate report, or fully absorbed) |
 | `hit.unattributed` | damage events not tied to any shot (should be 0) |
 
 ### Hits: projectiles (shock-alt, flak, flak-alt, rocket, rocket-alt, bio, bio-alt, link, ar-alt, mine, gl, avril, redeemer)
@@ -183,6 +208,7 @@ The client tracks its own copy of each projectile to the end: did it hit the tar
 | `proj.unreg_pct` | hits on the shooter's screen without server damage |
 | `proj.server_only_pct` | misses on the shooter's screen with server damage (hybrid registration, fly-through) |
 | `proj.agree_pct` | shots where client and server agree (hit/hit or miss/miss) |
+| `proj.edge_pct` | shots the client saw only graze (splash, not direct, under 10 HP). Left out of the three rows above |
 | `proj.dmg_ratio` | server damage ÷ damage the client expected |
 
 ### Projectile sync
@@ -201,8 +227,8 @@ The client tracks its own copy of each projectile to the end: did it hit the tar
 
 | Metric | Definition |
 |---|---|
-| `ack.ms`, `ack.minus_ping_ms` | fire (instant) or impact (projectile) → server hit confirmation on the client. Minus ping = server-side overhead. Skipped for rapid fire (< 0.5 s) |
-| `kb.self_rate_pct`, `kb.self_ms`, `kb.self_p95_ms` | own knockback (`self`): share that arrived, delay from fire (instant) or impact (projectile). Client-side knockback shows `≪ ping` |
+| `ack.ms`, `ack.minus_ping_ms` | fire (instant, combo: the beam) or the end of the client's projectile → server hit confirmation on the client. For projectiles the confirmation can come before the client's copy ends, so the value can be negative. Minus ping = server-side overhead. Skipped for rapid fire (< 0.5 s) |
+| `kb.self_rate_pct`, `kb.self_ms`, `kb.self_p95_ms` | own knockback (`self`): share of the client's self shots that pushed the shooter, delay from fire (instant) or impact (projectile). Client-side knockback shows `≪ ping`. F51 pushes the shield jump in the release frame, before the bench counts the shot; it is logged with `pre=1` and 0 ms. Logs from builds before that fix show the landing instead (≈ 800 ms) |
 | `kb.self_dv`, `kb.self_server_mz` | velocity change on the client, momentum on the server |
 | `kb.self_snaps_min`, `kb.self_snap_uu` | position corrections ≥ 10 uu within 1.5 s after an own knockback |
 | `kb.other_pre_pct`, `kb.other_pre_ms` | (`knock`) pushes the target client applied before the server's notice, and by how much earlier |
@@ -217,7 +243,8 @@ The client tracks its own copy of each projectile to the end: did it hit the tar
 | `block.false_pct` | shots blocked at ≥ 80° |
 | `block.edge_deg` | angle where half of the shots get through, interpolated between 10° bins. Stock ≈ 68°; F51 claims a restored 68°. `w.block_bins` has the raw bins |
 | `block.angle_err_deg` | client vs server shield angle of the same shot |
-| `combo.tried`, `combo.reg_pct` | combo beams fired; combos damaging the target |
+| `combo.tried`, `combo.reg_pct` | combo beams fired; near combos (core < 250 uu from the target at the beam, as the shooter saw it) that damaged the target within 350 ms of the server's beam |
+| `combo.geo_miss_pct`, `combo.hit_pct` | combos whose core was ≥ 300 uu from the target (a miss by geometry, not by the netcode); combos that damaged the target, all tries |
 | `combo.seen_pct`, `combo.vis_ms` | combo explosion visible on the shooter's client, delay from the beam |
 | `combo.lost_cores` | cores that vanished before the beam |
 | `tele.ok_pct`, `tele.ms`, `tele.p95_ms` | teleports done on the client, delay from the teleport command |
@@ -360,6 +387,8 @@ Columns of `rows`: `run set label netcode netcode_name scenario_id cond_fp weapo
 - other metrics: mean over the runs with a t interval; a single run keeps its own interval
 
 The difference to the anchor gets a normal-approximation interval, `d ± 1.96·√(se² + se_anchor²)` with `se = (hi − lo) / 3.92`. `*` marks a difference whose interval excludes 0.
+
+`showcase-weapons.py` pools the same way per scenario and netcode and writes the result into the "All Weapons" tab of `docs/netbench-showcase.html`. Each test shows a headline metric: unreg for hits, ghost hits for `miss`, the block edge for `block`, the own knockback delay for `self`, combo registration and teleport delay. A netcode is marked best only when its 95 % interval doesn't overlap any other netcode's. `--since` leaves out runs of older bench builds.
 
 To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
 

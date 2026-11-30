@@ -25,13 +25,38 @@ function Init(NBMut InM)
     Perp = M.Perp;
     NextSegment();
     if (M.AimKind == 5)
-        Pawn.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.ShieldGun"));
+        EquipShield();
+}
+
+// GiveWeapon does not switch an AI pawn to the new weapon on a dedicated server (ClientWeaponSet returns early),
+// so the Shield Gun is put in the hands here
+function EquipShield()
+{
+    local Inventory Inv;
+    local int i;
+
+    Pawn.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride("XWeapons.ShieldGun"));
+    for (Inv = Pawn.Inventory; Inv != None && i < 100; Inv = Inv.Inventory)
+    {
+        i++;
+        if (Inv.IsA('ShieldGun'))
+        {
+            if (Pawn.Weapon != Inv)
+            {
+                Pawn.PendingWeapon = Weapon(Inv);
+                Pawn.ChangedWeapon();
+            }
+            Log("NBCFG target weapon="$Inv.Class$" held="$int(Pawn.Weapon == Inv));
+            return;
+        }
+    }
+    Log("NBERR target has no Shield Gun");
 }
 
 // keep the shield up: the native weapon code stops firing when bAltFire is 0
 function HoldShield()
 {
-    if (Pawn.Weapon == None)
+    if (Pawn.Weapon == None || !Pawn.Weapon.IsA('ShieldGun'))
         return;
     bFire = 0;
     bAltFire = 1;

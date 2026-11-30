@@ -42,6 +42,7 @@ var float StatStart;
 var int Hits, HeadHits;
 var int ShooterResets, TargetResets;
 var int ServerShots;            // shooter's shots in the bench fire mode seen by the server (any netcode, also without TRUNET)
+var int NFTShots;               // of those, counted from the next fire time (CountShots); 0: ProjShot counts them
 var float ShooterHidden;
 var byte CurMan;                // smoothness test: maneuver the moving player runs now
 var int ManStarts;
@@ -525,14 +526,57 @@ function CountShots()
             bShot = true;
         else
             bShot = NFT - Now > 0.25 * FM.FireRate && !(FM.PreFireTime > 0 && Abs(NFT - Now - FM.PreFireTime) < 0.005);
-        if (!bShot)
+        if (!bShot || AlignedNFT(W, M, NFT))
             continue;
         ModeShotT[M] = Now;
         ModeShots[M]++;
         if (M == WMode)
+        {
             ServerShots++;
-        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed());
+            NFTShots++;
+        }
+        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp());
     }
+}
+
+// a netcode that fires on the server from its own request (UTComp 1.51's Bio Rifle) never moves the next fire time
+// there: while no shot moved it, a new projectile of the bench weapon leaving the shooter (not a glob split off
+// a landed one) with no shot counted in the debounce before it is the shot
+function bool ProjShot(Projectile Pr)
+{
+    local WeaponFire FM;
+
+    if (NFTShots > 0 || ShooterPawn == None || !IsBenchWeapon(ShooterPawn.Weapon))
+        return false;
+    FM = ShooterPawn.Weapon.GetFireMode(WMode);
+    if (FM == None || (ProjectileFire(FM) == None && !FM.IsA('TransFire')))
+        return false;
+    if (VSize(Pr.Location - ShooterPawn.Location - ShooterPawn.EyePosition()) > 200 + 0.3 * VSize(Pr.Velocity))
+        return false;
+    return Level.TimeSeconds - ModeShotT[WMode] > FMin(0.5 * Level.TimeDilation, 0.5 * FM.FireRate);
+}
+
+// pressing a mode's button while the other, exclusive mode reloads moves its next fire time to the other's
+// (Weapon.StartFire): a ball pressed right after a beam would count twice
+function bool AlignedNFT(Weapon W, int M, float NFT)
+{
+    local WeaponFire O;
+
+    O = W.GetFireMode(1 - M);
+    return O != None && O.bModeExclusive && Abs(O.NextFireTime - NFT) < 0.0001;
+}
+
+// block test: 1 while the target's shield is up (Shield Gun alt fire with ammo), -1 outside the block test
+function int ShieldUp()
+{
+    local WeaponFire FM;
+
+    if (AimKind != 5)
+        return -1;
+    if (TargetPawn == None || TargetPawn.Weapon == None || !TargetPawn.Weapon.IsA('ShieldGun'))
+        return 0;
+    FM = TargetPawn.Weapon.GetFireMode(1);
+    return int(FM != None && FM.bIsFiring && TargetPawn.Weapon.AmmoAmount(0) > 0);
 }
 
 function int TargetSpeed()
@@ -623,11 +667,21 @@ function TrackProjectiles(float DeltaTime)
     {
         if (Pr.Instigator != ShooterPawn || Pr.bDeleteMe)
             continue;
+        // the chunks of an exploding flak shell are not shots of their own (as NBClient.TrackProj)
+        if (Pr.IsA('FlakChunk') && BenchWeapon != "flak")
+            continue;
         bKnown = false;
         for (i = 0; i < Projs.Length && !bKnown; i++)
             bKnown = Projs[i].P == Pr;
         if (bKnown)
             continue;
+        if (ProjShot(Pr))
+        {
+            ModeShotT[WMode] = Level.TimeSeconds;
+            ModeShots[WMode]++;
+            ServerShots++;
+            Log("NBSSHOT t="$Level.TimeSeconds$" mode="$WMode$" n="$ModeShots[WMode]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp()$" src=proj");
+        }
         n = Projs.Length;
         Projs.Length = n + 1;
         Projs[n].P = Pr;

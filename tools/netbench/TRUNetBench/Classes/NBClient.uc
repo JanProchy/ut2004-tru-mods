@@ -53,7 +53,7 @@ var NBMut Mut;               // server side
 var NBSmooth Smooth;         // how smoothly this client sees the other player (watcher) or its own pawn (moving player)
 var NBMoveInteraction Mover;
 
-var float LastNFT, FireHold, StatStart, NextSwitch;
+var float LastNFT, FireHold, StatStart, NextSwitch, ReleaseT;
 var int Frames, Shots;
 var bool bOnBody, bOnHead;
 var float AimDist;
@@ -101,12 +101,13 @@ struct CProj
 };
 var array<CProj> CP;
 var int ProjIds, ProjShots;
-var float LastProjShotT, LastPEndT, LastEndT;
+var float LastProjShotT, LastPEndT, PrevPEndT, LastEndT;
 var vector LastEndL, LastEndV;
 
 // knockback and server confirmations
 var vector LastVel, LastDv, KnockMom;
 var float KBShotT, LastKBT, KnockT, LastDvT, AckT;
+var int SelfTurn;          // aim=self: quarter turns of the aim side after a shot without knockback
 var bool bKBWait, bKnockWait;
 var NBSmooth KSmooth;
 var int Acks, Knocks;
@@ -257,9 +258,15 @@ simulated function SetFire(PlayerController PC, int M, bool B)
     }
 }
 
+// the other mode's refire counts too where the modes exclude each other (shock beam and core)
 simulated function bool ModeReady(Weapon W, int M)
 {
-    return W.GetFireMode(M) != None && W.GetFireMode(M).NextFireTime <= Level.TimeSeconds && W.ReadyToFire(M);
+    local WeaponFire O;
+
+    if (W.GetFireMode(M) == None || W.GetFireMode(M).NextFireTime > Level.TimeSeconds || !W.ReadyToFire(M))
+        return false;
+    O = W.GetFireMode(1 - M);
+    return O == None || !O.bModeExclusive || O.NextFireTime <= Level.TimeSeconds;
 }
 
 // a short press of fire mode M, released when the weapon fired (the timer jumped) or after a quarter second
@@ -302,6 +309,8 @@ simulated function bool DetectShot(Weapon W, int M)
         return false;
     if (NFT - Now <= 0.25 * FM.FireRate || (FM.PreFireTime > 0 && Abs(NFT - Now - FM.PreFireTime) < 0.005))
         return false;
+    if (AlignedNFT(W, M, NFT))
+        return false;
     ModeShotT[M] = Now;
     ModeShots[M]++;
     LastAnyShotT = Now;
@@ -311,6 +320,15 @@ simulated function bool DetectShot(Weapon W, int M)
         LastProjShotT = Now;
     }
     return true;
+}
+
+// same rule as NBMut.AlignedNFT: an exclusive-mode press, not a shot
+simulated function bool AlignedNFT(Weapon W, int M, float NFT)
+{
+    local WeaponFire O;
+
+    O = W.GetFireMode(1 - M);
+    return O != None && O.bModeExclusive && Abs(O.NextFireTime - NFT) < 0.0001;
 }
 
 simulated function bool IsProj(WeaponFire FM)
@@ -396,6 +414,7 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
 {
     local coords C;
     local vector X, Side, HL, HN;
+    local int i;
 
     if (bHead)
     {
@@ -427,10 +446,22 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
         Side = (P.Location - Home) * vect(1,1,0);
         if (VSize(Side) < 40)
             Side = (P.Location - T.Location) * vect(1,1,0);
-        X = P.Location + Normal(Side) * 100;
-        if (Trace(HL, HN, X - vect(0,0,300), X, false) != None)
-            return HL;
-        return X - vect(0,0,1) * P.CollisionHeight;
+        Side = Normal(Side);
+        // floor at foot level in sight: past a ledge or behind a step the splash wouldn't reach the shooter
+        for (i = 0; i < 4; i++)
+        {
+            if (((SelfTurn + i) & 1) == 1)
+                X = vect(-1,0,0) * Side.Y + vect(0,1,0) * Side.X;
+            else
+                X = Side;
+            if (((SelfTurn + i) & 2) == 2)
+                X = -X;
+            X = P.Location + X * 100;
+            if (Trace(HL, HN, X - vect(0,0,300), X, false) != None && HL.Z > P.Location.Z - P.CollisionHeight - 30
+                && FastTrace(HL + vect(0,0,10), P.Location))
+                return HL;
+        }
+        return P.Location - vect(0,0,1) * P.CollisionHeight + Side * 60;
     }
     return T.Location;
 }
@@ -545,13 +576,22 @@ simulated function LogShot(int Mode, Pawn P, xPawn T, vector Eye, rotator R, Wea
     {
         KBShotT = Level.TimeSeconds;
         bKBWait = true;
+        // a client-side knock (F51 shield) lands in the release frame, before the shot is counted here
+        if (ShieldFire(FM) != None && ReleaseT > 0 && LastDvT >= ReleaseT && LastDvT > LastKBT)
+        {
+            bKBWait = false;
+            LastKBT = LastDvT;
+            Log("NBKB t="$Level.TimeSeconds$" shot_ms=0 end_ms="$Ms(LastPEndT)$" dv="$int(VSize(LastDv))$" pre=1");
+        }
     }
 }
 
 // own-knockback test: fire only standing still on the floor, one knockback at a time
 simulated function bool SelfReady(Pawn P)
 {
-    return P.Physics == PHYS_Walking && VSize(P.Velocity) < 40 && Level.TimeSeconds - LastKBT > 1.0 * Level.TimeDilation && !bKBWait;
+    // ReleaseT: the released shot may be counted a frame later; pressing again before would fire in the air
+    return P.Physics == PHYS_Walking && VSize(P.Velocity) < 40 && Level.TimeSeconds - LastKBT > 1.0 * Level.TimeDilation && !bKBWait
+        && Level.TimeSeconds - ReleaseT > 0.5 * Level.TimeDilation;
 }
 
 // the target and the aim point are in sight
@@ -594,6 +634,7 @@ simulated function TrackKnock(Pawn P, xPawn T, float DeltaTime)
         bKBWait = false;
         LastKBT = Level.TimeSeconds;
         Log("NBKB t="$Level.TimeSeconds$" shot_ms=-1 end_ms="$Ms(LastPEndT)$" dv=0");
+        SelfTurn++;
     }
     if (bKnockWait && Level.TimeSeconds - KnockT > 1.0 * Level.TimeDilation)
     {
@@ -629,17 +670,34 @@ simulated function bool ShotPending(Pawn P)
     FM = P.Weapon.GetFireMode(WMode);
     if (FM == None || !IsProj(FM))
         return false;
+    // F51 moves NextFireTime once more after the shot was counted: that is not the next shot yet
+    if (LastProjShotT > 0 && Level.TimeSeconds - LastProjShotT <= 0.5 * FM.FireRate)
+        return false;
     Known = ModeNFT[WMode];
     if (WStyle == ST_TAP)
         Known = LastNFT;
     return FM.NextFireTime != Known && FM.NextFireTime - Level.TimeSeconds > 0.25 * FM.FireRate;
 }
 
+// a copy this client spawned itself (NewNet) can show up a frame before the shot is counted;
+// with no counted shot in the last half refire it belongs to the coming one
+simulated function bool ShotDue(Pawn P, Projectile Pr)
+{
+    local WeaponFire FM;
+
+    if (Level.NetMode != NM_Client || Pr.Role != ROLE_Authority || P == None || !IsBench(P.Weapon))
+        return false;
+    FM = P.Weapon.GetFireMode(WMode);
+    if (FM == None || !IsProj(FM))
+        return false;
+    return LastProjShotT == 0 || Level.TimeSeconds - LastProjShotT > 0.5 * FM.FireRate;
+}
+
 // own projectiles: when they appear, corrections of their flight, where they end
 simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile> BenchCls)
 {
     local Projectile Pr;
-    local int i, n, Ho, Pend;
+    local int i, n, Ho, Pend, Pn;
     local bool bKnown;
     local vector Pred, Ex, V;
     local float Dev, Jump;
@@ -676,17 +734,23 @@ simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile>
     {
         if (Pr.Instigator != P || Pr.bDeleteMe || Pr.bHidden)
             continue;
+        // the chunks of an exploding flak shell are not shots of their own
+        if (Pr.IsA('FlakChunk') && (BenchCls == None || !ClassIsChildOf(BenchCls, class'FlakChunk')))
+            continue;
         bKnown = false;
         for (i = 0; i < CP.Length && !bKnown; i++)
             bKnown = CP[i].P == Pr;
         if (bKnown || CP.Length >= MAXPROJ)
             continue;
+        Pn = Pend;
+        if (Pn == 0 && ShotDue(P, Pr))
+            Pn = 1;
         n = CP.Length;
         CP.Length = n + 1;
         CP[n].P = Pr;
         CP[n].Cls = Pr.Class;
         CP[n].Id = ++ProjIds;
-        CP[n].Shot = ProjShots + Pend;
+        CP[n].Shot = ProjShots + Pn;
         CP[n].T0 = Level.TimeSeconds;
         CP[n].L = Pr.Location;
         CP[n].L0 = Pr.Location;
@@ -708,10 +772,11 @@ simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile>
             {
                 Ho = 1;
                 Jump = VSize(Pr.Location - Ex);
+                LastPEndT = PrevPEndT;
             }
         }
         V = Normal(Pr.Velocity);
-        Log("NBPROJ t="$Level.TimeSeconds$" id="$CP[n].Id$" cls="$Pr.Class.Name$" shot="$CP[n].Shot$" ms="$Eval2(Pend > 0, "0", string(Ms(LastProjShotT)))
+        Log("NBPROJ t="$Level.TimeSeconds$" id="$CP[n].Id$" cls="$Pr.Class.Name$" shot="$CP[n].Shot$" ms="$Eval2(Pn > 0, "0", string(Ms(LastProjShotT)))
             $" d0="$int(VSize(Pr.Location - (P.Location + P.EyePosition())))$" v="$int(VSize(Pr.Velocity))$" ho="$Ho$" jump="$int(Jump)
             $" dx="$int(1000 * V.X)$" dy="$int(1000 * V.Y)$" dz="$int(1000 * V.Z));
     }
@@ -747,8 +812,9 @@ simulated function EndCProj(int i, xPawn T, float DeltaTime, bool bHid)
     LastEndT = Level.TimeSeconds;
     LastEndL = E;
     LastEndV = CP[i].V;
-    if (!bHid)
-        LastPEndT = Level.TimeSeconds;
+    // hidden ends included: F51 hides its own copy where it explodes; a handoff puts the time back
+    PrevPEndT = LastPEndT;
+    LastPEndT = Level.TimeSeconds;
     CP.Remove(i, 1);
 }
 
@@ -1090,6 +1156,7 @@ simulated function FireRelease(PlayerController PC, Pawn P, Weapon W, WeaponFire
         LastHeld = Held * Level.TimeDilation;
         SetFire(PC, WMode, false);
         PressT = 0;
+        ReleaseT = Level.TimeSeconds;
     }
 }
 
@@ -1138,6 +1205,9 @@ simulated function FireDetonate(PlayerController PC, Pawn P, Weapon W, WeaponFir
                 Phase = 2;
                 PhaseT = Level.TimeSeconds;
             }
+            // no grenade to set off (it was never spawned: the detonation is not allowed then): fire the next
+            else if (Level.TimeSeconds - PhaseT > 3.5 * Level.TimeDilation)
+                Phase = 0;
         }
         return;
     }
