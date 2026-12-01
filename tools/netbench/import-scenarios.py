@@ -3,7 +3,8 @@
 exist there already are left alone, so edits made in ut-admin win. <name>-1.txt … <name>-N.txt become one set with
 N parts (part k runs on bench instance k). The "scenarios-" / "scen-" prefix is dropped, scenarios.txt = "default".
 The run labels of every older version of the files (git history) go along, so ut-admin recognises sessions that ran
-an older version.
+an older version. The standard suites (suite-<name>.txt + lineup.json) go along too and replace the ones stored there
+(Netcode benchmark → Standard suite).
 
   python3 tools/netbench/import-scenarios.py [--dry-run]      (runner token as for runner.py)
 """
@@ -15,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from runner import call  # noqa: E402
+import suite as S  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -63,11 +65,15 @@ def main() -> None:
                 entry = {"name": name, "part": k, "parts": len(files), "labels": labels}
                 if labels and entry not in history:
                     history.append(entry)
+    lineup = S.load_lineup()
+    suites = [{**S.load_suite(p.stem.removeprefix("suite-")), "lineup": lineup} for p in sorted(HERE.glob("suite-*.txt"))]
     for s in sets:
         print(f"{s['name']}: {len(s['parts'])} part(s), {sum(map(len, s['parts']))} runs")
+    for s in suites:
+        print(f"suite {s['name']}: {len(s['rows'])} runs of {s['secs']} s, {len(lineup)} netcodes")
     if "--dry-run" not in sys.argv:
         print(f"{len(history)} older label sets from git")
-        print("added:", call("/api/runner/scenarios", {"sets": sets, "history": history}).get("added"))
+        print("added:", call("/api/runner/scenarios", {"sets": sets, "history": history, "suites": suites}).get("added"))
 
 
 if __name__ == "__main__":

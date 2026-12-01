@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild /netcode/ every 30 min (ut-netbench-publish.service)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target

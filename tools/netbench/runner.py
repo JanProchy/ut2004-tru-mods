@@ -4,7 +4,8 @@
 Polls $UT_ADMIN_URL/api/runner/next every 30 s with the runner token (ut-admin data/runner_token, copy in
 ~/.config/ut-netbench/runner_token), runs one job at a time and reports the result. A job is either a scenario set
 (the rows come with the job, edited in ut-admin; part k runs as BENCH_INSTANCE=k matrix.sh <secs> <file>, all parts at
-the same time) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed.
+the same time) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed. While a bench
+run started by hand (matrix.sh, run.sh) is going, the runner takes no job: the queue waits until the bench is free.
 
   systemctl --user enable --now ut-netbench-runner     (unit: tools/netbench/ut-netbench-runner.service)
 """
@@ -34,6 +35,11 @@ def call(path: str, body: dict) -> dict:
                                  headers={"Authorization": f"Bearer {TOKEN_FILE.read_text().strip()}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read())
+
+
+def bench_busy() -> bool:
+    """A matrix.sh or run.sh is running (jobs run one after the other, so not one of ours)."""
+    return subprocess.run(["pgrep", "-f", r"(^|[ /])(matrix|run)\.sh( |$)"], stdout=subprocess.DEVNULL).returncode == 0
 
 
 def scenario_file(rows: list[dict], title: str) -> str:
@@ -105,7 +111,15 @@ def run_job(job: dict) -> tuple[bool, str]:
 
 
 def main() -> None:
+    waiting = False
     while True:
+        if bench_busy():
+            if not waiting:
+                print("runner: bench busy (matrix.sh/run.sh running), waiting", flush=True)
+            waiting = True
+            time.sleep(60)
+            continue
+        waiting = False
         try:
             job = call("/api/runner/next", {}).get("job")
         except Exception as e:  # ut-admin down, token missing: try again later

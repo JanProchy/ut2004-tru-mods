@@ -14,6 +14,7 @@ The checklist is the set of claims in the UTComp F51 release notes ("F51 HitReg"
 - [Metric catalogue](#metric-catalogue)
 - [F51 claim coverage](#f51-claim-coverage)
 - [Comparing results](#comparing-results)
+- [Standard suite](#standard-suite)
 - [Limitations and phase 2](#limitations-and-phase-2)
 
 ## Design
@@ -394,6 +395,71 @@ The difference to the anchor gets a normal-approximation interval, `d ± 1.96·�
 `showcase-weapons.py` pools the same way per scenario and netcode and writes the result into the "All Weapons" tab of `docs/netbench-showcase.html`. Each test shows a headline metric: unreg for hits, ghost hits for `miss`, the block edge for `block`, the own knockback delay for `self`, combo registration and teleport delay. A netcode is marked best only when its 95 % interval doesn't overlap any other netcode's. `--since` leaves out runs of older bench builds.
 
 To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
+
+## Standard suite
+
+The public page (/netcode/) compares netcodes on the **standard suite**: the same runs, with the same random seeds, for every netcode. When a netcode releases a new version, the suite is run again for it and its new numbers replace the old ones.
+
+Files in `tools/netbench`:
+
+| File | What it holds |
+|---|---|
+| `suite-std1.txt` | The rows: `id aim netem seed move target tick weapon`. The header holds `# name:` and `# secs:` (the run length). |
+| `lineup.json` | The netcodes: `key` (results key: package without the mutator class, or `stock`), `package` and `mode` (what a run gets), `slug` (run label prefix), `name`, `short`, `color`, `tag`, `desc`, and optionally `since`. |
+| `suite.py` | Coverage per netcode (`status`) and scenario files for `matrix.sh` (`files`). |
+| `showcase-lag.py`, `showcase-weapons.py --suite std1` | Write the suite runs into the page (`RAW`, `WEAPONS`). |
+| `publish.sh` | Rebuilds the page and deploys it when it changed (`ut-netbench-publish.timer`, every 30 min). |
+
+### std1: 138 runs of 4 min per netcode
+
+| Part | Rows | What it measures |
+|---|---:|---|
+| `lag` | 76 | LG hit registration: 13 scenarios × 4 seeds (body, head, near miss; clean, jitter, bad network; standing and dodging shooter; human and bot target). Smoothness: clean, jitter and bad network × 8 seeds. |
+| `weapons` | 62 | Every weapon profile and test (aim) on jitter and bad networks, mostly with a bot target. LG body, head and miss are in the lag part. |
+
+All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so the 138 runs take about 2.6 h on 4 bench instances (lag 1.4 h, weapons 1.2 h).
+
+Why many short runs instead of a few long ones:
+
+- Runs differ more from each other (seed, spawn spot, timing) than the counting error within one run. 4 runs × 4 min give a better estimate than 1 run × 16 min.
+- Every netcode gets the same seeds, so the netcodes see the same situations (a paired comparison).
+- Smoothness counts are noisier than hit counts, so its scenarios get 8 seeds.
+
+### Which runs count
+
+A run counts for a row when all of these hold:
+
+- It is done and has a result.
+- Its label ends with `-<row id>`.
+- Its netcode equals the lineup `key`.
+- Its aim, netem, target, tick, weapon, move seed and seconds equal the row's. The seed must match too, when the feed has it.
+
+The newest run of each row wins, so a rerun replaces the earlier run. A netcode's part (`lag`, `weapons`) is complete when every row has a run. The page swaps a netcode to the suite's numbers per part, only once that part is complete. Until then it keeps what it showed before and marks the row "older data".
+
+The page scores each metric on the scenarios that every shown netcode has. It pools the runs of a scenario (all seeds) and weighs each scenario the same.
+
+### A new netcode version
+
+- **Same key** (same package name, e.g. a rebuilt `.u` file):
+  1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it.
+  2. Queue the whole suite.
+  3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version".
+- **New package**:
+  1. Add a new lineup entry and queue the whole suite for it. The page shows the entry once it has runs.
+  2. When the new entry's suite is complete, delete the old entry.
+
+After you edit `lineup.json` or the suite file, commit and run `import-scenarios.py`, so ut-admin knows the change.
+
+Queueing: ut-admin → **Netcode benchmark → Standard suite**. Tick the netcodes, then choose what to measure: missing runs, the whole suite, lag only, or weapons only. Each netcode becomes one scenario set (`std1-<slug>[-<what>]`), with its rows split round robin over the 4 benches, plus one job. The runner waits while a bench run started by hand (`matrix.sh`, `run.sh`) is going.
+
+Without ut-admin:
+
+```bash
+python3 tools/netbench/suite.py status                                   # coverage per netcode
+python3 tools/netbench/suite.py files utc51 --only missing --out /tmp    # std1-utc51-1.txt … -4.txt
+for k in 1 2 3 4; do BENCH_INSTANCE=$k bash tools/netbench/matrix.sh 240 /tmp/std1-utc51-$k.txt & sleep 15; done
+tools/netbench/publish.sh                                                # page, when anything changed
+```
 
 ## Limitations and phase 2
 

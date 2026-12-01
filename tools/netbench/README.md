@@ -53,9 +53,17 @@ python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/n
 
 `--latest` keeps only the newest run of each label, so a re-run after a bench fix replaces the earlier run. After a `wmetrics.py` change, re-run `analyze.py` on the runs first; `result.json` holds the computed metrics.
 
+## Standard suite (published results)
+
+The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 LG lag runs + 62 weapon runs, 240 s each, the same seeds for every netcode) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
+
+```bash
+systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbench/ut-netbench-publish.{service,timer}
+```
+
 ## Running from `ut-admin` (Runner)
 
-`ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`.
+`ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`. While a bench run started by hand is going, the runner takes no job.
 
 ## `TRUNET` Shot Telemetry (`mod/patches/wsutcomp/0002-shot-telemetry.patch`)
 

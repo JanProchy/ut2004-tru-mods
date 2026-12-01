@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Puts the weapon benchmark results into the showcase page (docs/netbench-showcase.html, tab "All Weapons").
 
+  showcase-weapons.py --suite NAME [--results DIR] [--html FILE] [--dry]
   showcase-weapons.py [--since YYYYMMDD-HHMMSS] [--bench PKG] [--latest] [--html FILE] [--dry] PATH...
 
+--suite (what the page publishes): the weapon runs of the standard suite (suite.py), only netcodes whose weapon part
+is complete, the newest run of each row (a new version under the same key, lineup "since": the previous complete set until
+the new one is complete); with fewer than two such netcodes the page is left as it is.
 PATH as in export.py (run, set or results directory). Only schema-2 runs (bench t21+) count; --since drops runs whose
 directory name (start time) sorts before the given stamp, --bench keeps one bench package, --latest keeps only the
 newest run of each label (a re-run replaces the earlier one; the repeats -0, -1, ... are different labels). The repeats of a netcode in
@@ -17,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export  # noqa: E402
+import suite as S  # noqa: E402
 import wmetrics  # noqa: E402
 
 HTML = Path(__file__).resolve().parents[2] / "docs/netbench-showcase.html"
@@ -193,6 +198,22 @@ def build(paths, since="", bench="", latest=False):
             "scen": scen}
 
 
+def suite_runs(name, results):
+    """Run dirs of the suite's weapon part for the netcodes that have all of it, and a line per netcode."""
+    suite, lineup = S.load_suite(name), S.load_lineup()
+    idx = S.index(suite, results)
+    cov = S.coverage(suite, lineup, idx)
+    dirs, log, shown = [], [], 0
+    for n in lineup:
+        c = cov[n["key"]]["weapons"]
+        mine, which = S.part_runs(suite, idx, n, "weapons")
+        if mine:
+            dirs += [r["dir"] for r in mine]
+            shown += 1
+        log.append(f"{n['name']}: {c['done']}/{c['total']}" + ("" if which == "current" else " (previous version shown)" if mine else " (not shown yet)"))
+    return dirs, shown, log
+
+
 def inject(html, data):
     s = html.read_text()
     js = "const WEAPONS = " + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";"
@@ -205,7 +226,7 @@ def inject(html, data):
 def main(argv):
     opt, paths, it = {}, [], iter(argv[1:])
     for a in it:
-        if a in ("--since", "--bench", "--html"):
+        if a in ("--since", "--bench", "--html", "--suite", "--results"):
             opt[a] = next(it)
         elif a in ("--dry", "--latest"):
             opt[a] = True
@@ -214,10 +235,20 @@ def main(argv):
             return 2
         else:
             paths.append(a)
+    if opt.get("--suite"):
+        paths, complete, log = suite_runs(opt["--suite"], Path(opt.get("--results", S.RESULTS)))
+        print("\n".join(log), file=sys.stderr)
+        if complete < 2:
+            print("fewer than two netcodes have the whole weapon part: page left as it is", file=sys.stderr)
+            return 0
     if not paths:
         print(__doc__)
         return 2
     data = build(paths, opt.get("--since", ""), opt.get("--bench", ""), bool(opt.get("--latest")))
+    if opt.get("--suite"):   # stamp of the newest run, not the build time: an unchanged page stays byte-identical
+        newest = max(Path(d).name[:13] for d in paths)
+        data["generated"] = f"{newest[:4]}-{newest[4:6]}-{newest[6:8]} {newest[9:11]}:{newest[11:13]} UTC"
+        data["suite"] = opt["--suite"]
     print(f"{data['runs']} runs, {len(data['scen'])} scenarios, netcodes: {', '.join(data['netcodes'].values())}", file=sys.stderr)
     if not opt.get("--dry"):
         inject(Path(opt.get("--html", HTML)), data)

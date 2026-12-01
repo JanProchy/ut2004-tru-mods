@@ -66,7 +66,7 @@ def scenarios(path):
             continue
         f = shlex.split(line) + [""] * 10
         mode = f[1]
-        runs.append({"label": f[0], "mode": mode, "aim": f[2], "netem": f[3],
+        runs.append({"label": f[0], "mode": mode, "aim": f[2], "netem": f[3], "seed": int(f[4] or 1),
                      "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
                      "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "tick": int(f[8] or 90),
                      "weapon": f[9] or "lg", "secs": 0, "state": "pending",

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Puts the Lightning Gun lag test of the standard suite into the showcase page (docs/netbench-showcase.html,
+const RAW: the Results ranking and the Lag test tab).
+
+  showcase-lag.py [--suite NAME] [--results DIR] [--html FILE] [--dry]
+
+A netcode whose lag part of the suite is complete (suite.py status) gets the suite's runs, the newest run of each
+row (a new version under the same key, lineup "since": the previous complete set until the new one is complete); the
+others keep the runs the page has (older data, RAW.src says which). Lineup netcodes without any runs are left out. RAW.lineup carries the names, colours
+and descriptions of lineup.json. Run tuple: [netcode, aim, netem index, shooter moves, target index, tick, set id,
+shots, unreg %, head shots, dropped head %, ghost %, snaps, measured seconds]."""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import suite as S  # noqa: E402
+
+HTML = Path(__file__).resolve().parents[2] / "docs/netbench-showcase.html"
+RAW_RE = re.compile(r"^const RAW = (\{.*\});$", re.M)
+TEL = ("HIT", "FIX", "TOL", "UNREG", "REV", "GHOST", "MISS")
+
+
+def tuple_of(r: dict, raw: dict) -> list:
+    res = r["result"]
+    sm = res.get("smooth") or {}
+    move = r["aim"] == "move"
+    return [S.run_key(r), r["aim"], raw["netems"].index(r.get("netem") or ""), 1 if r.get("move") else 0,
+            raw["targets"].index(r.get("target") or "bot"), int(r.get("tick") or 90), r["set_id"],
+            res.get("shots") or 0, None if move else res.get("unreg_pct"), res.get("head_shots") or 0, res.get("head_lost_pct"),
+            res.get("ghost_pct"), sm.get("snaps") if move else None, sm.get("secs") if move else None]
+
+
+def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
+    raw = json.loads(RAW_RE.search(html).group(1))
+    suite, lineup = S.load_suite(suite_name), S.load_lineup()
+    idx = S.index(suite, results)
+    cov = S.coverage(suite, lineup, idx)
+    lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]
+    runs, src, log, tel_runs = [], {}, [], None
+    for n in lineup:
+        k = n["key"]
+        mine, which = S.part_runs(suite, idx, n, "lag")
+        if mine:
+            runs += [tuple_of(r, raw) for r in mine]
+            when = sorted(r["_when"] for r in mine)
+            src[k] = {"suite": suite["name"], "runs": len(mine), "from": when[0][:8], "to": when[-1][:8]}
+            if which == "previous":
+                src[k]["previous"] = True
+            if k == "TRUUTComp_t35":
+                tel_runs = [r["result"].get("tel") or {} for r in mine]
+            log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
+                       f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
+        else:
+            old = [t for t in raw["runs"] if t[0] == k]
+            runs += old
+            sets = sorted({t[6] for t in old})
+            src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
+            log.append(f"{n['name']}: kept {len(old)} older runs ({cov[k]['lag']['done']}/{cov[k]['lag']['total']} of {suite['name']})")
+    raw["runs"] = runs
+    if tel_runs is not None:
+        raw["telV7"] = {t: sum(int(x.get(t) or 0) for x in tel_runs) for t in TEL}
+    raw["v7Runs"] = sum(1 for t in runs if t[0] == "TRUUTComp_t35")
+    raw["totalShots"] = sum(t[7] or 0 for t in runs)
+    raw["totalRuns"] = len(runs)
+    raw["src"] = src
+    raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
+                    "weapons": sum(1 for row in suite["rows"] if row["part"] == "weapons")}
+    raw["lineup"] = [{f: n[f] for f in ("key", "name", "short", "color", "tag", "desc")} for n in lineup if src[n["key"]]["runs"]]
+    return raw, log
+
+
+def main(argv: list[str]) -> int:
+    opt, it = {"--suite": S.DEFAULT, "--results": str(S.RESULTS), "--html": str(HTML)}, iter(argv[1:])
+    dry = False
+    for a in it:
+        if a in opt:
+            opt[a] = next(it)
+        elif a == "--dry":
+            dry = True
+        else:
+            print(__doc__)
+            return 2
+    html = Path(opt["--html"])
+    s = html.read_text()
+    raw, log = build(s, opt["--suite"], Path(opt["--results"]))
+    print("\n".join(log), file=sys.stderr)
+    if not dry:
+        js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
+        html.write_text(RAW_RE.sub(lambda m: js, s, count=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

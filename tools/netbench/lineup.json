@@ -1,0 +1,115 @@
+{
+  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. A new package = a new entry; delete the old one once the new one has the whole suite. Descriptions explain the mechanism only, the numbers come from the data.",
+  "netcodes": [
+    {
+      "key": "UTCompv51__hr5",
+      "package": "UTCompv51.UTCompv20_MutUTComp__hr5",
+      "mode": "newnet",
+      "slug": "utc51",
+      "name": "F51 HitReg",
+      "short": "F51 HitReg",
+      "color": "#14b8a6",
+      "tag": "UTCompv51 by Antowka, HRFixLevel=5: the shooter's client reports hits, the server checks them",
+      "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured."
+    },
+    {
+      "key": "TRUUTComp_t35",
+      "package": "TRUUTComp_t35",
+      "mode": "newnet",
+      "slug": "trunet7",
+      "name": "TRUnet v7",
+      "short": "TRUnet v7",
+      "color": "#ef4444",
+      "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, wider tolerances for hits the client saw",
+      "desc": "Built on WSUTComp+: headshot search with a 2.0× head-radius tolerance and a 10 UU body tolerance, applied only to hits the shooter's client saw."
+    },
+    {
+      "key": "WSUTComp_V30",
+      "package": "WSUTComp_V30",
+      "mode": "newnet",
+      "slug": "ws",
+      "name": "WSUTComp",
+      "short": "WSUTComp",
+      "color": "#22c55e",
+      "tag": "UTComp V30 by zenakuten: classic NewNet server rewind",
+      "desc": "Official UTComp V30 (zenakuten). Classic NewNet rewind with a ±time body search; the server's animation pose decides headshots."
+    },
+    {
+      "key": "HexedNETv10rc1",
+      "package": "HexedNETv10rc1.MutHexedNET",
+      "mode": "newnet",
+      "slug": "hexed",
+      "name": "HexedNET",
+      "short": "HexedNET",
+      "color": "#3b82f6",
+      "tag": "HexedNET v10rc1 by hexengraf: rewind by smoothed ping",
+      "desc": "HexedNET v10rc1 (hexengraf). Rewinds by the smoothed average round trip instead of per-shot timestamps, with a narrow ±1 tick search."
+    },
+    {
+      "key": "TRUUTComp_t30",
+      "package": "TRUUTComp_t30",
+      "mode": "newnet",
+      "slug": "tuslegacy",
+      "name": "TUS Legacy",
+      "short": "TUS Legacy",
+      "color": "#a855f7",
+      "tag": "TUS TAMv45 in Legacy mode",
+      "desc": "TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation."
+    },
+    {
+      "key": "TRUUTComp_t92",
+      "package": "TRUUTComp_t92",
+      "mode": "newnet",
+      "slug": "tussoftmax",
+      "name": "TUS Softmax Buffer",
+      "short": "TUS Softmax",
+      "color": "#e879f9",
+      "tag": "TUS TAMv45 in Softmax Buffer mode",
+      "desc": "TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms."
+    },
+    {
+      "key": "TRUUTComp_t91",
+      "package": "TRUUTComp_t91",
+      "mode": "newnet",
+      "slug": "tusultra",
+      "name": "TUS Clamp Mode Ultra",
+      "short": "TUS Clamp Ultra",
+      "color": "#c4b5fd",
+      "tag": "TUS TAMv45 in Clamp Mode Ultra",
+      "desc": "TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search."
+    },
+    {
+      "key": "TRUUTComp_t32",
+      "package": "TRUUTComp_t32",
+      "mode": "newnet",
+      "slug": "tusclamp",
+      "name": "TUS Clamp Mode",
+      "short": "TUS Clamp",
+      "color": "#7c3aed",
+      "tag": "TUS TAMv45 in Clamp Mode",
+      "desc": "Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search."
+    },
+    {
+      "key": "MiA_NewNetv4",
+      "package": "MiA_NewNetv4.NewNetMut",
+      "mode": "newnet",
+      "slug": "mia",
+      "name": "MiA NewNet",
+      "short": "MiA NewNet",
+      "color": "#eab308",
+      "tag": "MiA server netcode on a UTComp base",
+      "desc": "Third-party MiA server netcode (UTComp 1.7/1.8 base): rewind + 1.75 ticks, ±search commented out."
+    },
+    {
+      "key": "stock",
+      "package": "",
+      "mode": "stock",
+      "slug": "stock",
+      "name": "Stock",
+      "short": "Stock",
+      "color": "#a1a1aa",
+      "tag": "UT2004 without ping compensation",
+      "desc": "Vanilla UT2004: the server checks shots against the live target position when the packet arrives."
+    }
+  ]
+}

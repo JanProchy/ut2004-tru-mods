@@ -1,0 +1,6 @@
+[Unit]
+Description=Netbench publisher: rebuilds /netcode/ from the standard suite and deploys it when it changed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.t3/projects/ut2004-tru-mods/tools/netbench/publish.sh
