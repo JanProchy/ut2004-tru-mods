@@ -402,6 +402,8 @@ The ranking of the lag test (Results tab, computed in the page from `RAW`):
   - damage lost and ghost hits: `100 · (1 − v / v_Stock)` (0 at or below Stock);
   - smoothness: `100 · v_smoothest / v`.
 
+The Fingerprint radar uses the same scale on every axis: edge = nothing lost (smoothness: the smoothest netcode), centre = as bad as Stock.
+
 To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
 
 ## Standard suite

@@ -551,7 +551,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Fingerprint</div>
-          <div class="card-sub">Bigger shape = better. Each corner: 100% = the best netcode, 0% = the worst.</div>
+          <div class="card-sub">Bigger shape = better. Edge = perfect (smoothness: the smoothest netcode), centre = as bad as Stock.</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -1151,21 +1151,24 @@ function drawRadialConstellation(t) {
   const cx = W * 0.5, cy = H * 0.52, R = isMob ? 124 : 160;
   const rows = GLOBAL_OVERVIEW.rows;
 
-  // Dynamic min/max bounds from actual data so every axis is 100% honest relative normalization
+  // The score's scale, from the values (best-to-worst stretching made noise look big): edge = nothing lost,
+  // centre = as bad as Stock (the worst netcode without Stock); smoothness: edge = the smoothest netcode
+  const stockRow = rows.find(r => r.nk === 'stock');
   const bounds = fn => {
     const vs = rows.map(fn).filter(v => v != null);
-    return { min: Math.min(...vs), max: Math.max(...vs) };
+    return { min: Math.min(...vs), max: Math.max(...vs), ref: (stockRow && fn(stockRow)) || Math.max(...vs) };
   };
   const bUnreg = bounds(r => r.unreg), bHead = bounds(r => r.head),
         bDmg = bounds(r => r.stats.dmg?.v), bGhost = bounds(r => r.stats.ghost?.v), bSnaps = bounds(r => r.stats.snaps?.v);
-  const norm = (v, b) => (v == null || b.max === b.min) ? 0 : Math.max(0, Math.min(1, (b.max - v) / (b.max - b.min)));
+  const norm = (v, b) => v == null ? 0 : b.ref > 0 ? Math.max(0, Math.min(1, 1 - v / b.ref)) : 1;
+  const normSmooth = v => v ? Math.min(1, bSnaps.min / v) : 0;
 
   const axes = [
     { label: 'HIT REGISTRATION', sub: `${fmt(bUnreg.min)}% – ${fmt(bUnreg.max)}% unreg`, val: r => norm(r.unreg, bUnreg) },
     { label: 'HEADSHOT FIDELITY', sub: `${fmt(bHead.min)}% – ${fmt(bHead.max)}% dropped`, val: r => norm(r.head, bHead) },
     { label: 'DAMAGE RETENTION', sub: `${fmt(bDmg.min)}% – ${fmt(bDmg.max)}% lost`, val: r => norm(r.stats.dmg?.v, bDmg) },
     { label: 'ANTI-GHOST', sub: `${fmt(bGhost.min)}% – ${fmt(bGhost.max)}% ghost`, val: r => norm(r.stats.ghost?.v, bGhost) },
-    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: r => norm(r.stats.snaps?.v, bSnaps) }
+    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: r => normSmooth(r.stats.snaps?.v) }
   ];
 
   // Concentric reference rings (0% = inner base ring, 100% = outer ring)
