@@ -484,6 +484,10 @@
   .setup-tbl th { text-align: left; vertical-align: top; color: var(--text); font-weight: 600; white-space: nowrap; padding: 6px 16px 6px 0; width: 1%; }
   .setup-tbl td { color: var(--text-dim); padding: 6px 0; line-height: 1.45; white-space: normal; }
   .setup-tbl tr + tr > * { border-top: 1px solid var(--border); }
+  .setup-tbl td b { color: #fff; font-weight: 600; }
+  .setup-tbl tr.grp th { width: auto; padding: 18px 0 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ice); border-top: none; }
+  .setup-tbl tr.grp:first-child th { padding-top: 0; }
+  .setup-tbl tr.grp + tr > * { border-top: none; }
   #rk-body tr.highlighted { box-shadow: inset 3px 0 0 var(--gold); }
   .section-intro { margin: 2px 2px 14px; }
   .section-intro h2, .how-h { font-size: 22px; color: #fff; font-weight: 700; margin-bottom: 4px; }
@@ -878,16 +882,17 @@
     <div class="card block how-card">
       <h2 class="how-h">How it works</h2>
       <table class="setup-tbl"><tbody>
-        <tr><th>Method</th><td>A scripted shooter fires at a scripted target. The client logs what it saw, the server what it counted. The difference: unregs, lost headshots, ghost hits.</td></tr>
-        <tr><th>Tests</th><td>Lag test: Lightning Gun with ping, jitter, loss and dodging. Weapons: every fire mode, knockback, shield, combos, translocator.</td></tr>
+        <tr class="grp"><th colspan="2">What is measured</th></tr>
+        <tr><th>Method</th><td>A scripted shooter fires at a scripted target. The <b>client</b> logs what it saw, the <b>server</b> what it counted. The difference shows <b>unregs</b>, <b>lost headshots</b> and <b>ghost hits</b>.</td></tr>
+        <tr><th>Tests</th><td><b>Lag test</b>: Lightning Gun under ping, jitter, loss and dodging.<br><b>Weapons</b>: every fire mode, knockback, shield, combos, translocator.</td></tr>
         <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
-        <tr><th>Score</th><td>0–100 from the lag test: damage lost ×4, ghost hits ×1, smoothness ×1. 0 = Stock. Tied = 95 % ranges overlap.</td></tr>
-        <tr><th>Version</th><td>OldUnreal 3374, server and clients (includes the high-fps rubberbanding fix)</td></tr>
-        <tr><th>Server</th><td>90 tick, Deathmatch on DM-Rankin, only the netcode mutator (no 3SPN/TAM)</td></tr>
-        <tr><th>Clients</th><td>Unmodified, Linux, ~250 fps, netspeed 25000, ~20 ms ping</td></tr>
-        <tr><th>Network</th><td>clean · 25 ± 8 ms, 0.5 % loss · 30 ± 15 ms, 1 % loss</td></tr>
-        <tr><th>Settings</th><td>Netcode defaults. UTComp-based: MaxSavedMoves 750, NetMoveDelta 0.011, new eye height on</td></tr>
-        <tr><th>Not tested</th><td>3SPN's own fixes (eye height, replication rate, always-relevant pawns); cheating clients</td></tr>
+        <tr><th>Score</th><td><b>0–100</b> from the lag test: damage lost ×4, ghost hits ×1, smoothness ×1. <b>0 = Stock.</b> Netcodes whose 95 % ranges overlap are tied.</td></tr>
+        <tr class="grp"><th colspan="2">Bench setup</th></tr>
+        <tr><th>Version</th><td><b>OldUnreal 3374</b> on server and clients (includes the high-fps rubberbanding fix)</td></tr>
+        <tr><th>Server</th><td><b>90 tick</b> Deathmatch, only the netcode mutator (no 3SPN/TAM)</td></tr>
+        <tr><th>Clients</th><td>Unmodified Linux clients, <b>~250 fps</b>, <b>netspeed 25000</b>, <b>~20 ms</b> base ping</td></tr>
+        <tr><th>Network</th><td><b>clean</b> · <b>25 ± 8 ms</b>, 0.5 % loss · <b>30 ± 15 ms</b>, 1 % loss</td></tr>
+        <tr><th>Settings</th><td>Netcode defaults. UTComp-based: <b>MaxSavedMoves 750</b>, <b>NetMoveDelta 0.011</b>, <b>new eye height on</b></td></tr>
         <tr><th>Data</th><td><a href="netbench.md">netbench.md</a> · <a href="netbench.json">netbench.json</a></td></tr>
       </tbody></table>
     </div>
@@ -2793,7 +2798,7 @@ document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tic
   ft.hidden = ticks.length < 2;
   document.getElementById('meta-runs').textContent = `Which UT2004 netcode registers your hits best? · updated ${pageUpdated()}`;
   document.getElementById('lg-intro').textContent = `Lightning Gun with ping, jitter, packet loss and dodging, at ${ticks.join(' and ')} Hz: ${shots} shots, ${nLg} netcodes.`;
-  if (SUITE) document.getElementById('how-suite').textContent = `${SUITE.lag + SUITE.weapons} runs of ${SUITE.secs / 60} min per netcode, same seeds for all (suite ${SUITE.name})`;
+  if (SUITE) document.getElementById('how-suite').innerHTML = `<b>${+SUITE.lag + +SUITE.weapons} runs × ${+SUITE.secs / 60} min</b> per netcode, same seeds for every netcode`;
 }
 renderResults();
 renderOverview();
