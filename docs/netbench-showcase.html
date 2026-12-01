@@ -480,6 +480,7 @@
   .pill.gold { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.36); color: #fcd34d; }
   .how-card .how-h { margin-bottom: 10px; }
   .how-card .bullet-list li { font-size: 13.5px; }
+  .how-card .bullet-list a { color: var(--ice); text-underline-offset: 3px; }
   #rk-body tr.highlighted { box-shadow: inset 3px 0 0 var(--gold); }
   .section-intro { margin: 2px 2px 14px; }
   .section-intro h2, .how-h { font-size: 22px; color: #fff; font-weight: 700; margin-bottom: 4px; }
@@ -818,6 +819,7 @@
         <li><b>Tied</b>: the 95% ranges overlap, so the data can't tell them apart.</li>
         <li><b>Clients are unmodified.</b> What a cheating client could gain on netcodes that trust the shooter's client (F51 HitReg, partly TRUnet v7) isn't tested.</li>
         <li>Netcodes: <span id="hero-netcodes">every tested netcode</span>.</li>
+        <li><b>Data</b>: <a href="netbench.md">netbench.md</a> (every number as text, for AI assistants) · <a href="netbench.json">netbench.json</a> (the same as JSON, with every lag test run).</li>
       </ul>
     </div>
 
@@ -1062,6 +1064,7 @@ function getFilteredRuns(ignoreFilters = false) {
   });
 }
 
+// countsOf, computeOverview, metricPts and wpMarks are repeated in tools/netbench/showcase-export.py (netbench.md): change both.
 // Points 0-100 per metric from the measured value (not the place, so a 7x gap counts more than a gap within noise).
 // Damage lost, ghost hits: 100 = none, 0 = as many as Stock UT2004 (the worst netcode if Stock is missing).
 // Smoothness has no "perfect" (every netcode snaps ~50x/min): 100 = the smoothest, 95 = 5% more snaps.

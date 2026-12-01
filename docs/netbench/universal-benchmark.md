@@ -419,6 +419,7 @@ Files in `tools/netbench`:
 | `suite.py` | Coverage per netcode (`status`) and scenario files for `matrix.sh` (`files`). |
 | `showcase-lag.py`, `showcase-weapons.py --suite std1` | Write the suite runs into the page (`RAW`, `WEAPONS`). |
 | `publish.sh` | Rebuilds the page and deploys it when it changed (`ut-netbench-publish.timer`, every 30 min). |
+| `showcase-export.py` | `/netcode/netbench.md` and `netbench.json`: every number of the page as text and JSON (for AI assistants and scripts), written by the site build. It repeats the page's ranking and best / behind rules: change both together. |
 
 ### std1: 138 runs of 4 min per netcode
 
