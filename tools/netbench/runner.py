@@ -81,7 +81,7 @@ def retired_suite_job(job: dict) -> str | None:
     for s in suites:
         m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|missing))?", str(job.get("set") or ""))
         if m and m.group(1) not in slugs:
-            return f"skipped: netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
+            return f"netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
     return None
 
 
@@ -177,13 +177,14 @@ def main() -> None:
             time.sleep(30)
             continue
         print(f"runner: job {job['id']} {job['kind']} {job.get('set') or job.get('label') or ''}", flush=True)
+        retired = None
         try:
             retired = retired_suite_job(job)
-            ok, detail = (False, retired) if retired else run_job(job)
+            ok, detail = (True, retired) if retired else run_job(job)
         except Exception as e:
             ok, detail = False, str(e)
         try:
-            call("/api/runner/done", {"id": job["id"], "ok": ok, "detail": detail})
+            call("/api/runner/done", {"id": job["id"], "ok": ok, "skipped": bool(retired), "detail": detail})
         except Exception as e:
             print(f"runner: could not report {job['id']}: {e}", file=sys.stderr, flush=True)
 
