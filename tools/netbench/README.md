@@ -6,6 +6,8 @@ Bench t21 extends it to every weapon and fire mode (hit registration, projectile
 
 ## How It Works
 
+Game version: server (`/opt/ut2004-bench*`) and clients (`~/ut2004-client*`) run **OldUnreal 3374 Preview 23** (md5 of `Engine.so`/`UCC` matches the `Linux-094b94dc` release asset). The public servers (`/opt/ut2004`) are on 3374 RC3; the bench copy was made earlier and was not upgraded, so results stay comparable.
+
 - **Server** (netcup, isolated `/opt/ut2004-bench`, port `7807/udp`, unlisted): DeathMatch with `TRUNetBench_tN.NBMut`, optionally with `TRUUTComp_tN.MutUTComp` (NewNet lag compensation).
   - Finds a clear line-of-sight pair of spots (`NBSPOT`) and spawns the shooter and a seeded scripted target (`NBTarget`) that strafes, dodges, and jumps reproducibly.
   - Damage is zeroed (`NBRules`); every server hit is logged as `NBHIT`.
