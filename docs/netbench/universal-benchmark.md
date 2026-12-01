@@ -450,7 +450,7 @@ The page scores each metric on the scenarios that every shown netcode has. It po
 
 After you edit `lineup.json` or the suite file, commit and run `import-scenarios.py`, so ut-admin knows the change.
 
-Queueing: ut-admin → **Netcode benchmark → Standard suite**. Tick the netcodes, then choose what to measure: missing runs, the whole suite, lag only, or weapons only. Each netcode becomes one scenario set (`std1-<slug>[-<what>]`), with its rows split round robin over the 4 benches, plus one job. The runner waits while a bench run started by hand (`matrix.sh`, `run.sh`) is going.
+Queueing: ut-admin → **Netcode benchmark → Standard suite**. Tick the netcodes, then choose what to measure: missing runs, the whole suite, lag only, or weapons only. Each netcode becomes one scenario set (`std1-<slug>[-<what>]`), with its rows split round robin over the 4 benches, plus one job. Lag and weapons of one netcode can wait in the queue side by side; "missing" leaves out a part that is already queued. The runner waits while a bench run started by hand (`matrix.sh`, `run.sh`) is going.
 
 Without ut-admin:
 
