@@ -479,8 +479,7 @@
   .lb tr.th-group th[colspan="3"] { box-shadow: inset 0 -1px 0 var(--border-strong); }
   .pill.gold { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.36); color: #fcd34d; }
   .how-card .how-h { margin-bottom: 10px; }
-  .how-card .bullet-list li { font-size: 13.5px; }
-  .how-card .bullet-list a { color: var(--ice); text-underline-offset: 3px; }
+  .how-card a { color: var(--ice); text-underline-offset: 3px; }
   .setup-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
   .setup-tbl th { text-align: left; vertical-align: top; color: var(--text); font-weight: 600; white-space: nowrap; padding: 6px 16px 6px 0; width: 1%; }
   .setup-tbl td { color: var(--text-dim); padding: 6px 0; line-height: 1.45; white-space: normal; }
@@ -878,26 +877,18 @@
   <section class="panel" id="tab-how" role="tabpanel">
     <div class="card block how-card">
       <h2 class="how-h">How it works</h2>
-      <ul class="bullet-list">
-        <li>Scripted players shoot scripted targets on a real UT2004 server, the same way on every netcode.</li>
-        <li>The shooter's client logs what it saw, the server logs what it gave. The difference: unregs, dropped headshots, ghost hits.</li>
-        <li><b id="hero-shots">Lag test</b>: Lightning Gun with ping, jitter, packet loss and dodging.</li>
-        <li><b>Weapons</b>: every weapon and fire mode, plus knockback, shield angle, combos and translocator.</li>
-        <li><b>Same test for everyone</b>: <span id="how-suite">every netcode gets the same runs with the same random seeds</span>. A new netcode version is measured again and replaces the old numbers.</li>
-        <li><b>Score</b> (0–100): damage lost ×4, ghost hits ×1 and smoothness ×1 in the lag test. 100 = no damage lost and no ghost hits, 0 = as bad as Stock. Smoothness is compared to the smoothest netcode.</li>
-        <li><b>Tied</b>: the 95% ranges overlap, so the data can't tell them apart.</li>
-        <li><b>Clients are unmodified.</b> What a cheating client could gain on netcodes that trust the shooter's client (F51 HitReg, partly TRUnet v7) isn't tested.</li>
-        <li>Netcodes: <span id="hero-netcodes">every tested netcode</span>.</li>
-        <li><b>Data</b>: <a href="netbench.md">netbench.md</a> (every number as text, for AI assistants) · <a href="netbench.json">netbench.json</a> (the same as JSON, with every lag test run).</li>
-      </ul>
-      <h3 class="section-h">Bench setup</h3>
       <table class="setup-tbl"><tbody>
-        <tr><th>Game version</th><td>OldUnreal <b>3374</b> on both server and clients (not 3369). It includes 3374's fix for rubberbanding at high fps.</td></tr>
-        <tr><th>Server</th><td>Dedicated Linux server, 90 tick. Deathmatch on DM-Rankin, with only the netcode and the bench mutator: no 3SPN or TAM game mode. Up to 4 bench servers run at once, one per CPU core.</td></tr>
-        <tr><th>Clients</th><td>Unmodified 3374 Linux clients on a separate machine, connected over the real internet (about 20 ms ping). About 250 fps, netspeed 25000.</td></tr>
-        <tr><th>Network</th><td>Clean, or extra delay on both shooter and target: 25 ± 8 ms with 0.5 % loss, or 30 ± 15 ms (pareto) with 1 % loss.</td></tr>
-        <tr><th>Netcode settings</th><td>Each netcode's defaults. In the UTComp-based ones (WSUTComp, TRUnet, TUS) that means MaxSavedMoves 750, NetMoveDelta 0.011, MaxResponseTime 0.125, the new eye-height algorithm on and the move-error fix off.</td></tr>
-        <tr><th>Not included</th><td>Fixes that come with the 3SPN game mode, such as its eye-height smoothing, the client replication rate setting and always-relevant pawns.</td></tr>
+        <tr><th>Method</th><td>A scripted shooter fires at a scripted target. The client logs what it saw, the server what it counted. The difference: unregs, lost headshots, ghost hits.</td></tr>
+        <tr><th>Tests</th><td>Lag test: Lightning Gun with ping, jitter, loss and dodging. Weapons: every fire mode, knockback, shield, combos, translocator.</td></tr>
+        <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
+        <tr><th>Score</th><td>0–100 from the lag test: damage lost ×4, ghost hits ×1, smoothness ×1. 0 = Stock. Tied = 95 % ranges overlap.</td></tr>
+        <tr><th>Version</th><td>OldUnreal 3374, server and clients (includes the high-fps rubberbanding fix)</td></tr>
+        <tr><th>Server</th><td>90 tick, Deathmatch on DM-Rankin, only the netcode mutator (no 3SPN/TAM)</td></tr>
+        <tr><th>Clients</th><td>Unmodified, Linux, ~250 fps, netspeed 25000, ~20 ms ping</td></tr>
+        <tr><th>Network</th><td>clean · 25 ± 8 ms, 0.5 % loss · 30 ± 15 ms, 1 % loss</td></tr>
+        <tr><th>Settings</th><td>Netcode defaults. UTComp-based: MaxSavedMoves 750, NetMoveDelta 0.011, new eye height on</td></tr>
+        <tr><th>Not tested</th><td>3SPN's own fixes (eye height, replication rate, always-relevant pawns); cheating clients</td></tr>
+        <tr><th>Data</th><td><a href="netbench.md">netbench.md</a> · <a href="netbench.json">netbench.json</a></td></tr>
       </tbody></table>
     </div>
 
@@ -2802,8 +2793,7 @@ document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tic
   ft.hidden = ticks.length < 2;
   document.getElementById('meta-runs').textContent = `Which UT2004 netcode registers your hits best? · updated ${pageUpdated()}`;
   document.getElementById('lg-intro').textContent = `Lightning Gun with ping, jitter, packet loss and dodging, at ${ticks.join(' and ')} Hz: ${shots} shots, ${nLg} netcodes.`;
-  if (SUITE) document.getElementById('how-suite').textContent = `every netcode gets the same ${SUITE.lag + SUITE.weapons} runs of ${SUITE.secs / 60} min (suite ${SUITE.name}) with the same random seeds`;
-  document.getElementById('hero-netcodes').textContent = Object.values(NETCODE_META).map(m => m.name).sort((a, b) => a.localeCompare(b)).join(', ');
+  if (SUITE) document.getElementById('how-suite').textContent = `${SUITE.lag + SUITE.weapons} runs of ${SUITE.secs / 60} min per netcode, same seeds for all (suite ${SUITE.name})`;
 }
 renderResults();
 renderOverview();
