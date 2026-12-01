@@ -6,7 +6,7 @@ import collections, glob, json, math, os, re, sys
 ROOT = os.path.expanduser('~/netbench-results')
 NAME = {'TRUUTComp_t23': 'WSUTComp+', 'TRUUTComp_t28': 'TRUnet v4', 'TRUUTComp_t29': 'TRUnet v5', 'TRUUTComp_t34': 'TRUnet v6', 'TRUUTComp_t35': 'TRUnet v7',
         'TRUUTComp_t30': 'TUS Legacy (1.75 * DT)', 'TRUUTComp_t31': 'TUS Legacy (1.75 * DT) + search', 'TRUUTComp_t32': 'TUS Clamp Mode', 'TRUUTComp_t33': 'TUS Clamp Mode + search', 'TRUUTComp_t91': 'TUS Clamp Mode Ultra', 'TRUUTComp_t92': 'TUS Softmax Buffer',
-        'MiA_NewNetv4.NewNetMut': 'MiA NewNet', 'WSUTComp_V30': 'WSUTComp'}
+        'MiA_NewNetv4.NewNetMut': 'MiA NewNet (old v4)', 'MiA_NewNet_3e594e7.NewNetMut': 'MiA NewNet', 'WSUTComp_V30': 'WSUTComp'}
 
 
 def wilson(k, n, z=1.96):
@@ -142,7 +142,7 @@ def pooled_dmg(group, scen_filter):
 
 
 ours = ['WSUTComp+', 'TRUnet v4', 'TRUnet v5', 'TRUnet v6', 'TRUnet v7']
-others = ['HexedNET', 'MiA NewNet', 'TUS Legacy (1.75 * DT)', 'TUS Legacy (1.75 * DT) + search', 'TUS Clamp Mode', 'TUS Clamp Mode + search']
+others = ['HexedNET', 'MiA NewNet', 'MiA NewNet (old v4)', 'TUS Legacy (1.75 * DT)', 'TUS Legacy (1.75 * DT) + search', 'TUS Clamp Mode', 'TUS Clamp Mode + search']
 ours = [n for n in ours if any(x == n for (_, x) in agg)]
 pooled('unreg', ours, lambda sc: sc.endswith('90 Hz'))
 pooled('dmg', ours, lambda sc: sc.endswith('90 Hz'))

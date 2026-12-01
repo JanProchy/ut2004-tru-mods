@@ -32,7 +32,8 @@ NETCODE = {"": "Stock", "WSUTComp_V30": "WSUTComp",
            "TRUUTComp_t34": "TRUnet v6",    # 0007: v4 + a hit the client saw counts if the beam passed within 10 uu of the target in the search window
            "TRUUTComp_t35": "TRUnet v7",    # 0008: v6 with the head tolerance at 2.0 radii (= v5 head + v6 body tolerance)
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
-           "MiA_NewNetv4.NewNetMut": "MiA NewNet",
+           "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
+           "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
            "HexedNETv10rc1.MutHexedNET": "HexedNET",
            "UTCompv51.UTCompv20_MutUTComp__hr5": "F51 HitReg",   # Antowka's UTCompv51, HRFixLevel=5 (netcodes/)
            "TRUUTComp_t30": "TUS Legacy (1.75 * DT)", "TRUUTComp_t31": "TUS Legacy (1.75 * DT) + search",

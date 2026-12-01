@@ -94,11 +94,22 @@
       "package": "MiA_NewNetv4.NewNetMut",
       "mode": "newnet",
       "slug": "mia",
+      "name": "MiA NewNet (old v4)",
+      "short": "MiA v4 (old)",
+      "color": "#a16207",
+      "tag": "Old MiA NewNet build (UTComp base)",
+      "desc": "Old third-party MiA NewNet build (UTComp 1.7/1.8 base): rewind + 1.75 ticks, ±search commented out. Replaced by the 3SPNv3225PIG build."
+    },
+    {
+      "key": "MiA_NewNet_3e594e7",
+      "package": "MiA_NewNet_3e594e7.NewNetMut",
+      "mode": "newnet",
+      "slug": "miapig",
       "name": "MiA NewNet",
       "short": "MiA NewNet",
       "color": "#eab308",
-      "tag": "MiA server netcode on a UTComp base",
-      "desc": "Third-party MiA server netcode (UTComp 1.7/1.8 base): rewind + 1.75 ticks, ±search commented out."
+      "tag": "MiA NewNet from 3SPNv3225PIG",
+      "desc": "MiA's NewNet from ukpiglet/3SPNv3225PIG (3e594e7), standalone, 3SPN defaults: NewNetExp on, hitscan rewind = delay + 1 tick capped at 200 ms, projectiles delay − 2 ticks capped at 45 ms; one check, no ±search; interpolated pawn history."
     },
     {
       "key": "stock",

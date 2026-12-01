@@ -23,9 +23,17 @@ Started as a WSUTComp fork, now mostly rewritten; same compensation idea.
 - Headshots still use the real pawn after `GetPresentHitLocation`, so 29 % are dropped.
 - Bench note: it moves its fire timer several times per shot, and parallel clients sharing ini files broke it (see [02 NetBench method](02-netbench-method.md)).
 
-## MiA NewNet v4 (third party)
+## MiA NewNet (third party)
 
-UTComp 1.7/1.8 base. Rewind = measured delay **+ 1.75 ticks**, one trace, **±search commented out**. Result: 1.97 % unreg, **42 % dropped headshots** (the worst of the compensated netcodes), 6.1 % ghost hits.
+**Current build: `MiA_NewNet_3e594e7`.** The NewNet code of ukpiglet's [3SPNv3225PIG](https://github.com/ukpiglet/3SPNv3225PIG) (commit `3e594e7`, the 3SPN that MiA runs), ported to a standalone mutator by [`mod/mia-newnet`](../../mod/mia-newnet/README.md) with 3SPN's defaults:
+
+- `NewNetExp` on. Hitscan rewind = measured delay **+ 1 tick**, capped at 200 ms. Projectiles: delay − 2 ticks, capped at 45 ms.
+- One trace, no ±search.
+- The pawn history is interpolated with curves (`InterpCurve`) instead of a linear lerp with a gravity fix.
+- `AverDT` is a 10-sample average, sent every 20 s.
+- Ping prediction: a 4-sample average every 1 s.
+
+**Old build `MiA_NewNetv4`** (UTComp 1.7/1.8 base). Rewind = measured delay **+ 1.75 ticks**, one trace, **±search commented out**. Result: 1.97 % unreg, **42 % dropped headshots** (the worst of the compensated netcodes), 6.1 % ghost hits. It is replaced in the lineup once the new build's standard suite is complete.
 
 ## TUS "TAM v4.5" (The Usual Suspects)
 
