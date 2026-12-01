@@ -551,7 +551,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Fingerprint</div>
-          <div class="card-sub">Bigger shape = better. Edge = perfect (smoothness: the smoothest netcode), centre = as bad as Stock.</div>
+          <div class="card-sub">Bigger shape = better. Edge = perfect, centre = as bad as Stock (smoothness: edge = the smoothest, centre = 20 % more snaps).</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -1152,7 +1152,8 @@ function drawRadialConstellation(t) {
   const rows = GLOBAL_OVERVIEW.rows;
 
   // The score's scale, from the values (best-to-worst stretching made noise look big): edge = nothing lost,
-  // centre = as bad as Stock (the worst netcode without Stock); smoothness: edge = the smoothest netcode
+  // centre = as bad as Stock (the worst netcode without Stock); smoothness: edge = the smoothest netcode,
+  // centre = 20 % more snaps (min-max made noise 0 vs 100 %, min/v hid any difference)
   const stockRow = rows.find(r => r.nk === 'stock');
   const bounds = fn => {
     const vs = rows.map(fn).filter(v => v != null);
@@ -1161,7 +1162,7 @@ function drawRadialConstellation(t) {
   const bUnreg = bounds(r => r.unreg), bHead = bounds(r => r.head),
         bDmg = bounds(r => r.stats.dmg?.v), bGhost = bounds(r => r.stats.ghost?.v), bSnaps = bounds(r => r.stats.snaps?.v);
   const norm = (v, b) => v == null ? 0 : b.ref > 0 ? Math.max(0, Math.min(1, 1 - v / b.ref)) : 1;
-  const normSmooth = v => v ? Math.min(1, bSnaps.min / v) : 0;
+  const normSmooth = v => v ? Math.max(0, Math.min(1, 1 - (v / bSnaps.min - 1) / 0.2)) : 0;
 
   const axes = [
     { label: 'HIT REGISTRATION', sub: `${fmt(bUnreg.min)}% – ${fmt(bUnreg.max)}% unreg`, val: r => norm(r.unreg, bUnreg) },
