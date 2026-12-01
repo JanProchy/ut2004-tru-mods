@@ -33,7 +33,7 @@ Started as a WSUTComp fork, now mostly rewritten; same compensation idea.
 - `AverDT` is a 10-sample average, sent every 20 s.
 - Ping prediction: a 4-sample average every 1 s.
 
-**Old build `MiA_NewNetv4`** (UTComp 1.7/1.8 base). Rewind = measured delay **+ 1.75 ticks**, one trace, **±search commented out**. Result: 1.97 % unreg, **42 % dropped headshots** (the worst of the compensated netcodes), 6.1 % ghost hits. It is replaced in the lineup once the new build's standard suite is complete.
+**Old build `MiA_NewNetv4`** (UTComp 1.7/1.8 base). Rewind = measured delay **+ 1.75 ticks**, one trace, **±search commented out**. Result: 1.97 % unreg, **42 % dropped headshots** (the worst of the compensated netcodes), 6.1 % ghost hits. It is no longer in the lineup: the new build replaced it.
 
 ## TUS "TAM v4.5" (The Usual Suspects)
 

@@ -415,7 +415,7 @@ Files in `tools/netbench`:
 | File | What it holds |
 |---|---|
 | `suite-std1.txt` | The rows: `id aim netem seed move target tick weapon`. The header holds `# name:` and `# secs:` (the run length). |
-| `lineup.json` | The netcodes: `key` (results key: package without the mutator class, or `stock`), `package` and `mode` (what a run gets), `slug` (run label prefix), `name`, `short`, `color`, `tag`, `desc`, and optionally `since`. |
+| `lineup.json` | The netcodes: `key` (results key: package without the mutator class, or `stock`), `package` and `mode` (what a run gets), `slug` (run label prefix), `name`, `short`, `color`, `tag`, `desc`, `author`, `version` (the measured build), and optionally `source` (URL) and `since`. The one source of names and colours: the page and ut-admin both take them from here. |
 | `suite.py` | Coverage per netcode (`status`) and scenario files for `matrix.sh` (`files`). |
 | `showcase-lag.py`, `showcase-weapons.py --suite std1` | Write the suite runs into the page (`RAW`, `WEAPONS`). |
 | `publish.sh` | Rebuilds the page and deploys it when it changed (`ut-netbench-publish.timer`, every 30 min). |
@@ -457,9 +457,11 @@ The page scores each metric on the scenarios that every shown netcode has. It po
   3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version".
 - **New package**:
   1. Add a new lineup entry and queue the whole suite for it. The page shows the entry once it has runs.
-  2. When the new entry's suite is complete, delete the old entry.
+  2. Delete the old entry (now or once the new suite is complete). The page and ut-admin drop it; the runner skips suite jobs of a netcode that is no longer in the lineup (it reports them failed with a note).
 
 After you edit `lineup.json` or the suite file, commit and run `import-scenarios.py`, so ut-admin knows the change.
+
+The page's **Netcodes** tab lists the lineup with author, measured version, suite coverage and whether the netcode is in the results yet. Its form lets anyone report a newer version; the reports land in ut-admin → **Netcode benchmark → Netcodes** (`public-web/report` of ut2004-server, synced by `reports-sync.py` in `publish.sh`). Mark one done there after the lineup is updated.
 
 Queueing: ut-admin → **Netcode benchmark → Standard suite**. Tick the netcodes, then choose what to measure: missing runs, the whole suite, lag only, or weapons only. Each netcode becomes one scenario set (`std1-<slug>[-<what>]`), with its rows split round robin over the 4 benches, plus one job. Lag and weapons of one netcode can wait in the queue side by side; "missing" leaves out a part that is already queued. The runner waits while a bench run started by hand (`matrix.sh`, `run.sh`) is going.
 

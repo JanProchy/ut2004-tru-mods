@@ -63,7 +63,9 @@ systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbenc
 
 ## Running from `ut-admin` (Runner)
 
-`ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`. While a bench run started by hand is going, the runner takes no job.
+`ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`. While a bench run started by hand is going, the runner takes no job; it sends those runs to `POST /api/runner/ping` once a minute, so the ut-admin queue shows them as running. A standard-suite job (`std1-<slug>…`) of a netcode that is no longer in `lineup.json` is reported failed without running.
+
+`reports-sync.py` (called by `publish.sh`) moves the "newer version" reports of the page's Netcodes tab from the web server to ut-admin (`--dry` prints them).
 
 ## `TRUNET` Shot Telemetry (`mod/patches/wsutcomp/0002-shot-telemetry.patch`)
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds /netcode/ from the standard suite and deploys it when the page changed (systemd user timer
-# ut-netbench-publish, every 30 min; by hand: bash publish.sh [--force]).
+# ut-netbench-publish, every 30 min; by hand: bash publish.sh [--force]). It also moves the Netcodes tab's version
+# reports from the web server to ut-admin (reports-sync.py).
 # The page code comes from docs/netbench-showcase.html of this checkout, the data (RAW, WEAPONS) from the last published
 # copy (state dir), then showcase-lag.py and showcase-weapons.py --suite swap in every netcode whose suite part is complete.
 # The git file is not touched. Deploy: public-web/deploy/deploy.sh of ut2004-server with NETCODE_HTML = the new copy.
@@ -15,6 +16,8 @@ NEW="$STATE/netbench-showcase.new.html"
 mkdir -p "$STATE"
 exec 9>"$STATE/publish.lock"
 flock -n 9 || { echo "publish: another run is busy"; exit 0; }
+# "newer version out?" reports of the Netcodes tab -> ut-admin (never fails the publish)
+python3 -I "$HERE/reports-sync.py" || true
 
 cp "$REPO/docs/netbench-showcase.html" "$NEW"
 if [[ -s "$PUB" ]]; then

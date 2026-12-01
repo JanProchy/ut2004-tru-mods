@@ -5,7 +5,9 @@ Polls $UT_ADMIN_URL/api/runner/next every 30 s with the runner token (ut-admin d
 ~/.config/ut-netbench/runner_token), runs one job at a time and reports the result. A job is either a scenario set
 (the rows come with the job, edited in ut-admin; part k runs as BENCH_INSTANCE=k matrix.sh <secs> <file>, all parts at
 the same time) or a single run (run.sh ...). Progress shows in ut-admin through the usual status feed. While a bench
-run started by hand (matrix.sh, run.sh) is going, the runner takes no job: the queue waits until the bench is free.
+run started by hand (matrix.sh, run.sh) is going, the runner takes no job: the queue waits until the bench is free, and
+it tells ut-admin what is running (/api/runner/ping), so the queue shows that session. A standard-suite job
+(<suite>-<slug>[-<part>]) of a netcode no longer in lineup.json (a replaced version) is skipped, not run.
 
   systemctl --user enable --now ut-netbench-runner     (unit: tools/netbench/ut-netbench-runner.service)
 """
@@ -40,6 +42,47 @@ def call(path: str, body: dict) -> dict:
 def bench_busy() -> bool:
     """A matrix.sh or run.sh is running (jobs run one after the other, so not one of ours)."""
     return subprocess.run(["pgrep", "-f", r"(^|[ /])(matrix|run)\.sh( |$)"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def manual_sessions() -> list[dict]:
+    """What the bench is running by hand: one entry per matrix.sh (scenario file, bench instance) or lone run.sh."""
+    out, matrix = [], set()
+    pids = subprocess.run(["pgrep", "-f", r"(^|[ /])(matrix|run)\.sh( |$)"], capture_output=True, text=True).stdout.split()
+    for pid in pids:
+        try:
+            argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+            env = dict(e.split("=", 1) for e in Path(f"/proc/{pid}/environ").read_bytes().decode(errors="replace").split("\0") if "=" in e)
+        except OSError:
+            continue
+        args = [a.decode(errors="replace") for a in argv if a]
+        inst = env.get("BENCH_INSTANCE", "1")
+        script = next((a for a in args if a.endswith(("matrix.sh", "run.sh"))), "")
+        if script.endswith("matrix.sh"):
+            f = Path(args[-1]).stem if len(args) > 2 and args[-1].endswith(".txt") else "scenarios"
+            matrix.add(inst)
+            out.append({"kind": "set", "name": f, "bench": inst})
+        elif script.endswith("run.sh") and env.get("RUN_DIR") is None and len(args) > 2:
+            out.append({"kind": "run", "name": args[args.index(script) + 1], "bench": inst})
+    seen, uniq = set(), []
+    for m in out:   # run.sh under a matrix.sh of the same bench is that matrix's run
+        key = (m["kind"], m["name"], m["bench"])
+        if key not in seen and not (m["kind"] == "run" and m["bench"] in matrix):
+            seen.add(key)
+            uniq.append(m)
+    return sorted(uniq, key=lambda m: (m["bench"], m["name"]))
+
+
+def retired_suite_job(job: dict) -> str | None:
+    """A standard-suite job (<suite>-<slug>[-all|lag|weapons|missing]) whose netcode is no longer in lineup.json."""
+    if job.get("kind") != "set":
+        return None
+    suites = [p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")]
+    slugs = {n["slug"] for n in json.loads((HERE / "lineup.json").read_text())["netcodes"]}
+    for s in suites:
+        m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|missing))?", str(job.get("set") or ""))
+        if m and m.group(1) not in slugs:
+            return f"skipped: netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
+    return None
 
 
 def scenario_file(rows: list[dict], title: str) -> str:
@@ -117,6 +160,10 @@ def main() -> None:
             if not waiting:
                 print("runner: bench busy (matrix.sh/run.sh running), waiting", flush=True)
             waiting = True
+            try:
+                call("/api/runner/ping", {"busy": manual_sessions()})
+            except Exception:   # older ut-admin without /api/runner/ping
+                pass
             time.sleep(60)
             continue
         waiting = False
@@ -131,7 +178,8 @@ def main() -> None:
             continue
         print(f"runner: job {job['id']} {job['kind']} {job.get('set') or job.get('label') or ''}", flush=True)
         try:
-            ok, detail = run_job(job)
+            retired = retired_suite_job(job)
+            ok, detail = (False, retired) if retired else run_job(job)
         except Exception as e:
             ok, detail = False, str(e)
         try:

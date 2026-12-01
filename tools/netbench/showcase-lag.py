@@ -7,7 +7,8 @@ const RAW: the Results ranking and the Lag test tab).
 A netcode whose lag part of the suite is complete (suite.py status) gets the suite's runs, the newest run of each
 row (a new version under the same key, lineup "since": the previous complete set until the new one is complete); the
 others keep the runs the page has (older data, RAW.src says which). Lineup netcodes without any runs are left out. RAW.lineup carries the names, colours
-and descriptions of lineup.json. Run tuple: [netcode, aim, netem index, shooter moves, target index, tick, set id,
+and descriptions of lineup.json; RAW.netcodes lists every lineup netcode (author, version, suite coverage) for the
+Netcodes tab. Run tuple: [netcode, aim, netem index, shooter moves, target index, tick, set id,
 shots, unreg %, head shots, dropped head %, ghost %, snaps, measured seconds]."""
 import json
 import re
@@ -68,6 +69,10 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
                     "weapons": sum(1 for row in suite["rows"] if row["part"] == "weapons")}
     raw["lineup"] = [{f: n[f] for f in ("key", "name", "short", "color", "tag", "desc")} for n in lineup if src[n["key"]]["runs"]]
+    # Netcodes tab: every lineup netcode with its version and how far the suite is, measured or not
+    raw["netcodes"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "color", "author", "version", "source", "tag")},
+                        "cov": {p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],
+                                    "last": cov[n["key"]][p]["last"]} for p in ("lag", "weapons")}} for n in lineup]
     return raw, log
 
 
