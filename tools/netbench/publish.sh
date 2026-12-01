@@ -24,10 +24,11 @@ import re, sys
 from pathlib import Path
 pub, new = Path(sys.argv[1]).read_text(), Path(sys.argv[2])
 s = new.read_text()
-for pat in (r"^const RAW = \{.*\};$", r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/"):
-    m = re.search(pat, pub, re.M | re.S)
-    if m and re.search(pat, s, re.M | re.S):
-        s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=re.M | re.S)
+# RAW is one line: without re.S, so the match can't run on into the page code below it
+for pat, fl in ((r"^const RAW = \{.*\};$", re.M), (r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/", re.S)):
+    m = re.search(pat, pub, fl)
+    if m and re.search(pat, s, fl):
+        s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=fl)
 new.write_text(s)
 EOF
 fi
