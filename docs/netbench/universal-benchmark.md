@@ -394,6 +394,14 @@ The difference to the anchor gets a normal-approximation interval, `d ± 1.96·�
 
 `showcase-weapons.py` pools the same way per scenario and netcode and writes the result into the "All Weapons" tab of `docs/netbench-showcase.html`. Each test shows a headline metric: unreg for hits, ghost hits for `miss`, the block edge for `block`, the own knockback delay for `self`, combo registration and teleport delay. A netcode is marked best only when its 95 % interval doesn't overlap any other netcode's. `--since` leaves out runs of older bench builds.
 
+The ranking of the lag test (Results tab, computed in the page from `RAW`):
+
+- **Pooling.** Each metric (damage lost, ghost hits, smoothness) is pooled over the scenarios every netcode has, and each scenario weighs the same.
+- **95 % range.** The range is Wilson (rates) or Poisson (snaps per minute), widened by the overdispersion `φ = max(1, between-run variance / variance of the count model)`. Snaps come in bursts (`φ ≈ 2`), so without it noise looked like a real difference. "Tied" = the range overlaps the best one's.
+- **Score.** The score is `(4·dmg + ghost + smooth) / 6` with points from the values, not the places:
+  - damage lost and ghost hits: `100 · (1 − v / v_Stock)` (0 at or below Stock);
+  - smoothness: `100 · v_smoothest / v`.
+
 To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
 
 ## Standard suite

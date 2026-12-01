@@ -969,15 +969,15 @@ function poissonRate(k, mins, z = 1.96) {
   return [r2(Math.max(0, k + (z * z) / 2 - h) / mins), r2((k + (z * z) / 2 + h) / mins)];
 }
 const scenKey = r => `${r.aim}|${r.netem}|${r.move}|${r.target}|${r.tick}`;
-// scenario -> { meta: a run of it, map: netcode -> {k, n} }: every run of a netcode in a scenario adds up (seeds, repeats)
+// scenario -> { meta: a run of it, map: netcode -> {k, n, runs} }: every run of a netcode in a scenario adds up (seeds, repeats)
 function byScenario(runs, m) {
   const out = new Map();
   for (const r of runs) {
     const c = countsOf(r, m); if (!c) continue;
     const sk = scenKey(r);
     if (!out.has(sk)) out.set(sk, { meta: r, map: new Map() });
-    const a = out.get(sk).map.get(r.nk) || { k: 0, n: 0 };
-    a.k += c.k; a.n += c.n;
+    const a = out.get(sk).map.get(r.nk) || { k: 0, n: 0, runs: [] };
+    a.k += c.k; a.n += c.n; a.runs.push([c.k, c.n]);
     out.get(sk).map.set(r.nk, a);
   }
   return out;
@@ -1048,11 +1048,20 @@ function computeOverview(ignoreFilters = false) {
     const use = [...scen.values()].filter(o => [...nks].every(nk => o.map.has(nk)));
     const stats = new Map();
     for (const nk of use.length ? nks : []) {
-      let mean = 0, t = 0;
-      for (const o of use) { const a = o.map.get(nk); mean += a.k / a.n / use.length; t += a.n; }
+      // phi: how much more the runs of a scenario differ than independent shots/snaps would (snaps come in bursts,
+      // ~2x); the 95% range is widened by it, else noise looks like a real difference
+      let mean = 0, t = 0, obs = 0, exp = 0;
+      for (const o of use) {
+        const a = o.map.get(nk), p = a.k / a.n;
+        mean += p / use.length; t += a.n;
+        if (a.runs.length < 2) continue;
+        obs += a.runs.reduce((x, [k, n]) => x + (k - p * n) ** 2, 0) / (a.runs.length - 1);
+        exp += a.runs.reduce((x, [, n]) => x + p * n * (m === 'snaps' ? 1 : 1 - p), 0) / a.runs.length;
+      }
       if (!t) continue;
+      const phi = exp > 0 ? Math.max(1, obs / exp) : 1;
       const v = m === 'snaps' ? mean : 100 * mean;
-      const ci = m === 'snaps' ? poissonRate(mean * t, t) : wilson(mean * t, t);
+      const ci = m === 'snaps' ? poissonRate(mean * t / phi, t / phi) : wilson(mean * t / phi, t / phi);
       stats.set(nk, { v, ci, n: t, place: 0, win: false, tie: false });
     }
     pooled[m] = { stats, common: use.length };
