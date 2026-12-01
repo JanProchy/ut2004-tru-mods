@@ -1,5 +1,5 @@
 {
-  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one (delete the old entry: the page then shows the new one once its suite part is complete; the runner skips queued suite jobs of slugs no longer in the lineup). Descriptions explain the mechanism only, the numbers come from the data.",
+  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. Descriptions explain the mechanism only, the numbers come from the data.",
   "netcodes": [
     {
       "key": "UTCompv51__hr5",
@@ -28,30 +28,36 @@
       "desc": "Built on WSUTComp+: headshot search with a 2.0× head-radius tolerance and a 10 UU body tolerance, applied only to hits the shooter's client saw."
     },
     {
-      "key": "WSUTComp_V30",
-      "package": "WSUTComp_V30",
+      "key": "WSUTComp_V34",
+      "package": "WSUTComp_V34",
       "mode": "newnet",
       "slug": "ws",
       "name": "WSUTComp",
       "short": "WSUTComp",
       "color": "#22c55e",
       "author": "zenakuten, Calypto",
-      "version": "V30",
-      "tag": "UTComp V30 by zenakuten: classic NewNet server rewind",
-      "desc": "Official UTComp V30 (zenakuten). Classic NewNet rewind with a ±time body search; the server's animation pose decides headshots."
+      "version": "V34",
+      "tag": "UTComp V34 by zenakuten: classic NewNet server rewind",
+      "desc": "Official UTComp V34 (zenakuten, Calypto). Classic NewNet rewind with a ±time body search; the server's animation pose decides headshots. V33 fixed shots at full fire rate, on stairs and lifts, held alt-fire and the classic sniper.",
+      "was": "WSUTComp_V30",
+      "was_version": "V30",
+      "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34"
     },
     {
-      "key": "HexedNETv10rc1",
-      "package": "HexedNETv10rc1.MutHexedNET",
+      "key": "HexedNETv10",
+      "package": "HexedNETv10.MutHexedNET",
       "mode": "newnet",
       "slug": "hexed",
       "name": "HexedNET",
       "short": "HexedNET",
       "color": "#3b82f6",
       "author": "hexengraf",
-      "version": "v10rc1 (21. 10. 2026)",
-      "tag": "HexedNET v10rc1 by hexengraf: rewind by smoothed ping",
-      "desc": "HexedNET v10rc1 (hexengraf). Rewinds by the smoothed average round trip instead of per-shot timestamps, with a narrow ±1 tick search."
+      "version": "v10 (23. 11. 2026)",
+      "tag": "HexedNET v10 by hexengraf: rewind by measured ping, checked against the client's hit",
+      "desc": "HexedNET v10 (hexengraf), default settings. Rewinds by the average ping (new measurement without tick and FPS delay). The client sends its position, aim and its own hitscan hit with each shot (BAS); the server searches up to 60 ms around the average to match that hit.",
+      "was": "HexedNETv10rc1",
+      "was_version": "v10rc1",
+      "source": "https://github.com/hexengraf/HexedUT2k4/releases/tag/v10"
     },
     {
       "key": "TRUUTComp_t30",

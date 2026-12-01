@@ -5,7 +5,8 @@ const RAW: the Results ranking and the Lag test tab).
   showcase-lag.py [--suite NAME] [--results DIR] [--html FILE] [--dry]
 
 A netcode whose lag part of the suite is complete (suite.py status) gets the suite's runs, the newest run of each
-row (a new version under the same key, lineup "since": the previous complete set until the new one is complete); the
+row (a new version: lineup "since" under the same key, "was" for a new package: the previous complete set, marked
+outdated, until the new one is complete); the
 others keep the runs the page has (older data, RAW.src says which). Lineup netcodes without any runs are left out. RAW.lineup carries the names, colours
 and descriptions of lineup.json; RAW.netcodes lists every lineup netcode (author, version, suite coverage) for the
 Netcodes tab. Run tuple: [netcode, aim, netem index, shooter moves, target index, tick, set id,
@@ -44,17 +45,17 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
         k = n["key"]
         mine, which = S.part_runs(suite, idx, n, "lag")
         if mine:
-            runs += [tuple_of(r, raw) for r in mine]
+            runs += [[k, *tuple_of(r, raw)[1:]] for r in mine]   # an old package's runs (lineup "was") go under the new key
             when = sorted(r["_when"] for r in mine)
             src[k] = {"suite": suite["name"], "runs": len(mine), "from": when[0][:8], "to": when[-1][:8]}
             if which == "previous":
-                src[k]["previous"] = True
+                src[k]["previous"] = n.get("was_version") or True
             if k == "TRUUTComp_t35":
                 tel_runs = [r["result"].get("tel") or {} for r in mine]
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
                        f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
         else:
-            old = [t for t in raw["runs"] if t[0] == k]
+            old = [[k, *t[1:]] for t in raw["runs"] if t[0] in (k, n.get("was"))]
             runs += old
             sets = sorted({t[6] for t in old})
             src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
@@ -68,7 +69,8 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["src"] = src
     raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
                     "weapons": sum(1 for row in suite["rows"] if row["part"] == "weapons")}
-    raw["lineup"] = [{f: n[f] for f in ("key", "name", "short", "color", "tag", "desc")} for n in lineup if src[n["key"]]["runs"]]
+    raw["lineup"] = [{**{f: n[f] for f in ("key", "name", "short", "color", "tag", "desc")}, **{f: n[f] for f in ("was", "was_version") if n.get(f)}}
+                     for n in lineup if src[n["key"]]["runs"]]
     # Netcodes tab: every lineup netcode with its version and how far the suite is, measured or not
     raw["netcodes"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "color", "author", "version", "source", "tag")},
                         "cov": {p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],

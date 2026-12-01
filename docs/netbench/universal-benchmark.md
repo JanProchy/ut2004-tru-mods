@@ -415,7 +415,7 @@ Files in `tools/netbench`:
 | File | What it holds |
 |---|---|
 | `suite-std1.txt` | The rows: `id aim netem seed move target tick weapon`. The header holds `# name:` and `# secs:` (the run length). |
-| `lineup.json` | The netcodes: `key` (results key: package without the mutator class, or `stock`), `package` and `mode` (what a run gets), `slug` (run label prefix), `name`, `short`, `color`, `tag`, `desc`, `author`, `version` (the measured build), and optionally `source` (URL) and `since`. The one source of names and colours: the page and ut-admin both take them from here. |
+| `lineup.json` | The netcodes: `key` (results key: package without the mutator class, or `stock`), `package` and `mode` (what a run gets), `slug` (run label prefix), `name`, `short`, `color`, `tag`, `desc`, `author`, `version` (the measured build), and optionally `source` (URL), `since`, and `was` / `was_version` (the previous package, see below). The one source of names and colours: the page and ut-admin both take them from here. |
 | `suite.py` | Coverage per netcode (`status`) and scenario files for `matrix.sh` (`files`). |
 | `showcase-lag.py`, `showcase-weapons.py --suite std1` | Write the suite runs into the page (`RAW`, `WEAPONS`). |
 | `publish.sh` | Rebuilds the page and deploys it when it changed (`ut-netbench-publish.timer`, every 30 min). |
@@ -455,9 +455,21 @@ The page scores each metric on the scenarios that every shown netcode has. It po
   1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it.
   2. Queue the whole suite.
   3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version".
-- **New package**:
+- **New package, same netcode** (e.g. `WSUTComp_V30` → `WSUTComp_V34`):
+  1. Change the entry's `key`, `package` and `version`, and set `"was": "<old key>"` and `"was_version": "<old version>"`. Keep the `slug`.
+  2. Queue the whole suite for it. Remove queued jobs of the old package, since the runner would still measure it.
+  3. Until the new runs are complete, the page shows the old package's complete set under the new entry, marked "outdated: <was_version>". This holds for both the lag and weapons tables.
+  4. Give the old key an "(old)" name in ut-admin (`netcodes.ts` `KNOWN`, `status.py`), so its runs don't merge with the new ones.
+- **New netcode**:
   1. Add a new lineup entry and queue the whole suite for it. The page shows the entry once it has runs.
-  2. Delete the old entry (now or once the new suite is complete). The page and ut-admin drop it; the runner skips suite jobs of a netcode that is no longer in the lineup (it reports them failed with a note).
+  2. To drop a netcode, delete its entry. The page and ut-admin drop it, and the runner skips suite jobs of a netcode that is no longer in the lineup (it reports them failed with a note).
+
+A third-party package that needs another package (HexedNET needs HexedSRC) gets that dependency by hand:
+- `<dep>.u` and `.int` into `/opt/ut2004-bench{,2,3,4}/System/` on the server.
+- `<dep>.u.uz2` into `/var/www/ut2004-redirect/`.
+- `<dep>.u` and `.int` into `~/ut2004-client/System` on the bench machine, hard-linked into `~/ut2004-client-*/System`.
+
+The netcode package itself goes to `/srv/ut-build-thirdparty/System/` (`.u`, `.ucl`, `.u.uz2`); `server-bench.sh` and `run.sh` copy it from there.
 
 After you edit `lineup.json` or the suite file, commit and run `import-scenarios.py`, so ut-admin knows the change.
 

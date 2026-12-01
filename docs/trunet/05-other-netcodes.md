@@ -6,6 +6,8 @@ Back to [overview](README.md). Results: [04 Final benchmark](04-final-benchmark.
 
 ## WSUTComp V30 (zenakuten + Calypto)
 
+> The benchmark has measured **V34** since 1. 12. 2026 ([release](https://github.com/zenakuten/WSUTComp/releases)). V33 fixed misses at full fire rate, misses on stairs and lifts, held alt-fire, and the classic sniper. The notes below describe V30.
+
 Used by WS3SPN TAM, SoL and the TUS pickup server. Per-shot timestamped rewind, client eye/aim accepted within 35 UU, **±(0.04 + 2·AverDT) believed-hit search** and revocation of hits the client did not see. Details: [01 Hit registration in UT2004](01-hit-registration.md).
 
 - Strong on body hits (0.39 % unreg) and ghost hits (1.0 %).
@@ -13,6 +15,8 @@ Used by WS3SPN TAM, SoL and the TUS pickup server. Per-shot timestamped rewind, 
 - `PingDT` is quantised to server ticks and the stamp rides on a pawn rotation, so it replicates at that pawn's update rate. The search hides most of that.
 
 ## HexedNET v10rc1 (hexengraf, 2026-10-21)
+
+> The benchmark has measured **v10** (2026-11-23, [release](https://github.com/hexengraf/HexedUT2k4/releases)) since 1. 12. 2026, with its defaults. In v10 the client sends position and rotation with every shot (BAS). Client-side collisions (`bClientSideCollisions`) are on by default, with `PingSpikeTolerance` 60 ms. Ping is measured in a new way, and `LagCompensationLimit` is 300 ms (`ProjectileCompensationLimit` 125 ms). The notes below describe v10rc1.
 
 Started as a WSUTComp fork, now mostly rewritten; same compensation idea.
 

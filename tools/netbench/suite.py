@@ -97,13 +97,17 @@ def pick(idx: dict, n: dict, rid: str, before: str = "") -> dict | None:
 
 def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | None, str]:
     """The runs the page shows for a part: the current ones when complete, else the previous version's complete set
-    (n["since"]), else None."""
+    (n["since"]: older runs of the same key; n["was"]: the old package's runs), else None."""
     rows = [row["id"] for row in suite["rows"] if row["part"] == part]
     cur = [pick(idx, n, rid) for rid in rows]
     if all(cur):
         return cur, "current"
     if n.get("since"):
         prev = [pick(idx, n, rid, before=n["since"]) for rid in rows]
+        if all(prev):
+            return prev, "previous"
+    if n.get("was"):
+        prev = [pick(idx, {"key": n["was"]}, rid) for rid in rows]
         if all(prev):
             return prev, "previous"
     return None, ""

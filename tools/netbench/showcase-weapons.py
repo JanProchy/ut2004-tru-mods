@@ -148,7 +148,9 @@ def num(x):
     return round(x, 3) if abs(x) < 10 else round(x, 1)
 
 
-def build(paths, since="", bench="", latest=False):
+def build(paths, since="", bench="", latest=False, alias=None):
+    """alias: {old package key: lineup key} (lineup "was"), so an old version's runs show under the new key."""
+    alias = alias or {}
     dirs, res = {}, {}
     for d, _ in export.find_runs(paths):
         if d.name[:15] >= since:
@@ -165,6 +167,8 @@ def build(paths, since="", bench="", latest=False):
     groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     names, cond_of, run_of, unit = {}, {}, defaultdict(set), {}
     for r in rows:
+        if r["netcode"] in alias:
+            r["netcode"] = alias[r["netcode"]]
         unit[r["metric"]] = r["unit"]
         c = r["_cond"]
         sid = r["scenario_id"]
@@ -203,15 +207,19 @@ def suite_runs(name, results):
     suite, lineup = S.load_suite(name), S.load_lineup()
     idx = S.index(suite, results)
     cov = S.coverage(suite, lineup, idx)
-    dirs, log, shown = [], [], 0
+    dirs, log, shown, alias, previous = [], [], 0, {}, {}
     for n in lineup:
         c = cov[n["key"]]["weapons"]
         mine, which = S.part_runs(suite, idx, n, "weapons")
         if mine:
             dirs += [r["dir"] for r in mine]
             shown += 1
+            if which == "previous":
+                previous[n["key"]] = n.get("was_version") or True
+                if n.get("was"):
+                    alias[n["was"]] = n["key"]
         log.append(f"{n['name']}: {c['done']}/{c['total']}" + ("" if which == "current" else " (previous version shown)" if mine else " (not shown yet)"))
-    return dirs, shown, log
+    return dirs, shown, log, alias, previous
 
 
 def inject(html, data):
@@ -236,7 +244,7 @@ def main(argv):
         else:
             paths.append(a)
     if opt.get("--suite"):
-        paths, complete, log = suite_runs(opt["--suite"], Path(opt.get("--results", S.RESULTS)))
+        paths, complete, log, alias, previous = suite_runs(opt["--suite"], Path(opt.get("--results", S.RESULTS)))
         print("\n".join(log), file=sys.stderr)
         if complete < 2:
             print("fewer than two netcodes have the whole weapon part: page left as it is", file=sys.stderr)
@@ -244,8 +252,9 @@ def main(argv):
     if not paths:
         print(__doc__)
         return 2
-    data = build(paths, opt.get("--since", ""), opt.get("--bench", ""), bool(opt.get("--latest")))
-    if opt.get("--suite"):   # stamp of the newest run, not the build time: an unchanged page stays byte-identical
+    data = build(paths, opt.get("--since", ""), opt.get("--bench", ""), bool(opt.get("--latest")), alias if opt.get("--suite") else None)
+    if opt.get("--suite"):
+        data["previous"] = previous   # lineup key: the outdated version shown until the new one's weapon part is complete   # stamp of the newest run, not the build time: an unchanged page stays byte-identical
         newest = max(Path(d).name[:13] for d in paths)
         data["generated"] = f"{newest[:4]}-{newest[4:6]}-{newest[6:8]} {newest[9:11]}:{newest[11:13]} UTC"
         data["suite"] = opt["--suite"]
