@@ -18,4 +18,4 @@ them to ServerPackages before it and puts them in front of it in the mutator lis
 
 | File | Netcode |
 |---|---|
-| `NetcodePlus.with` | NetcodePlus (UFC servers) runs on WSUTComp V23 (`WSUTComp_V23.MutUTComp`) and turns its NewNet off |
+| `NetcodePlus_WS34.with` | NetcodePlus (UFC servers), built from source against WSUTComp V34 (`mod/netcodeplus/build.sh`), runs next to `WSUTComp_V34.MutUTComp` and turns its NewNet off |

@@ -126,17 +126,17 @@
       "desc": "MiA's NewNet from ukpiglet/3SPNv3225PIG (3e594e7), standalone, 3SPN defaults: NewNetExp on, hitscan rewind = delay + 1 tick capped at 200 ms, projectiles delay − 2 ticks capped at 45 ms; one check, no ±search; interpolated pawn history."
     },
     {
-      "key": "NetcodePlus",
-      "package": "NetcodePlus.MutNetcodePlus",
+      "key": "NetcodePlus_WS34",
+      "package": "NetcodePlus_WS34.MutNetcodePlus",
       "mode": "newnet",
       "slug": "ncp",
       "name": "NetcodePlus",
       "short": "NetcodePlus",
       "color": "#f97316",
       "author": "not stated (runs on the UFC servers)",
-      "version": "v0.6.7k on WSUTComp V23",
+      "version": "v0.6.7j on WSUTComp V34",
       "tag": "NetcodePlus: WSUTComp's NewNet as a separate mutator, used on the UFC servers",
-      "desc": "NetcodePlus v0.6.7k, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp V23 and turns WSUTComp's built-in NewNet off. Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too."
+      "desc": "NetcodePlus, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp and turns WSUTComp's built-in NewNet off. Tested here as v0.6.7j built from source against WSUTComp V34 (the UFC build is 0.6.7k on V23). Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too."
     },
     {
       "key": "stock",
