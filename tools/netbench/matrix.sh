@@ -27,3 +27,7 @@ while IFS= read -r line; do
   i=$((i + 1))
 done < "$FILE"
 python3 -I "$HERE/status.py" finish "$SET" done
+# ut-admin reads the feed every 20 s and the next set on this instance overwrites it: keep the final state up long
+# enough to be stored (1. 12.: two sets stayed "running" in ut-admin without their last run)
+[[ -z "${NB_NO_FEED:-}" ]] && sleep 60
+exit 0

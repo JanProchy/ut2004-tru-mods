@@ -547,7 +547,8 @@ def extend(d, base):
         if sp and tracks:
             put("proj.copies", m_val(sum(tracks.values()) / max(1, sum(sp.values())), "ratio", n=len(tracks), nd=3))
         ho = [p for p in cli["NBPROJ"] if p.get("ho") == "1"]
-        put("proj.handoff_pct", m_rate(len({int(p.get('shot', 0)) for p in ho}), len(first)))
+        ho_shots = {int(p.get('shot', 0)) for p in ho}   # a shot can have only the handed-off copy (its own one lost)
+        put("proj.handoff_pct", m_rate(len(ho_shots), len(ho_shots | set(first))))
         put("proj.handoff_jump_uu", m_quant([f(p.get("jump")) for p in ho], 0.5, "uu"))
         ends = [e for e in cli["NBPEND"] if e["id"] not in swapped]
         put("proj.corr_pct", m_rate(sum(1 for e in ends if int(e.get("corr", 0)) > 0), len(ends)))
