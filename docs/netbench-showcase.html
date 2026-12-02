@@ -2593,13 +2593,20 @@ function renderResults() {
         ${tile('lg', 'Lag test · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
         ${wt && wt.tests
           ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'tests won or tied', others)
-          : tile('weapons', 'Weapons', '–', 'not tested yet', lead ? `leader: ${esc(wpNcMeta(lead.nk).name)}` : '')}
+          : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done, results when complete' : 'not run yet', lead ? `leader: ${esc(wpNcMeta(lead.nk).name)}` : '')}
       </div>
       <div class="wh-foot"><span>${shots} LG shots in the lag test · ${WEAPONS.runs} weapon runs${WEAPONS.suite ? '' : ' (preliminary)'}</span>
         <span>Updated ${esc(pageUpdated())}</span><span>Unmodified clients</span></div>`;
   }
 
   // ranking: score, the lag test columns it is made of, then the weapon tests won
+  function wpCov(nk) { const n = (RAW.netcodes || []).find(x => x.key === nk); return (n && n.cov && n.cov.weapons) || null; }
+  function wpPending(nk) {   // weapon results only count once every weapon run of the suite is done
+    const c = wpCov(nk);
+    const txt = !c || !c.done ? 'not run yet' : `in progress ${c.done}/${c.total}`;
+    const tip = c && c.total ? ` title="Weapon results appear once all ${c.total} weapon runs are done"` : '';
+    return `<span class="na"${tip}><span class="nm-long">${txt}</span><span class="nm-short">${c && c.done ? `${c.done}/${c.total}` : '–'}</span></span>`;
+  }
   const bWp = Math.max(0, ...T.list.map(x => x.best));
   const bScore = Math.max(...rows.map(r => r.score ?? -1));
   const val = (s, txt) => !s ? '<span class="na">–</span>'
@@ -2613,7 +2620,7 @@ function renderResults() {
       <td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>
       <td>${val(st.ghost, fmtPct(st.ghost?.v))}</td>
       <td>${val(st.snaps, `${fmt(st.snaps?.v)}<small class="u">/min</small>`)}</td>
-      <td>${t && t.tests ? `<span class="rk-val${t.best === bWp ? ' best' : ''}">${t.best}<small>/${T.decided}</small></span>` : '<span class="na"><span class="nm-long">not tested</span><span class="nm-short">–</span></span>'}</td></tr>`;
+      <td>${t && t.tests ? `<span class="rk-val${t.best === bWp ? ' best' : ''}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>`;
   }).join('');
   document.getElementById('rk-foot').innerHTML = `<b>Score</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1. 100 = no damage lost and no ghost hits, 0 = as bad as Stock (smoothness: compared to the smoothest). Green = best or tied. Weapons don't count yet.`;
   markRankSelection();
