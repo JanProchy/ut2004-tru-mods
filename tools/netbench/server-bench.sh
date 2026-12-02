@@ -37,6 +37,15 @@ if [[ -n "$VARIANT" ]]; then
   VINI="$(cd "$(dirname "$0")" && pwd)/netcodes/${PKG}__${VARIANT}.ini"
   [[ -f "$VINI" ]] || { echo "No config for variant: $VINI" >&2; exit 1; }
 fi
+# netcodes/<Package>.with: mutators the netcode runs next to (Package.Class, one per line), e.g. the UTComp it is built on;
+# their packages are installed and loaded before it
+WITH=(); WPKGS=()
+WF="$(cd "$(dirname "$0")" && pwd)/netcodes/$PKG.with"
+if [[ -f "$WF" ]]; then
+  while read -r m; do
+    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}"); fi
+  done < "$WF"
+fi
 
 systemctl stop "$UNIT" 2>/dev/null || true
 systemctl reset-failed "$UNIT" 2>/dev/null || true
@@ -55,7 +64,7 @@ if [[ ! -d $T/System ]]; then
 fi
 rm -f "$T/System/"*.log
 
-for p in "$PKG" "$PB"; do
+for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
   [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
@@ -67,9 +76,9 @@ for p in "$PKG" "$PB"; do
 done
 
 NET=True; [[ $MODE == stock ]] && NET=False
-python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" <<'PY'
+python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" <<'PY'
 import sys
-src, dst, port, tick, pu, pb, net, netmut, extra = sys.argv[1:]
+src, dst, port, tick, pu, pb, net, netmut, extra, withp = sys.argv[1:]
 import os
 lines = open(src, encoding="latin-1").read().split("\n")
 out, sec = [], None
@@ -94,7 +103,7 @@ for l in lines:
         continue
     out.append(l)
     if sec == "[Engine.GameEngine]" and s == "ServerPackages=AssaultBP":
-        out += [f"ServerPackages={pu}", f"ServerPackages={pb}"]
+        out += [f"ServerPackages={w}" for w in withp.split(",") if w] + [f"ServerPackages={pu}", f"ServerPackages={pb}"]
 if "." not in netmut:
     out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
 if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut2004-bench/extra-ini/<package>.ini
@@ -108,6 +117,7 @@ grep -qs "^; netbench variant" "$T/System/$PKG.ini" && rm -f "$T/System/$PKG.ini
 grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPackages not added (no AssaultBP line?)" >&2; exit 1; }
 
 MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"
+if [[ ${#WITH[@]} -gt 0 ]]; then MUTS="$(IFS=,; echo "${WITH[*]}"),$MUTS"; fi
 URL="$MAP?game=XGame.xDeathMatch?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
 [[ -n "$EXTRA" ]] && URL="$URL?$EXTRA"
 ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null

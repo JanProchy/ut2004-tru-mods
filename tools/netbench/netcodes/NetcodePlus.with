@@ -1,0 +1,2 @@
+# NetcodePlus is a layer on WSUTComp V23: it imports WSUTComp_V23 and turns off its NewNet at runtime (UFC setup)
+WSUTComp_V23.MutUTComp
