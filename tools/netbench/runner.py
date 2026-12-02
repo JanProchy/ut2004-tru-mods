@@ -80,7 +80,8 @@ def retired_suite_job(job: dict) -> str | None:
     slugs = {n["slug"] for n in json.loads((HERE / "lineup.json").read_text())["netcodes"]}
     for s in suites:
         m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|missing))?", str(job.get("set") or ""))
-        if m and m.group(1) not in slugs:
+        # <suite>-<slug>-<anything> (e.g. std1-ncp-smoke) is a hand-made set of a current netcode, not a retired one
+        if m and m.group(1) not in slugs and not any(m.group(1).startswith(sl + "-") for sl in slugs):
             return f"netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
     return None
 
