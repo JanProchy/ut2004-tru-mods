@@ -44,6 +44,20 @@
       "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34"
     },
     {
+      "key": "UTCompv18b",
+      "package": "UTCompv18b",
+      "mode": "newnet",
+      "slug": "utc18b",
+      "name": "UTComp 1.8b",
+      "short": "UTComp 1.8b",
+      "color": "#ec4899",
+      "author": "Deaod (UTComp by Lotus et al.)",
+      "version": "1.8b (5. 7. 2020)",
+      "tag": "UTComp 1.8b by Deaod: the original UTComp line with classic NewNet",
+      "desc": "UTComp 1.8b, Deaod's continuation of the original UTComp (Lotus et al.); WSUTComp forked from this line. Enhanced Netcode on, other settings default. Classic NewNet: hitscan rewind = the shot's timestamped delay + half a tick, with a ±(40 ms + 2 ticks) search when the server misses a hit the client saw; 350 ms of pawn history, projectiles rewound by at most 75 ms.",
+      "source": "https://github.com/Deaod/UTComp/releases/tag/1.8b"
+    },
+    {
       "key": "HexedNETv10",
       "package": "HexedNETv10.MutHexedNET",
       "mode": "newnet",
