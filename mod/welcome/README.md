@@ -1,6 +1,6 @@
 # TRUWelcome: Join Welcome Overlay
 
-Small client package that fades in the emblem (`brand/logo/the-real-unreal-raster-logo.png` in the server repo's brand kit), *THE REAL UNREAL* title, and `WELCOME, <name> - <game> - <map>` for 6 seconds after map load without blocking input, accompanied by the 15 s welcome jingle (`Sounds/Welcome.wav`).
+Small client package that fades in the emblem and the *THE REAL / UNREAL* wordmark (`Textures/`, made by `brand/ingame/welcome_textures.py` in the server repo from `brand/logo/tru-emblem.png` and `tru-wordmark.png`), and `WELCOME, <name> - <game> - <map>` for 6 seconds after map load without blocking input, accompanied by the 15 s welcome jingle (`Sounds/Welcome.wav`).
 
 | Class | Role |
 |---|---|
@@ -14,9 +14,9 @@ Client settings are stored in `System/TRUWelcome.ini` under `[Player TRUWelcomeS
 
 ```bash
 # Build on the server as root:
-bash mod/welcome/build.sh TRUWelcome_v5      # -> /srv/ut-build-welcome/System/TRUWelcome_v5.u (+ .uz2)
+bash mod/welcome/build.sh TRUWelcome_v6      # -> /srv/ut-build-welcome/System/TRUWelcome_v5.u (+ .uz2)
 # Deploy to live server (when empty, or --force):
-bash mod/welcome/install.sh TRUWelcome_v5
+bash mod/welcome/install.sh TRUWelcome_v6
 ```
 
 Always increment the version suffix (`_vN`, test builds `_tN`) on every new build to avoid client package GUID mismatches.

@@ -19,6 +19,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0002-shot-telemetry.patch` | NewNet LG shot telemetry (`TRUNET` server log lines) |
 | `patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch` | TRUnet v7 hitreg tolerance (head 2.0 radius + body tolerance) |
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
+| `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 
 ## Rules
 
@@ -28,9 +29,9 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V30 TRUTAM_v8 TRUUTComp_v8      # build in /srv/ut-build-mod
-bash deploy-fork.sh TRUTAM_v8 TRUUTComp_v8         # deploy when server is empty (or --force)
+bash build-fork.sh V30 TRUTAM_v9 TRUUTComp_v9      # build in /srv/ut-build-mod
+bash deploy-fork.sh TRUTAM_v9 TRUUTComp_v9         # deploy when server is empty (or --force)
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v8` + `TRUUTComp_v8`** (+ `TRUiTAM_v6`, `TRUWelcome_v5`, `TRUBrowser_v2`, `TRUCompImport*_v1`).
+Currently live: **`TRUTAM_v9` + `TRUUTComp_v9`** (+ `TRUiTAM_v7`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`).
