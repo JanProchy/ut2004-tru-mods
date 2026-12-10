@@ -29,9 +29,9 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V30 TRUTAM_v9 TRUUTComp_v9      # build in /srv/ut-build-mod
-bash deploy-fork.sh TRUTAM_v9 TRUUTComp_v9         # deploy when server is empty (or --force)
+bash build-fork.sh V30 TRUTAM_v10 TRUUTComp_v10      # build in /srv/ut-build-mod
+bash deploy-fork.sh TRUTAM_v10 TRUUTComp_v10         # deploy when server is empty (or --force)
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v9` + `TRUUTComp_v9`** (+ `TRUiTAM_v7`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`).
+Currently live: **`TRUTAM_v10` + `TRUUTComp_v10`** (+ `TRUiTAM_v8`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`).
