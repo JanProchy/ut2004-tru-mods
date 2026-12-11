@@ -20,6 +20,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch` | TRUnet v7 hitreg tolerance (head 2.0 radius + body tolerance) |
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
+| `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
 
 ## Rules
 
@@ -34,4 +35,4 @@ bash deploy-fork.sh TRUTAM_v10 TRUUTComp_v10         # deploy when server is emp
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v10` + `TRUUTComp_v10`** (+ `TRUiTAM_v8`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`).
+Currently live: **`TRUTAM_v10` + `TRUUTComp_v10`** on TAM (+ `TRUiTAM_v8`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v11`** (= v10 + patch 0006). `TRUTAM_v11` is built (same build, `/srv/ut-build-mod`) but not deployed; never rebuild v11, deploy that build or go to v12.

@@ -1,12 +1,12 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 76ffcba..c30e04e 100644
+index 76ffcba..45a2ffb 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -739,8 +739,24 @@ function SetMaxResponseTime()
+@@ -739,8 +739,25 @@ function SetMaxResponseTime()
          Default.MaxResponseTime = RepInfo.MaxResponseTime;
  }
  
-+// THE REAL UNREAL: UTComp scoreboard with weapon and pickup stats is the default (plain UTComp game types such
++// THE REAL UNREAL: UTComp scoreboard with weapon stats, pickup stats and kills is the default (plain UTComp game types such
 +// as the Duel; TAM/AM/iTAM bring their own scoreboard). A player whose settings were saved under the old default
 +// is switched once; turning it off in F5 -> Misc afterwards sticks.
 +simulated function TRUScoreboardDefaults()
@@ -15,6 +15,7 @@ index 76ffcba..c30e04e 100644
 +        return;
 +    Settings.bTRUScoreboardDefaults = True;
 +    Settings.bUseDefaultScoreboard = False;
++    Settings.bShowKillsOnScoreboard = True;
 +    Settings.Save();
 +    class'UTComp_Scoreboard'.default.bDrawStats = True;
 +    class'UTComp_Scoreboard'.default.bDrawPickups = True;
@@ -28,10 +29,10 @@ index 76ffcba..c30e04e 100644
      SetInitialColoredName();
      SetShowSelf(Settings.bShowSelfInTeamOverlay);
 diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
-index b03dff9..dd3880a 100644
+index 2589de4..39c6bd2 100644
 --- a/Classes/UTComp_ScoreBoard.uc
 +++ b/Classes/UTComp_ScoreBoard.uc
-@@ -586,8 +586,8 @@ defaultproperties
+@@ -587,8 +587,8 @@ defaultproperties
       // put the offsets in each one based off StartY.
       
       bEnableColoredNamesOnScoreboard=True
@@ -43,14 +44,14 @@ index b03dff9..dd3880a 100644
       ScoreboardDefaultColor=(R=0,G=0,B=0,A=0)
  }
 diff --git a/Classes/UTComp_Settings.uc b/Classes/UTComp_Settings.uc
-index b064870..1ea397f 100644
+index b064870..c99de84 100644
 --- a/Classes/UTComp_Settings.uc
 +++ b/Classes/UTComp_Settings.uc
 @@ -23,6 +23,9 @@ var config bool bCPMAStyleHitsounds;
  var config float CPMAPitchModifier;
  var config float SavedSpectateSpeed;
  var config bool bUseDefaultScoreBoard;
-+// THE REAL UNREAL: the UTComp scoreboard with weapon and pickup stats became the default; False = settings
++// THE REAL UNREAL: the UTComp scoreboard with weapon stats, pickup stats and kills became the default; False = settings
 +// saved before that, switched once by BS_xPlayer.TRUScoreboardDefaults
 +var config bool bTRUScoreboardDefaults;
  var config bool bShowKillsOnScoreboard;
