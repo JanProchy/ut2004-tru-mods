@@ -519,6 +519,24 @@
   .author-links a { color: var(--ice); text-decoration: none; }
   .author-links a:hover { text-decoration: underline; }
   @media (max-width: 600px) { .author-note { flex-direction: column; gap: 12px; } .author-ava { width: 52px; height: 52px; } }
+
+  /* Netcode spectrum vs modern shooters */
+  .spec-axis { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-family: var(--mono); font-size: 11px; font-weight: 600; }
+  .spec-axis-l { color: #34d399; white-space: nowrap; }
+  .spec-axis-r { color: #f87171; white-space: nowrap; }
+  .spec-bar { flex: 1; height: 6px; border-radius: 999px; background: linear-gradient(90deg, #34d399 0%, #38bdf8 35%, #fbbf24 68%, #f87171 100%); opacity: 0.85; }
+  .spec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 960px) { .spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .spec-grid { grid-template-columns: 1fr; } }
+  .spec-col {
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-top: 3px solid var(--sc, var(--border));
+    border-radius: 10px; padding: 13px 14px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .spec-title { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.3; }
+  .spec-games { font-family: var(--mono); font-size: 10.5px; color: var(--sc, var(--ice)); }
+  .spec-ncs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .spec-ncs span { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.08); }
+  .spec-desc { margin: 0; font-size: 12px; line-height: 1.48; color: var(--text-dim); }
   .rk-val small { font-weight: 400; color: var(--text-faint); font-size: 11px; }
   .rk .na { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
 
@@ -1060,6 +1078,46 @@
           <thead><tr><th>Netcode</th><th>Author</th><th>Version measured</th><th>Hitreg &amp; Move</th><th>Weapons</th><th>Status</th></tr></thead>
           <tbody id="ncl-body"></tbody>
         </table>
+      </div>
+    </div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">How UT2004 netcodes compare to modern shooters</div>
+        </div>
+        <div class="card-sub">Every multiplayer shooter makes a trade-off between <b>server authority</b> (anti-cheat safety) and <b>client responsiveness</b> (honest hit registration). Modern engines like CS2 or Valorant run 128 Hz / sub-tick with full server skeletal bone poses; UT2004’s 2004 UE2.5 server does not evaluate full client animation poses, which forces each netcode to pick a spot on this spectrum.</div>
+      </div>
+      <div class="spec-axis" aria-hidden="true">
+        <span class="spec-axis-l">◄ Strictest server-only</span>
+        <div class="spec-bar"></div>
+        <span class="spec-axis-r">Most client-trusting ►</span>
+      </div>
+      <div class="spec-grid">
+        <div class="spec-col" style="--sc:#34d399">
+          <div class="spec-title">Strict server rewind</div>
+          <div class="spec-games">Closest to: CS2 · Valorant</div>
+          <div class="spec-ncs"><span>Stock</span><span>UTComp v20</span><span>TUS modes</span><span>MiA NewNet</span></div>
+          <p class="spec-desc">Single-snapshot server validation (or no rewind on Stock). Rejects 98–100% of fake hits even with AntiTCC off, but UE2.5’s simplified server pose drops ~25–35% of honest headshots under jitter.</p>
+        </div>
+        <div class="spec-col" style="--sc:#38bdf8">
+          <div class="spec-title">Rewind + ±time search</div>
+          <div class="spec-games">Closest to: Apex · Fortnite</div>
+          <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8b</span><span>NetcodePlus</span><span>HexedNET</span></div>
+          <p class="spec-desc">Searches ±40–60 ms when the client saw a hit. Keeps 0–2% fake headshots and strong body registration, accepts ~14–15% fake hits above target, and still drops ~24–30% of honest headshots.</p>
+        </div>
+        <div class="spec-col" style="--sc:#fbbf24">
+          <div class="spec-title">Rewind + bounded tolerance</div>
+          <div class="spec-games">Closest to: Overwatch</div>
+          <div class="spec-ncs"><span>TRUnet</span></div>
+          <p class="spec-desc">Favor-the-shooter within tight server-enforced geometric bounds + outlier logging. Recovers most UE2.5 dropped headshots (~5% lost), accepting ~10% combined fake hits if AntiTCC is bypassed.</p>
+        </div>
+        <div class="spec-col" style="--sc:#f87171">
+          <div class="spec-title">Client-reported hitreg</div>
+          <div class="spec-games">Closest to: Battlefield · CoD · ARC Raiders</div>
+          <div class="spec-ncs"><span>F51 HitReg</span></div>
+          <p class="spec-desc">Client reports the hit and head position; server sanity-checks against history. Feels like LAN (~0% honest unregs), but relies heavily on anti-cheat: a bypassed client turns body hits into 92% headshots.</p>
+        </div>
       </div>
     </div>
     <div class="card block" id="ncl-report">
