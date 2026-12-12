@@ -543,11 +543,14 @@
   /* Results: best netcode per weapon */
   .wpn-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 11.5px; color: var(--text-dim); margin-bottom: 14px; align-items: center; }
   .wpn-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-  .wpn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 12px; }
-  .wpn-tile { background: rgba(11, 13, 19, 0.92); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px 8px; }
-  .wpn-tile h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
-  .wpn-tile h4 a { color: inherit; text-decoration: none; }
-  .wpn-tile h4 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .wpn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr)); gap: 10px; }
+  .wpn-tile { display: flex; flex-direction: column; gap: 8px; background: rgba(11, 13, 19, 0.92); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  .wpn-tile:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .wpn-th { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .wpn-th h4 { font-size: 13.5px; font-weight: 700; color: #fff; margin: 0; }
+  .wpn-tc { font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); white-space: nowrap; }
+  .wpn-leaders { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 22px; }
+  .wpn-meta { margin-top: auto; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); }
   .wpn-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer; border-top: 1px solid rgba(255, 255, 255, 0.045); }
   .wpn-row:hover { background: rgba(255, 255, 255, 0.05); }
   .wpn-what { flex: 1 1 150px; min-width: 0; font-size: 12.5px; color: var(--text); }
@@ -2629,7 +2632,14 @@ function wpTally() {
 }
 const ncTag = (nk, solo) => { const a = wpNcMeta(nk); return `<span class="nc-tag${solo ? ' solo' : ''}" style="--c:${a.color}">${esc(a.short || a.name)}${solo ? ' ✓' : ''}</span>`; };
 function wpVerdictHtml(v) {
-  if (v.kind === 'diff') return v.best.map(nk => ncTag(nk, v.best.length === 1)).join('');
+  if (v.kind === 'diff') {
+    if (v.best.length >= 4) {
+      const names = v.best.map(nk => wpNcMeta(nk).short || wpNcMeta(nk).name).join(', ');
+      const lbl = v.behind.length === 1 && v.behind[0] === 'stock' ? 'all except Stock' : `${v.best.length} tied`;
+      return `<span class="wpn-none" title="${esc(names)}">${lbl}</span>`;
+    }
+    return v.best.map(nk => ncTag(nk, v.best.length === 1)).join('');
+  }
   return `<span class="wpn-none">${{ same: 'same', few: 'too few data', desc: 'not ranked' }[v.kind]}</span>`;
 }
 function renderWeaponDetail(s, ncs = WP_NC) {
@@ -2991,29 +3001,36 @@ function renderResults() {
     : `<b>Score (honest clients only)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1 (lying-client exploit penalty off). 100 = no damage lost and no ghost hits, 0 = as bad as Stock. Green = best or tied. Weapons don't count yet.`;
   markRankSelection();
 
-  // best netcode per weapon
-  const used = new Set(WPN_GROUPS.flatMap(g => g[1]));
-  const groups = WPN_GROUPS.concat([...new Set(WEAPONS.scen.map(s => s.weapon))].filter(k => !used.has(k)).map(k => [WEAPONS.weapons[k] || k, [k]]));
-  const tip = s => { const m = s.head[0], u = wpMeta(m).unit; return esc(`${wpMeta(m).label}: ` + WP_NC.filter(nk => s.cells[nk]?.[m]).map(nk => `${wpNcMeta(nk).short || wpNcMeta(nk).name} ${wpFmt(s.cells[nk][m][0], u)}`).join(' · ')); };
-  const lagRow = () => {
-    const best = rows.filter(r => r.stats.dmg && (r.stats.dmg.win || r.stats.dmg.tie));
-    if (!best.length) return '';
-    const solo = best.length === 1;
-    return `<div class="wpn-row" data-goto="lg" title="Damage lost: ${esc(rows.filter(r => r.stats.dmg).map(r => `${r.short} ${fmtPct(r.stats.dmg.v)}`).join(' · '))}">
-      <div class="wpn-what">Hitreg &amp; Move · ${rows.length} netcodes</div>
-      <div class="wpn-res">${best.map(r => `<span class="nc-tag${solo ? ' solo' : ''}" style="--c:${r.color}">${esc(r.short)}${solo ? ' ✓' : ''}</span>`).join('')}</div></div>`;
-  };
-  document.getElementById('wpn-grid').innerHTML = groups.map(([name, keys]) => {
-    const tests = WEAPONS.scen.filter(s => keys.includes(s.weapon) && s.head[0])
-      .sort((a, b) => keys.indexOf(a.weapon) - keys.indexOf(b.weapon));
-    const extra = keys.includes('lg') ? lagRow() : '';
-    if (!tests.length && !extra) return '';
-    return `<div class="wpn-tile"><h4><a href="#weapons" data-wpg-go="${wpSlug(name)}" title="All ${esc(name)} tests">${esc(name)}</a></h4>${extra}${tests.map(s => `<div class="wpn-row" data-wp-go="${esc(s.id)}" title="${tip(s)}">
-        <div class="wpn-what">${esc(wpnWhat(s))}${s.approx ? '<small>approximate</small>' : ''}</div>
-        <div class="wpn-res">${wpVerdictHtml(wpVerdict(s))}</div></div>`).join('')}</div>`;
+  // best netcode per weapon (one clean summary card per weapon)
+  const wGroups = wpGroups();
+  document.getElementById('wpn-grid').innerHTML = wGroups.map(g => {
+    const tests = WEAPONS.scen.filter(s => g.keys.includes(s.weapon) && s.head[0]);
+    const gt = wpGroupTally(g, tests);
+    if (!gt.total) return '';
+    const leadNames = gt.lead.map(nk => wpNcMeta(nk).short || wpNcMeta(nk).name);
+    let badge;
+    if (!gt.decided) {
+      badge = `<span class="wpn-none">same across netcodes</span>`;
+    } else if (gt.lead.length === 1) {
+      badge = ncTag(gt.lead[0], true);
+    } else if (gt.lead.length <= 3) {
+      badge = gt.lead.map(nk => ncTag(nk, false)).join('');
+    } else {
+      const noStock = !gt.lead.includes('stock') && gt.lead.length >= WP_NC.length - 2;
+      badge = `<span class="wpn-none" title="${esc(leadNames.join(', '))}">${noStock ? `all NewNet tied (${gt.lead.length})` : `${gt.lead.length} netcodes tied`}</span>`;
+    }
+    const topScore = gt.lead.length ? gt.t[gt.lead[0]].best : 0;
+    const sub = !gt.decided
+      ? `${gt.total} test${gt.total === 1 ? '' : 's'} · no measurable diff`
+      : `${gt.lead.length === 1 ? 'won' : 'tied at'} ${topScore}/${gt.decided} decided${gt.same ? ` · ${gt.same} same` : ''}`;
+    return `<a class="wpn-tile" href="#weapons" data-wpg-go="${g.id}" title="Open all ${esc(g.name)} tests">
+      <div class="wpn-th"><h4>${esc(g.name)}</h4><span class="wpn-tc">${gt.total} test${gt.total === 1 ? '' : 's'}</span></div>
+      <div class="wpn-leaders">${badge}</div>
+      <div class="wpn-meta">${sub}</div>
+    </a>`;
   }).join('');
   document.getElementById('wpn-pill').textContent = WEAPONS.suite ? `suite ${WEAPONS.suite}` : 'preliminary';
-  document.getElementById('wpn-sub').textContent = `${WP_NC.length} netcodes · click a line for the numbers`;
+  document.getElementById('wpn-sub').textContent = `${WP_NC.length} netcodes · click a weapon for full breakdown`;
 }
 function markRankSelection() {
   document.querySelectorAll('#rk-body tr').forEach(tr => tr.classList.toggle('highlighted', tr.dataset.showNc === state.radialFocus));
