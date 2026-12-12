@@ -63,7 +63,7 @@
   .app.full-width { max-width: 100%; padding: 18px 28px 44px; }
 
   /* Top Brand Header + Dedicated Full-Width Page Tabs */
-  .site-header { margin-bottom: 20px; }
+  .site-header { margin-bottom: 0; }
   .topbar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 14px; padding: 8px 4px 14px;
@@ -85,13 +85,16 @@
   .pill.tru { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; }
   .pill.ice { background: rgba(88, 166, 255, 0.12); border-color: rgba(88, 166, 255, 0.34); color: #93c5fd; }
 
-  /* Unmistakable full-width page-level tab bar */
+  /* Unmistakable full-width page-level tab bar (sticky while scrolling) */
   .nav {
+    position: sticky; top: 0; z-index: 30;
     display: flex; align-items: stretch; gap: 4px; width: 100%;
     border-bottom: 1px solid var(--border-strong);
-    background: rgba(14, 16, 23, 0.78);
+    background: rgba(11, 13, 19, 0.88);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border-radius: 12px 12px 0 0;
     padding: 6px 8px 0;
+    margin-bottom: 18px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -472,6 +475,9 @@
   .rk-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; }
   .rk-bar .rk-val { min-width: 54px; text-align: right; }
   .rk-val.best { color: #34d399; }
+  .rk-val.good { color: #86efac; }
+  .rk-val.mid { color: #fbbf24; }
+  .rk-val.bad { color: #f87171; }
   .ctrl-select[hidden] { display: none; }
   .old-data { margin-left: 8px; padding: 1px 6px; border: 1px solid rgba(251,191,36,0.35); border-radius: 4px; color: #fbbf24; font-size: 10px; font-family: var(--mono); white-space: nowrap; }
   .rk .nm-short { display: none; }
@@ -716,8 +722,9 @@
 
       <button class="fw-btn" id="btn-fw" title="Toggle full-width layout"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Full Width</button>
     </div>
+  </header>
 
-    <nav class="nav" role="tablist" aria-label="Benchmark pages">
+  <nav class="nav" role="tablist" aria-label="Benchmark pages">
       <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-results" data-tab="results"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Results</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13l3-3h2v6h-2l-3-3"/><path d="M6 12v4h3v-4"/><path d="M3 9h6"/></svg>Weapons</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Hitreg &amp; Move</button>
@@ -725,8 +732,7 @@
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-netcodes" data-tab="netcodes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Netcodes</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-agents" data-tab="agents"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg>AI Agents</button>
-    </nav>
-  </header>
+  </nav>
 
   <!-- ==================== RESULTS (landing) ==================== -->
   <section class="panel active" id="tab-results" role="tabpanel">
@@ -3079,8 +3085,10 @@ function renderResults() {
   }
   const bWp = Math.max(0, ...T.list.map(x => x.best));
   const bScore = Math.max(...rows.map(r => r.dispScore ?? -1));
+  const tier = s => (s.win || s.tie) ? ' best' : (s.pts >= 80 ? ' good' : s.pts >= 50 ? ' mid' : ' bad');
   const val = (s, txt) => !s ? '<span class="na">–</span>'
-    : `<span class="rk-val${s.win || s.tie ? ' best' : ''}"${s.ci ? ` title="${Math.round(s.pts)} points · 95% range ${fmt(s.ci[0])}–${fmt(s.ci[1])}"` : ''}>${txt}</span>`;
+    : `<span class="rk-val${tier(s)}"${s.ci ? ` title="${Math.round(s.pts)} points · 95% range ${fmt(s.ci[0])}–${fmt(s.ci[1])}"` : ''}>${txt}</span>`;
+  const wpTier = best => !bWp ? '' : best === bWp ? ' best' : best / bWp >= 0.75 ? ' good' : best / bWp >= 0.45 ? ' mid' : ' bad';
   const shortVer = v => {
     if (!v) return '';
     const s = String(v).replace(/\s*\(.*\)$/, '').trim();
@@ -3123,7 +3131,7 @@ function renderResults() {
       <td>${val(st.ghost, fmtPct(st.ghost?.v))}</td>
       <td>${val(st.snaps, `${fmt(st.snaps?.v)}<small class="u">/min</small>`)}</td>
       <td>${trustCell(r.tr)}</td>
-      <td>${t && t.tests ? `<span class="rk-val${t.best === bWp ? ' best' : ''}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>${exp}`;
+      <td>${t && t.tests ? `<span class="rk-val${wpTier(t.best)}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>${exp}`;
   }).join('');
   document.getElementById('rk-foot').innerHTML = rkMode === 'competitive'
     ? `<b>Score (incl. exploit penalty)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1, <b>client trust ×2</b> (100 − 75% fake headshots − 25% fake hits above target). Green = best or tied. Switch to <b>Honest clients only</b> to see the pure Hitreg &amp; Move score without exploit penalty. Weapons don't count yet.`
