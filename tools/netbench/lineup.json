@@ -34,6 +34,7 @@
       "color": "#ef4444",
       "author": "morte^",
       "version": "v11 (TRUUTComp_t57, on WSUTComp V34)",
+      "source": "https://github.com/JanProchy/ut2004-tru-mods",
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, adaptive head tolerance & tight body tolerance",
       "desc": "Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
       "was": "TRUUTComp_t56",

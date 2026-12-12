@@ -537,6 +537,23 @@
   .spec-ncs { display: flex; flex-wrap: wrap; gap: 4px; }
   .spec-ncs span { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.08); }
   .spec-desc { margin: 0; font-size: 12px; line-height: 1.48; color: var(--text-dim); }
+
+  /* AI Agents tab */
+  .ai-code-wrap { position: relative; margin: 10px 0 4px; }
+  .ai-pre {
+    margin: 0; padding: 13px 16px; border-radius: 10px; background: rgba(7, 9, 14, 0.9);
+    border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.55;
+    color: #e2e8f0; overflow-x: auto; white-space: pre;
+  }
+  .ai-copy {
+    position: absolute; top: 8px; right: 8px; padding: 4px 10px; border-radius: 6px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--border-strong); color: #fff;
+    font-family: var(--mono); font-size: 11px; cursor: pointer; transition: background .15s;
+  }
+  .ai-copy:hover { background: rgba(255,255,255,0.16); }
+  .ai-links { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 10px; font-family: var(--mono); font-size: 12px; }
+  .ai-links a { color: var(--ice); text-decoration: none; }
+  .ai-links a:hover { text-decoration: underline; }
   .rk-val small { font-weight: 400; color: var(--text-faint); font-size: 11px; }
   .rk .na { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
 
@@ -684,6 +701,7 @@
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trust" data-tab="trust"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Client trust</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-netcodes" data-tab="netcodes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Netcodes</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-agents" data-tab="agents"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg>AI Agents</button>
     </nav>
   </header>
 
@@ -1152,6 +1170,77 @@
         <div class="rep-actions"><button type="submit" class="action-btn">Send report</button><span class="rep-status" id="rep-status" role="status"></span></div>
       </form>
       <div class="footnote">We store only what you type here, no IP address. Contact is optional and only used to ask about the report.</div>
+    </div>
+  </section>
+
+  <!-- ==================== AI AGENTS ==================== -->
+  <section class="panel" id="tab-agents" role="tabpanel">
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Agent Skill: netbench-results</div>
+          <div class="ctrl-group"><span class="pill ice">Claude Code · Codex · Cursor · Copilot · Antigravity</span></div>
+        </div>
+        <div class="card-sub">Working on a UT2004 netcode with an AI coding assistant? Give your agent our open-source skill so it knows how to fetch live benchmark data, respect 95% confidence intervals, distinguish honest ghost hits from lying-client fake hits, and compare netcodes accurately.</div>
+      </div>
+
+      <div class="ai-links">
+        <a href="https://github.com/JanProchy/ut2004-tru-mods/blob/main/skills/netbench-results/SKILL.md" target="_blank" rel="noopener noreferrer">View SKILL.md on GitHub ↗</a>
+        <a href="netbench.json" target="_blank" rel="noopener noreferrer">Live JSON (netbench.json) ↗</a>
+        <a href="netbench.md" target="_blank" rel="noopener noreferrer">Live Markdown (netbench.md) ↗</a>
+      </div>
+
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#fff">Install for Claude Code / Codex / Agent Skills</div>
+      <div class="ai-code-wrap">
+        <button class="ai-copy" data-copy="ai-install">Copy</button>
+        <pre class="ai-pre" id="ai-install">git clone https://github.com/JanProchy/ut2004-tru-mods.git
+ln -s "$(pwd)/ut2004-tru-mods/skills/netbench-results" ~/.agents/skills/netbench-results
+# For Claude Code, you can also link into ~/.claude/skills/netbench-results</pre>
+      </div>
+
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#fff">Or paste directly into any chat (ChatGPT, Claude, Gemini)</div>
+      <div class="ai-code-wrap">
+        <button class="ai-copy" data-copy="ai-prompt">Copy</button>
+        <pre class="ai-pre" id="ai-prompt">Read the UT2004 NetBench skill at https://raw.githubusercontent.com/JanProchy/ut2004-tru-mods/main/skills/netbench-results/SKILL.md
+and fetch the latest live results from https://therealunreal.net/netcode/netbench.json (or netbench.md).
+Compare WSUTComp V34, UTComp v20, HexedNET, and TRUnet across Hitreg &amp; Move, Weapons, and Client trust.
+Only call a difference real when 95% confidence intervals do not overlap.</pre>
+      </div>
+    </div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">What the skill teaches your agent</div>
+        </div>
+        <div class="card-sub">Key guardrails built into <code>SKILL.md</code> so AI tools don't misread statistical noise or mix up honest and cheating-client metrics.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:2px 0 4px">
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Live machine-readable data</div>
+          <ul class="bullet-list" style="margin:0;gap:7px">
+            <li>Uses <code>netbench.json</code> (structured) and <code>netbench.md</code> (LLM-friendly Markdown) instead of scraping HTML.</li>
+            <li>Checks <code>lag_test.sources[key].previous</code> so it knows when a new build is still running in the suite.</li>
+            <li>Keeps 90 Hz (<code>std1</code>) and 120 Hz (<code>std1-120</code>) runs strictly separated.</li>
+          </ul>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Statistical discipline</div>
+          <ul class="bullet-list" style="margin:0;gap:7px">
+            <li>Treats overlapping 95% Wilson / Poisson intervals as ties, never fake wins.</li>
+            <li>Ignores <code>lean-best</code> / <code>lean-worst</code> marks (within noise) when summarizing weapon differences.</li>
+            <li>Reports both <b>Incl. exploit penalty</b> and <b>Honest clients only</b> scores side by side.</li>
+          </ul>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">UE2.5 netcode context</div>
+          <ul class="bullet-list" style="margin:0;gap:7px">
+            <li>Separates honest <b>Ghost hits</b> (unmodified client) from <b>Fake hits</b> (cheating client bypassing AntiTCC).</li>
+            <li>Explains the UE2.5 server-pose limitation behind dropped headshots vs. modern 128 Hz engines.</li>
+            <li>Maps each netcode onto the server-authority vs. client-trust spectrum.</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -3265,7 +3354,7 @@ function renderTrustScatter(ncs, keys) {
 }
 
 // ==================== TABS ====================
-const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', how: 'how-it-works', netcodes: 'netcodes' };
+const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', how: 'how-it-works', netcodes: 'netcodes', agents: 'ai-agents' };
 const TAB_ALIAS = { 'lightning-gun': 'lg', 'all-weapons': 'weapons' };
 function tabFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -3381,6 +3470,17 @@ showTab(tabFromHash(), false);
 requestAnimationFrame(loop);
 // no inline handlers (the public site's CSP has script-src 'self')
 document.addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const el = document.getElementById(cp.dataset.copy);
+    if (el && navigator.clipboard) {
+      navigator.clipboard.writeText(el.textContent).then(() => {
+        const prev = cp.textContent; cp.textContent = 'Copied!';
+        setTimeout(() => { cp.textContent = prev; }, 1400);
+      }).catch(() => {});
+    }
+    return;
+  }
   const go = e.target.closest('[data-goto]');
   if (go) {
     e.preventDefault();
