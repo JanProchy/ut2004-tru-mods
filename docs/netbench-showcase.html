@@ -505,7 +505,14 @@
     display: flex; align-items: flex-start; gap: 18px;
     background: linear-gradient(135deg, rgba(22, 24, 34, 0.9), rgba(14, 16, 24, 0.95));
     border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; margin-top: 16px;
+    transition: border-color .3s, box-shadow .3s;
   }
+  .author-note.flash {
+    border-color: rgba(56, 189, 248, 0.85);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), 0 12px 36px rgba(56, 189, 248, 0.16);
+  }
+  .pc-link { color: var(--ice); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .pc-link:hover { color: #fff; }
   .author-ava {
     width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover;
     border: 1px solid var(--border-strong); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -816,7 +823,7 @@
       <div class="wpn-grid" id="wpn-grid"></div>
     </div>
 
-    <aside class="author-note" aria-label="Note from the author">
+    <aside class="author-note" id="author-note" aria-label="Note from the author">
       <img class="author-ava" src="data:image/webp;base64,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" alt="morte^ avatar" width="64" height="64" loading="lazy">
       <div class="author-body">
         <div class="author-meta">
@@ -2968,13 +2975,16 @@ function lgUpdated() {
 let rkMode = 'competitive';
 let rkInitDone = false;
 let rkExpanded = null;
+function pcItemHtml(x) {
+  return esc(x).replace(/full disclosure/i, m => `<a href="#author-note" data-jump-note="1" class="pc-link">${m}</a>`);
+}
 function pcHtml(meta, limit) {
   const pros = (meta && meta.pros ? meta.pros : []).slice(0, limit || 9);
   const cons = (meta && meta.cons ? meta.cons : []).slice(0, limit || 9);
   if (!pros.length && !cons.length) return '';
   return `<div class="pc-grid">
-    ${pros.length ? `<div><div class="pc-col-h pro">Strengths</div><ul class="pc-list pro">${pros.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    ${cons.length ? `<div><div class="pc-col-h con">Trade-offs / Weaknesses</div><ul class="pc-list con">${cons.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${pros.length ? `<div><div class="pc-col-h pro">Strengths</div><ul class="pc-list pro">${pros.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul></div>` : ''}
+    ${cons.length ? `<div><div class="pc-col-h con">Trade-offs / Weaknesses</div><ul class="pc-list con">${cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul></div>` : ''}
   </div>`;
 }
 function trustOf(nk) {
@@ -3165,8 +3175,8 @@ function renderNetcodes() {
   document.getElementById('ncl-suite').textContent = SUITE ? `suite ${SUITE.name} · ${SUITE.lag + SUITE.weapons} runs each` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
     const pc = (n.pros?.length || n.cons?.length) ? `<div class="ncl-pc">
-        ${n.pros?.length ? `<ul class="pc-list pro">${n.pros.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${n.pros?.length ? `<ul class="pc-list pro">${n.pros.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
+        ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
       </div>` : '';
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
@@ -3470,6 +3480,20 @@ showTab(tabFromHash(), false);
 requestAnimationFrame(loop);
 // no inline handlers (the public site's CSP has script-src 'self')
 document.addEventListener('click', e => {
+  const note = e.target.closest('[data-jump-note]');
+  if (note) {
+    e.preventDefault();
+    if (state.tab !== 'results') showTab('results', true);
+    const el = document.getElementById('author-note');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 2200);
+    }
+    return;
+  }
   const cp = e.target.closest('[data-copy]');
   if (cp) {
     const el = document.getElementById(cp.dataset.copy);
