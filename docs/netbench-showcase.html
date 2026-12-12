@@ -387,6 +387,11 @@
   #wp-net { align-self: flex-start; }
   #wp-weapon .btn-chip { padding: 4px 9px; }
   #wp-net { margin-left: auto; }
+  #wp-nc-strip { margin-top: -6px; }
+  #wp-nc-filter .btn-chip { padding: 4px 9px; display: inline-flex; align-items: center; gap: 6px; }
+  #wp-nc-filter .btn-chip .nc-dot { width: 7px; height: 7px; margin: 0; }
+  #wp-nc-filter .btn-chip.off { opacity: 0.4; text-decoration: line-through; background: transparent; border-color: var(--border); color: var(--text-dim); }
+  #wp-nc-filter .btn-chip.off:hover { opacity: 0.75; }
   @media (max-width: 640px) {
     #wp-weapon { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 3px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
     #wp-weapon .btn-chip { flex: none; }
@@ -838,6 +843,10 @@
       <div class="ctrl-strip">
         <div class="ctrl-group" id="wp-weapon" role="group" aria-label="Weapon"></div>
         <select class="ctrl-select" id="wp-net" aria-label="Network profile"></select>
+      </div>
+      <div class="ctrl-strip" id="wp-nc-strip">
+        <span class="ctrl-strip-label">Netcodes:</span>
+        <div class="ctrl-group" id="wp-nc-filter" role="group" aria-label="Filter netcodes"></div>
       </div>
       <div class="wp-verdict" id="wp-verdict" hidden></div>
       <div class="table-wrap">
@@ -2371,7 +2380,8 @@ const WPN_GROUPS = [
   ['Sniper Rifle', ['sniper']], ['Translocator', ['trans']], ['Mine Layer', ['mine']], ['Grenade Launcher', ['gl']],
   ['AVRiL', ['avril']], ['Redeemer', ['redeemer']],
 ];
-const wpState = { weapon: 'all', net: 'all', sel: null };
+const wpState = { weapon: 'all', net: 'all', sel: null, hidden: new Set() };
+const wpActiveNc = () => WP_NC.filter(nk => !wpState.hidden.has(nk));
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wpMeta = m => { const x = WEAPONS.meta[m] || [m, null, '', '']; return { label: x[0], better: x[1], desc: x[2], unit: x[3] }; };
 const wpNcMeta = nk => NETCODE_META[nk] || { name: WEAPONS.netcodes[nk] || nk, color: '#a1a1aa' };
@@ -2417,9 +2427,9 @@ function wpMarks(pts) {
   } else pts.forEach(x => { if (x[1][0] === lo) out[x[0]] = 'lean-best'; else if (x[1][0] === hi) out[x[0]] = 'lean-worst'; });
   return out;
 }
-function wpRank(s, m) {
+function wpRank(s, m, ncs = WP_NC) {
   const better = wpMeta(m).better;
-  return better ? wpMarks(WP_NC.map(nk => [nk, wpScore(s.cells[nk]?.[m], better)]).filter(x => x[1])) : {};
+  return better ? wpMarks(ncs.map(nk => [nk, wpScore(s.cells[nk]?.[m], better)]).filter(x => x[1])) : {};
 }
 const WP_MARK = { win: 'clearly best', tie: 'tied for best', behind: 'behind the best', worst: 'clearly worst',
   'lean-best': 'best value, within noise', 'lean-worst': 'worst value, within noise' };
@@ -2439,10 +2449,10 @@ function wpTestName(s) {
   return `<div class="wp-name">${esc(WEAPONS.weapons[s.weapon] || s.weapon)}</div><div class="wp-tags">${tags.join('')}</div>`;
 }
 // Verdict of a test on its main metric: who is best, or tied for best (95% ranges overlap the best one's)
-function wpVerdict(s) {
+function wpVerdict(s, ncs = WP_NC) {
   const m = s.head[0], better = m && wpMeta(m).better;
   if (!better) return { m, kind: 'desc' };
-  const pts = WP_NC.map(nk => [nk, wpScore(s.cells[nk]?.[m], better)]).filter(x => x[1]);
+  const pts = ncs.map(nk => [nk, wpScore(s.cells[nk]?.[m], better)]).filter(x => x[1]);
   if (pts.length < 2 || pts.some(x => x[1][1] == null)) return { m, kind: 'few' };
   pts.sort((a, b) => a[1][0] - b[1][0]);
   const hi = pts[0][1][2];
@@ -2468,17 +2478,17 @@ function wpVerdictHtml(v) {
   if (v.kind === 'diff') return v.best.map(nk => ncTag(nk, v.best.length === 1)).join('');
   return `<span class="wpn-none">${{ same: 'same', few: 'too few data', desc: 'not ranked' }[v.kind]}</span>`;
 }
-function renderWeaponDetail(s) {
-  const all = new Set(); WP_NC.forEach(nk => Object.keys(s.cells[nk] || {}).forEach(m => all.add(m)));
+function renderWeaponDetail(s, ncs = WP_NC) {
+  const all = new Set(); ncs.forEach(nk => Object.keys(s.cells[nk] || {}).forEach(m => all.add(m)));
   const pref = ['hit', 'base', 'proj', 'ack', 'kb', 'block', 'combo', 'tele', 'det', 'shot', 'net', 'srv', 'cli'];
   const ms = s.head.concat([...all].filter(m => !s.head.includes(m)).sort((a, b) =>
     (pref.indexOf(a.split('.')[0]) - pref.indexOf(b.split('.')[0])) || a.localeCompare(b)));
-  const warns = WP_NC.filter(nk => s.warn[nk]).map(nk => `<li><b>${esc(wpNcMeta(nk).name)}:</b> ${s.warn[nk].map(esc).join('; ')}</li>`).join('');
+  const warns = ncs.filter(nk => s.warn[nk]).map(nk => `<li><b>${esc(wpNcMeta(nk).name)}:</b> ${s.warn[nk].map(esc).join('; ')}</li>`).join('');
   return `<h4>${esc(WEAPONS.weapons[s.weapon] || s.weapon)} · ${esc(WEAPONS.aims[s.aim] || s.aim)}: all metrics <span class="chip">${esc(s.id)}</span></h4>
-    <p>Runs per netcode: ${WP_NC.map(nk => `${esc(wpNcMeta(nk).name)} ${s.runs[nk] || 0}`).join(' · ')}${s.approx ? ` · approximate: ${esc(s.approx)}` : ''}${s.claim ? ` · F51 release notes: ${esc(s.claim)} hit registration` : ''}</p>
+    <p>Runs per netcode: ${ncs.map(nk => `${esc(wpNcMeta(nk).name)} ${s.runs[nk] || 0}`).join(' · ')}${s.approx ? ` · approximate: ${esc(s.approx)}` : ''}${s.claim ? ` · F51 release notes: ${esc(s.claim)} hit registration` : ''}</p>
     ${warns ? `<ul class="bullet-list">${warns}</ul>` : ''}
-    <div class="table-wrap"><table class="lb"><thead><tr><th>Metric</th>${WP_NC.map(nk => `<th>${esc(wpNcMeta(nk).short || wpNcMeta(nk).name)}</th>`).join('')}</tr></thead><tbody>
-    ${ms.map(m => { const mm = wpMeta(m), r = wpRank(s, m); return `<tr><td class="wp-metric" title="${esc(m)}">${s.head.includes(m) ? '<b>' + esc(mm.label) + '</b>' : esc(mm.label)}<small>${esc(mm.desc)}${mm.better ? ` · better: ${{ low: 'lower', high: 'higher', one: 'closer to 1' }[mm.better]}` : ''}</small></td>${WP_NC.map(nk => wpCell(s, m, nk, r[nk])).join('')}</tr>`; }).join('')}
+    <div class="table-wrap"><table class="lb"><thead><tr><th>Metric</th>${ncs.map(nk => `<th>${esc(wpNcMeta(nk).short || wpNcMeta(nk).name)}</th>`).join('')}</tr></thead><tbody>
+    ${ms.map(m => { const mm = wpMeta(m), r = wpRank(s, m, ncs); return `<tr><td class="wp-metric" title="${esc(m)}">${s.head.includes(m) ? '<b>' + esc(mm.label) + '</b>' : esc(mm.label)}<small>${esc(mm.desc)}${mm.better ? ` · better: ${{ low: 'lower', high: 'higher', one: 'closer to 1' }[mm.better]}` : ''}</small></td>${ncs.map(nk => wpCell(s, m, nk, r[nk])).join('')}</tr>`; }).join('')}
     </tbody></table></div>`;
 }
 function wpNets() {
@@ -2499,8 +2509,8 @@ function wpTests(g) {
     .map(x => x[0]);
 }
 // The lag test is the Lightning Gun's main test: its damage lost counts as one LG test (verdict as for the weapon tests)
-function wpLagTest() {
-  const rows = GLOBAL_OVERVIEW.rows.filter(r => r.complete && r.stats.dmg?.ci && WP_NC.includes(r.nk));
+function wpLagTest(ncs = WP_NC) {
+  const rows = GLOBAL_OVERVIEW.rows.filter(r => r.complete && r.stats.dmg?.ci && ncs.includes(r.nk));
   if (rows.length < 2) return null;
   const pts = rows.map(r => [r.nk, r.stats.dmg]).sort((a, b) => a[1].v - b[1].v);
   const hi = pts[0][1].ci[1];
@@ -2509,39 +2519,39 @@ function wpLagTest() {
   return { v, cells: Object.fromEntries(pts), marks: wpMarks(pts.map(([nk, d]) => [nk, [d.v, d.ci[0], d.ci[1]]])) };
 }
 // per weapon: tests each netcode won or tied, over the tests where the netcodes differ
-function wpGroupTally(g, tests) {
-  const t = Object.fromEntries(WP_NC.map(nk => [nk, { best: 0, has: false }]));
-  const verdicts = tests.map(s => { WP_NC.forEach(nk => { if (s.cells[nk]?.[s.head[0]]) t[nk].has = true; }); return wpVerdict(s); });
-  const lag = g.keys.includes('lg') ? wpLagTest() : null;
-  if (lag) { verdicts.push(lag.v); Object.keys(lag.cells).forEach(nk => { t[nk].has = true; }); }
+function wpGroupTally(g, tests, ncs = WP_NC) {
+  const t = Object.fromEntries(ncs.map(nk => [nk, { best: 0, has: false }]));
+  const verdicts = tests.map(s => { ncs.forEach(nk => { if (s.cells[nk]?.[s.head[0]]) t[nk].has = true; }); return wpVerdict(s, ncs); });
+  const lag = g.keys.includes('lg') ? wpLagTest(ncs) : null;
+  if (lag) { verdicts.push(lag.v); Object.keys(lag.cells).forEach(nk => { if (t[nk]) t[nk].has = true; }); }
   const dec = verdicts.filter(v => v.kind === 'diff');
-  dec.forEach(v => v.best.forEach(nk => { t[nk].best++; }));
-  const top = Math.max(0, ...WP_NC.map(nk => t[nk].best));
-  return { t, lag, total: verdicts.length, decided: dec.length, same: verdicts.filter(v => v.kind === 'same').length, lead: top ? WP_NC.filter(nk => t[nk].best === top) : [] };
+  dec.forEach(v => v.best.forEach(nk => { if (t[nk]) t[nk].best++; }));
+  const top = Math.max(0, ...ncs.map(nk => t[nk].best));
+  return { t, lag, total: verdicts.length, decided: dec.length, same: verdicts.filter(v => v.kind === 'same').length, lead: top ? ncs.filter(nk => t[nk].best === top) : [] };
 }
-function wpTestRow(s, cols) {
-  const m = s.head[0], mm = wpMeta(m), r = wpRank(s, m), open = s.id === wpState.sel;
-  const warn = WP_NC.some(nk => s.warn[nk]) ? `<span class="wp-warn" title="${esc(WP_NC.filter(nk => s.warn[nk]).map(nk => wpNcMeta(nk).name + ': ' + s.warn[nk].join('; ')).join(' | '))}">⚠</span>` : '';
+function wpTestRow(s, cols, ncs = WP_NC) {
+  const m = s.head[0], mm = wpMeta(m), r = wpRank(s, m, ncs), open = s.id === wpState.sel;
+  const warn = ncs.some(nk => s.warn[nk]) ? `<span class="wp-warn" title="${esc(ncs.filter(nk => s.warn[nk]).map(nk => wpNcMeta(nk).name + ': ' + s.warn[nk].join('; ')).join(' | '))}">⚠</span>` : '';
   return `<tr data-wp="${esc(s.id)}" class="${open ? 'highlighted' : ''}" aria-expanded="${open}">
       <td>${wpTestName(s)}</td>
       <td class="wp-metric">${esc(mm.label)}${warn}<small>${mm.better ? WP_BETTER[mm.better] : 'not ranked'}</small></td>
-      ${WP_NC.map(nk => wpCell(s, m, nk, r[nk])).join('')}
-      <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(wpVerdict(s))}</div></td></tr>`
-    + (open ? `<tr class="wp-expand"><td class="wp-detail" colspan="${cols}">${renderWeaponDetail(s)}</td></tr>` : '');
+      ${ncs.map(nk => wpCell(s, m, nk, r[nk])).join('')}
+      <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(wpVerdict(s, ncs))}</div></td></tr>`
+    + (open ? `<tr class="wp-expand"><td class="wp-detail" colspan="${cols}">${renderWeaponDetail(s, ncs)}</td></tr>` : '');
 }
-function wpLagCells(L, mini) {
-  return WP_NC.map(nk => {
+function wpLagCells(L, mini, ncs = WP_NC) {
+  return ncs.map(nk => {
     const d = L.cells[nk], k = L.marks[nk];
     if (!d) return '<td class="met-cell wp-c"><span class="info-val">–</span></td>';
     const rng = `[${fmtPct(d.ci[0])}, ${fmtPct(d.ci[1])}]`;
     return `<td class="met-cell wp-c${k ? ' ' + k : ''}" title="${esc([WP_MARK[k], '95% range ' + rng].filter(Boolean).join(' · '))}"><span class="met-val">${k === 'win' ? '✓ ' : ''}${fmtPct(d.v)}</span>${mini ? '' : `<span class="met-ci">${rng}</span>`}</td>`;
   }).join('');
 }
-function wpLagRow(L) {
+function wpLagRow(L, ncs = WP_NC) {
   return `<tr data-goto="lg" title="Open Hitreg & Move">
       <td><div class="wp-name">Hitreg &amp; Move</div><div class="wp-tags"><span class="chip">body + head</span><span class="chip">all networks</span></div></td>
       <td class="wp-metric">Damage lost<small>lower is better</small></td>
-      ${wpLagCells(L)}
+      ${wpLagCells(L, false, ncs)}
       <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
 }
 const WP_BETTER = { low: 'lower is better', high: 'higher is better', one: '1 = matches the shooter' };
@@ -2561,48 +2571,57 @@ function renderWeapons() {
   document.getElementById('wp-gen').textContent = WEAPONS.generated ? `updated ${WEAPONS.generated}` : 'no data yet';
   document.getElementById('wp-weapon').innerHTML = `<button class="btn-chip${g ? '' : ' active'}" data-wpg="all" aria-pressed="${!g}">All weapons</button>`
     + groups.map(x => `<button class="btn-chip${x === g ? ' active' : ''}" data-wpg="${x.id}" aria-pressed="${x === g}">${esc(x.name)}</button>`).join('');
+  const ncs = wpActiveNc();
+  const ncFilterEl = document.getElementById('wp-nc-filter');
+  if (ncFilterEl) {
+    ncFilterEl.innerHTML = WP_NC.map(nk => {
+      const a = wpNcMeta(nk), off = wpState.hidden.has(nk);
+      return `<button class="btn-chip${off ? ' off' : ' active'}" data-wpnc="${esc(nk)}" aria-pressed="${!off}" title="${off ? 'Click to include ' + esc(a.name) : 'Click to hide ' + esc(a.name) + ' and recalculate winners'}"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</button>`;
+    }).join('') + (wpState.hidden.size ? `<button class="btn-chip" data-wpnc-reset="1" title="Show all ${WP_NC.length} netcodes">Show all (${WP_NC.length})</button>` : '');
+  }
   document.getElementById('wp-sub').textContent = g ? 'Click a test for all its numbers.' : 'Every test, per weapon: where each netcode leads (green) and lags (red). Click a test for its numbers.';
-  const ncTh = WP_NC.map(nk => { const a = wpNcMeta(nk); return `<th><span class="nc-cell"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</span></th>`; }).join('');
+  const ncTh = ncs.map(nk => { const a = wpNcMeta(nk); return `<th><span class="nc-cell"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</span></th>`; }).join('');
   const head = document.getElementById('wp-head'), body = document.getElementById('wp-body'), box = document.getElementById('wp-verdict');
   const none = cols => `<tr><td colspan="${cols}" class="info-val">No runs for this selection yet.</td></tr>`;
 
   if (!g) {   // all weapons: every test's main metric, coloured best to behind
     box.hidden = true;
-    const cols = 2 + WP_NC.length;
+    const cols = 2 + ncs.length;
     head.innerHTML = `<tr><th>Test</th>${ncTh}<th title="✓ clear winner · several names = tied · same = no measurable difference">Best</th></tr>`;
     document.getElementById('wp-table').classList.add('wp-ov');
-    const sum = Object.fromEntries(WP_NC.map(nk => [nk, { best: 0, behind: 0 }]));
+    const sum = Object.fromEntries(ncs.map(nk => [nk, { best: 0, behind: 0 }]));
     const count = marks => Object.entries(marks).forEach(([nk, k]) => {
+      if (!sum[nk]) return;
       if (k === 'win' || k === 'tie') sum[nk].best++;
       else if (k === 'behind' || k === 'worst') sum[nk].behind++;
     });
     const rowsHtml = groups.map(x => {
-      const tests = wpTests(x), L = x.keys.includes('lg') ? wpLagTest() : null;
+      const tests = wpTests(x), L = x.keys.includes('lg') ? wpLagTest(ncs) : null;
       if (!tests.length && !L) return '';
       let h = `<tr class="wp-group wp-wgroup" data-wpg="${x.id}" title="${esc(x.name)}: the weapon's page"><td colspan="${cols}">${esc(x.name)} <span class="wp-go">›</span></td></tr>`;
       if (L) {
         count(L.marks);
-        h += `<tr data-goto="lg" title="Open Hitreg & Move"><td><div class="wp-tn">Hitreg &amp; Move</div><small class="wp-tm">Damage lost · lower is better</small></td>${wpLagCells(L, true)}<td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
+        h += `<tr data-goto="lg" title="Open Hitreg & Move"><td><div class="wp-tn">Hitreg &amp; Move</div><small class="wp-tm">Damage lost · lower is better</small></td>${wpLagCells(L, true, ncs)}<td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
       }
       return h + tests.map(s => {
-        const m = s.head[0], mm = wpMeta(m), r = wpRank(s, m), open = s.id === wpState.sel;
+        const m = s.head[0], mm = wpMeta(m), r = wpRank(s, m, ncs), open = s.id === wpState.sel;
         count(r);
         return `<tr data-wp="${esc(s.id)}" class="${open ? 'highlighted' : ''}" aria-expanded="${open}">
           <td><div class="wp-tn">${esc(wpnWhat(s))}${s.approx ? ` <span class="chip warn" title="${esc(s.approx)}">approx.</span>` : ''}</div><small class="wp-tm">${esc(mm.label)}${mm.better ? ' · ' + WP_BETTER[mm.better] : ''}</small></td>
-          ${WP_NC.map(nk => wpCell(s, m, nk, r[nk], true)).join('')}
-          <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(wpVerdict(s))}</div></td></tr>`
-          + (open ? `<tr class="wp-expand"><td class="wp-detail" colspan="${cols}">${renderWeaponDetail(s)}</td></tr>` : '');
+          ${ncs.map(nk => wpCell(s, m, nk, r[nk], true)).join('')}
+          <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(wpVerdict(s, ncs))}</div></td></tr>`
+          + (open ? `<tr class="wp-expand"><td class="wp-detail" colspan="${cols}">${renderWeaponDetail(s, ncs)}</td></tr>` : '');
       }).join('');
     }).join('');
-    body.innerHTML = rowsHtml ? `<tr class="wp-sum" title="Tests where the netcode is best or tied for best · measurably behind the best"><td>Best · behind</td>${WP_NC.map(nk => `<td><span class="g">${sum[nk].best}</span> · <span class="r">${sum[nk].behind}</span></td>`).join('')}<td></td></tr>` + rowsHtml : none(cols);
+    body.innerHTML = rowsHtml ? `<tr class="wp-sum" title="Tests where the netcode is best or tied for best · measurably behind the best"><td>Best · behind</td>${ncs.map(nk => `<td><span class="g">${sum[nk].best}</span> · <span class="r">${sum[nk].behind}</span></td>`).join('')}<td></td></tr>` + rowsHtml : none(cols);
     return;
   }
 
   // one weapon: the verdict, then its tests (grouped by network)
   document.getElementById('wp-table').classList.remove('wp-ov');
-  const tests = wpTests(g), T = wpGroupTally(g, tests), cols = 3 + WP_NC.length;
+  const tests = wpTests(g), T = wpGroupTally(g, tests, ncs), cols = 3 + ncs.length;
   box.hidden = false;
-  const others = WP_NC.filter(nk => T.t[nk].has).sort((a, b) => T.t[b].best - T.t[a].best)
+  const others = ncs.filter(nk => T.t[nk].has).sort((a, b) => T.t[b].best - T.t[a].best)
     .map(nk => `${esc(wpNcMeta(nk).short || wpNcMeta(nk).name)} <b>${T.t[nk].best}</b>`).join(' · ');
   box.innerHTML = T.decided
     ? `<div><div class="wpv-label">Best ${esc(g.name)}</div><div class="wpv-names">${T.lead.map(nk => { const a = wpNcMeta(nk); return `<span><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.name)}</span>`; }).join('')}</div></div>
@@ -2611,10 +2630,10 @@ function renderWeapons() {
   head.innerHTML = `<tr><th>Test</th><th>Main metric</th>${ncTh}<th title="✓ clear winner · several names = tied · same = no measurable difference">Best</th></tr>`;
   const multi = new Set(tests.map(s => s.net)).size > 1;
   let net = null;
-  body.innerHTML = (T.lag ? wpLagRow(T.lag) : '') + tests.map(s => {
+  body.innerHTML = (T.lag ? wpLagRow(T.lag, ncs) : '') + tests.map(s => {
     let grp = '';
     if (multi && s.net !== net) { net = s.net; grp = `<tr class="wp-group"><td colspan="${cols}">Network: ${esc(WP_NETS[s.net] || s.net)}</td></tr>`; }
-    return grp + wpTestRow(s, cols);
+    return grp + wpTestRow(s, cols, ncs);
   }).join('') || none(cols);
 }
 function wpPick(id) {
@@ -2643,6 +2662,16 @@ document.getElementById('wp-body').addEventListener('click', e => {
 document.getElementById('wp-weapon').addEventListener('click', e => {
   const b = e.target.closest('[data-wpg]');
   if (b) wpPick(b.dataset.wpg);
+});
+document.getElementById('wp-nc-filter')?.addEventListener('click', e => {
+  const rst = e.target.closest('[data-wpnc-reset]');
+  if (rst) { wpState.hidden.clear(); renderWeapons(); return; }
+  const b = e.target.closest('[data-wpnc]');
+  if (!b) return;
+  const nk = b.dataset.wpnc;
+  if (wpState.hidden.has(nk)) wpState.hidden.delete(nk);
+  else if (wpActiveNc().length > 1) wpState.hidden.add(nk);
+  renderWeapons();
 });
 document.getElementById('wp-net').addEventListener('change', e => { wpState.net = e.target.value; renderWeapons(); });
 
