@@ -222,8 +222,8 @@ AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move", "lie-b
 
 
 def pkey(cls):
-    """A projectile class without the netcode's fake-copy marker: the client's own copy pairs with the server's."""
-    return re.sub(r"Fake_", "", cls or "")
+    """A projectile class without the netcode's fake/predicted-copy marker: the client's own copy pairs with the server's."""
+    return re.sub(r"Fake_|Predicted$", "", cls or "")
 
 
 def replaced_ends(projs, ends):
