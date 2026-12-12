@@ -174,8 +174,8 @@
       "short": "Stock",
       "principle": "No compensation",
       "color": "#a1a1aa",
-      "author": "Epic Games",
-      "version": "UT2004 3369",
+      "author": "Epic Games / OldUnreal",
+      "version": "UT2004 3374 (Preview 23)",
       "tag": "UT2004 without ping compensation",
       "desc": "Vanilla UT2004: the server checks shots against the live target position when the packet arrives."
     }
