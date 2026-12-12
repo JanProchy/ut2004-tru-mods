@@ -731,31 +731,31 @@
   .rep-status.ok { color: #34d399; }
   .rep-status.bad { color: #fca5a5; }
   /* Inbound & Asymmetric visual schema */
-  .ing-stack { display: flex; flex-direction: column; gap: 12px; }
+  .ing-stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .ing-base { font-size: 11.5px; color: var(--text-faint); text-align: center; padding: 2px 0; font-family: var(--mono); }
-  .ing-card { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .ing-hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .ing-htitle { font-weight: 600; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 8px; }
-  .ing-badge { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; font-family: var(--mono); letter-spacing: 0.03em; }
+  .ing-card { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; }
+  .ing-hdr { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .ing-htitle { font-weight: 600; font-size: 13px; color: #fff; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ing-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; font-family: var(--mono); letter-spacing: 0.03em; }
   .ing-b-egress { background: rgba(88, 166, 255, 0.16); color: var(--ice); }
   .ing-b-sym { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
   .ing-b-asym { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
-  .ing-rtt { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); }
-  .ing-diag { display: grid; grid-template-columns: 118px 1fr 118px; align-items: center; gap: 12px; }
-  .ing-node { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 12px 8px; text-align: center; }
-  .ing-nname { font-weight: 600; font-size: 12.5px; color: #fff; }
-  .ing-nsub { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
-  .ing-lanes { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .ing-lane { display: flex; flex-direction: column; gap: 4px; }
-  .ing-lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-faint); padding: 0 2px; }
+  .ing-rtt { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .ing-diag { display: grid; grid-template-columns: 74px 1fr 74px; align-items: center; gap: 8px; }
+  .ing-node { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 9px 5px; text-align: center; }
+  .ing-nname { font-weight: 600; font-size: 11.5px; color: #fff; }
+  .ing-nsub { font-size: 9.5px; color: var(--text-faint); margin-top: 2px; }
+  .ing-lanes { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+  .ing-lane { display: flex; flex-direction: column; gap: 3px; }
+  .ing-lbl { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--text-faint); padding: 0 2px; }
   .ing-lbl b { color: var(--text); font-weight: 600; }
-  .ing-arrow { position: relative; height: 24px; display: flex; align-items: center; }
+  .ing-arrow { position: relative; height: 22px; display: flex; align-items: center; }
   .ing-line { width: 100%; height: 2.5px; border-radius: 2px; }
   .ing-l-up { background: var(--ice); }
   .ing-l-dn { background: var(--emerald); }
   .ing-l-as { background: #c084fc; }
   .ing-l-cl { background: var(--border-strong); }
-  .ing-pill { position: absolute; left: 50%; transform: translateX(-50%); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 5px; padding: 2px 9px; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  .ing-pill { position: absolute; left: 50%; transform: translateX(-50%); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 5px; padding: 2px 7px; font-family: var(--mono); font-size: 10px; white-space: nowrap; }
   .ing-p-up { border-color: rgba(88, 166, 255, 0.7); color: #93c5fd; }
   .ing-p-dn { border-color: rgba(16, 185, 129, 0.7); color: #6ee7b7; }
   .ing-p-as { border-color: rgba(192, 132, 252, 0.7); color: #d8b4fe; }
@@ -764,13 +764,16 @@
   .ing-tip-l { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--border-strong); flex-shrink: 0; }
   .ing-tip-lg { border-right-color: var(--emerald); }
   .ing-tip-la { border-right-color: #c084fc; }
-  .ing-note { margin-top: 10px; font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .ing-note { margin-top: auto; padding-top: 11px; font-size: 11.5px; color: var(--text-dim); line-height: 1.45; }
   .ing-note b { color: var(--text); font-weight: 600; }
+  @media (max-width: 1080px) {
+    .ing-stack { grid-template-columns: 1fr; max-width: 680px; }
+  }
   @media (max-width: 640px) {
-    .ing-diag { grid-template-columns: 74px 1fr 74px; gap: 6px; }
+    .ing-diag { grid-template-columns: 68px 1fr 68px; gap: 6px; }
     .ing-node { padding: 8px 4px; }
     .ing-nname { font-size: 11px; }
-    .ing-nsub { font-size: 9.5px; }
+    .ing-nsub { font-size: 9px; }
     .ing-pill { font-size: 9.5px; padding: 1px 6px; }
     .ing-lbl span:last-child { display: none; }
   }
