@@ -495,6 +495,21 @@
   .rk-custom-bar[hidden] { display: none; }
   .weight-pill.off { opacity: 0.48; }
   .rk th.col-off { opacity: 0.45; }
+  .priv-badge {
+    margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+    font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.42); color: #fbbf24; white-space: nowrap;
+  }
+  .admin-preview-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; margin-bottom: 14px; border-radius: 10px;
+    background: rgba(251, 191, 36, 0.10); border: 1px solid rgba(251, 191, 36, 0.36);
+    font-size: 12.5px; color: #fde68a;
+  }
+  .admin-preview-bar[hidden] { display: none; }
+  .admin-preview-bar.pub-hint { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28); color: var(--text-dim); }
+  .admin-preview-bar a { color: #fff; font-family: var(--mono); font-size: 11.5px; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); }
+  .admin-preview-bar a:hover { background: rgba(255,255,255,0.16); }
   .rk-foot { font-size: 11.5px; color: var(--text-faint); margin-top: 10px; line-height: 1.5; }
   .rk-foot b { color: var(--text-dim); }
   .rk-how { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
@@ -715,6 +730,50 @@
   .rep-status { font-size: 12.5px; color: var(--text-dim); }
   .rep-status.ok { color: #34d399; }
   .rep-status.bad { color: #fca5a5; }
+  /* Inbound & Asymmetric visual schema */
+  .ing-stack { display: flex; flex-direction: column; gap: 12px; }
+  .ing-base { font-size: 11.5px; color: var(--text-faint); text-align: center; padding: 2px 0; font-family: var(--mono); }
+  .ing-card { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .ing-hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ing-htitle { font-weight: 600; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .ing-badge { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; font-family: var(--mono); letter-spacing: 0.03em; }
+  .ing-b-egress { background: rgba(88, 166, 255, 0.16); color: var(--ice); }
+  .ing-b-sym { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .ing-b-asym { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+  .ing-rtt { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); }
+  .ing-diag { display: grid; grid-template-columns: 118px 1fr 118px; align-items: center; gap: 12px; }
+  .ing-node { background: var(--bg-inset); border: 1px solid var(--border); border-radius: 8px; padding: 12px 8px; text-align: center; }
+  .ing-nname { font-weight: 600; font-size: 12.5px; color: #fff; }
+  .ing-nsub { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+  .ing-lanes { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .ing-lane { display: flex; flex-direction: column; gap: 4px; }
+  .ing-lbl { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-faint); padding: 0 2px; }
+  .ing-lbl b { color: var(--text); font-weight: 600; }
+  .ing-arrow { position: relative; height: 24px; display: flex; align-items: center; }
+  .ing-line { width: 100%; height: 2.5px; border-radius: 2px; }
+  .ing-l-up { background: var(--ice); }
+  .ing-l-dn { background: var(--emerald); }
+  .ing-l-as { background: #c084fc; }
+  .ing-l-cl { background: var(--border-strong); }
+  .ing-pill { position: absolute; left: 50%; transform: translateX(-50%); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 5px; padding: 2px 9px; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  .ing-p-up { border-color: rgba(88, 166, 255, 0.7); color: #93c5fd; }
+  .ing-p-dn { border-color: rgba(16, 185, 129, 0.7); color: #6ee7b7; }
+  .ing-p-as { border-color: rgba(192, 132, 252, 0.7); color: #d8b4fe; }
+  .ing-p-cl { color: var(--text-dim); }
+  .ing-tip-r { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--ice); flex-shrink: 0; }
+  .ing-tip-l { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--border-strong); flex-shrink: 0; }
+  .ing-tip-lg { border-right-color: var(--emerald); }
+  .ing-tip-la { border-right-color: #c084fc; }
+  .ing-note { margin-top: 10px; font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .ing-note b { color: var(--text); font-weight: 600; }
+  @media (max-width: 640px) {
+    .ing-diag { grid-template-columns: 74px 1fr 74px; gap: 6px; }
+    .ing-node { padding: 8px 4px; }
+    .ing-nname { font-size: 11px; }
+    .ing-nsub { font-size: 9.5px; }
+    .ing-pill { font-size: 9.5px; padding: 1px 6px; }
+    .ing-lbl span:last-child { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -750,6 +809,7 @@
 
   <!-- ==================== RESULTS (landing) ==================== -->
   <section class="panel active" id="tab-results" role="tabpanel">
+    <div class="admin-preview-bar" id="admin-preview-bar" hidden></div>
     <div class="winner-hero" id="winner-hero"></div>
 
     <div class="card block">
@@ -1199,20 +1259,73 @@
         <div class="card-title-row">
           <div class="card-title">How the 3 network modes differ</div>
         </div>
-        <div class="card-sub">Every packet travels in one of two directions: <b>UP</b> (your shots &amp; movement to the server) or <b>DOWN</b> (enemy positions &amp; animations replicated to your screen).</div>
+        <div class="card-sub">Every packet travels in one of two directions: <b>UP</b> (your shots &amp; movement to the server) or <b>DOWN</b> (enemy positions &amp; animations replicated to your screen). All delays below are added on top of the real ~17 ms symmetric path (~8.5 ms each way).</div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:2px 0 4px">
-        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-          <div style="color:#60a5fa;font-weight:600;margin-bottom:6px;font-size:13.5px">1. Egress-only (~42 ms RTT)</div>
-          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +25±8 ms, 0.5% loss · <b>DOWN:</b> clean (~8.5 ms).<br>Enemy movement arrives steadily; only outgoing shots/moves are delayed and jittered.</div>
+      <div class="ing-stack">
+        <div class="ing-card">
+          <div class="ing-hdr">
+            <div class="ing-htitle"><span class="ing-badge ing-b-egress">1. EGRESS</span> Standard suite baseline (outbound only)</div>
+            <div class="ing-rtt">~33.5 ms up · ~8.5 ms down · ~42 ms RTT</div>
+          </div>
+          <div class="ing-diag">
+            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
+            <div class="ing-lanes">
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
+                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+25±8 ms · 0.5% loss</div></div>
+              </div>
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>no netem</span></div>
+                <div class="ing-arrow"><div class="ing-tip-l"></div><div class="ing-line ing-l-cl"></div><div class="ing-pill ing-p-cl">clean (~8.5 ms)</div></div>
+              </div>
+            </div>
+            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
+          </div>
+          <div class="ing-note"><b>What it feels like:</b> enemy movement arrives cleanly; only your outgoing shots and movement commands are delayed &amp; jittered.</div>
         </div>
-        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-          <div style="color:#4ade80;font-weight:600;margin-bottom:6px;font-size:13.5px">2. Symmetric (~41 ms RTT)</div>
-          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +12±4 ms, 0.25% loss · <b>DOWN:</b> +12±4 ms, 0.25% loss.<br>Same total ping as Egress-only, but jitter and loss hit <b>both</b> directions (realistic internet link).</div>
+
+        <div class="ing-card">
+          <div class="ing-hdr">
+            <div class="ing-htitle"><span class="ing-badge ing-b-sym">2. SYM</span> Symmetric (both directions equal)</div>
+            <div class="ing-rtt">~20.5 ms up · ~20.5 ms down · ~41 ms RTT</div>
+          </div>
+          <div class="ing-diag">
+            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
+            <div class="ing-lanes">
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
+                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+12±4 ms · 0.25% loss</div></div>
+              </div>
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>ifb0 ingress</span></div>
+                <div class="ing-arrow"><div class="ing-tip-l ing-tip-lg"></div><div class="ing-line ing-l-dn"></div><div class="ing-pill ing-p-dn">+12±4 ms · 0.25% loss</div></div>
+              </div>
+            </div>
+            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
+          </div>
+          <div class="ing-note"><b>What it feels like:</b> same ~41 ms ping as Egress, but jitter &amp; packet loss happen in <b>both</b> directions (realistic normal connection).</div>
         </div>
-        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-          <div style="color:#fbbf24;font-weight:600;margin-bottom:6px;font-size:13.5px">3. Asymmetric (~62 ms RTT)</div>
-          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +15±4 ms, 0.25% loss · <b>DOWN:</b> +30±8 ms, 0.5% loss.<br>Delayed, jittery enemy replication coming in while shots reach the server faster. Also tested at 0 jitter (<b>15/30 ms const</b>) to separate asymmetry from inbound jitter.</div>
+
+        <div class="ing-card">
+          <div class="ing-hdr">
+            <div class="ing-htitle"><span class="ing-badge ing-b-asym">3. ASYM</span> Slow download, faster upload</div>
+            <div class="ing-rtt">~23.5 ms up · ~38.5 ms down · ~62 ms RTT</div>
+          </div>
+          <div class="ing-diag">
+            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
+            <div class="ing-lanes">
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
+                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+15±4 ms · 0.25% loss</div></div>
+              </div>
+              <div class="ing-lane">
+                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>ifb0 ingress</span></div>
+                <div class="ing-arrow"><div class="ing-tip-l ing-tip-la"></div><div class="ing-line ing-l-as"></div><div class="ing-pill ing-p-as">+30±8 ms · 0.5% loss</div></div>
+              </div>
+            </div>
+            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
+          </div>
+          <div class="ing-note"><b>What it feels like:</b> enemy replication arrives late &amp; jittery, while your shots reach the server faster. Also tested at 0 jitter (<b>15/30 ms const</b>) to separate pure asymmetry from inbound jitter.</div>
         </div>
       </div>
     </div>
@@ -1226,7 +1339,7 @@
           <div class="card-title">Netcodes</div>
           <div class="ctrl-group"><span class="pill ice" id="ncl-suite"></span></div>
         </div>
-        <div class="card-sub">A full test of one netcode takes about 2.5 hours: 138 runs of 4 minutes on 4 bench machines.</div>
+        <div class="card-sub">A full test of one netcode takes about 2.8 hours: 147 runs of 4 minutes on 4 bench machines (Hitreg, Weapons, Client trust &amp; Inbound).</div>
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
@@ -3161,6 +3274,25 @@ function lgUpdated() {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
 }
 
+const PRIV_SET = new Set(typeof NETCODE_PRIVATE_KEYS !== 'undefined' && Array.isArray(NETCODE_PRIVATE_KEYS) ? NETCODE_PRIVATE_KEYS : []);
+const IS_ADMIN_VIEW = typeof NETCODE_ADMIN_PREVIEW !== 'undefined' && !!NETCODE_ADMIN_PREVIEW;
+(function initAdminPreviewBar() {
+  const bar = document.getElementById('admin-preview-bar');
+  if (!bar) return;
+  if (IS_ADMIN_VIEW) {
+    const n = PRIV_SET.size;
+    bar.innerHTML = `<span><b>Admin preview</b> · ${n ? `showing ${n} hidden netcode${n === 1 ? '' : 's'} not visible on public /netcode/` : 'all netcodes are currently public'}</span><a href="/netcode/">View public /netcode/ →</a>`;
+    bar.hidden = false;
+  } else if (window.TRU && window.TRU.me) {
+    window.TRU.me.then(m => {
+      if (!m || !m.admin) return;
+      bar.classList.add('pub-hint');
+      bar.innerHTML = `<span><b>Public view</b> · you are viewing what visitors see</span><a href="/netcode/admin/">Open admin preview →</a>`;
+      bar.hidden = false;
+    }).catch(() => {});
+  }
+})();
+
 let rkMode = 'competitive';
 let rkWeightMode = 'weighted';
 const RK_WEIGHT_PRESETS = {
@@ -3381,7 +3513,7 @@ function renderResults() {
         </td></tr>` : '';
       return `<tr data-show-nc="${r.nk}" class="${open ? 'rk-open' : ''}" aria-expanded="${open}" title="${esc(rowTip)}">
         <td class="rank-num">${r.dispPlace === 1 ? TROPHY_SVG : (r.dispPlace ?? '–')}</td>
-        <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
+        <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${PRIV_SET.has(r.nk) ? `<small class="priv-badge" title="Hidden on public /netcode/ — visible in Admin preview only">Admin only</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
         <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
         <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
         <td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>
@@ -3452,10 +3584,21 @@ function ncCov(c, color, lbl) {
   const pct = Math.round(100 * c.done / c.total);
   return `<div class="ncl-cov"><span class="ncl-cov-lbl">${lbl}</span><div class="track"><div class="fill" style="width:${pct}%;background:${esc(color)}"></div></div>${c.done}/${c.total}</div>`;
 }
+function ncExtraCov(n) {
+  const lieRow = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes[n.key] : null;
+  const lieDone = lieRow ? ['head', 'high', 'body', 'wall'].filter(k => lieRow[k] && lieRow[k].shots > 0).length : 0;
+  const ingRow = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes[n.key] : null;
+  const ingDone = ingRow ? ['in-body-const', 'in-body-sym', 'in-body-asym', 'in-head-sym', 'in-head-asym'].filter(k => ingRow[k] && ingRow[k].shots > 0).length : 0;
+  const tr = { done: Math.max(n.cov?.trust?.done || 0, lieDone), total: n.cov?.trust?.total || 4, last: n.cov?.trust?.last || null };
+  const inb = { done: Math.max(n.cov?.inbound?.done || 0, ingDone), total: n.cov?.inbound?.total || 5, last: n.cov?.inbound?.last || null };
+  return { tr, inb };
+}
 function ncStatus(n) {
   if (!n.cov) return n.key in NETCODE_META ? '<span class="pill live">in the results</span>' : '';
-  const done = n.cov.lag.done + n.cov.weapons.done, total = n.cov.lag.total + n.cov.weapons.total;
-  const last = [n.cov.lag.last, n.cov.weapons.last].filter(Boolean).sort().pop();
+  const { tr, inb } = ncExtraCov(n);
+  const done = n.cov.lag.done + n.cov.weapons.done + tr.done + inb.done;
+  const total = n.cov.lag.total + n.cov.weapons.total + tr.total + inb.total;
+  const last = [n.cov.lag.last, n.cov.weapons.last, tr.last, inb.last].filter(Boolean).sort().pop();
   const pill = done >= total ? '<span class="pill live">suite complete</span>'
     : done ? `<span class="pill gold">suite ${Math.round(100 * done / total)} % done</span>` : '<span class="pill">waiting for the bench</span>';
   const old = SRC[n.key]?.previous;
@@ -3464,8 +3607,10 @@ function ncStatus(n) {
   return `${pill}<small>${where}${last ? ' · last run ' + ncDay(last) : ''}</small>`;
 }
 function renderNetcodes() {
-  document.getElementById('ncl-suite').textContent = SUITE ? `suite ${SUITE.name} · ${SUITE.lag + SUITE.weapons} runs each` : 'lineup';
+  const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)) : 0;
+  document.getElementById('ncl-suite').textContent = SUITE ? `suite ${SUITE.name} · ${sTotal} runs each` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
+    const { tr, inb } = ncExtraCov(n);
     const pc = (n.pros?.length || n.cons?.length) ? `<div class="ncl-pc">
         ${n.pros?.length ? `<ul class="pc-list pro">${n.pros.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
         ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
@@ -3473,7 +3618,7 @@ function renderNetcodes() {
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}</div></td>
+      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }

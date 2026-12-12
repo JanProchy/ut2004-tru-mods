@@ -30,7 +30,8 @@ s = new.read_text()
 # RAW is one line: without re.S, so the match can't run on into the page code below it
 for pat, fl in ((r"^const RAW = \{.*\};$", re.M),
                 (r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/", re.S),
-                (r"/\* LIE:BEGIN[^\n]*\*/\n.*?\n/\* LIE:END \*/", re.S)):
+                (r"/\* LIE:BEGIN[^\n]*\*/\n.*?\n/\* LIE:END \*/", re.S),
+                (r"/\* INGRESS:BEGIN[^\n]*\*/\n.*?\n/\* INGRESS:END \*/", re.S)):
     m = re.search(pat, pub, fl)
     if m and re.search(pat, s, fl):
         s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=fl)
@@ -40,11 +41,33 @@ fi
 python3 -I "$HERE/showcase-lag.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --html "$NEW" || true
-if [[ "${1:-}" != --force && -s "$PUB" ]] && cmp -s "$NEW" "$PUB"; then
+python3 -I "$HERE/showcase-ingress.py" --html "$NEW" || true
+# Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
+PRIV_FILE="$STATE/private.txt"
+PRIV_NEW="$STATE/private.new.txt"
+python3 -I - "$PRIV_FILE" "$PRIV_NEW" <<'EOF'
+import json, os, sys, urllib.request
+from pathlib import Path
+old_f, new_f = Path(sys.argv[1]), Path(sys.argv[2])
+url = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
+tok_f = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
+val = old_f.read_text().strip() if old_f.exists() else ""
+if url and tok_f.exists():
+    try:
+        req = urllib.request.Request(f"{url}/api/runner/visibility", headers={"Authorization": f"Bearer {tok_f.read_text().strip()}"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            keys = json.loads(r.read().decode()).get("private") or []
+            val = ",".join(sorted(str(k) for k in keys if k))
+    except Exception as e:
+        print(f"publish: visibility fetch failed (keeping previous list): {e}", file=sys.stderr)
+new_f.write_text(val + "\n")
+EOF
+if [[ "${1:-}" != --force && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
   echo "publish: no change"
-  rm -f "$NEW"
+  rm -f "$NEW" "$PRIV_NEW"
   exit 0
 fi
-NETCODE_HTML="$NEW" bash "$SERVER/public-web/deploy/deploy.sh"
+NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" bash "$SERVER/public-web/deploy/deploy.sh"
 mv "$NEW" "$PUB"
+mv "$PRIV_NEW" "$PRIV_FILE"
 echo "publish: deployed $(date -u +%FT%TZ)"
