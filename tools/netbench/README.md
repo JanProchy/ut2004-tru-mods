@@ -1,6 +1,6 @@
-# NetBench: Lightning Gun Hit-Registration Benchmark
+# NetBench: Automated UT2004 Netcode Benchmark
 
-Repeatable benchmark measuring how many client-seen Lightning Gun hits are actually registered by the server. Runs identical scenarios against stock netcode, upstream WSUTComp, and our TRUnet fork.
+Repeatable benchmark measuring hit registration, movement smoothness, all 22 weapon fire modes, and lying-client server validation across 13 UT2004 netcodes (Stock, WSUTComp V34, UTComp v20, UTComp 1.8b, HexedNET, NetcodePlus, F51 HitReg, MiA NewNet, TUS modes, and TRUnet). Live results: [therealunreal.net/netcode/](https://therealunreal.net/netcode/).
 
 Bench t21 extends it to every weapon and fire mode (hit registration, projectile sync, knockback, shield angle, translocator); see [All Weapons](#all-weapons-bench-t21) and the design doc [`docs/netbench/universal-benchmark.md`](../../docs/netbench/universal-benchmark.md).
 

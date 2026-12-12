@@ -1,44 +1,92 @@
-# ut2004-tru-mods
+<p align="center">
+  <img src="docs/assets/tru-emblem.png" alt="The Real Unreal emblem" width="76" height="76">
+</p>
 
-UT2004 server packages, the **TRUnet** netcode and the **NetBench** automated benchmark from **[The Real Unreal](https://therealunreal.net/)** (TAM / AM / iTAM, Duel and TDM servers, EU).
+<h1 align="center">ut2004-tru-mods</h1>
 
-**Live benchmark results:** [therealunreal.net/netcode/](https://therealunreal.net/netcode/)
+<p align="center">
+  UT2004 server packages, the <b>TRUnet</b> netcode, and the <b>NetBench</b> automated benchmark suite<br>
+  from <a href="https://therealunreal.net/"><b>The Real Unreal</b></a> (EU TAM / AM / iTAM, Duel &amp; TDM servers).
+</p>
 
-Everything targets UT2004 3369/3374 (OldUnreal) dedicated servers. Package names carry a version suffix (`TRUTAM_v14`, `TRUUTComp_v14`, test builds `…_tN`), so a new build never collides with what clients already have cached.
+<p align="center">
+  <a href="https://therealunreal.net/netcode/"><img src="https://img.shields.io/badge/Live_Benchmark-therealunreal.net%2Fnetcode-ef4444?style=flat-square" alt="Live Benchmark"></a>
+  <a href="https://therealunreal.net/netcode/netbench.json"><img src="https://img.shields.io/badge/Raw_Data-netbench.json-38bdf8?style=flat-square" alt="Raw JSON Data"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=flat-square" alt="GPL-3.0 License"></a>
+  <img src="https://img.shields.io/badge/UT2004-OldUnreal_3369%2F3374-a855f7?style=flat-square" alt="UT2004 OldUnreal">
+</p>
 
-## What is here
+---
 
-| Path | What |
+## Live Benchmark Results
+
+Compare **13 UT2004 netcodes** across identical automated scenarios, random seeds, and `tc netem` network profiles at **[therealunreal.net/netcode/](https://therealunreal.net/netcode/)**:
+
+- **Hitreg & Move** — 76 four-minute scenarios per netcode (body unregs, dropped headshots, damage lost, honest near-miss ghost hits, and movement smoothness in snaps/min; 90 Hz + 120 Hz core comparison).
+- **Weapons** — 62 four-minute scenarios covering **all 22 UT2004 weapon fire modes** (hitscan, projectiles, splash, Shock combos, knockback/self-knockback delay, Shield Gun angle, Translocator teleport delay).
+- **Client trust** — netcode-agnostic lying-client stress test measuring server-side validation bounds (`fake headshots`, `fake hits above/beside target`, `wallbang LOS`) if client-side anti-cheat (AntiTCC) is bypassed.
+
+Machine-readable exports are updated automatically alongside the site: [`netbench.json`](https://therealunreal.net/netcode/netbench.json) · [`netbench.md`](https://therealunreal.net/netcode/netbench.md).
+
+---
+
+## TRUnet in One Paragraph
+
+**TRUnet** is built on [WSUTComp V34](https://github.com/zenakuten/WSUTComp)'s NewNet server rewind with client-gated, server-bounded improvements:
+
+- **Adaptive headshot tolerance** across the ±time search window (`1.45×` head radius grounded, `1.90×` airborne/dodging on Lightning Gun & Classic Sniper) to recover headshots lost to UE2.5's simplified server pose estimate.
+- **Tight line-of-sight body near-miss tolerance** (`2 UU` grounded, `4 UU` airborne on Lightning Gun, Classic Sniper & Shock primary), guarded by `FastTrace` and teleport checks.
+- **Rewound projectile `ProcessTouch`** on Link plasma, Bio, Flak alt, and Rocket pawn hits.
+- **Per-shot server telemetry (`TRUNET`)** logging every tolerance-assisted hit for auditability.
+
+Everything is maintained as a clean, auditable patch series against upstream `WSUTComp` / `WS3SPN` tags (`mod/patches/`), with versioned package names (`TRUTAM_v14`, `TRUUTComp_v14`) so new releases never collide with cached client packages.
+
+---
+
+## Repository Layout
+
+| Path | Description |
 |---|---|
-| [`mod/`](mod/README.md) | WS3SPN / WSUTComp fork as a patch series on upstream tags (`V34`): **TRUTAM** (TAM/AM/Freon) and **TRUUTComp** (UTComp with **TRUnet**), plus build and deploy scripts |
-| [`mod/patches/wsutcomp/`](mod/patches/wsutcomp/) | TRUnet patches on WSUTComp V34: per-shot `TRUNET` telemetry, adaptive headshot & tight body tolerance, rewound projectile `ProcessTouch`, UTComp settings import |
-| [`mod/patches/ws3spn/`](mod/patches/ws3spn/) | TAM fixes and features: admin menu save, skin and rank titles, camper kick fix, bots, force-res, Elo changes, Speed/Berserk combo fix |
-| [`mod/itam/`](mod/itam/README.md) | **TRUiTAM**: instagib Team ArenaMaster with several lives per round |
-| [`mod/welcome/`](mod/welcome/README.md) | **TRUWelcome**: short join overlay with emblem, player/game/map line and jingle |
-| [`mod/browser/`](mod/browser/README.md) | **TRUBrowser**: server-only package that lists TAM servers in the Deathmatch tab of the server browser |
-| [`mod/compimport/`](mod/compimport/README.md) | **TRUCompImport**: first-run import of brightskins, forced models and coloured names from other UTComp installs |
+| [`mod/`](mod/README.md) | WS3SPN / WSUTComp fork as a patch series on upstream tags (`V34`): **TRUTAM** (TAM/AM/Freon) and **TRUUTComp** (**TRUnet**), plus isolated build & deploy scripts |
+| [`mod/patches/wsutcomp/`](mod/patches/wsutcomp/) | TRUnet patches on WSUTComp V34: `TRUNET` shot telemetry, adaptive head & tight body tolerance, rewound projectile hits, UTComp settings import |
+| [`mod/patches/ws3spn/`](mod/patches/ws3spn/) | TAM fixes & features: admin menu save, skin/rank titles, camper kick fix, bots, force-res, Elo, Speed/Berserk combo fix |
+| [`mod/itam/`](mod/itam/README.md) | **TRUiTAM** — instagib Team ArenaMaster with multiple lives per round |
+| [`mod/welcome/`](mod/welcome/README.md) | **TRUWelcome** — join overlay with emblem, server/map info, and jingle |
+| [`mod/browser/`](mod/browser/README.md) | **TRUBrowser** — server-only package listing TAM servers in the Deathmatch browser tab |
+| [`mod/compimport/`](mod/compimport/README.md) | **TRUCompImport** — first-run import of brightskins, forced models, and coloured names from other UTComp installs |
 | [`mod/duel/`](mod/duel/README.md) | Duel (1v1) map-vote entry for a shared TAM server |
-| [`tools/netbench/`](tools/netbench/README.md) | **NetBench**: automated 13-netcode benchmark — **Hitreg & Move** (LG hitreg + movement smoothness), **Weapons** (all 22 fire modes), and **Client trust** (lying-client exploit stress test), using headless Linux clients and `tc netem` |
-| [`tools/client-shots/`](tools/client-shots/README.md) | Headless UT2004 client in Docker for screenshots and automated online tests |
-| `tools/ueexports.py` | Lists UE2 package exports, for diffing two builds |
-| [`docs/trunet/`](docs/trunet/README.md) | **TRUnet research write-up**: how UT2004 registers hitscan shots, NetBench method, TRUnet evolution, and client trust analysis |
-| [`docs/research/`](docs/research/) | Original research notes and benchmark reports |
-| [`docs/netbench-showcase.html`](docs/netbench-showcase.html) | Interactive showcase page published at [therealunreal.net/netcode/](https://therealunreal.net/netcode/) |
+| [`tools/netbench/`](tools/netbench/README.md) | **NetBench** — automated 13-netcode benchmark harness (`TRUNetBench` mutator, headless Docker clients, `tc netem`, `suite.py`, `analyze.py`, `wmetrics.py`) |
+| [`tools/client-shots/`](tools/client-shots/README.md) | Headless UT2004 client in Docker for automated screenshots and online tests |
+| [`skills/netbench-results/`](skills/netbench-results/SKILL.md) | **AI Agent Skill** teaching coding agents how to fetch and interpret NetBench results |
+| [`docs/trunet/`](docs/trunet/README.md) | Research write-up: UE2.5 hitscan registration, NetBench methodology, TRUnet evolution, and client trust |
+| [`docs/netbench-showcase.html`](docs/netbench-showcase.html) | Interactive showcase source published at [therealunreal.net/netcode/](https://therealunreal.net/netcode/) |
 
-## TRUnet in one paragraph
+---
 
-TRUnet is built on WSUTComp V34's NewNet server rewind with client-gated, server-bounded improvements: an adaptive headshot tolerance across the ±time search window (`1.45×` head radius grounded, `1.90×` airborne/dodging on LG & Classic Sniper), a tight line-of-sight body near-miss tolerance (`2 UU` grounded, `4 UU` airborne on LG, Classic Sniper and Shock primary), and immediate `ProcessTouch` on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket). All tolerances are gated on hits the shooter's client actually saw, bounded by server geometry, and logged per shot (`TRUNET` telemetry). Live comparison across 13 netcodes: [therealunreal.net/netcode/](https://therealunreal.net/netcode/).
+## AI Agent Skill (`netbench-results`)
+
+Building or tuning a UT2004 netcode with an AI coding assistant (Claude Code, Codex, Cursor, Antigravity, GitHub Copilot)? Install the included [`skills/netbench-results/SKILL.md`](skills/netbench-results/SKILL.md) skill so your agent knows how to pull live `netbench.json` / `netbench.md` data, respect 95% confidence intervals, distinguish honest ghost hits from lying-client fake hits, and compare netcodes accurately:
+
+```bash
+# Example for Claude Code / Agent Skills (~/.claude/skills or ~/.agents/skills)
+git clone https://github.com/JanProchy/ut2004-tru-mods.git
+ln -s "$(pwd)/ut2004-tru-mods/skills/netbench-results" ~/.agents/skills/netbench-results
+```
+
+---
 
 ## Building
 
-The build scripts expect a Linux UT2004 server install (`/opt/ut2004`) and build in isolated copies under `/srv/ut-build-*`, so the live server is never touched by a build. See [`mod/README.md`](mod/README.md):
+The build scripts expect a Linux UT2004 server install (`/opt/ut2004`) and compile in isolated copies under `/srv/ut-build-*`, leaving live servers untouched. See [`mod/README.md`](mod/README.md):
 
 ```bash
-bash mod/build-fork.sh V34 TRUTAM_v14 TRUUTComp_v14    # fetch upstream tag, apply patches, overlay skin, compile
-bash mod/deploy-fork.sh TRUTAM_v14 TRUUTComp_v14       # deploy when the server is empty (or --force)
+bash mod/build-fork.sh V34 TRUTAM_v14 TRUUTComp_v14    # fetch upstream tag, apply patches, compile
+bash mod/deploy-fork.sh TRUTAM_v14 TRUUTComp_v14       # deploy when empty (or --force)
 ```
 
-## Upstream and license
+---
 
-- WS3SPN and WSUTComp by zenakuten and contributors: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN), [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). This repo keeps only patches against upstream tags so every change is auditable in isolation.
-- Licensed under [GPL-3.0](LICENSE), same as upstream.
+## Upstream & License
+
+- **WS3SPN** and **WSUTComp** by zenakuten and contributors: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN), [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). This repository stores only patches against upstream tags so every modification is auditable line by line.
+- Licensed under **[GPL-3.0](LICENSE)**, same as upstream.
