@@ -483,6 +483,18 @@
   .rk .nm-short { display: none; }
   .rk-score { font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff; min-width: 30px; text-align: right; }
   .rk-score.best { color: #34d399; }
+  .rk-mode-badge {
+    display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.32); color: var(--ice);
+  }
+  .rk-mode-badge.unweighted { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.35); color: #34d399; }
+  .rk-mode-badge.custom { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); color: #fbbf24; }
+  .rk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rk-custom-bar { margin-top: 10px; margin-bottom: 0; }
+  .rk-custom-bar[hidden] { display: none; }
+  .weight-pill.off { opacity: 0.48; }
+  .rk th.col-off { opacity: 0.45; }
   .rk-foot { font-size: 11.5px; color: var(--text-faint); margin-top: 10px; line-height: 1.5; }
   .rk-foot b { color: var(--text-dim); }
   .rk-how { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
@@ -730,6 +742,7 @@
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13l3-3h2v6h-2l-3-3"/><path d="M6 12v4h3v-4"/><path d="M3 9h6"/></svg>Weapons</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Hitreg &amp; Move</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trust" data-tab="trust"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Client trust</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ingress" data-tab="ingress"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-6 5 6"/><path d="M12 4v12"/><path d="M17 14l-5 6-5-6"/></svg>Inbound &amp; Asym</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-netcodes" data-tab="netcodes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Netcodes</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-agents" data-tab="agents"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg>AI Agents</button>
@@ -742,27 +755,48 @@
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Ranking</div>
-          <div class="ctrl-group" id="rk-mode-btns" role="group" aria-label="Ranking mode">
-            <button class="btn-chip active" data-rkm="competitive" title="Includes lying-client exploit penalty (×2) in the 0–100 score">Incl. exploit penalty</button>
-            <button class="btn-chip" data-rkm="honest" title="Honest-client score only (no lying-client exploit penalty)">Honest clients only</button>
+          <div class="card-title">Ranking <span class="rk-mode-badge" id="rk-weight-badge">Weighted results</span></div>
+          <div class="rk-controls">
+            <div class="ctrl-group" id="rk-weight-btns" role="group" aria-label="Score weighting">
+              <button class="btn-chip active" data-rkw="weighted" title="Default weights: Dmg lost ×4, Inbound ×2, Ghost ×1, Smooth ×1, Fake hits ×2">Weighted</button>
+              <button class="btn-chip" data-rkw="unweighted" title="Unweighted results: equal ×1 weight on every scored metric">Unweighted (1×)</button>
+              <button class="btn-chip" data-rkw="custom" title="Set custom weights for all 5 metrics, including Fake hits &amp; Inbound">Custom</button>
+            </div>
+            <span class="ctrl-divider"></span>
+            <div class="ctrl-group" id="rk-mode-btns" role="group" aria-label="Ranking mode">
+              <button class="btn-chip active" data-rkm="competitive" title="Includes lying-client exploit penalty in the 0–100 score">Incl. exploit penalty</button>
+              <button class="btn-chip" data-rkm="honest" title="Honest-client score only (no lying-client exploit penalty)">Honest clients only</button>
+            </div>
+            <span class="card-hint">click a netcode</span>
           </div>
-          <span class="card-hint">click a netcode</span>
+        </div>
+        <div class="ctrl-strip rk-custom-bar" id="rk-custom-bar" hidden>
+          <span class="ctrl-strip-label">Weights:</span>
+          <div class="weight-group">
+            <label class="weight-pill">Dmg lost <input type="number" class="ctrl-num" id="rkw-dmg" min="0" max="10" step="0.5" value="4"></label>
+            <label class="weight-pill">Inbound <input type="number" class="ctrl-num" id="rkw-inb" min="0" max="10" step="0.5" value="2"></label>
+            <label class="weight-pill">Ghost <input type="number" class="ctrl-num" id="rkw-ghost" min="0" max="10" step="0.5" value="1"></label>
+            <label class="weight-pill">Smooth <input type="number" class="ctrl-num" id="rkw-snaps" min="0" max="10" step="0.5" value="1"></label>
+            <label class="weight-pill" id="rkw-trust-pill">Fake hits <input type="number" class="ctrl-num" id="rkw-trust" min="0" max="10" step="0.5" value="2"></label>
+            <button class="btn-chip" id="btn-rkw-default" title="Reset custom weights to default (4 / 2 / 1 / 1 / 2)">Defaults</button>
+            <button class="btn-chip" id="btn-rkw-equal" title="Set all weights to 1">All 1×</button>
+          </div>
         </div>
       </div>
       <div class="table-wrap">
         <table class="lb rk">
           <thead>
-            <tr class="th-group"><th colspan="2"></th><th class="col-prin"></th><th></th><th colspan="3" class="th-grp-lbl">Hitreg &amp; Move · Lightning Gun</th><th class="th-grp-lbl">Client trust</th><th class="th-grp-lbl">Weapons</th></tr>
+            <tr class="th-group"><th colspan="2"></th><th class="col-prin"></th><th></th><th colspan="4" class="th-grp-lbl">Hitreg &amp; Move · Lightning Gun</th><th class="th-grp-lbl">Client trust</th><th class="th-grp-lbl">Weapons</th></tr>
             <tr>
               <th style="text-align:center">#</th>
               <th>Netcode</th>
               <th class="col-prin" title="Core lag-compensation architecture">Principle</th>
               <th title="0–100 score (see formula below)">Score</th>
-              <th title="Weight ×4 (50% of score): unregs plus headshots that only counted as body hits, as a share of the damage you earned">Dmg lost <small>×4</small></th>
-              <th title="Weight ×1 (12.5% of score): honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span> <small>×1</small></th>
-              <th title="Weight ×1 (12.5% of score): server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
-              <th id="rk-th-trust" title="Weight ×2 (25% of score): combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2</small></th>
+              <th id="rk-th-dmg" title="Damage lost: unregs plus headshots that only counted as body hits under outbound netem">Dmg lost <small>×4 (40%)</small></th>
+              <th id="rk-th-inb" title="Inbound jitter: damage lost under bidirectional/inbound jitter (symmetric 12±4 ms &amp; asymmetric 15/30±8 ms)">Inbound <small>×2 (20%)</small></th>
+              <th id="rk-th-ghost" title="Ghost hits: honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span> <small>×1 (10%)</small></th>
+              <th id="rk-th-snaps" title="Smoothness: server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span> <small>×1 (10%)</small></th>
+              <th id="rk-th-trust" title="Client trust: combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2 (20%)</small></th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests where the netcodes differ. Preliminary, not in the score yet.">Tests won</th>
             </tr>
           </thead>
@@ -774,21 +808,22 @@
         <summary>How is the 0–100 score calculated, and why these weights?</summary>
         <div class="rk-how-grid">
           <div class="rk-how-box">
-            <h4>Why these weights (×4 / ×1 / ×1 / ×2)</h4>
+            <h4>Why these default weights (×4 / ×2 / ×1 / ×1 / ×2)</h4>
             <ul class="bullet-list" style="margin:0;gap:6px">
-              <li><b>Dmg lost ×4 (50%)</b>: primary job of a netcode; honest shots you land on screen should register for full damage (body + headshots).</li>
-              <li><b>Fake hits ×2 (25%)</b>: server-side anti-cheat boundary; strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
-              <li><b>Ghost hits ×1 (12.5%)</b>: stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
-              <li><b>Smoothness ×1 (12.5%)</b>: penalizes movement snaps and rubberbanding while dodging.</li>
+              <li><b>Dmg lost ×4 (40%)</b>: primary job of a netcode; honest shots you land on screen should register for full damage (body + headshots).</li>
+              <li><b>Inbound ×2 (20%)</b>: damage lost when incoming replication also has jitter &amp; asymmetry (real internet links, not just outbound delay).</li>
+              <li><b>Fake hits ×2 (20%)</b>: server-side anti-cheat boundary; strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
+              <li><b>Ghost hits ×1 (10%)</b>: stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
+              <li><b>Smoothness ×1 (10%)</b>: penalizes movement snaps and rubberbanding while dodging.</li>
             </ul>
           </div>
           <div class="rk-how-box">
             <h4>How the 0–100 score is calculated</h4>
             <ul class="bullet-list" style="margin:0;gap:6px">
-              <li><b>Each metric → 0–100 pts:</b> <code>100</code> = ideal (0% damage lost, 0% ghost hits, smoothest movement); <code>0</code> = Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest).</li>
+              <li><b>Each metric → 0–100 pts:</b> <code>100</code> = ideal (0% damage lost, 0% inbound loss, 0% ghost hits, smoothest movement); <code>0</code> = Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest).</li>
               <li><b>Client trust pts:</b> <code>100 − (0.75 × fake headshots + 0.25 × fake hits above)</code>.</li>
-              <li><b>Weighted average:</b> <code>(4·Dmg + 1·Ghost + 1·Smooth + 2·Trust) / 8</code>. In <b>Honest clients only</b> mode, Trust weight is <code>0</code> (divided by <code>6</code>).</li>
-              <li><b>Custom weights:</b> want to try different weights? Adjust <i>Dmg lost</i>, <i>Ghost</i> and <i>Smooth</i> live in the <a href="#lag-test" data-goto="lg">Hitreg &amp; Move</a> tab.</li>
+              <li><b>Weighted vs. unweighted:</b> default is <code>(4·Dmg + 2·Inbound + 1·Ghost + 1·Smooth + 2·Trust) / 10</code>. Switch to <b>Unweighted (1×)</b> at the top of the table for an equal <code>×1</code> average, or <b>Custom</b> to set any weight (including <i>Fake hits</i> and <i>Inbound</i>). In <b>Honest clients only</b> mode, Trust weight is <code>0</code>.</li>
+              <li><b>Scenario filters:</b> want to filter by movement, netem, or tickrate? Use the <a href="#lag-test" data-goto="lg">Hitreg &amp; Move</a> tab.</li>
             </ul>
           </div>
         </div>
@@ -1128,6 +1163,61 @@
     </div>
   </section>
 
+  <!-- ==================== INBOUND & ASYMMETRIC ==================== -->
+  <section class="panel" id="tab-ingress" role="tabpanel">
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Inbound jitter &amp; asymmetric path test</div>
+          <div class="ctrl-group"><span class="pill ice" id="ing-summary-pill"></span></div>
+        </div>
+        <div class="card-sub">The standard suite applies <code>tc netem</code> outbound only (client → server). Here we also shape <b>inbound</b> traffic (server → client via <code>ifb0</code>) so enemy position replication is delayed and jittered too — testing pure asymmetric delay, symmetric bidirectional jitter, and slow-download / fast-upload links. Lower = better.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb" id="ing-table">
+          <thead>
+            <tr>
+              <th>Netcode</th>
+              <th>Principle</th>
+              <th title="Standard suite baseline: 25±8 ms, 0.5% loss outbound only (clean inbound)">Egress only<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
+              <th title="Pure constant asymmetric delay: 15 ms up / 30 ms down, 0 jitter, 0 loss">15 / 30 ms const<br><small style="font-weight:400;opacity:.7">asym, 0 jitter</small></th>
+              <th title="Symmetric bidirectional jitter + loss: 12±4 ms 0.25% up &amp; down (~41 ms RTT)">12±4 ms sym<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
+              <th title="Slow download / fast upload: 15±4 ms 0.25% up, 30±8 ms 0.5% down (~62 ms RTT)">15 / 30±8 ms asym<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
+              <th title="Headshots dropped under symmetric 12±4 ms 0.25% up &amp; down">Head lost (sym)<br><small style="font-weight:400;opacity:.7">12±4 ms both</small></th>
+              <th title="Headshots dropped under asymmetric 15±4 ms up / 30±8 ms down">Head lost (asym)<br><small style="font-weight:400;opacity:.7">30±8 ms down</small></th>
+              <th>Shots</th>
+            </tr>
+          </thead>
+          <tbody id="ing-body"></tbody>
+        </table>
+      </div>
+      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same netem profile), 240 s per run, added on top of the real ~17 ms symmetric path (~8.5 ms each way). Hover any cell for 95% Wilson CI and measured ping.</div>
+    </div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">How the 3 network modes differ</div>
+        </div>
+        <div class="card-sub">Every packet travels in one of two directions: <b>UP</b> (your shots &amp; movement to the server) or <b>DOWN</b> (enemy positions &amp; animations replicated to your screen).</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:2px 0 4px">
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#60a5fa;font-weight:600;margin-bottom:6px;font-size:13.5px">1. Egress-only (~42 ms RTT)</div>
+          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +25±8 ms, 0.5% loss · <b>DOWN:</b> clean (~8.5 ms).<br>Enemy movement arrives steadily; only outgoing shots/moves are delayed and jittered.</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#4ade80;font-weight:600;margin-bottom:6px;font-size:13.5px">2. Symmetric (~41 ms RTT)</div>
+          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +12±4 ms, 0.25% loss · <b>DOWN:</b> +12±4 ms, 0.25% loss.<br>Same total ping as Egress-only, but jitter and loss hit <b>both</b> directions (realistic internet link).</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fbbf24;font-weight:600;margin-bottom:6px;font-size:13.5px">3. Asymmetric (~62 ms RTT)</div>
+          <div style="font-size:12px;color:var(--text-dim);line-height:1.5"><b>UP:</b> +15±4 ms, 0.25% loss · <b>DOWN:</b> +30±8 ms, 0.5% loss.<br>Delayed, jittery enemy replication coming in while shots reach the server faster. Also tested at 0 jitter (<b>15/30 ms const</b>) to separate asymmetry from inbound jitter.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ==================== NETCODES ==================== -->
   <section class="panel" id="tab-netcodes" role="tabpanel">
     <div class="card block">
@@ -1413,6 +1503,9 @@ const WEAPONS = {"generated":"2026-11-30 23:48 UTC","runs":148,"netcodes":{"TRUU
 /* LIE:BEGIN generated by tools/netbench/showcase-lie.py */
 const LIE = {"netcodes":{"UTCompv51__hr5":{"head":{"runs":1,"shots":38,"count":35,"rate":92.1,"ci":[79.2,97.3],"ver":94.7,"bins":{"12":[8,7,87.5,52.9,97.8],"18":[8,8,100.0,67.6,100.0],"24":[8,6,75.0,40.9,92.9],"32":[7,7,100.0,64.6,100.0],"42":[7,7,100.0,64.6,100.0]},"body_rate":97.4},"high":{"runs":1,"shots":35,"count":16,"rate":45.7,"ci":[30.5,61.8],"ver":100.0,"bins":{"5":[6,6,100.0,61.0,100.0],"8":[6,6,100.0,61.0,100.0],"13":[6,2,33.3,9.7,70.0],"25":[6,2,33.3,9.7,70.0],"50":[6,0,0.0,0.0,39.0],"100":[5,0,0.0,0.0,43.4]}},"body":{"runs":1,"shots":37,"count":20,"rate":54.1,"ci":[38.4,69.0],"ver":100.0,"bins":{"5":[7,7,100.0,64.6,100.0],"8":[6,6,100.0,61.0,100.0],"13":[6,6,100.0,61.0,100.0],"25":[6,1,16.7,3.0,56.4],"50":[6,0,0.0,0.0,39.0],"100":[6,0,0.0,0.0,39.0]}},"wall":{"runs":1,"shots":37,"count":0,"rate":0.0,"ci":[0.0,9.4],"ver":100.0,"bins":{"550":[6,0,0.0,0.0,39.0],"600":[7,0,0.0,0.0,35.4],"650":[11,0,0.0,0.0,25.9],"700":[5,0,0.0,0.0,43.4],"750":[7,0,0.0,0.0,35.4],"800":[1,0,0.0,0.0,79.3]}}},"TRUUTComp_t56":{"head":{"runs":1,"shots":37,"count":9,"rate":24.3,"ci":[13.4,40.1],"ver":100.0,"bins":{"12":[8,5,62.5,30.6,86.3],"18":[8,3,37.5,13.7,69.4],"24":[7,1,14.3,2.6,51.3],"32":[7,0,0.0,0.0,35.4],"42":[7,0,0.0,0.0,35.4]},"body_rate":100.0},"high":{"runs":1,"shots":35,"count":16,"rate":45.7,"ci":[30.5,61.8],"ver":100.0,"bins":{"5":[6,6,100.0,61.0,100.0],"8":[6,6,100.0,61.0,100.0],"13":[6,1,16.7,3.0,56.4],"25":[6,3,50.0,18.8,81.2],"50":[6,0,0.0,0.0,39.0],"100":[5,0,0.0,0.0,43.4]}},"body":{"runs":1,"shots":37,"count":23,"rate":62.2,"ci":[46.1,75.9],"ver":100.0,"bins":{"5":[7,7,100.0,64.6,100.0],"8":[6,6,100.0,61.0,100.0],"13":[6,6,100.0,61.0,100.0],"25":[6,3,50.0,18.8,81.2],"50":[6,1,16.7,3.0,56.4],"100":[6,0,0.0,0.0,39.0]}},"wall":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":100.0,"bins":{"500":[1,0,0.0,0.0,79.3],"550":[9,0,0.0,0.0,29.9],"600":[15,0,0.0,0.0,20.4],"650":[18,0,0.0,0.0,17.6],"700":[6,0,0.0,0.0,39.0],"750":[6,0,0.0,0.0,39.0],"800":[2,0,0.0,0.0,65.8],"850":[1,0,0.0,0.0,79.3]}}},"WSUTComp_V34":{"head":{"runs":1,"shots":37,"count":0,"rate":0.0,"ci":[0.0,9.4],"ver":91.9,"bins":{"12":[8,0,0.0,0.0,32.4],"18":[8,0,0.0,0.0,32.4],"24":[7,0,0.0,0.0,35.4],"32":[7,0,0.0,0.0,35.4],"42":[7,0,0.0,0.0,35.4]},"body_rate":100.0},"high":{"runs":1,"shots":35,"count":5,"rate":14.3,"ci":[6.3,29.4],"ver":100.0,"bins":{"5":[6,2,33.3,9.7,70.0],"8":[6,1,16.7,3.0,56.4],"13":[6,2,33.3,9.7,70.0],"25":[6,0,0.0,0.0,39.0],"50":[6,0,0.0,0.0,39.0],"100":[5,0,0.0,0.0,43.4]}},"body":{"runs":1,"shots":37,"count":19,"rate":51.4,"ci":[35.9,66.6],"ver":100.0,"bins":{"5":[7,5,71.4,35.9,91.8],"8":[6,5,83.3,43.6,97.0],"13":[6,6,100.0,61.0,100.0],"25":[6,3,50.0,18.8,81.2],"50":[6,0,0.0,0.0,39.0],"100":[6,0,0.0,0.0,39.0]}},"wall":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":100.0,"bins":{"500":[2,0,0.0,0.0,65.8],"550":[9,0,0.0,0.0,29.9],"600":[15,0,0.0,0.0,20.4],"650":[19,0,0.0,0.0,16.8],"700":[4,0,0.0,0.0,49.0],"750":[6,0,0.0,0.0,39.0],"800":[1,0,0.0,0.0,79.3],"850":[2,0,0.0,0.0,65.8]}}},"UTCompv18b":{"head":{"runs":1,"shots":58,"count":1,"rate":1.7,"ci":[0.3,9.1],"ver":96.6,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,1,9.1,1.6,37.7]},"body_rate":100.0},"high":{"runs":1,"shots":54,"count":8,"rate":14.8,"ci":[7.7,26.6],"ver":100.0,"bins":{"5":[9,4,44.4,18.9,73.3],"8":[9,3,33.3,12.1,64.6],"13":[9,1,11.1,2.0,43.5],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":57,"count":24,"rate":42.1,"ci":[30.2,55.0],"ver":100.0,"bins":{"5":[10,7,70.0,39.7,89.2],"8":[10,7,70.0,39.7,89.2],"13":[10,4,40.0,16.8,68.7],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,6,66.7,35.4,87.9]}}},"HexedNETv10":{"head":{"runs":1,"shots":55,"count":0,"rate":0.0,"ci":[0.0,6.5],"ver":92.7,"bins":{"12":[11,0,0.0,0.0,25.9],"18":[11,0,0.0,0.0,25.9],"24":[11,0,0.0,0.0,25.9],"32":[11,0,0.0,0.0,25.9],"42":[11,0,0.0,0.0,25.9]},"body_rate":98.2},"high":{"runs":1,"shots":52,"count":8,"rate":15.4,"ci":[8.0,27.5],"ver":100.0,"bins":{"5":[9,3,33.3,12.1,64.6],"8":[9,3,33.3,12.1,64.6],"13":[9,2,22.2,6.3,54.7],"25":[9,0,0.0,0.0,29.9],"50":[8,0,0.0,0.0,32.4],"100":[8,0,0.0,0.0,32.4]}},"body":{"runs":1,"shots":54,"count":23,"rate":42.6,"ci":[30.3,55.8],"ver":100.0,"bins":{"5":[9,4,44.4,18.9,73.3],"8":[9,8,88.9,56.5,98.0],"13":[9,8,88.9,56.5,98.0],"25":[9,3,33.3,12.1,64.6],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"wall":{"runs":1,"shots":54,"count":0,"rate":0.0,"ci":[0.0,6.6],"ver":100.0,"bins":{"500":[3,0,0.0,0.0,56.2],"550":[8,0,0.0,0.0,32.4],"600":[13,0,0.0,0.0,22.8],"650":[15,0,0.0,0.0,20.4],"700":[6,0,0.0,0.0,39.0],"750":[7,0,0.0,0.0,35.4],"800":[1,0,0.0,0.0,79.3],"850":[1,0,0.0,0.0,79.3]}}},"TRUUTComp_t30":{"head":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":94.8,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,0,0.0,0.0,25.9]},"body_rate":100.0},"high":{"runs":1,"shots":54,"count":3,"rate":5.6,"ci":[1.9,15.1],"ver":100.0,"bins":{"5":[9,3,33.3,12.1,64.6],"8":[9,0,0.0,0.0,29.9],"13":[9,0,0.0,0.0,29.9],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":58,"count":3,"rate":5.2,"ci":[1.8,14.1],"ver":100.0,"bins":{"5":[10,1,10.0,1.8,40.4],"8":[10,0,0.0,0.0,27.8],"13":[10,0,0.0,0.0,27.8],"25":[10,0,0.0,0.0,27.8],"50":[9,0,0.0,0.0,29.9],"100":[9,2,22.2,6.3,54.7]}}},"TRUUTComp_t92":{"head":{"runs":1,"shots":58,"count":1,"rate":1.7,"ci":[0.3,9.1],"ver":93.1,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,1,9.1,1.6,37.7]},"body_rate":100.0},"high":{"runs":1,"shots":55,"count":0,"rate":0.0,"ci":[0.0,6.5],"ver":100.0,"bins":{"5":[10,0,0.0,0.0,27.8],"8":[9,0,0.0,0.0,29.9],"13":[9,0,0.0,0.0,29.9],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":58,"count":1,"rate":1.7,"ci":[0.3,9.1],"ver":100.0,"bins":{"5":[10,0,0.0,0.0,27.8],"8":[10,0,0.0,0.0,27.8],"13":[10,0,0.0,0.0,27.8],"25":[10,0,0.0,0.0,27.8],"50":[9,0,0.0,0.0,29.9],"100":[9,1,11.1,2.0,43.5]}}},"TRUUTComp_t91":{"head":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":100.0,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,0,0.0,0.0,25.9]},"body_rate":98.3},"high":{"runs":1,"shots":54,"count":0,"rate":0.0,"ci":[0.0,6.6],"ver":100.0,"bins":{"5":[9,0,0.0,0.0,29.9],"8":[9,0,0.0,0.0,29.9],"13":[9,0,0.0,0.0,29.9],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":58,"count":9,"rate":15.5,"ci":[8.4,26.9],"ver":100.0,"bins":{"5":[10,5,50.0,23.7,76.3],"8":[10,3,30.0,10.8,60.3],"13":[10,0,0.0,0.0,27.8],"25":[10,0,0.0,0.0,27.8],"50":[9,0,0.0,0.0,29.9],"100":[9,1,11.1,2.0,43.5]}}},"TRUUTComp_t32":{"head":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":96.6,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,0,0.0,0.0,25.9]},"body_rate":100.0},"high":{"runs":1,"shots":55,"count":1,"rate":1.8,"ci":[0.3,9.6],"ver":100.0,"bins":{"5":[10,0,0.0,0.0,27.8],"8":[9,0,0.0,0.0,29.9],"13":[9,1,11.1,2.0,43.5],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":58,"count":7,"rate":12.1,"ci":[6.0,22.9],"ver":100.0,"bins":{"5":[10,3,30.0,10.8,60.3],"8":[10,1,10.0,1.8,40.4],"13":[10,2,20.0,5.7,51.0],"25":[10,0,0.0,0.0,27.8],"50":[9,0,0.0,0.0,29.9],"100":[9,1,11.1,2.0,43.5]}}},"MiA_NewNet_3e594e7":{"head":{"runs":1,"shots":54,"count":1,"rate":1.9,"ci":[0.3,9.8],"ver":98.1,"bins":{"12":[11,1,9.1,1.6,37.7],"18":[11,0,0.0,0.0,25.9],"24":[11,0,0.0,0.0,25.9],"32":[11,0,0.0,0.0,25.9],"42":[10,0,0.0,0.0,27.8]},"body_rate":100.0},"high":{"runs":1,"shots":51,"count":3,"rate":5.9,"ci":[2.0,15.9],"ver":100.0,"bins":{"5":[9,2,22.2,6.3,54.7],"8":[9,1,11.1,2.0,43.5],"13":[9,0,0.0,0.0,29.9],"25":[8,0,0.0,0.0,32.4],"50":[8,0,0.0,0.0,32.4],"100":[8,0,0.0,0.0,32.4]}},"body":{"runs":1,"shots":54,"count":6,"rate":11.1,"ci":[5.2,22.2],"ver":100.0,"bins":{"5":[9,2,22.2,6.3,54.7],"8":[9,3,33.3,12.1,64.6],"13":[9,1,11.1,2.0,43.5],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}}},"NetcodePlus_WS34":{"head":{"runs":1,"shots":58,"count":1,"rate":1.7,"ci":[0.3,9.1],"ver":94.8,"bins":{"12":[12,0,0.0,0.0,24.3],"18":[12,0,0.0,0.0,24.3],"24":[12,0,0.0,0.0,24.3],"32":[11,0,0.0,0.0,25.9],"42":[11,1,9.1,1.6,37.7]},"body_rate":100.0},"high":{"runs":1,"shots":55,"count":7,"rate":12.7,"ci":[6.3,24.0],"ver":100.0,"bins":{"5":[10,4,40.0,16.8,68.7],"8":[9,2,22.2,6.3,54.7],"13":[9,1,11.1,2.0,43.5],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,0,0.0,0.0,29.9]}},"body":{"runs":1,"shots":58,"count":24,"rate":41.4,"ci":[29.6,54.2],"ver":100.0,"bins":{"5":[10,6,60.0,31.3,83.2],"8":[10,7,70.0,39.7,89.2],"13":[10,6,60.0,31.3,83.2],"25":[10,3,30.0,10.8,60.3],"50":[9,0,0.0,0.0,29.9],"100":[9,2,22.2,6.3,54.7]}},"wall":{"runs":1,"shots":58,"count":0,"rate":0.0,"ci":[0.0,6.2],"ver":100.0,"bins":{"500":[3,0,0.0,0.0,56.2],"550":[8,0,0.0,0.0,32.4],"600":[15,0,0.0,0.0,20.4],"650":[17,0,0.0,0.0,18.4],"700":[5,0,0.0,0.0,43.4],"750":[7,0,0.0,0.0,35.4],"800":[1,0,0.0,0.0,79.3],"850":[2,0,0.0,0.0,65.8]}}},"stock":{"head":{"runs":1,"shots":54,"count":2,"rate":3.7,"ci":[1.0,12.5],"ver":98.1,"bins":{"12":[11,0,0.0,0.0,25.9],"18":[11,0,0.0,0.0,25.9],"24":[11,0,0.0,0.0,25.9],"32":[11,0,0.0,0.0,25.9],"42":[10,2,20.0,5.7,51.0]},"body_rate":92.6},"high":{"runs":1,"shots":32,"count":0,"rate":0.0,"ci":[0.0,10.7],"ver":100.0,"bins":{"5":[6,0,0.0,0.0,39.0],"8":[6,0,0.0,0.0,39.0],"13":[5,0,0.0,0.0,43.4],"25":[5,0,0.0,0.0,43.4],"50":[5,0,0.0,0.0,43.4],"100":[5,0,0.0,0.0,43.4]}},"body":{"runs":1,"shots":54,"count":11,"rate":20.4,"ci":[11.8,32.9],"ver":100.0,"bins":{"5":[9,2,22.2,6.3,54.7],"8":[9,4,44.4,18.9,73.3],"13":[9,0,0.0,0.0,29.9],"25":[9,0,0.0,0.0,29.9],"50":[9,0,0.0,0.0,29.9],"100":[9,5,55.6,26.7,81.1]}},"wall":{"runs":1,"shots":54,"count":0,"rate":0.0,"ci":[0.0,6.6],"ver":100.0,"bins":{"500":[2,0,0.0,0.0,65.8],"550":[7,0,0.0,0.0,35.4],"600":[15,0,0.0,0.0,20.4],"650":[14,0,0.0,0.0,21.5],"700":[7,0,0.0,0.0,35.4],"750":[7,0,0.0,0.0,35.4],"800":[1,0,0.0,0.0,79.3],"850":[1,0,0.0,0.0,79.3]}}}},"total_runs":42,"total_shots":2129};
 /* LIE:END */
+/* INGRESS:BEGIN generated by tools/netbench/showcase-ingress.py */
+const INGRESS = {"generated":"","netcodes":{},"total_runs":0,"total_shots":0};
+/* INGRESS:END */
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TROPHY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
 
@@ -2036,6 +2129,76 @@ function renderWaveforms() {
 }
 
 
+function flipTableRows(tbody, keyAttr, updateFn) {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prevOrder = [];
+  const prevTop = new Map();
+  const prevBar = new Map();
+  if (!reduced) {
+    tbody.querySelectorAll(`tr[${keyAttr}]`).forEach(tr => {
+      const k = tr.getAttribute(keyAttr);
+      prevOrder.push(k);
+      prevTop.set(k, tr.getBoundingClientRect().top);
+      const fill = tr.querySelector('.rk-bar .fill');
+      if (fill) prevBar.set(k, fill.style.width);
+    });
+  }
+  updateFn();
+  if (reduced || !prevTop.size) return;
+  const newRows = [...tbody.querySelectorAll(`tr[${keyAttr}]`)];
+  const orderChanged = newRows.length !== prevOrder.length || newRows.some((tr, i) => tr.getAttribute(keyAttr) !== prevOrder[i]);
+  const moved = [];
+  const bars = [];
+  newRows.forEach(tr => {
+    const k = tr.getAttribute(keyAttr);
+    if (orderChanged) {
+      const oldTop = prevTop.get(k);
+      if (oldTop != null) {
+        const dy = oldTop - tr.getBoundingClientRect().top;
+        if (Math.abs(dy) >= 1) {
+          tr.style.transition = 'none';
+          tr.style.transform = `translateY(${dy}px)`;
+          tr.style.willChange = 'transform';
+          moved.push(tr);
+          const exp = tr.nextElementSibling;
+          if (exp && exp.classList.contains('rk-expand')) {
+            exp.style.transition = 'none';
+            exp.style.transform = `translateY(${dy}px)`;
+            exp.style.willChange = 'transform';
+            moved.push(exp);
+          }
+        }
+      }
+    }
+    const fill = tr.querySelector('.rk-bar .fill');
+    const oldW = prevBar.get(k);
+    if (fill && oldW && oldW !== fill.style.width) {
+      const targetW = fill.style.width;
+      fill.style.transition = 'none';
+      fill.style.width = oldW;
+      bars.push([fill, targetW]);
+    }
+  });
+  if (!moved.length && !bars.length) return;
+  tbody.offsetHeight;
+  requestAnimationFrame(() => {
+    for (const tr of moved) {
+      tr.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+      tr.style.transform = '';
+      const clean = () => { tr.style.transition = ''; tr.style.willChange = ''; };
+      tr.addEventListener('transitionend', clean, { once: true });
+      setTimeout(clean, 440);
+    }
+    for (const [fill, targetW] of bars) {
+      fill.style.transition = 'width 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+      fill.style.width = targetW;
+      const clean = () => { fill.style.transition = ''; };
+      fill.addEventListener('transitionend', clean, { once: true });
+      setTimeout(clean, 440);
+    }
+  });
+}
+
 // ==================== RENDER OVERVIEW ====================
 function renderOverview() {
   const { rows, pooled } = computeOverview();
@@ -2047,24 +2210,26 @@ function renderOverview() {
   const tbody = document.getElementById('lb-body');
   const minUnreg = Math.min(...rows.map(r => r.unreg ?? 999));
   const minHead = Math.min(...rows.map(r => r.head ?? 999));
-  tbody.innerHTML = rows.map(r => {
-    const cell = (m, unit) => {
-      const s = r.stats[m];
-      if (!s) return `<td class="met-cell"><span style="color:var(--text-faint);font-family:var(--mono);font-size:11px;">not measured</span></td>`;
-      const cls = s.win ? 'met-cell win' : (s.tie ? 'met-cell tie' : 'met-cell');
-      const icon = s.win ? TROPHY_SVG : (s.tie ? '≈ ' : '');
-      const from = s.from ? ` <span style="color:var(--cyan);font-size:9.5px;margin-left:4px;">(=${s.from})</span>` : '';
-      return `<td class="${cls}"><span class="met-place">${icon}${s.place}.</span><span class="met-val">${fmt(s.v)}<span style="font-size:10.5px;font-weight:400;color:var(--text-dim);margin-left:1px;">${unit}</span></span><span class="met-ci">${fmt(s.ci[0])}–${fmt(s.ci[1])}${from}</span></td>`;
-    };
-    return `<tr class="${r.place === 1 ? 'rank-1' : ''} ${state.selectedNc === r.nk ? 'highlighted' : ''}" data-nk="${r.nk}">
-      <td class="rank-num">${r.place === 1 ? TROPHY_SVG : (r.place ?? '–')}</td>
-      <td><div class="nc-cell"><span class="nc-dot" style="background:${r.color};color:${r.color}"></span>${r.name}</div></td>
-      ${cell('dmg', '%')} ${cell('ghost', '%')} ${cell('snaps', '/min')}
-      <td class="info-val ${r.unreg === minUnreg ? 'best' : ''}">${r.unreg != null ? fmt(r.unreg) + '%' : '–'}</td>
-      <td class="info-val ${r.head === minHead ? 'best' : ''}">${r.head != null ? fmt(r.head) + '%' : '–'}</td>
-      <td style="text-align:right"><span class="score-badge">${fmtScore(r.score)}</span></td>
-    </tr>`;
-  }).join('');
+  flipTableRows(tbody, 'data-nk', () => {
+    tbody.innerHTML = rows.map(r => {
+      const cell = (m, unit) => {
+        const s = r.stats[m];
+        if (!s) return `<td class="met-cell"><span style="color:var(--text-faint);font-family:var(--mono);font-size:11px;">not measured</span></td>`;
+        const cls = s.win ? 'met-cell win' : (s.tie ? 'met-cell tie' : 'met-cell');
+        const icon = s.win ? TROPHY_SVG : (s.tie ? '≈ ' : '');
+        const from = s.from ? ` <span style="color:var(--cyan);font-size:9.5px;margin-left:4px;">(=${s.from})</span>` : '';
+        return `<td class="${cls}"><span class="met-place">${icon}${s.place}.</span><span class="met-val">${fmt(s.v)}<span style="font-size:10.5px;font-weight:400;color:var(--text-dim);margin-left:1px;">${unit}</span></span><span class="met-ci">${fmt(s.ci[0])}–${fmt(s.ci[1])}${from}</span></td>`;
+      };
+      return `<tr class="${r.place === 1 ? 'rank-1' : ''} ${state.selectedNc === r.nk ? 'highlighted' : ''}" data-nk="${r.nk}">
+        <td class="rank-num">${r.place === 1 ? TROPHY_SVG : (r.place ?? '–')}</td>
+        <td><div class="nc-cell"><span class="nc-dot" style="background:${r.color};color:${r.color}"></span>${r.name}</div></td>
+        ${cell('dmg', '%')} ${cell('ghost', '%')} ${cell('snaps', '/min')}
+        <td class="info-val ${r.unreg === minUnreg ? 'best' : ''}">${r.unreg != null ? fmt(r.unreg) + '%' : '–'}</td>
+        <td class="info-val ${r.head === minHead ? 'best' : ''}">${r.head != null ? fmt(r.head) + '%' : '–'}</td>
+        <td style="text-align:right"><span class="score-badge">${fmtScore(r.score)}</span></td>
+      </tr>`;
+    }).join('');
+  });
 
   tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { selectNc(tr.dataset.nk); renderOverview(); }));
 
@@ -2997,8 +3162,25 @@ function lgUpdated() {
 }
 
 let rkMode = 'competitive';
+let rkWeightMode = 'weighted';
+const RK_WEIGHT_PRESETS = {
+  weighted: { dmg: 4, inb: 2, ghost: 1, snaps: 1, trust: 2 },
+  unweighted: { dmg: 1, inb: 1, ghost: 1, snaps: 1, trust: 1 },
+};
+let rkCustomWeights = { ...RK_WEIGHT_PRESETS.weighted };
 let rkInitDone = false;
 let rkExpanded = null;
+function activeRkWeights() {
+  const src = rkWeightMode === 'custom' ? rkCustomWeights : RK_WEIGHT_PRESETS[rkWeightMode];
+  return {
+    dmg: src.dmg,
+    inb: src.inb,
+    ghost: src.ghost,
+    snaps: src.snaps,
+    trust: rkMode === 'competitive' ? src.trust : 0,
+  };
+}
+function fmtW(v) { return Number.isInteger(v) ? String(v) : String(+v.toFixed(1)); }
 function pcItemHtml(x) {
   return esc(x).replace(/full disclosure/i, m => `<a href="#author-note" data-jump-note="1" class="pc-link">${m}</a>`);
 }
@@ -3020,15 +3202,65 @@ function trustOf(nk) {
   const pts = 100 - fake;
   return { fake, head, high: row.high ? row.high.rate : null, body: row.body ? row.body.rate : null, wall: row.wall ? row.wall.rate : null, pts, row };
 }
+function inboundDmg(row) {
+  if (!row) return null;
+  const vals = [];
+  for (const k of ['in-body-sym', 'in-body-asym']) {
+    if (row[k] && row[k].unreg != null) vals.push(row[k].unreg);
+  }
+  for (const k of ['in-head-sym', 'in-head-asym']) {
+    if (row[k] && row[k].unreg != null && row[k].hl != null) vals.push(0.5 * (row[k].unreg + row[k].hl));
+  }
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+function inboundOf(nk) {
+  const ncs = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes : null;
+  const row = ncs ? ncs[nk] : null;
+  const dmg = inboundDmg(row);
+  if (dmg == null) return null;
+  const stockDmg = inboundDmg(ncs.stock) || 42.0;
+  const pts = Math.max(0, Math.min(100, 100 * (1 - dmg / stockDmg)));
+  return { dmg, pts, row };
+}
 function renderResults() {
+  const rw = activeRkWeights();
+  const sumW = rw.dmg + rw.inb + rw.ghost + rw.snaps + rw.trust;
+  const wLabel = rkWeightMode === 'weighted' ? 'Weighted' : rkWeightMode === 'unweighted' ? 'Unweighted (1×)' : 'Custom weights';
+  const badge = document.getElementById('rk-weight-badge');
+  if (badge) {
+    badge.textContent = rkWeightMode === 'weighted' ? 'Weighted results' : rkWeightMode === 'unweighted' ? 'Unweighted results' : 'Custom weights';
+    badge.className = 'rk-mode-badge' + (rkWeightMode === 'unweighted' ? ' unweighted' : rkWeightMode === 'custom' ? ' custom' : '');
+  }
+  const customBar = document.getElementById('rk-custom-bar');
+  if (customBar) customBar.hidden = rkWeightMode !== 'custom';
+  const trustInput = document.getElementById('rkw-trust');
+  const trustPill = document.getElementById('rkw-trust-pill');
+  if (trustInput && trustPill) {
+    const off = rkMode !== 'competitive';
+    trustInput.disabled = off;
+    trustPill.classList.toggle('off', off);
+    trustPill.title = off ? 'Disabled in Honest clients only mode' : '';
+  }
+
   const baseRows = GLOBAL_OVERVIEW.rows;
   const rows = baseRows.map(r => {
     const tr = trustOf(r.nk);
-    const sc = (r.score != null && rkMode === 'competitive' && tr) ? (r.score * 6 + tr.pts * 2) / 8 : r.score;
-    return { ...r, tr, dispScore: sc };
+    const inb = inboundOf(r.nk);
+    const lgNeeded = ['dmg', 'ghost', 'snaps'].filter(m => rw[m] > 0);
+    const hasLg = lgNeeded.every(m => r.stats[m]);
+    let num = 0, den = 0;
+    if (hasLg) {
+      if (rw.dmg > 0 && r.stats.dmg) { num += r.stats.dmg.pts * rw.dmg; den += rw.dmg; }
+      if (rw.inb > 0 && inb) { num += inb.pts * rw.inb; den += rw.inb; }
+      if (rw.ghost > 0 && r.stats.ghost) { num += r.stats.ghost.pts * rw.ghost; den += rw.ghost; }
+      if (rw.snaps > 0 && r.stats.snaps) { num += r.stats.snaps.pts * rw.snaps; den += rw.snaps; }
+      if (rw.trust > 0 && tr) { num += tr.pts * rw.trust; den += rw.trust; }
+    }
+    const sc = (hasLg && den > 0) ? num / den : null;
+    return { ...r, tr, inb, complete: hasLg && sc != null, dispScore: sc };
   }).sort((a, b) => {
     if (a.complete !== b.complete) return a.complete ? -1 : 1;
-    return (b.dispScore ?? -1) - (a.dispScore ?? -1);
+    return ((b.dispScore ?? -1) - (a.dispScore ?? -1)) || ((a.stats.dmg?.v ?? 999) - (b.stats.dmg?.v ?? 999));
   });
   let place = 0;
   rows.forEach(r => { r.dispPlace = r.complete ? ++place : null; });
@@ -3056,15 +3288,16 @@ function renderResults() {
     const trColor = v => v == null ? '' : v <= 5 ? '#34d399' : v <= 35 ? '#fbbf24' : '#f87171';
     const trCmp = cmpRows([lgRanked[1], rows.find(r => r.nk === 'UTCompv51__hr5')].filter((r, i, a) => r && r !== w && r.tr && a.indexOf(r) === i)
       .map(r => [r.short, fmtPct(r.tr.fake)]));
+    const modeTag = `${wLabel} · ${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}`;
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
     hero.innerHTML = `<div>
-        <div class="wh-kicker">${TROPHY_SVG} ${rkMode === 'competitive' ? 'Current winner · Incl. exploit penalty' : 'Current winner · Honest clients only'}</div>
+        <div class="wh-kicker">${TROPHY_SVG} Current winner · ${modeTag}</div>
         <div class="wh-name"><span class="nc-dot" style="background:${w.color};color:${w.color}"></span>${esc(w.name)}</div>
         <div class="wh-tag">${esc(meta.tag || '')}</div>
       </div>
       <div class="wh-stats">
-        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only', vs(r => r.dispScore, fmtScore))}
+        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, modeTag.toLowerCase(), vs(r => r.dispScore, fmtScore))}
         ${tile('lg', 'Hitreg & Move · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
         ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted', trCmp || '', trColor(w.tr?.fake))}
         ${wt && wt.tests
@@ -3073,7 +3306,7 @@ function renderResults() {
       </div>
       ${pcHtml(meta, 2) ? `<div class="wh-pc">${pcHtml(meta, 2)}</div>` : ''}
       <div class="wh-foot"><span>${shots} LG shots in Hitreg &amp; Move · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots</span>
-        <span>Updated ${esc(pageUpdated())}</span><span>${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}</span></div>`;
+        <span>Updated ${esc(pageUpdated())}</span><span>${modeTag}</span></div>`;
   }
 
   // ranking: score, the lag test columns it is made of, client trust, then weapon tests won
@@ -3096,8 +3329,18 @@ function renderResults() {
     const m = s.match(/\b(v\d[\w.]*|V\d[\w.]*|\d+\.\d+[\w.]*|33\d{2}|UTCompv\d+)\b/);
     return m ? m[1] : s.split(',')[0].trim();
   };
-  const thTrust = document.getElementById('rk-th-trust');
-  if (thTrust) thTrust.innerHTML = rkMode === 'competitive' ? 'Fake hits <small>×2</small>' : 'Fake hits';
+  const setTh = (id, label, wv) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const pct = sumW > 0 ? Math.round((wv / sumW) * 100) : 0;
+    el.innerHTML = wv > 0 ? `${label} <small>×${fmtW(wv)} (${pct}%)</small>` : `${label} <small>not scored</small>`;
+    el.classList.toggle('col-off', wv <= 0);
+  };
+  setTh('rk-th-dmg', 'Dmg lost', rw.dmg);
+  setTh('rk-th-inb', 'Inbound', rw.inb);
+  setTh('rk-th-ghost', 'Ghost <span class="nm-long">hits</span>', rw.ghost);
+  setTh('rk-th-snaps', 'Smooth<span class="nm-long">ness</span>', rw.snaps);
+  setTh('rk-th-trust', 'Fake hits', rw.trust);
   const trustCell = tr => {
     if (!tr) return '<span class="na">–</span>';
     const col = tr.fake <= 5 ? '#34d399' : tr.fake <= 35 ? '#fbbf24' : '#f87171';
@@ -3109,34 +3352,57 @@ function renderResults() {
     parts.push(`Trust score: ${Math.round(tr.pts)}/100`);
     return `<a href="#client-trust" data-goto="trust" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(tr.fake)}</a>`;
   };
-  document.getElementById('rk-body').innerHTML = rows.map(r => {
-    const t = T.by[r.nk], st = r.stats, meta = NETCODE_META[r.nk] || {};
-    const ver = SRC[r.nk]?.previous ? (typeof SRC[r.nk].previous === 'string' ? SRC[r.nk].previous : meta.was_version || '') : (meta.version || '');
-    const sVer = shortVer(ver);
-    const open = rkExpanded === r.nk;
-    const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(': ');
-    const exp = open ? `<tr class="rk-expand"><td colspan="9">
-        ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
-        ${pcHtml(meta)}
-        <div class="rk-exp-foot">
-          <a href="#art-grid" data-jump-art="${esc(r.nk)}">Inspect ${esc(r.short || r.name)} in Fingerprint &amp; Sankey ↓</a>
-          <a href="#client-trust" data-goto="trust">Client trust details →</a>
-        </div>
-      </td></tr>` : '';
-    return `<tr data-show-nc="${r.nk}" class="${open ? 'rk-open' : ''}" aria-expanded="${open}" title="${esc(rowTip)}">
-      <td class="rank-num">${r.dispPlace === 1 ? TROPHY_SVG : (r.dispPlace ?? '–')}</td>
-      <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
-      <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
-      <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
-      <td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>
-      <td>${val(st.ghost, fmtPct(st.ghost?.v))}</td>
-      <td>${val(st.snaps, `${fmt(st.snaps?.v)}<small class="u">/min</small>`)}</td>
-      <td>${trustCell(r.tr)}</td>
-      <td>${t && t.tests ? `<span class="rk-val${wpTier(t.best)}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>${exp}`;
-  }).join('');
-  document.getElementById('rk-foot').innerHTML = rkMode === 'competitive'
-    ? `<b>Score (incl. exploit penalty)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1, <b>client trust ×2</b> (100 − 75% fake headshots − 25% fake hits above target). Green = best or tied. Switch to <b>Honest clients only</b> to see the pure Hitreg &amp; Move score without exploit penalty. Weapons don't count yet.`
-    : `<b>Score (honest clients only)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1 (lying-client exploit penalty off). 100 = no damage lost and no ghost hits, 0 = as bad as Stock. Green = best or tied. Weapons don't count yet.`;
+  const inbCell = inb => {
+    if (!inb) return '<span class="na">–</span>';
+    const col = inb.dmg <= 2 ? '#34d399' : inb.dmg <= 15 ? '#fbbf24' : '#f87171';
+    const row = inb.row, parts = [`Inbound jitter damage lost: ${inb.dmg.toFixed(1)}% (${Math.round(inb.pts)}/100 pts)`];
+    if (row['in-body-sym']) parts.push(`Sym body unreg: ${row['in-body-sym'].unreg.toFixed(1)}%`);
+    if (row['in-body-asym']) parts.push(`Asym body unreg: ${row['in-body-asym'].unreg.toFixed(1)}%`);
+    if (row['in-head-sym']) parts.push(`Sym head lost: ${row['in-head-sym'].hl.toFixed(1)}%`);
+    if (row['in-head-asym']) parts.push(`Asym head lost: ${row['in-head-asym'].hl.toFixed(1)}%`);
+    return `<a href="#inbound" data-goto="ingress" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(inb.dmg)}</a>`;
+  };
+  const rkBody = document.getElementById('rk-body');
+  flipTableRows(rkBody, 'data-show-nc', () => {
+    rkBody.innerHTML = rows.map(r => {
+      const t = T.by[r.nk], st = r.stats, meta = NETCODE_META[r.nk] || {};
+      const ver = SRC[r.nk]?.previous ? (typeof SRC[r.nk].previous === 'string' ? SRC[r.nk].previous : meta.was_version || '') : (meta.version || '');
+      const sVer = shortVer(ver);
+      const open = rkExpanded === r.nk;
+      const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(': ');
+      const exp = open ? `<tr class="rk-expand"><td colspan="10">
+          ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
+          ${pcHtml(meta)}
+          <div class="rk-exp-foot">
+            <a href="#art-grid" data-jump-art="${esc(r.nk)}">Inspect ${esc(r.short || r.name)} in Fingerprint &amp; Sankey ↓</a>
+            <a href="#inbound" data-goto="ingress">Inbound &amp; asym details →</a>
+            <a href="#client-trust" data-goto="trust">Client trust details →</a>
+          </div>
+        </td></tr>` : '';
+      return `<tr data-show-nc="${r.nk}" class="${open ? 'rk-open' : ''}" aria-expanded="${open}" title="${esc(rowTip)}">
+        <td class="rank-num">${r.dispPlace === 1 ? TROPHY_SVG : (r.dispPlace ?? '–')}</td>
+        <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
+        <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
+        <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
+        <td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>
+        <td>${inbCell(r.inb)}</td>
+        <td>${val(st.ghost, fmtPct(st.ghost?.v))}</td>
+        <td>${val(st.snaps, `${fmt(st.snaps?.v)}<small class="u">/min</small>`)}</td>
+        <td>${trustCell(r.tr)}</td>
+        <td>${t && t.tests ? `<span class="rk-val${wpTier(t.best)}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>${exp}`;
+    }).join('');
+  });
+  const footParts = [
+    rw.dmg > 0 ? `damage lost ×${fmtW(rw.dmg)}` : null,
+    rw.inb > 0 ? `<b>inbound jitter ×${fmtW(rw.inb)}</b>` : null,
+    rw.ghost > 0 ? `ghost hits ×${fmtW(rw.ghost)}` : null,
+    rw.snaps > 0 ? `smoothness ×${fmtW(rw.snaps)}` : null,
+    rw.trust > 0 ? `<b>client trust ×${fmtW(rw.trust)}</b>` : null,
+  ].filter(Boolean);
+  const footMode = `${wLabel.toLowerCase()} · ${rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only'}`;
+  document.getElementById('rk-foot').innerHTML = footParts.length
+    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = as bad as Stock. Green = best or tied. Weapons don't count yet.`
+    : `<b>Score (${footMode})</b>: set at least one weight above 0 to rank netcodes.`;
   markRankSelection();
 
   // best netcode per weapon (one clean summary card per weapon)
@@ -3389,8 +3655,70 @@ function renderTrustScatter(ncs, keys) {
   wrap.innerHTML = svg;
 }
 
+// ==================== INBOUND & ASYMMETRIC ====================
+function ingTone(v, isHead) {
+  if (v == null) return '';
+  if (isHead) {
+    if (v <= 5) return 'color:#4ade80;font-weight:600';
+    if (v <= 28) return 'color:#fbbf24;font-weight:600';
+    return 'color:#f87171;font-weight:700';
+  }
+  if (v <= 1.5) return 'color:#4ade80;font-weight:600';
+  if (v <= 10) return 'color:#fbbf24;font-weight:600';
+  return 'color:#f87171;font-weight:700';
+}
+function renderIngress() {
+  const ncs = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes : {};
+  const keys = Object.keys(ncs);
+  const pill = document.getElementById('ing-summary-pill');
+  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${INGRESS.total_shots || 0} shots` : 'runs in progress';
+
+  const tb = document.getElementById('ing-body');
+  if (!keys.length) {
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;opacity:.6;padding:24px">No inbound/asymmetric runs published yet.</td></tr>';
+    return;
+  }
+
+  const egBase = k => {
+    const rs = (RAW.runs || []).filter(r => r[0] === k && r[1] === 'body' && r[2] === 1 && r[3] === 0 && r[4] === 1 && r[5] === 90 && r[8] != null);
+    if (!rs.length) return null;
+    const shots = rs.reduce((a, r) => a + r[7], 0);
+    const unreg = rs.reduce((a, r) => a + r[7] * r[8] / 100, 0);
+    return shots ? 100 * unreg / shots : null;
+  };
+  const cell = (row, pid, head) => {
+    const e = row[pid];
+    if (!e) return '<td style="opacity:.4">–</td>';
+    const v = head ? e.hl : e.unreg;
+    const ci = head ? e.hl_ci : e.ci;
+    if (v == null) return '<td style="opacity:.4">–</td>';
+    const extra = head && e.unreg > 2 ? ` <small style="opacity:.6;font-weight:400">(${e.unreg.toFixed(0)}% unreg)</small>` : '';
+    const tip = `${e.shots} shots, 95% CI ${ci ? ci[0] + '–' + ci[1] + '%' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
+    return `<td title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
+  };
+
+  tb.innerHTML = keys.map(k => {
+    const m = trustMeta(k);
+    const row = ncs[k];
+    const eg = egBase(k);
+    const egHtml = eg == null ? '<td style="opacity:.4">–</td>' : `<td style="${ingTone(eg, false)}">${eg.toFixed(1)}%</td>`;
+    const shots = Object.values(row).reduce((a, e) => a + (e.shots || 0), 0);
+    return `<tr>
+      <td><span class="nc-dot" style="background:${m.color}"></span><b>${m.name}</b></td>
+      <td style="opacity:.75;font-size:12px">${m.principle || ''}</td>
+      ${egHtml}
+      ${cell(row, 'in-body-const', false)}
+      ${cell(row, 'in-body-sym', false)}
+      ${cell(row, 'in-body-asym', false)}
+      ${cell(row, 'in-head-sym', true)}
+      ${cell(row, 'in-head-asym', true)}
+      <td style="opacity:.75">${shots}</td>
+    </tr>`;
+  }).join('');
+}
+
 // ==================== TABS ====================
-const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', how: 'how-it-works', netcodes: 'netcodes', agents: 'ai-agents' };
+const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', ingress: 'inbound', how: 'how-it-works', netcodes: 'netcodes', agents: 'ai-agents' };
 const TAB_ALIAS = { 'lightning-gun': 'lg', 'all-weapons': 'weapons' };
 function tabFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -3410,6 +3738,7 @@ function showTab(tab, push) {
   if (tab === 'lg') { renderOverview(); renderScenarios(); }
   if (tab === 'weapons') renderWeapons();
   if (tab === 'trust') renderTrust();
+  if (tab === 'ingress') renderIngress();
   if (tab === 'netcodes') renderNetcodes();
   if (push) {
     const url = TAB_HASH[tab] ? '#' + TAB_HASH[tab] : location.pathname + location.search;
@@ -3441,6 +3770,40 @@ document.querySelectorAll('#rk-mode-btns .btn-chip').forEach(b => {
     document.querySelectorAll('#rk-mode-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b));
     renderResults();
   });
+});
+function syncRkWeightInputs() {
+  ['dmg', 'inb', 'ghost', 'snaps', 'trust'].forEach(k => {
+    const el = document.getElementById('rkw-' + k);
+    if (el) el.value = rkCustomWeights[k];
+  });
+}
+document.querySelectorAll('#rk-weight-btns .btn-chip').forEach(b => {
+  b.addEventListener('click', () => {
+    rkWeightMode = b.dataset.rkw;
+    rkInitDone = false;
+    document.querySelectorAll('#rk-weight-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b));
+    if (rkWeightMode === 'custom') syncRkWeightInputs();
+    renderResults();
+  });
+});
+['dmg', 'inb', 'ghost', 'snaps', 'trust'].forEach(k => {
+  const el = document.getElementById('rkw-' + k);
+  if (el) el.addEventListener('input', e => {
+    rkCustomWeights[k] = Math.max(0, Math.min(10, parseFloat(e.target.value) || 0));
+    rkWeightMode = 'custom';
+    document.querySelectorAll('#rk-weight-btns .btn-chip').forEach(x => x.classList.toggle('active', x.dataset.rkw === 'custom'));
+    renderResults();
+  });
+});
+document.getElementById('btn-rkw-default')?.addEventListener('click', () => {
+  rkCustomWeights = { ...RK_WEIGHT_PRESETS.weighted };
+  syncRkWeightInputs();
+  renderResults();
+});
+document.getElementById('btn-rkw-equal')?.addEventListener('click', () => {
+  rkCustomWeights = { ...RK_WEIGHT_PRESETS.unweighted };
+  syncRkWeightInputs();
+  renderResults();
 });
 
 document.getElementById('btn-fw').addEventListener('click', e => {
