@@ -617,18 +617,31 @@
   @media (max-width: 380px) { .rk .nc-dot { display: none; } }
 
   /* Netcodes tab */
+  .ncl { table-layout: fixed; width: 100%; }
   .ncl tbody tr { cursor: default; }
-  .ncl td { vertical-align: top; }
-  .ncl .ncl-name { display: flex; align-items: center; gap: 9px; font-weight: 700; color: #fff; font-size: 13px; }
-  .ncl .ncl-tag { white-space: normal; max-width: 360px; margin-top: 3px; font-size: 11.5px; color: var(--text-faint); line-height: 1.4; }
-  .ncl .ncl-author { white-space: normal; max-width: 220px; color: var(--text-dim); }
-  .ncl .ncl-ver { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: normal; max-width: 260px; }
-  .ncl a { color: #93c5fd; text-decoration: none; font-size: 11.5px; }
+  .ncl th, .ncl td { vertical-align: top; white-space: normal; word-wrap: break-word; padding: 12px 10px; }
+  .ncl .ncl-c-nc { width: 46%; }
+  .ncl .ncl-c-ver { width: 22%; }
+  .ncl .ncl-c-cov { width: 16%; }
+  .ncl .ncl-c-st { width: 16%; }
+  .ncl .ncl-name { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #fff; font-size: 13px; }
+  .ncl .ncl-tag { margin-top: 3px; font-size: 11.5px; color: var(--text-faint); line-height: 1.4; }
+  .ncl .ncl-author { margin-top: 3px; font-size: 11.5px; color: var(--text-dim); line-height: 1.35; }
+  .ncl .ncl-ver { font-family: var(--mono); font-size: 11.5px; color: var(--text); line-height: 1.35; }
+  .ncl a { display: inline-block; margin-top: 4px; color: #93c5fd; text-decoration: none; font-size: 11px; font-family: var(--mono); }
   .ncl a:hover { text-decoration: underline; }
-  .ncl-cov { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); }
-  .ncl-cov .track { width: 70px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+  .ncl-cov-stack { display: flex; flex-direction: column; gap: 6px; }
+  .ncl-cov { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .ncl-cov-lbl { width: 38px; color: var(--text-faint); font-size: 10px; }
+  .ncl-cov .track { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; flex: none; }
   .ncl-cov .fill { height: 100%; border-radius: 3px; }
-  .ncl small { display: block; margin-top: 3px; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); }
+  .ncl small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); line-height: 1.35; }
+  @media (max-width: 780px) {
+    .ncl thead { display: none; }
+    .ncl, .ncl tbody, .ncl tr, .ncl td { display: block; width: 100% !important; }
+    .ncl tbody tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .ncl td { padding: 4px 0; border: 0; }
+  }
   .rep-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px 16px; align-items: end; }
   .rep-form label { display: grid; gap: 5px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
   .rep-form label[hidden] { display: none; }
@@ -1078,7 +1091,7 @@
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
-          <thead><tr><th>Netcode</th><th>Author</th><th>Version measured</th><th>Hitreg &amp; Move</th><th>Weapons</th><th>Status</th></tr></thead>
+          <thead><tr><th class="ncl-c-nc">Netcode</th><th class="ncl-c-ver">Version &amp; author</th><th class="ncl-c-cov">Suite coverage</th><th class="ncl-c-st">Status</th></tr></thead>
           <tbody id="ncl-body"></tbody>
         </table>
       </div>
@@ -3043,10 +3056,10 @@ function pageUpdated() {
 // ==================== NETCODES ====================
 const NC_LIST = RAW.netcodes || (RAW.lineup || []).map(n => ({ ...n, author: '', version: '', source: '', cov: null }));
 const ncDay = s => s ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : '';
-function ncCov(c, color) {
-  if (!c || !c.total) return '<span class="ncl-cov">–</span>';
+function ncCov(c, color, lbl) {
+  if (!c || !c.total) return `<div class="ncl-cov"><span class="ncl-cov-lbl">${lbl}</span>–</div>`;
   const pct = Math.round(100 * c.done / c.total);
-  return `<div class="ncl-cov"><div class="track"><div class="fill" style="width:${pct}%;background:${esc(color)}"></div></div>${c.done} / ${c.total}</div>`;
+  return `<div class="ncl-cov"><span class="ncl-cov-lbl">${lbl}</span><div class="track"><div class="fill" style="width:${pct}%;background:${esc(color)}"></div></div>${c.done}/${c.total}</div>`;
 }
 function ncStatus(n) {
   if (!n.cov) return n.key in NETCODE_META ? '<span class="pill live">in the results</span>' : '';
@@ -3068,10 +3081,8 @@ function renderNetcodes() {
       </div>` : '';
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
-      <td class="ncl-author">${esc(n.author || '–')}</td>
-      <td><div class="ncl-ver">${esc(n.version || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td>${ncCov(n.cov && n.cov.lag, n.color)}</td>
-      <td>${ncCov(n.cov && n.cov.weapons, n.color)}</td>
+      <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
+      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Wpns')}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }
