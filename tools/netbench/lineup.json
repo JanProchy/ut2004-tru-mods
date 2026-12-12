@@ -13,7 +13,15 @@
       "author": "Antowka",
       "version": "UTCompv51, HRFixLevel=5",
       "tag": "UTCompv51 by Antowka, HRFixLevel=5: the shooter's client reports hits, the server checks them",
-      "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured."
+      "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured.",
+      "pros": [
+        "Virtually 0% honest unregs and dropped headshots — feels like LAN for honest players",
+        "Leads the most individual weapon tests under honest-client play"
+      ],
+      "cons": [
+        "Client-side hitreg: a bypassed client turns hip/stomach hits into 92% fake headshots",
+        "Accepts 46% fake hits aimed above a walking target (wide spatial exploit surface)"
+      ]
     },
     {
       "key": "TRUUTComp_t57",
@@ -29,7 +37,15 @@
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, adaptive head tolerance & tight body tolerance",
       "desc": "Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
       "was": "TRUUTComp_t56",
-      "was_version": "v10"
+      "was_version": "v10",
+      "pros": [
+        "Lowest honest damage lost among server-rewind netcodes (~0.5% body unreg, ~5% headshots lost)",
+        "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
+      ],
+      "cons": [
+        "Bounded tolerance accepts ~10% combined fake hits if AntiTCC is bypassed (vs 0–2% on strict rewind)",
+        "Maintained by the benchmark author (full disclosure — verify raw data & source on GitHub)"
+      ]
     },
     {
       "key": "WSUTComp_V34",
@@ -46,7 +62,15 @@
       "desc": "Official UTComp V34 (zenakuten, Calypto). Classic NewNet rewind with a ±time body search; the server's animation pose decides headshots. V33 fixed shots at full fire rate, on stairs and lifts, held alt-fire and the classic sniper.",
       "was": "WSUTComp_V30",
       "was_version": "V30",
-      "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34"
+      "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34",
+      "pros": [
+        "Strict server-side headshot validation (0% fake headshots even with AntiTCC off)",
+        "Mature, widely deployed competitive standard with V33/V34 stair, lift and fire-rate fixes"
+      ],
+      "cons": [
+        "Drops ~24–27% of honest headshots under jitter because server animation pose lags client pose",
+        "±40 ms hit-search window still accepts ~14% fake hits above a walking target"
+      ]
     },
     {
       "key": "UTCompv20__nn",
@@ -61,7 +85,15 @@
       "version": "v20",
       "source": "https://github.com/viperozza/utcomp20-server",
       "tag": "UTComp v20 by Viper`: single-snapshot server rewind capped at 125 ms, no client-broadened search",
-      "desc": "UTComp v20 (UTComp 1.8b-K4 base) by viperozza. Single historical snapshot rewind capped at MaxHitscanRewind=125 ms with mover-aware history (lifts/bases rewound together). Client-reported hits and misses cannot broaden the server's validation sweep; Shield Gun rewind with 15° reflect tolerance."
+      "desc": "UTComp v20 (UTComp 1.8b-K4 base) by viperozza. Single historical snapshot rewind capped at MaxHitscanRewind=125 ms with mover-aware history (lifts/bases rewound together). Client-reported hits and misses cannot broaden the server's validation sweep; Shield Gun rewind with 15° reflect tolerance.",
+      "pros": [
+        "Strictest server validation: 0% fake headshots and only 1.8% fake hits above target",
+        "Mover-aware history (lifts/bases rewound together) and Shield Gun rewind"
+      ],
+      "cons": [
+        "Single-snapshot rewind drops ~28% of honest headshots under jitter",
+        "125 ms MaxHitscanRewind cap hurts high-ping players more than 200–350 ms caps"
+      ]
     },
     {
       "key": "UTCompv18b",
@@ -76,7 +108,15 @@
       "version": "1.8b (5. 7. 2020)",
       "tag": "UTComp 1.8b by Deaod: the original UTComp line with classic NewNet",
       "desc": "UTComp 1.8b, Deaod's continuation of the original UTComp (Lotus et al.); WSUTComp forked from this line. Enhanced Netcode on, other settings default. Classic NewNet: hitscan rewind = the shot's timestamped delay + half a tick, with a ±(40 ms + 2 ticks) search when the server misses a hit the client saw; 350 ms of pawn history, projectiles rewound by at most 75 ms.",
-      "source": "https://github.com/Deaod/UTComp/releases/tag/1.8b"
+      "source": "https://github.com/Deaod/UTComp/releases/tag/1.8b",
+      "pros": [
+        "Solid server-side headshot validation (~1.7% fake headshots)",
+        "Well-known Deaod baseline that most modern UTComp forks descend from"
+      ],
+      "cons": [
+        "Missing later WSUTComp V33/V34 fixes (stairs, lifts, full-fire-rate delayed shots)",
+        "Drops ~25–30% of honest headshots under jitter"
+      ]
     },
     {
       "key": "HexedNETv10",
@@ -93,7 +133,15 @@
       "desc": "HexedNET v10 (hexengraf), default settings. Rewinds by the average ping (new measurement without tick and FPS delay). The client sends its position, aim and its own hitscan hit with each shot (BAS); the server searches up to 60 ms around the average to match that hit.",
       "was": "HexedNETv10rc1",
       "was_version": "v10rc1",
-      "source": "https://github.com/hexengraf/HexedUT2k4/releases/tag/v10"
+      "source": "https://github.com/hexengraf/HexedUT2k4/releases/tag/v10",
+      "pros": [
+        "0% fake headshots under lying-client test and very smooth movement",
+        "Smoothed-RTT rewind + per-shot client aim/position (BAS) handles steady ping well"
+      ],
+      "cons": [
+        "60 ms ping-spike hit tolerance accepts ~15% fake hits above a walking target",
+        "Drops more honest headshots under jitter than tolerance-based netcodes"
+      ]
     },
     {
       "key": "TRUUTComp_t30",
@@ -107,7 +155,15 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Legacy (1.75 × DT)",
       "tag": "TUS TAMv45 in Legacy mode",
-      "desc": "TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation."
+      "desc": "TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation.",
+      "pros": [
+        "0% fake headshots and tight spatial bound (~5.6% fake hits above, 5.2% beside)",
+        "Simple, predictable single-check rewind (delay + 1.75 ticks)"
+      ],
+      "cons": [
+        "No ±time hit search: higher honest unreg and dropped headshot rates under jitter",
+        "Fixed 1.75-tick buffer does not adapt to varying jitter"
+      ]
     },
     {
       "key": "TRUUTComp_t92",
@@ -121,7 +177,15 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Softmax Buffer",
       "tag": "TUS TAMv45 in Softmax Buffer mode",
-      "desc": "TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms."
+      "desc": "TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms.",
+      "pros": [
+        "0% fake hits above target and very tight spatial bound (~1.7% fake headshots)",
+        "Low ghost-hit rate on honest near misses"
+      ],
+      "cons": [
+        "Reads quarter-scaled PRI.Ping, applying its +10 ms low-ping boost up to ~140 ms real ping",
+        "Single check without ±search drops more honest shots under jitter"
+      ]
     },
     {
       "key": "TRUUTComp_t91",
@@ -135,7 +199,15 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Clamp Mode Ultra",
       "tag": "TUS TAMv45 in Clamp Mode Ultra",
-      "desc": "TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search."
+      "desc": "TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search.",
+      "pros": [
+        "0% fake headshots and 0% fake hits above target",
+        "Very low ghost-hit rate"
+      ],
+      "cons": [
+        "Integer Clamp() bug zeroes out the float buffer (0 ms added), causing higher honest unregs",
+        "Single check without ±search drops ~30%+ honest headshots under jitter"
+      ]
     },
     {
       "key": "TRUUTComp_t32",
@@ -149,7 +221,15 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Clamp Mode",
       "tag": "TUS TAMv45 in Clamp Mode",
-      "desc": "Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search."
+      "desc": "Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search.",
+      "pros": [
+        "0% fake headshots and 1.8% fake hits above target",
+        "Very low ghost-hit rate"
+      ],
+      "cons": [
+        "Same integer Clamp() bug as Clamp Ultra (0 ms buffer added)",
+        "Higher honest unreg and dropped headshot rates under jitter"
+      ]
     },
     {
       "key": "MiA_NewNet_3e594e7",
@@ -164,7 +244,15 @@
       "version": "3SPNv3225PIG 3e594e7",
       "source": "https://github.com/ukpiglet/3SPNv3225PIG",
       "tag": "MiA NewNet from 3SPNv3225PIG",
-      "desc": "MiA's NewNet from ukpiglet/3SPNv3225PIG (3e594e7), standalone, 3SPN defaults: NewNetExp on, hitscan rewind = delay + 1 tick capped at 200 ms, projectiles delay − 2 ticks capped at 45 ms; one check, no ±search; interpolated pawn history."
+      "desc": "MiA's NewNet from ukpiglet/3SPNv3225PIG (3e594e7), standalone, 3SPN defaults: NewNetExp on, hitscan rewind = delay + 1 tick capped at 200 ms, projectiles delay − 2 ticks capped at 45 ms; one check, no ±search; interpolated pawn history.",
+      "pros": [
+        "Tight server validation (~1.9% fake headshots, ~5.9% fake hits above)",
+        "Curve-interpolated pawn history and clean standalone mutator"
+      ],
+      "cons": [
+        "No ±time hit search: drops more honest headshots and body hits under jitter",
+        "Higher honest damage lost than WSUTComp V34 / HexedNET / TRUnet"
+      ]
     },
     {
       "key": "NetcodePlus_WS34",
@@ -178,7 +266,15 @@
       "author": "not stated (runs on the UFC servers)",
       "version": "v0.6.7j on WSUTComp V34",
       "tag": "NetcodePlus: WSUTComp's NewNet as a separate mutator, used on the UFC servers",
-      "desc": "NetcodePlus, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp and turns WSUTComp's built-in NewNet off. Tested here as v0.6.7j built from source against WSUTComp V34 (the UFC build is 0.6.7k on V23). Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too."
+      "desc": "NetcodePlus, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp and turns WSUTComp's built-in NewNet off. Tested here as v0.6.7j built from source against WSUTComp V34 (the UFC build is 0.6.7k on V23). Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too.",
+      "pros": [
+        "Strict server validation (~1.7% fake headshots, ~3.5% fake hits above)",
+        "350 ms pawn history, 200 Hz internal updates, and clamped shot timestamps"
+      ],
+      "cons": [
+        "Drops ~30% of honest headshots under jitter (server pose only)",
+        "Higher ghost-hit / beside-target acceptance (~41%) from WSUTComp search window"
+      ]
     },
     {
       "key": "stock",
@@ -192,7 +288,15 @@
       "author": "Epic Games / OldUnreal",
       "version": "UT2004 3374 (Preview 23)",
       "tag": "UT2004 without ping compensation",
-      "desc": "Vanilla UT2004: the server checks shots against the live target position when the packet arrives."
+      "desc": "Vanilla UT2004: the server checks shots against the live target position when the packet arrives.",
+      "pros": [
+        "Zero client trust (0% fake hits above target, pure server-authoritative)",
+        "Reference baseline (0 pts) for measuring how much each netcode actually helps"
+      ],
+      "cons": [
+        "No ping compensation: you must lead hitscan shots, losing >30% damage and >70% headshots",
+        "Unplayable competitively on modern internet pings"
+      ]
     }
   ]
 }
