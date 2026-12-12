@@ -439,11 +439,14 @@
   @media (max-width: 900px) { .wh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .wh-big { font-family: var(--mono); font-size: 30px; font-weight: 700; color: #34d399; line-height: 1.1; margin-top: 6px; }
   .wh-big small { font-size: 16px; color: var(--text-dim); font-weight: 500; }
-  .wh-label { font-size: 12.5px; color: #fff; margin-top: 4px; }
-  .wh-stat { display: block; text-decoration: none; color: inherit; background: rgba(8, 10, 15, 0.72); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color 0.15s, transform 0.15s; }
+  .wh-stat { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: rgba(8, 10, 15, 0.72); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color 0.15s, transform 0.15s; }
   .wh-stat:hover { border-color: var(--border-strong); transform: translateY(-1px); }
   .wh-stat-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); }
-  .wh-cmp { font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-top: 6px; line-height: 1.5; }
+  .wh-cmp { font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 3px; }
+  .wh-cmp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 1.4; }
+  .wh-cmp-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wh-cmp-v { flex: none; color: var(--text-dim); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wh-label { font-size: 12.5px; color: #fff; margin: 4px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wh-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 11.5px; color: var(--text-faint); border-top: 1px solid var(--border); padding-top: 12px; }
   .wh-foot b { color: var(--text-dim); font-weight: 600; }
 
@@ -2772,14 +2775,17 @@ function renderResults() {
 
   if (w) {
     const meta = NETCODE_META[w.nk] || {};
-    const vs = (f, fmt) => [lgRanked[1], stock].filter((r, i, a) => r && r !== w && a.indexOf(r) === i)
-      .map(r => `${esc(r.short)} ${fmt(f(r))}`).join(' · ');
+    const cmpRows = items => items.slice(0, 2).map(([n, v]) => `<div class="wh-cmp-row"><span class="wh-cmp-n">${esc(n)}</span><span class="wh-cmp-v">${esc(v)}</span></div>`).join('');
+    const vs = (f, fmt) => cmpRows([lgRanked[1], stock].filter((r, i, a) => r && r !== w && a.indexOf(r) === i).map(r => [r.short, fmt(f(r))]));
     const tile = (goto, label, big, what, cmp, col) => `<a class="wh-stat" href="#${TAB_HASH[goto]}" data-goto="${goto}">
-      <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div><div class="wh-label">${what}</div><div class="wh-cmp">${cmp}</div></a>`;
-    const others = T.list.filter(x => x.nk !== w.nk).map(x => `${esc(wpNcMeta(x.nk).short || wpNcMeta(x.nk).name)} ${x.best}`).join(' · ');
+      <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div><div class="wh-label">${what}</div>${cmp ? `<div class="wh-cmp">${cmp}</div>` : ''}</a>`;
+    const wpTopOther = T.list.find(x => x.nk !== w.nk);
+    const wpStock = T.by['stock'];
+    const others = cmpRows([wpTopOther, wpStock].filter((x, i, a) => x && x.nk !== w.nk && x.tests && a.indexOf(x) === i)
+      .map(x => [wpNcMeta(x.nk).short || wpNcMeta(x.nk).name, `${x.best}/${T.decided}`]));
     const trColor = v => v == null ? '' : v <= 5 ? '#34d399' : v <= 35 ? '#fbbf24' : '#f87171';
-    const trCmp = [lgRanked[1], rows.find(r => r.nk === 'UTCompv51__hr5')].filter((r, i, a) => r && r !== w && r.tr && a.indexOf(r) === i)
-      .map(r => `${esc(r.short)} ${fmtPct(r.tr.fake)}`).join(' · ');
+    const trCmp = cmpRows([lgRanked[1], rows.find(r => r.nk === 'UTCompv51__hr5')].filter((r, i, a) => r && r !== w && r.tr && a.indexOf(r) === i)
+      .map(r => [r.short, fmtPct(r.tr.fake)]));
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
     hero.innerHTML = `<div>
@@ -2790,10 +2796,10 @@ function renderResults() {
       <div class="wh-stats">
         ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only', vs(r => r.dispScore, fmtScore))}
         ${tile('lg', 'Hitreg & Move · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
-        ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted (head + body)', trCmp || 'lying-client test', trColor(w.tr?.fake))}
+        ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted', trCmp || '', trColor(w.tr?.fake))}
         ${wt && wt.tests
           ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'tests won or tied', others)
-          : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done, results when complete' : 'not run yet', lead ? `leader: ${esc(wpNcMeta(lead.nk).name)}` : '')}
+          : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done' : 'not run yet', lead ? cmpRows([['Leader', wpNcMeta(lead.nk).short || wpNcMeta(lead.nk).name]]) : '')}
       </div>
       <div class="wh-foot"><span>${shots} LG shots in Hitreg &amp; Move · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots</span>
         <span>Updated ${esc(pageUpdated())}</span><span>${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}</span></div>`;
