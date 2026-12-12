@@ -666,9 +666,9 @@
   .ncl { table-layout: fixed; width: 100%; }
   .ncl tbody tr { cursor: default; }
   .ncl th, .ncl td { vertical-align: top; white-space: normal; word-wrap: break-word; padding: 12px 10px; }
-  .ncl .ncl-c-nc { width: 46%; }
+  .ncl .ncl-c-nc { width: 44%; }
   .ncl .ncl-c-ver { width: 22%; }
-  .ncl .ncl-c-cov { width: 16%; }
+  .ncl .ncl-c-cov { width: 18%; }
   .ncl .ncl-c-st { width: 16%; }
   .ncl .ncl-name { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #fff; font-size: 13px; }
   .ncl .ncl-tag { margin-top: 3px; font-size: 11.5px; color: var(--text-faint); line-height: 1.4; }
@@ -678,7 +678,7 @@
   .ncl a:hover { text-decoration: underline; }
   .ncl-cov-stack { display: flex; flex-direction: column; gap: 6px; }
   .ncl-cov { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: nowrap; }
-  .ncl-cov-lbl { width: 38px; color: var(--text-faint); font-size: 10px; }
+  .ncl-cov-lbl { width: 52px; color: var(--text-faint); font-size: 10px; }
   .ncl-cov .track { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; flex: none; }
   .ncl-cov .fill { height: 100%; border-radius: 3px; }
   .ncl small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); line-height: 1.35; }
@@ -3206,7 +3206,7 @@ function renderNetcodes() {
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Wpns')}</div></td>
+      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }
