@@ -20,7 +20,7 @@ import suite as S  # noqa: E402
 
 HTML = Path(__file__).resolve().parents[2] / "docs/netbench-showcase.html"
 LIE_RE = re.compile(r"/\* LIE:BEGIN[^\n]*\*/\n.*?\n/\* LIE:END \*/", re.S)
-AIMS = ("head", "high", "body", "eye", "wall")
+AIMS = ("head", "high", "body", "wall")
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:

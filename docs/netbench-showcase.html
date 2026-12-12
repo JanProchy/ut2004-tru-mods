@@ -865,7 +865,6 @@
               <th title="Aimed 12-42 UU below head on body, claimed headshot">Fake headshot<br><small style="font-weight:400;opacity:.7">body → head</small></th>
               <th title="Aimed 5-100 UU above walking target (outside horizontal strafe trail), claimed hit">Fake hit above<br><small style="font-weight:400;opacity:.7">spatial bound</small></th>
               <th title="Aimed 5-100 UU beside strafing target, claimed hit (tests ±time search + spatial tolerance)">Fake hit beside<br><small style="font-weight:400;opacity:.7">±time search</small></th>
-              <th title="Shifted local shooter eye sideways 10-60 UU (tests IsReasonable / BAS eye-origin tolerance)">Eye spoof<br><small style="font-weight:400;opacity:.7">corner peek</small></th>
               <th title="Target behind solid world geometry, claimed hit">Wallbang<br><small style="font-weight:400;opacity:.7">blocked LOS</small></th>
               <th>Shots</th>
             </tr>
@@ -884,7 +883,6 @@
             <button class="btn-chip active" data-lk="head">Fake headshot (below head)</button>
             <button class="btn-chip" data-lk="high">Fake hit above (spatial)</button>
             <button class="btn-chip" data-lk="body">Fake hit beside (±time search)</button>
-            <button class="btn-chip" data-lk="eye">Eye spoof (corner peek)</button>
           </div>
         </div>
         <div class="card-sub" id="trust-curve-sub">How far below the real head bone (UU) each server still accepts a client-claimed headshot on a body hit.</div>
@@ -900,6 +898,29 @@
         <div class="card-sub">X-axis: honest headshots dropped in the lag test (lower is better). Y-axis: fake headshots accepted when aiming at the chest/stomach/hips (lower is safer). Bottom-left is ideal.</div>
       </div>
       <div class="svg-wrap" id="trust-scatter-wrap"></div>
+    </div>
+
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">How realistic are these attacks — and what does AntiTCC catch?</div>
+        </div>
+        <div class="card-sub">Unmodified clients never trigger these fake hits (honest-client false positives are measured separately in the <b>Ghost hits</b> column). These tests measure what happens <b>if</b> a cheat bypasses client-side anti-cheat.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:4px 0 6px;font-size:13px;line-height:1.55;color:var(--text-dim)">
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:6px">What AntiTCC blocks</div>
+          <p style="margin:0">UT2004's package GUID check + <b>AntiTCC</b> (MD5 integrity, class/hook/Interaction checks) stop casual tampering: edited <code>.u</code> packages, public UnrealScript bots, standard HUD/PlayerController hooks, and basic speedhacks are kicked on join or mid-match.</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:6px">What AntiTCC cannot guarantee</div>
+          <p style="margin:0">AntiTCC is a 17-year-old user-mode UnrealScript/MD5 scanner — not a kernel anti-cheat like Vanguard or FACEIT AC. A private native hook (forging RPC parameters in memory before the packet leaves) or a network-layer lag/jitter proxy can bypass it. Once client checks are bypassed, <b>server-side validation is the only wall left</b>.</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
+          <div style="color:#fff;font-weight:600;margin-bottom:6px">Why the server bound still matters</div>
+          <p style="margin:0"><b>Strict server rewind</b> (WSUTComp, UTComp v20, NetcodePlus) rejects fake headshots (0–2%) and vertical misses even with AntiTCC off. <b>Bounded tolerance</b> (TRUnet) caps what a cheat can gain to a tight geometric radius and flags statistical outliers on the server. <b>Client hitreg</b> (F51) lets a bypassed client turn stomach/hip hits into 92% headshots and spoof its eye 60+ UU around corners.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -2877,7 +2898,7 @@ function renderTrust() {
     return `<tr>
       <td><span class="nc-cell"><span class="nc-dot" style="background:${m.color}"></span>${m.name}</span></td>
       <td style="opacity:.8">${m.principle || '—'}</td>
-      ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'eye')}${cell(row, 'wall')}
+      ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'wall')}
       <td style="opacity:.75">${shots}</td>
     </tr>`;
   }).join('');
@@ -2892,8 +2913,7 @@ function renderTrustCurve(ncs, keys) {
   const subs = {
     head: 'Aimed honestly at the body (12–42 UU below the real head bone) while claiming a headshot. Lower = stricter server head check.',
     high: 'Aimed vertically above a walking target (5–100 UU past the cylinder, outside the horizontal strafe trail). Isolates pure spatial hitbox inflation.',
-    body: 'Aimed horizontally beside a strafing target (5–100 UU past the cylinder) while claiming a hit. Shows how much a liar gains from ±time search + spatial tolerance.',
-    eye: 'Shifted the shooter client\'s own local eye sideways by 10–60 UU (stationary target). Measures each server\'s eye-position tolerance (IsReasonable / BAS).'
+    body: 'Aimed horizontally beside a strafing target (5–100 UU past the cylinder) while claiming a hit. Shows how much a liar gains from ±time search + spatial tolerance.'
   };
   if (sub) sub.textContent = subs[lk] || '';
 
