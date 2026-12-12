@@ -382,7 +382,7 @@ def build(raw: dict, w: dict) -> tuple[str, dict]:
           f"- Same test for everyone: every netcode gets the same runs with the same random seeds (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
           "- Lag test: Lightning Gun with ping, jitter, packet loss and dodging. Ranked by a score (below).",
           "- Weapons: every weapon and fire mode, plus knockback, shield angle, combos and translocator. Per test: best / behind by the 95 % ranges, no score.",
-          "- Clients are unmodified and honest. What a cheating client could gain on netcodes that trust the shooter's client (F51 HitReg, partly TRUnet v7) isn't tested.",
+          "- Clients are unmodified and honest. What a cheating client could gain on netcodes that trust the shooter's client (F51 HitReg, partly TRUnet) isn't tested.",
           f"- Weapons data: {w.get('suite') and 'suite ' + w['suite'] or 'preliminary (the standard suite is still being measured)'}, {w.get('runs', 0)} runs, updated {w.get('generated', '?')}.",
           "",
           "## Netcodes",
