@@ -22,9 +22,9 @@
 
 Compare **13 UT2004 netcodes** across identical automated scenarios, random seeds, and `tc netem` network profiles at **[therealunreal.net/netcode/](https://therealunreal.net/netcode/)**:
 
-- **Hitreg & Move** — 76 four-minute scenarios per netcode (body unregs, dropped headshots, damage lost, honest near-miss ghost hits, and movement smoothness in snaps/min; 90 Hz + 120 Hz core comparison).
-- **Weapons** — 62 four-minute scenarios covering **all 22 UT2004 weapon fire modes** (hitscan, projectiles, splash, Shock combos, knockback/self-knockback delay, Shield Gun angle, Translocator teleport delay).
-- **Client trust** — netcode-agnostic lying-client stress test measuring server-side validation bounds (`fake headshots`, `fake hits above/beside target`, `wallbang LOS`) if client-side anti-cheat (AntiTCC) is bypassed.
+- **Hitreg & Move**: 76 four-minute scenarios per netcode (body unregs, dropped headshots, damage lost, honest near-miss ghost hits, and movement smoothness in snaps/min; 90 Hz + 120 Hz core comparison).
+- **Weapons**: 62 four-minute scenarios covering **all 22 UT2004 weapon fire modes** (hitscan, projectiles, splash, Shock combos, knockback/self-knockback delay, Shield Gun angle, Translocator teleport delay).
+- **Client trust**: netcode-agnostic lying-client stress test measuring server-side validation bounds (`fake headshots`, `fake hits above/beside target`, `wallbang LOS`) if client-side anti-cheat (AntiTCC) is bypassed.
 
 Machine-readable exports are updated automatically alongside the site: [`netbench.json`](https://therealunreal.net/netcode/netbench.json) · [`netbench.md`](https://therealunreal.net/netcode/netbench.md).
 
@@ -50,12 +50,12 @@ Everything is maintained as a clean, auditable patch series against upstream `WS
 | [`mod/`](mod/README.md) | WS3SPN / WSUTComp fork as a patch series on upstream tags (`V34`): **TRUTAM** (TAM/AM/Freon) and **TRUUTComp** (**TRUnet**), plus isolated build & deploy scripts |
 | [`mod/patches/wsutcomp/`](mod/patches/wsutcomp/) | TRUnet patches on WSUTComp V34: `TRUNET` shot telemetry, adaptive head & tight body tolerance, rewound projectile hits, UTComp settings import |
 | [`mod/patches/ws3spn/`](mod/patches/ws3spn/) | TAM fixes & features: admin menu save, skin/rank titles, camper kick fix, bots, force-res, Elo, Speed/Berserk combo fix |
-| [`mod/itam/`](mod/itam/README.md) | **TRUiTAM** — instagib Team ArenaMaster with multiple lives per round |
-| [`mod/welcome/`](mod/welcome/README.md) | **TRUWelcome** — join overlay with emblem, server/map info, and jingle |
-| [`mod/browser/`](mod/browser/README.md) | **TRUBrowser** — server-only package listing TAM servers in the Deathmatch browser tab |
-| [`mod/compimport/`](mod/compimport/README.md) | **TRUCompImport** — first-run import of brightskins, forced models, and coloured names from other UTComp installs |
+| [`mod/itam/`](mod/itam/README.md) | **TRUiTAM**: instagib Team ArenaMaster with multiple lives per round |
+| [`mod/welcome/`](mod/welcome/README.md) | **TRUWelcome**: join overlay with emblem, server/map info, and jingle |
+| [`mod/browser/`](mod/browser/README.md) | **TRUBrowser**: server-only package listing TAM servers in the Deathmatch browser tab |
+| [`mod/compimport/`](mod/compimport/README.md) | **TRUCompImport**: first-run import of brightskins, forced models, and coloured names from other UTComp installs |
 | [`mod/duel/`](mod/duel/README.md) | Duel (1v1) map-vote entry for a shared TAM server |
-| [`tools/netbench/`](tools/netbench/README.md) | **NetBench** — automated 13-netcode benchmark harness (`TRUNetBench` mutator, headless Docker clients, `tc netem`, `suite.py`, `analyze.py`, `wmetrics.py`) |
+| [`tools/netbench/`](tools/netbench/README.md) | **NetBench**: automated 13-netcode benchmark harness (`TRUNetBench` mutator, headless Docker clients, `tc netem`, `suite.py`, `analyze.py`, `wmetrics.py`) |
 | [`tools/client-shots/`](tools/client-shots/README.md) | Headless UT2004 client in Docker for automated screenshots and online tests |
 | [`skills/netbench-results/`](skills/netbench-results/SKILL.md) | **AI Agent Skill** teaching coding agents how to fetch and interpret NetBench results |
 | [`docs/trunet/`](docs/trunet/README.md) | Research write-up: UE2.5 hitscan registration, NetBench methodology, TRUnet evolution, and client trust |

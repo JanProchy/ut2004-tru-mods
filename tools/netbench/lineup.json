@@ -15,7 +15,7 @@
       "tag": "UTCompv51 by Antowka, HRFixLevel=5: the shooter's client reports hits, the server checks them",
       "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured.",
       "pros": [
-        "Virtually 0% honest unregs and dropped headshots — feels like LAN for honest players",
+        "Virtually 0% honest unregs and dropped headshots, feels like LAN for honest players",
         "Leads the most individual weapon tests under honest-client play"
       ],
       "cons": [
@@ -44,7 +44,7 @@
       ],
       "cons": [
         "Bounded tolerance accepts ~10% combined fake hits if AntiTCC is bypassed (vs 0–2% on strict rewind)",
-        "Maintained by the benchmark author (full disclosure — verify raw data & source on GitHub)"
+        "Maintained by the benchmark author (full disclosure: verify raw data & source on GitHub)"
       ]
     },
     {

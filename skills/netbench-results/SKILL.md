@@ -32,13 +32,13 @@ for r in d["lag_test"]["ranking"]:
 
 ## 2. The three benchmark pillars
 
-1. **Hitreg & Move (`lag_test` in JSON — 76 four-minute runs per netcode)**
+1. **Hitreg & Move (`lag_test` in JSON, 76 four-minute runs per netcode)**
    - **Body hits (24)** & **Headshots (20)**: stationary and moving shooter against a dodging bot and live second client across clean (~17 ms), jitter (`25 ± 8 ms`, 0.5% loss), and heavy-jitter (`30 ± 15 ms` Pareto, 1% loss) links. Reports **unreg %**, **dropped headshots %**, and combined **damage lost %**.
    - **Near misses (8)**: honest shooter intentionally aims just outside the hitbox under lag. Reports **ghost hits %** (honest misses wrongly counted as hits).
    - **Movement smoothness (24)**: live client dodges, wall-dodges, and jumps while an observer counts server position corrections ≥ 10 UU (**snaps / min**).
-2. **Weapons (`weapons` in JSON — 62 four-minute runs across all 22 fire modes)**
+2. **Weapons (`weapons` in JSON, 62 four-minute runs across all 22 fire modes)**
    - Covers hitscan (LG, Sniper, Shock, Minigun, AR, Link beam, Shield), projectiles & splash (Shock core, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer), self-knockback delay, knockback sync, Shield Gun reflect angle, and Translocator teleport delay.
-3. **Client trust (Lying-client stress test — `const LIE` on `/netcode/`)**
+3. **Client trust (Lying-client stress test, `const LIE` on `/netcode/`)**
    - Tests what happens **if** a cheat bypasses client-side anti-cheat (AntiTCC). The shooter deliberately aims off-target while spoofing its local client trace so the netcode's unmodified client code sends a hit or headshot claim:
      - `head` (`lie-head`): aims 12–42 UU below head on body, claims headshot.
      - `high` (`lie-high`): aims 5–100 UU above a walking target (outside horizontal strafe trail), claims hit.
@@ -63,7 +63,7 @@ Each metric is mapped to **0–100 points** (`100` = ideal: 0% damage lost, 0% g
      - `win` = statistically clearly best (95% CI does not overlap runner-up).
      - `tie` = tied for best (CI overlaps the best).
      - `behind` / `worst` = measurably worse than the best.
-     - `lean-best` / `lean-worst` = best/worst point estimate, **within statistical noise** — do NOT report these as real differences.
+     - `lean-best` / `lean-worst` = best/worst point estimate, **within statistical noise**; do NOT report these as real differences.
 2. **Never confuse Ghost hits with Fake hits.**
    - **Ghost hits** happen to *honest, unmodified* clients aiming near the hitbox edge.
    - **Fake hits** require a *modified / cheating* client bypassing AntiTCC.

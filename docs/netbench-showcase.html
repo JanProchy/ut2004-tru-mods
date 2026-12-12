@@ -713,8 +713,8 @@
               <th title="0–100 score (see formula below)">Score</th>
               <th title="Weight ×4 (50% of score): unregs plus headshots that only counted as body hits, as a share of the damage you earned">Dmg lost <small>×4</small></th>
               <th title="Weight ×1 (12.5% of score): honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span> <small>×1</small></th>
-              <th title="Weight ×1 (12.5% of score): server position corrections of a moving player per minute — fewer = smoother movement">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
-              <th id="rk-th-trust" title="Weight ×2 (25% of score): combined lying-client acceptance — 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2</small></th>
+              <th title="Weight ×1 (12.5% of score): server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
+              <th id="rk-th-trust" title="Weight ×2 (25% of score): combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2</small></th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests where the netcodes differ. Preliminary, not in the score yet.">Tests won</th>
             </tr>
           </thead>
@@ -723,15 +723,15 @@
       </div>
       <div class="rk-foot" id="rk-foot"></div>
       <details class="rk-how">
-        <summary>How is the 0–100 score calculated — and why these weights?</summary>
+        <summary>How is the 0–100 score calculated, and why these weights?</summary>
         <div class="rk-how-grid">
           <div class="rk-how-box">
             <h4>Why these weights (×4 / ×1 / ×1 / ×2)</h4>
             <ul class="bullet-list" style="margin:0;gap:6px">
-              <li><b>Dmg lost ×4 (50%)</b> — primary job of a netcode: honest shots you land on screen should register for full damage (body + headshots).</li>
-              <li><b>Fake hits ×2 (25%)</b> — server-side anti-cheat boundary: strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
-              <li><b>Ghost hits ×1 (12.5%)</b> — stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
-              <li><b>Smoothness ×1 (12.5%)</b> — penalizes movement snaps and rubberbanding while dodging.</li>
+              <li><b>Dmg lost ×4 (50%)</b>: primary job of a netcode; honest shots you land on screen should register for full damage (body + headshots).</li>
+              <li><b>Fake hits ×2 (25%)</b>: server-side anti-cheat boundary; strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
+              <li><b>Ghost hits ×1 (12.5%)</b>: stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
+              <li><b>Smoothness ×1 (12.5%)</b>: penalizes movement snaps and rubberbanding while dodging.</li>
             </ul>
           </div>
           <div class="rk-how-box">
@@ -805,7 +805,7 @@
           <span class="author-name">morte^</span>
           <span class="author-role">Author of TRUnet &amp; The Real Unreal</span>
         </div>
-        <p class="author-quote">“Full disclosure: I maintain TRUnet and built this benchmark. Every scenario, seed, client build, and score weight here is set to the best of my knowledge and conscience — my goal isn’t to make TRUnet #1, it’s to have an open, repeatable way to measure real differences instead of arguing by feel. Every run is automated, all benchmark code and raw data are public, and you can toggle exploit penalties or change weights yourself. If you think a test, metric, or weight is unfair or missing something, reach out on Discord or GitHub — I’m genuinely happy to discuss the methodology and adjust it.”</p>
+        <p class="author-quote">“Full disclosure: I maintain TRUnet and built this benchmark. Every scenario, seed, client build, and score weight here is set to the best of my knowledge and conscience. My goal isn’t to make TRUnet #1, it’s to have an open, repeatable way to measure real differences instead of arguing by feel. Every run is automated, all benchmark code and raw data are public, and you can toggle exploit penalties or change weights yourself. If you think a test, metric, or weight is unfair or missing something, reach out on Discord or GitHub. I’m genuinely happy to discuss the methodology and adjust it.”</p>
         <div class="author-links">
           <a href="https://github.com/JanProchy/ut2004-tru-mods" target="_blank" rel="noopener noreferrer">Benchmark source &amp; mods on GitHub ↗</a>
           <a href="netbench.json" target="_blank" rel="noopener noreferrer">Raw data (JSON) ↗</a>
@@ -1046,7 +1046,7 @@
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">How realistic are these attacks — and what does AntiTCC catch?</div>
+          <div class="card-title">How realistic are these attacks, and what does AntiTCC catch?</div>
         </div>
         <div class="card-sub">Unmodified clients never trigger these fake hits (honest false positives are in <b>Ghost hits</b>). These tests measure what happens <b>if</b> a cheat bypasses client-side anti-cheat.</div>
       </div>
@@ -1054,25 +1054,25 @@
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">What AntiTCC blocks</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>Modified <code>.u</code> packages</b> — UT2004 GUID + server MD5 check kicks tampered files automatically.</li>
-            <li><b>Public UnrealScript cheats</b> — unknown classes, <code>Interaction</code>/<code>HUD</code> hooks, and speedhacks.</li>
-            <li><b>Casual tampering</b> — normal players cannot trigger these fake hits.</li>
+            <li><b>Modified <code>.u</code> packages</b>: UT2004 GUID + server MD5 check kicks tampered files automatically.</li>
+            <li><b>Public UnrealScript cheats</b>: unknown classes, <code>Interaction</code>/<code>HUD</code> hooks, and speedhacks.</li>
+            <li><b>Casual tampering</b>: normal players cannot trigger these fake hits.</li>
           </ul>
         </div>
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">What AntiTCC cannot guarantee</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>User-mode scanner</b> — AntiTCC is not a kernel anti-cheat like Vanguard or FACEIT AC.</li>
-            <li><b>Private native hooks</b> — forging RPC params in memory before sending can bypass client checks.</li>
-            <li><b>Network lag/jitter proxies</b> — operate outside the UT2004 process entirely.</li>
+            <li><b>User-mode scanner</b>: AntiTCC is not a kernel anti-cheat like Vanguard or FACEIT AC.</li>
+            <li><b>Private native hooks</b>: forging RPC params in memory before sending can bypass client checks.</li>
+            <li><b>Network lag/jitter proxies</b>: operate outside the UT2004 process entirely.</li>
           </ul>
         </div>
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Why the server bound matters</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>Strict server rewind</b> (WSUTComp, UTComp v20, NetcodePlus) — <b>0–2%</b> fake headshots even without AntiTCC.</li>
-            <li><b>Bounded tolerance</b> (TRUnet) — caps gains to a tight radius + server-side outlier flagging.</li>
-            <li><b>Client hitreg</b> (F51) — a bypassed client turns hip/stomach hits into <b>92%</b> headshots.</li>
+            <li><b>Strict server rewind</b> (WSUTComp, UTComp v20, NetcodePlus): <b>0–2%</b> fake headshots even without AntiTCC.</li>
+            <li><b>Bounded tolerance</b> (TRUnet): caps gains to a tight radius + server-side outlier flagging.</li>
+            <li><b>Client hitreg</b> (F51): a bypassed client turns hip/stomach hits into <b>92%</b> headshots.</li>
           </ul>
         </div>
       </div>
@@ -1162,12 +1162,12 @@
       <table class="setup-tbl"><tbody>
         <tr class="grp"><th colspan="2">What is measured</th></tr>
         <tr><th>Method</th><td>A scripted shooter fires at a moving target. The <b>client</b> logs every hit it saw on screen (<code>NBSHOT</code>), the <b>server</b> logs every hit and damage it actually counted (<code>NBHIT</code>). Comparing the two directly measures <b>unregs</b>, <b>dropped headshots</b> and <b>ghost hits</b>.</td></tr>
-        <tr><th>Tests</th><td><b>Hitreg &amp; Move</b>: Lightning Gun hit registration and movement smoothness under ping, jitter, packet loss and dodging.<br><b>Client trust</b>: lying-client attacks (fake headshots, fake hits above/beside target, wallbangs).<br><b>Weapons</b>: all 22 fire modes — hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
+        <tr><th>Tests</th><td><b>Hitreg &amp; Move</b>: Lightning Gun hit registration and movement smoothness under ping, jitter, packet loss and dodging.<br><b>Client trust</b>: lying-client attacks (fake headshots, fake hits above/beside target, wallbangs).<br><b>Weapons</b>: all 22 fire modes: hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
         <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
         <tr><th>Score</th><td><b>0–100</b> from Hitreg &amp; Move + Client trust: damage lost ×4, ghost hits ×1, smoothness ×1, client trust ×2 (toggleable to <b>Honest clients only</b>). <b>0 = Stock.</b> Netcodes whose 95 % confidence intervals overlap are tied.</td></tr>
         <tr class="grp"><th colspan="2">Test suite</th></tr>
         <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>138 four-minute scenarios</b> (~2.5 hours across 4 bench servers) with identical random seeds, target paths and network profiles, so results compare run-for-run.</td></tr>
-        <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links — measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag — measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
+        <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links; measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag; measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
         <tr><th>Weapons (62)</th><td><b>Hitscan</b> (Sniper, Shock, Minigun, Assault, Link beam, Shield): unreg %, dropped headshots, ghost hits, hit ratio.<br><b>Projectiles &amp; splash</b> (Shock ball, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer): projectile unreg %, combo registration %, feet/splash hits.<br><b>Mechanics</b>: self-knockback delay (Rocket/Flak/Shield jumps), knockback sync, Shield Gun blocking angle and Translocator teleport delay.</td></tr>
         <tr><th>Confidence</th><td>Every percentage uses a <b>95 % Wilson interval</b> and every rate a <b>95 % Poisson interval</b>. A netcode only wins a test when its interval does not overlap the runner-up; overlapping intervals are marked as ties.</td></tr>
         <tr class="grp"><th colspan="2">Bench setup</th></tr>
@@ -1612,7 +1612,7 @@ function drawRadialConstellation(t) {
     const isFocus = r.nk === focus;
     const pts = axes.map((ax, i) => {
       const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
-      const rad = R * (0.24 + 0.76 * ax.val(r)); // strictly inside [0.24R, 1.0R] — never bulges past outer ring!
+      const rad = R * (0.24 + 0.76 * ax.val(r)); // strictly inside [0.24R, 1.0R], never bulges past outer ring!
       return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad };
     });
 
@@ -2274,7 +2274,7 @@ function getHeadPositions(t) {
   const cliHeadX = baseX + Math.sin(t * freq) * leanAmp;
   const cliHeadY = baseY - 102 + Math.abs(Math.sin(t * freq * 1.5)) * bobAmp - 6;
 
-  // Server's static Idle/Air pose guess does NOT sway/bob like client animation — only shifts with quantized jitter/tick!
+  // Server's static Idle/Air pose guess does NOT sway/bob like client animation, only shifts with quantized jitter/tick!
   const srvT = Math.round((t - pingSec) / tickStep) * tickStep;
   const srvHeadX = baseX + Math.sin(srvT * 17.3) * jitPx;
   const srvHeadY = baseY - 110 + Math.cos(srvT * 11.9) * (jitPx * 0.35);
@@ -2320,7 +2320,7 @@ function getTopDownPositions(t) {
     evalServerX = clientX + physVelPx * totalTimeErr;
     serverLabel = 'Rewound tick (jittered)';
   } else {
-    // Stock: no rewind — client is full RTT behind live server at true UT2004 speed (580 UU/s * 55ms = 32 UU > 25 UU -> UNREG!)
+    // Stock: no rewind, client is full RTT behind live server at true UT2004 speed (580 UU/s * 55ms = 32 UU > 25 UU -> UNREG!)
     evalServerX = liveServerX;
     clientX = liveServerX - physVelPx * rttSec;
     serverLabel = 'Live server position';
@@ -2989,7 +2989,7 @@ function renderResults() {
     const ver = SRC[r.nk]?.previous ? (typeof SRC[r.nk].previous === 'string' ? SRC[r.nk].previous : meta.was_version || '') : (meta.version || '');
     const sVer = shortVer(ver);
     const open = rkExpanded === r.nk;
-    const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(' — ');
+    const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(': ');
     const exp = open ? `<tr class="rk-expand"><td colspan="9">
         ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
         ${pcHtml(meta)}
@@ -3143,7 +3143,7 @@ function renderTrust() {
 
   const cell = (row, lk) => {
     const e = row[lk];
-    if (!e) return '<td style="opacity:.4">—</td>';
+    if (!e) return '<td style="opacity:.4">–</td>';
     const title = `${e.count}/${e.shots} (95% CI ${e.ci[0]}–${e.ci[1]}%), spoof verified ${e.ver}%`;
     return `<td title="${title}" style="${trustTone(e.rate)}">${e.rate.toFixed(1)}% <small style="opacity:.6;font-weight:400">(${e.count}/${e.shots})</small></td>`;
   };
@@ -3153,7 +3153,7 @@ function renderTrust() {
     const shots = Object.values(row).reduce((s, e) => s + (e.shots || 0), 0);
     return `<tr>
       <td><span class="nc-cell"><span class="nc-dot" style="background:${m.color}"></span>${m.name}</span></td>
-      <td style="opacity:.8">${m.principle || '—'}</td>
+      <td style="opacity:.8">${m.principle || '–'}</td>
       ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'wall')}
       <td style="opacity:.75">${shots}</td>
     </tr>`;
@@ -3242,7 +3242,7 @@ function renderTrustScatter(ncs, keys) {
     svg += `<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt + ch}" stroke="rgba(255,255,255,0.05)"/>`;
     svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv}%</text>`;
   }
-  svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">Honest headshots dropped (Hitreg &amp; Move) — lower is better →</text>`;
+  svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">Honest headshots dropped (Hitreg &amp; Move), lower is better →</text>`;
   svg += `<text x="${pl + 8}" y="${pt + ch - 10}" fill="#4ade80" font-size="11" opacity="0.7">★ Ideal (0%, 0%)</text>`;
   // label only isolated points directly; dense bottom cluster is listed cleanly in the right-hand legend
   const placed = [];
