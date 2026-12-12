@@ -22,6 +22,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
 | `patches/wsutcomp/0007-trunet-v9-head-search-sniper-proj-hits.patch` | TRUnet v9: applies 2.0× head tolerance across the ±time headshot search window (LG + Classic Sniper), adds `FastTrace` wall guard + `TelFix` to 10 UU body tolerance (LG, Classic Sniper, Shock primary), and calls `ProcessTouch` immediately on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket) + fixes Link `OldYAxis`/`OldZAxis` |
+| `patches/wsutcomp/0008-trunet-v11-tight-tol-adaptive-head.patch` | TRUnet v11: tightens body near-miss tolerance (2 UU grounded / 4 UU airborne on LG, Classic Sniper, Shock primary) and adapts head tolerance by victim physics (1.45× grounded / 1.90× airborne on LG & Classic Sniper), cutting lying-client fake hits nearly 3× |
 
 ## Rules
 
@@ -36,7 +37,7 @@ bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is emp
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v13` + `TRUUTComp_v13`** (V34 + TRUnet v10) on TAM (+ `TRUiTAM_v10`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v13`** too. Test build of the same code: `TRUTAM_t56` + `TRUUTComp_t56` (NetBench: TRUnet v10). Next release is `v14`.
+Currently live: **`TRUTAM_v14` + `TRUUTComp_v14`** (V34 + TRUnet v11) on TAM (+ `TRUiTAM_v11`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v14`** too. Test build of the same code: `TRUTAM_t57` + `TRUUTComp_t57` (NetBench: TRUnet v11). Next release is `v15`.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
