@@ -1,6 +1,6 @@
-# 🔧 TRUnet versions: v1 → v7
+# 🔧 TRUnet versions: v1 → v8
 
-Back to [overview](README.md). TRUnet is a patch set on top of **WSUTComp V30** (zenakuten). "WSUTComp+" is our rebuild with telemetry only, same netcode. Live patch: `mod/patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch`. Each version was measured against WSUTComp+ in the same time slot.
+Back to [overview](README.md). TRUnet is a patch set on top of WSUTComp (zenakuten): **V30** up to v7, **V34** from v8. "WSUTComp+" is our rebuild with telemetry only, same netcode. Live patch: `mod/patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch`. Each version was measured against WSUTComp+ in the same time slot.
 
 ---
 
@@ -14,7 +14,8 @@ Back to [overview](README.md). TRUnet is a patch set on top of **WSUTComp V30** 
 | v4 | v3 + a seen headshot counts within **1.5× head radius** of the server's head estimate | Night set: **7.8–12 % lost vs 26–47 %** for everyone else | Kept as base |
 | v5 | v4 with **2.0× head radius** | 4.5 % lost vs 8.2 % (v4), 23.6 % (WSUTComp+) | Head part of v7 |
 | v6 | v4 + **10 UU body tolerance** | Unreg **0.05 %** vs 0.33–0.38 %; 22 shots saved by `TOL` | Body part of v7 |
-| **v7** | **v5 head tolerance + v6 body tolerance** | Unreg 0.17 %, dropped headshots 4.9 %, damage lost **1.64 % vs 8.74 %** for WSUTComp+ (validation set) | **Live since 2026-10-23** |
+| **v7** | **v5 head tolerance + v6 body tolerance** | Unreg 0.17 %, dropped headshots 4.9 %, damage lost **1.64 % vs 8.74 %** for WSUTComp+ (validation set) | Live 2026-10-23 → 2026-12-12 |
+| **v8** | **v7 ported onto WSUTComp V34** (no tolerance change) | Standard suite std1 queued 2026-12-12 | **Live since 2026-12-12** |
 
 ## What v7 does, step by step
 
@@ -52,4 +53,16 @@ So about **1 in 5 headshots** depends on the head tolerance. That is the price o
 |---|---|---|
 | `TRUUTComp_v3` | WSUTComp+ (telemetry) | 2026-10-23 00:35 |
 | `TRUUTComp_v4` | **TRUnet v7** | 2026-10-23 17:46 |
-| `TRUUTComp_v5` … `v8` | TRUnet v7 (other patches: settings import, UI, brightskins) | 2026-10-24 → |
+| `TRUUTComp_v5` … `v11` | TRUnet v7 (other patches: settings import, UI, brightskins, logo, scoreboard defaults) | 2026-10-24 → 2026-12-12 |
+| `TRUUTComp_v12` | **TRUnet v8** (bench build `TRUUTComp_t53`) | 2026-12-12 03:28 |
+
+## v8: the same tolerances on WSUTComp V34
+
+WSUTComp V31–V34 (zenakuten, Calypto) reworked NewNet itself:
+
+- **Delayed shots.** A shot that reaches the server just before its refire timer now keeps the client's aim (and its eye position when believable) and its rewind grows by the time it waited. This is what TRUnet v1/v2 tried; upstream now does it.
+- **Aim rounding.** Client and server use the angle the camera is actually drawn at (`BS_xPlayer.AlignToView` / `AimVector`), so beams no longer go slightly down and left of the crosshair.
+- **Shared lag-compensation trace.** All NewNet weapons go through `MutUTComp.TimeTravelTrace` / `TimeTravelCopies`, with optional optimisations (`bPlaceCopiesNearTracesOnly`, `bSinglePassTimeTravelTrace`, both off by default).
+- Fixes for shots on stairs, lifts and in knockback, held alt-fire on SSR and Flak, classic sniper headshots.
+
+v8 = the v7 patch rebased onto that code, nothing else changed: head tolerance 2.0 head radii, body tolerance 10 UU, both only for hits the shooter's client saw. One adjustment: the body tolerance measures against the rewound copy's `PendingLocation` instead of its `Location`, because with `bPlaceCopiesNearTracesOnly` a copy far from the beam is no longer moved. The TRUNET telemetry fields are unchanged; `err` is now logged for delayed shots too (V34 keeps their client position).

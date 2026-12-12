@@ -1,5 +1,5 @@
 diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
-index b03dff9..2589de4 100644
+index c7a7e74..22a981e 100644
 --- a/Classes/UTComp_ScoreBoard.uc
 +++ b/Classes/UTComp_ScoreBoard.uc
 @@ -2,6 +2,7 @@
@@ -10,7 +10,7 @@ index b03dff9..2589de4 100644
  #exec texture Import File=textures\ScoreboardText.TGA Name=ScoreboardText Mips=Off Alpha=1
  #exec texture Import File=textures\ScoreboardTextKills.TGA Name=ScoreboardTextKills Mips=Off Alpha=1
  
-@@ -131,7 +132,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
+@@ -147,7 +148,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
      // TCM Logo
      C.SetPos(0,0);
  //    C.DrawTile(material'UTCompLogo',(512*0.75)*Scale,(128*0.75)*Scale,0,0,256,64);
@@ -20,10 +20,10 @@ index b03dff9..2589de4 100644
  }
  simulated function DrawTeamInfoBox(Canvas C,float StartX, float StartY,int TeamNum, float scale, int mPlayerCount)
 diff --git a/Classes/UTComp_ScoreBoardCTF.uc b/Classes/UTComp_ScoreBoardCTF.uc
-index 9537676..329f77c 100644
+index d7845f9..4bb6c9f 100644
 --- a/Classes/UTComp_ScoreBoardCTF.uc
 +++ b/Classes/UTComp_ScoreBoardCTF.uc
-@@ -269,7 +269,7 @@ simulated function DrawLogo(Canvas C , float scale)
+@@ -287,7 +287,7 @@ simulated function DrawLogo(Canvas C , float scale)
    // TCM Logo
    C.SetPos(0,0);
  

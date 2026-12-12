@@ -1,20 +1,20 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 221e0e5..76ffcba 100644
+index 1a8ac8d..0c34941 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -175,6 +175,11 @@ var sound HeadshotSound;
+@@ -216,6 +216,11 @@ var sound HeadshotSound;
+ 
  var bool bIsTempSpec;
  
- // Leave hook (see Disconnect/Reconnect/Exit/Quit below).
 +// First run of TRUUTComp: brightskins, forced models and colored names come from the UTComp the
 +// player already set up on other servers (readers in mod/compimport, added to the package map by MutUTComp).
 +// In order of preference: our own per-version ini from before v5, WSUTComp, UTCompOmni, UTComp 1.8c.
 +var string TRUImportSources[4];
 +
+ // Leave hook (see Disconnect/Reconnect/Exit/Quit below).
  var string PendingLeaveCommand; // client: command to run once the server has dropped us
  var float LeaveRequestTime;     // client: when ServerLeaving was sent
- var bool bServerLeaving;        // server: ServerLeaving already handled
-@@ -748,18 +753,13 @@ simulated function InitializeClient()
+@@ -830,18 +835,13 @@ simulated function InitializeClient()
      {
          Settings.bFirstRun=False;
          ConsoleCommand("Set Input f5 MyMenu");
@@ -37,8 +37,8 @@ index 221e0e5..76ffcba 100644
          SaveSettings();
      }
  
-@@ -768,6 +768,115 @@ simulated function InitializeClient()
-     GetMapList();
+@@ -864,6 +864,115 @@ simulated function PreloadMenus()
+     PreloadedVoteMenuClass = class<GUIPage>(DynamicLoadObject(UTCompVotingMenuClass, class'Class'));
  }
  
 +// Copies the brightskin, forced model and colored name settings from the first source that has them.
@@ -153,7 +153,7 @@ index 221e0e5..76ffcba 100644
  simulated function InitializeScoreboard()
  {
      local class<Scoreboard> ScoreboardClass;
-@@ -5525,6 +5634,10 @@ function MaybeSendCamOffsetToServer()
+@@ -6402,6 +6511,10 @@ function MaybeSendCamOffsetToServer()
  
  defaultproperties
  {
@@ -165,10 +165,10 @@ index 221e0e5..76ffcba 100644
       UTCompVotingMenuClass="WSUTComp.UTComp_Menu_VoteInProgress"
       redmessagecolor=(B=64,G=64,R=255,A=255)
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index e56f79c..f5baa4e 100644
+index b147744..6c3ac73 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
-@@ -959,6 +959,23 @@ function SpawnReplicationClass()
+@@ -1101,6 +1101,23 @@ function SpawnReplicationClass()
      RepInfo.NetUpdateTime=Level.TimeSeconds-1;
  }
  
@@ -192,10 +192,10 @@ index e56f79c..f5baa4e 100644
  function PostBeginPlay()
  {
  	local UTComp_GameRules G;
-@@ -975,6 +992,7 @@ function PostBeginPlay()
-     SetupWarmup();
-     SpawnReplicationClass();
+@@ -1119,6 +1136,7 @@ function PostBeginPlay()
  	FixVoice();
+     if (bSpectatorVoiceChat)
+         SetTimer(1.0, true);
 +    AddTRUImportPackages();
  
      G = spawn(class'UTComp_GameRules');

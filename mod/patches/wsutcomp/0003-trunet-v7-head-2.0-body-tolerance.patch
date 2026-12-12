@@ -1,8 +1,8 @@
 diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
-index b57b0af..f0bfa54 100644
+index 437f7b9..818479f 100644
 --- a/Classes/NewNet_SniperFire.uc
 +++ b/Classes/NewNet_SniperFire.uc
-@@ -28,6 +28,12 @@ var Actor TelFirst;       // what the trace hit at the computed rewind time, bef
+@@ -29,6 +29,12 @@ var Actor TelFirst;       // what the trace hit at the computed rewind time, bef
  var float TelFix;         // rewind offset (s) at which the +-search changed the result, 0 = none
  var bool TelHead;         // the server applied headshot damage
  var bool TelDone;
@@ -15,7 +15,7 @@ index b57b0af..f0bfa54 100644
  //var vector BelievedHLDelta;
  
  function PlayFiring()
-@@ -281,6 +287,10 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -286,6 +292,10 @@ function DoTrace(Vector Start, Rotator Dir)
      TelFix = 0;
      TelHead = false;
      TelDone = false;
@@ -26,7 +26,7 @@ index b57b0af..f0bfa54 100644
  
      TimeTravel(pingDT);
  
-@@ -355,6 +365,11 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -360,6 +370,11 @@ function DoTrace(Vector Start, Rotator Dir)
                  }
              //    if(abs(f)<9.0)
              //       log("Failed to fix");
@@ -38,7 +38,7 @@ index b57b0af..f0bfa54 100644
              }
          }
          else if(bFirstGo && !bBelievesHit && Other!=None &&(Other.IsA('xpawn') || Other.IsA('Vehicle')))
-@@ -455,7 +470,7 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -460,7 +475,7 @@ function DoTrace(Vector Start, Rotator Dir)
                      if (HeadShotPawn != None)
                          HeadShotPawn.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
  					else if ( (Pawn(Other) != None) && (arcsRemaining == NumArcs)
@@ -47,7 +47,7 @@ index b57b0af..f0bfa54 100644
                          {
                              TelHead = true;
                              bPerfectShot = Pawn(Other).IsHeadShot(PawnHitLocation, X, PerfectShotScale);
-@@ -529,6 +544,141 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -534,6 +549,142 @@ function DoTrace(Vector Start, Rotator Dir)
      UnTimeTravel();
  }
  
@@ -151,12 +151,13 @@ index b57b0af..f0bfa54 100644
 +    for (F = -Limit; F <= Limit + 0.0001; F += 0.01)
 +    {
 +        TimeTravel(PingDT - F);
-+        D = TRUCylinderDist(Copy.Location, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
++        // PendingLocation: where the rewind puts the copy, also when V34's bPlaceCopiesNearTracesOnly leaves it unplaced
++        D = TRUCylinderDist(Copy.PendingLocation, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
 +        if (D < BestD)
 +        {
 +            BestD = D;
 +            BestP = P;
-+            BestCopyLoc = Copy.Location;
++            BestCopyLoc = Copy.PendingLocation;
 +        }
 +    }
 +    TelMissDist = BestD;
@@ -189,7 +190,7 @@ index b57b0af..f0bfa54 100644
  function string TelClass(Actor A)
  {
      if (A == None)
-@@ -558,7 +708,9 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+@@ -563,7 +714,9 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
      {
          if (Other == BelievedHitActor)
          {
@@ -200,7 +201,7 @@ index b57b0af..f0bfa54 100644
                  Res = "FIX";
              else
                  Res = "HIT";
-@@ -593,7 +745,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+@@ -598,7 +751,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
  
      Log("TRUNET shot t="$Level.TimeSeconds$" pid="$PRI.PlayerID$" ping="$(4 * PRI.Ping)$" pdt="$int(1000 * PingDT)$" adt="$int(1000 * AverDT)
          $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
@@ -209,7 +210,7 @@ index b57b0af..f0bfa54 100644
          $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
          $" vv="$VV$" vph="$VPh$" name="$PRI.PlayerName);
  }
-@@ -674,4 +826,6 @@ function UnTimeTravel()
+@@ -625,4 +778,6 @@ function UnTimeTravel()
  
  DefaultProperties
  {

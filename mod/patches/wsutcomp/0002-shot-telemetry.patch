@@ -1,8 +1,8 @@
 diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
-index aae6d40..b57b0af 100644
+index ef3dcc5..437f7b9 100644
 --- a/Classes/NewNet_SniperFire.uc
 +++ b/Classes/NewNet_SniperFire.uc
-@@ -19,6 +19,15 @@ var Actor BelievedHitActor;
+@@ -20,6 +20,15 @@ var Actor BelievedHitActor;
  var vector BelievedHitLocation;
  var float averdt;
  var bool bFirstGo;
@@ -18,15 +18,15 @@ index aae6d40..b57b0af 100644
  //var vector BelievedHLDelta;
  
  function PlayFiring()
-@@ -175,6 +184,7 @@ function DoFireEffect()
+@@ -176,6 +185,7 @@ function DoFireEffect()
  
      Instigator.MakeNoise(1.0);
  
 +    bShotRep = bUseReplicatedInfo;
-     if(bUseReplicatedInfo)
+     if(bUseReplicatedRot)
      {
-         StartTrace=savedVec;
-@@ -267,6 +277,10 @@ function DoTrace(Vector Start, Rotator Dir)
+         if(bUseReplicatedInfo)
+@@ -272,6 +282,10 @@ function DoTrace(Vector Start, Rotator Dir)
      tmpTraceRange = TraceRange;
  
      ReflectNum = 0;
@@ -37,7 +37,7 @@ index aae6d40..b57b0af 100644
  
      TimeTravel(pingDT);
  
-@@ -299,6 +313,8 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -304,6 +318,8 @@ function DoTrace(Vector Start, Rotator Dir)
              PawnHitLocation = HitLocation;
          }
  
@@ -46,7 +46,7 @@ index aae6d40..b57b0af 100644
          if(bFirstGo && bBelievesHit && !(Other == BelievedHitActor))
          {
              if(ArcsRemaining == NumArcs)
-@@ -329,6 +345,7 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -334,6 +350,7 @@ function DoTrace(Vector Start, Rotator Dir)
                         Other=altOther;
                         PawnHitLocation=AltPawnHitLocation;
                         HitLocation=AltHitLocation;
@@ -54,7 +54,7 @@ index aae6d40..b57b0af 100644
                         f=10.0;
                      }
                      if(f > 0.00)
-@@ -370,6 +387,7 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -375,6 +392,7 @@ function DoTrace(Vector Start, Rotator Dir)
                         Other=altOther;
                         PawnHitLocation=AltPawnHitLocation;
                         HitLocation=AltHitLocation;
@@ -62,7 +62,7 @@ index aae6d40..b57b0af 100644
                         f=10.0;
                      }
                      if(f > 0.00)
-@@ -439,6 +457,7 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -444,6 +462,7 @@ function DoTrace(Vector Start, Rotator Dir)
  					else if ( (Pawn(Other) != None) && (arcsRemaining == NumArcs)
  						&& Pawn(Other).IsHeadShot(PawnHitLocation, X, 1.0) )
                          {
@@ -70,7 +70,7 @@ index aae6d40..b57b0af 100644
                              bPerfectShot = Pawn(Other).IsHeadShot(PawnHitLocation, X, PerfectShotScale);
                              Other.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
                              
-@@ -467,6 +486,11 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -472,6 +491,11 @@ function DoTrace(Vector Start, Rotator Dir)
          hitEmitter = xEmitter(Weapon.Spawn(tmpHitEmitClass,,, arcEnd, Rotator(HitNormal)));
          if ( hitEmitter != None )
  			hitEmitter.mSpawnVecA = HitLocation;
@@ -82,7 +82,7 @@ index aae6d40..b57b0af 100644
  		if ( HitScanBlockingVolume(Other) != None )
  		{
          	UnTimeTravel();
-@@ -505,6 +529,75 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -510,6 +534,75 @@ function DoTrace(Vector Start, Rotator Dir)
      UnTimeTravel();
  }
  
@@ -155,22 +155,14 @@ index aae6d40..b57b0af 100644
 +        $" vv="$VV$" vph="$VPh$" name="$PRI.PlayerName);
 +}
 +
- // We need to do 2 traces. First, one that ignores the things which have already been copied
- // and a second one that looks only for things that are copied
+ // Lag-compensated trace, see MutUTComp.TimeTravelTrace
  function Actor DoTimeTravelTrace(Out vector Hitlocation, out vector HitNormal, vector End, vector Start)
+ {
 diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
-index b45ba06..977db74 100644
+index 9b50af1..e0cb261 100644
 --- a/Classes/NewNet_SniperRifle.uc
 +++ b/Classes/NewNet_SniperRifle.uc
-@@ -19,6 +19,7 @@ struct ReplicatedVector
- var TimeStamp_Pawn T;
- var MutUTComp M;
- var float lastDT;
-+var float LastClErr; // Real Unreal: squared eye position error of the last shot, for shot telemetry
- 
- replication
- {
-@@ -78,6 +79,7 @@ simulated function NewNet_ClientStartFire(int mode)
+@@ -115,6 +115,7 @@ simulated function NewNet_ClientStartFire(int mode)
      local actor A;
      local vector HN,HL;
      local BS_xPlayer bsp;
@@ -178,7 +170,7 @@ index b45ba06..977db74 100644
  
      if ( Pawn(Owner).Controller.IsInState('GameEnded') || Pawn(Owner).Controller.IsInState('RoundEnded') )
          return;
-@@ -111,8 +113,11 @@ simulated function NewNet_ClientStartFire(int mode)
+@@ -149,8 +150,11 @@ simulated function NewNet_ClientStartFire(int mode)
              {
                  b=true;
              }
@@ -191,7 +183,7 @@ index b45ba06..977db74 100644
          }
      }
      else
-@@ -121,6 +126,32 @@ simulated function NewNet_ClientStartFire(int mode)
+@@ -159,6 +163,32 @@ simulated function NewNet_ClientStartFire(int mode)
      }
  }
  
@@ -224,7 +216,7 @@ index b45ba06..977db74 100644
  simulated function bool AltReadyToFire(int Mode)
  {
      local int alt;
-@@ -150,7 +181,7 @@ simulated function bool AltReadyToFire(int Mode)
+@@ -188,7 +218,7 @@ simulated function bool AltReadyToFire(int Mode)
  	return true;
  }
  
@@ -233,7 +225,7 @@ index b45ba06..977db74 100644
  {
  	if ( (Instigator != None) && (Instigator.Weapon != self) )
  	{
-@@ -178,6 +209,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+@@ -216,6 +246,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
      {
          newNet_sniperFire(FireMode[Mode]).bBelievesHit=false;
      }
@@ -241,20 +233,30 @@ index b45ba06..977db74 100644
 +    NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
      NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
      NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
+ 
+@@ -229,6 +261,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     NewNet_SniperFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
+     NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_SniperFire(FireMode[Mode]).SavedVec);
+     NewNet_SniperFire(FireMode[Mode]).bUseReplicatedRot=true;
++    NewNet_SniperFire(FireMode[Mode]).ShotClErr = ShotEyeErr(NewNet_SniperFire(FireMode[Mode]).SavedVec);
+ 
      if ( (FireMode[Mode].NextFireTime <= Level.TimeSeconds + FireMode[Mode].PreFireTime)
-@@ -191,6 +224,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
-         NewNet_SniperFire(FireMode[Mode]).SavedRot.Yaw = R.Yaw;
-         NewNet_SniperFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
-         NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=IsReasonable(NewNet_SniperFire(FireMode[Mode]).SavedVec);
-+        NewNet_SniperFire(FireMode[Mode]).ShotClErr = LastClErr;
-    //     NewNet_SniperFire(FireMode[Mode]).bBelievesHit=bBelievesHit;
-    //     NewNet_SniperFire(FireMode[Mode]).bCount=true;
-    /*     NewNet_SniperFire(FireMode[Mode]).BelievedHLDelta.X = BelievedHLDelta.X;
-@@ -218,6 +252,7 @@ function bool IsReasonable(Vector V)
+ 		&& StartFire(Mode) )
+@@ -258,6 +291,17 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+ 	}
+ }
  
-     LocDiff = V - (Pawn(Owner).Location + Pawn(Owner).EyePosition());
-     clErr = (LocDiff dot LocDiff);
-+    LastClErr = clErr;
- 
- //    if(clErr > 500.0*M.AverDT)
- //    PlayerController(Pawn(Owner).Controller).ClientMessage("Exceeded error"@clErr);
++// Real Unreal shot telemetry: squared distance between the eye position the client sent and the server's
++function float ShotEyeErr(vector V)
++{
++    local vector D;
++
++    if(Pawn(Owner) == None)
++        return -1;
++    D = V - (Pawn(Owner).Location + Pawn(Owner).EyePosition());
++    return D dot D;
++}
++
+ simulated function Weapontick(float deltatime)
+ {
+    lastDT = deltatime;

@@ -15,17 +15,19 @@
       "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured."
     },
     {
-      "key": "TRUUTComp_t35",
-      "package": "TRUUTComp_t35",
+      "key": "TRUUTComp_t53",
+      "package": "TRUUTComp_t53",
       "mode": "newnet",
       "slug": "trunet7",
-      "name": "TRUnet v7",
-      "short": "TRUnet v7",
+      "name": "TRUnet v8",
+      "short": "TRUnet v8",
       "color": "#ef4444",
       "author": "The Real Unreal",
-      "version": "v7 (TRUUTComp_t35)",
+      "version": "v8 (TRUUTComp_t53, on WSUTComp V34)",
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, wider tolerances for hits the client saw",
-      "desc": "Built on WSUTComp+: headshot search with a 2.0× head-radius tolerance and a 10 UU body tolerance, applied only to hits the shooter's client saw."
+      "desc": "Built on WSUTComp V34: headshot search with a 2.0× head-radius tolerance and a 10 UU body tolerance, applied only to hits the shooter's client saw. v8 = the v7 tolerances on the V34 base (v7 was on V30).",
+      "was": "TRUUTComp_t35",
+      "was_version": "v7"
     },
     {
       "key": "WSUTComp_V34",

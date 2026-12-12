@@ -1,6 +1,6 @@
 # WS3SPN / WSUTComp Fork (The Real Unreal)
 
-Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). Maintained as a patch series + asset overlay applied on top of upstream tags.
+Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). Maintained as a patch series + asset overlay applied on top of upstream tags. The patches target **V34** (since 2026-12-12; V30 before, see git history).
 
 | File | Purpose |
 |---|---|
@@ -30,9 +30,13 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V30 TRUTAM_v10 TRUUTComp_v10      # build in /srv/ut-build-mod
-bash deploy-fork.sh TRUTAM_v10 TRUUTComp_v10         # deploy when server is empty (or --force)
+bash build-fork.sh V34 TRUTAM_v12 TRUUTComp_v12      # build in /srv/ut-build-mod
+bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is empty (or --force)
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v10` + `TRUUTComp_v10`** on TAM (+ `TRUiTAM_v8`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v11`** (= v10 + patch 0006). `TRUTAM_v11` is built (same build, `/srv/ut-build-mod`) but not deployed; never rebuild v11, deploy that build or go to v12.
+Currently live: **`TRUTAM_v12` + `TRUUTComp_v12`** (V34) on TAM (+ `TRUiTAM_v9`, `TRUWelcome_v6`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v12`** too. Test build of the same code: `TRUTAM_t53` + `TRUUTComp_t53` (NetBench: TRUnet v8). `TRUTAM_v11` was built but never deployed; the next release is v13.
+
+Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
+
+The NetBench instances need `TRUCompImport*_v1` in their System (patch 0004 imports them); `/opt/ut2004-bench{,2,3,4}` have them since 2026-12-12.

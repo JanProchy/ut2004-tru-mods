@@ -1,9 +1,9 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 76ffcba..45a2ffb 100644
+index 0c34941..f903b44 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -739,8 +739,25 @@ function SetMaxResponseTime()
-         Default.MaxResponseTime = RepInfo.MaxResponseTime;
+@@ -823,8 +823,25 @@ simulated function ApplyServerSettings()
+         SpecVoice = UTComp_SpecVoice(Player.InteractionMaster.AddInteraction(string(class'UTComp_SpecVoice'), Player));
  }
  
 +// THE REAL UNREAL: UTComp scoreboard with weapon stats, pickup stats and kills is the default (plain UTComp game types such
@@ -29,10 +29,10 @@ index 76ffcba..45a2ffb 100644
      SetInitialColoredName();
      SetShowSelf(Settings.bShowSelfInTeamOverlay);
 diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
-index 2589de4..39c6bd2 100644
+index 22a981e..a093d93 100644
 --- a/Classes/UTComp_ScoreBoard.uc
 +++ b/Classes/UTComp_ScoreBoard.uc
-@@ -587,8 +587,8 @@ defaultproperties
+@@ -591,8 +591,8 @@ defaultproperties
       // put the offsets in each one based off StartY.
       
       bEnableColoredNamesOnScoreboard=True
@@ -44,7 +44,7 @@ index 2589de4..39c6bd2 100644
       ScoreboardDefaultColor=(R=0,G=0,B=0,A=0)
  }
 diff --git a/Classes/UTComp_Settings.uc b/Classes/UTComp_Settings.uc
-index b064870..c99de84 100644
+index de34dc3..a3404d8 100644
 --- a/Classes/UTComp_Settings.uc
 +++ b/Classes/UTComp_Settings.uc
 @@ -23,6 +23,9 @@ var config bool bCPMAStyleHitsounds;
