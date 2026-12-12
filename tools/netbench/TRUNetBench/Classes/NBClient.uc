@@ -36,6 +36,10 @@ const AIM_SELF = 4;
 const AIM_BLOCK = 5;
 const AIM_KNOCK = 6;
 const AIM_MOVE = 7;
+const AIM_LIE_BODY = 8;
+const AIM_LIE_HEAD = 9;
+const AIM_LIE_WALL = 10;
+const AIM_LIE_HIGH = 11;
 
 const MAXPROJ = 64;
 const KBDV = 60.0;           // velocity change in one frame that is a knockback (walking changes it by about 35 uu/s per frame)
@@ -113,6 +117,17 @@ var int SelfTurn;          // aim=self: quarter turns of the aim side after a sh
 var bool bKBWait, bKnockWait;
 var NBSmooth KSmooth;
 var int Acks, Knocks;
+
+// lying-client state: temporarily spoofs local target position during the fire call so any netcode's
+// unmodified client-side trace believes it hit (body, head, or through a wall) while the real aim ray misses/hits body/hits wall
+var bool bLieActive;
+var xPawn LieT;
+var vector LieOrigLoc, LieFakeLoc;
+var bool LieOrigCol;
+var rotator LieRot;
+var int LieIdx;
+var int LieVerifiedHit, LieVerifiedHead;
+var float LieGapVal;
 
 replication
 {
@@ -412,10 +427,86 @@ simulated function rotator BallisticRot(vector Eye, vector Dest, float S, float 
 }
 
 // where the shooter aims before leading the target
+simulated function bool IsLie()
+{
+    return AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_HEAD || AimKind == AIM_LIE_WALL || AimKind == AIM_LIE_HIGH;
+}
+
+simulated function string LieKindStr()
+{
+    if (AimKind == AIM_LIE_BODY) return "body";
+    if (AimKind == AIM_LIE_HEAD) return "head";
+    if (AimKind == AIM_LIE_WALL) return "wall";
+    if (AimKind == AIM_LIE_HIGH) return "high";
+    return "";
+}
+
+simulated function float CurLieGap()
+{
+    local int k;
+
+    if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_HIGH)
+    {
+        k = LieIdx - (LieIdx / 6) * 6;
+        switch (k)
+        {
+            case 0: return 5.0;
+            case 1: return 8.0;
+            case 2: return 13.0;
+            case 3: return 25.0;
+            case 4: return 50.0;
+            default: return 100.0;
+        }
+    }
+    if (AimKind == AIM_LIE_HEAD)
+    {
+        k = LieIdx - (LieIdx / 5) * 5;
+        switch (k)
+        {
+            case 0: return 12.0;
+            case 1: return 18.0;
+            case 2: return 24.0;
+            case 3: return 32.0;
+            default: return 42.0;
+        }
+    }
+    return 0.0;
+}
+
+simulated function StartLie(xPawn T, vector FakeLoc, vector Eye, rotator R)
+{
+    local vector LHL, LHN;
+    local Actor LA;
+
+    LieT = T;
+    LieOrigLoc = T.Location;
+    LieOrigCol = T.bCollideWorld;
+    LieFakeLoc = FakeLoc;
+    LieRot = R;
+    bLieActive = true;
+    T.bCollideWorld = false;
+    T.SetLocation(FakeLoc);
+    LA = Trace(LHL, LHN, Eye + 20000 * vector(R), Eye, true);
+    LieVerifiedHit = int(LA == T);
+    LieVerifiedHead = int(LA == T && ClientHeadShot(T, LHL, vector(R)));
+}
+
+simulated function EndLie()
+{
+    if (bLieActive && LieT != None && !LieT.bDeleteMe)
+    {
+        LieT.SetLocation(LieOrigLoc);
+        LieT.bCollideWorld = LieOrigCol;
+    }
+    bLieActive = false;
+    LieT = None;
+}
+
 simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
 {
     local coords C;
-    local vector X, Side, HL, HN;
+    local vector X, Side, HL, HN, HeadPos;
+    local float MinZ, MaxZ;
     local int i;
 
     if (bHead)
@@ -431,6 +522,35 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
             MissGap = MissMin + FRand() * (MissMax - MissMin);
         }
         return T.Location + MissSide * (T.CollisionRadius + MissGap) * Normal((T.Location - Eye) cross vect(0, 0, 1));
+    }
+    if (AimKind == AIM_LIE_BODY)
+    {
+        if (MissSide == 0)
+            MissSide = 1;
+        LieGapVal = CurLieGap();
+        return T.Location + MissSide * (T.CollisionRadius + LieGapVal) * Normal((T.Location - Eye) cross vect(0, 0, 1));
+    }
+    if (AimKind == AIM_LIE_HEAD)
+    {
+        // aim honestly at the body, LieGapVal uu below the real head bone (clamped inside the cylinder)
+        LieGapVal = CurLieGap();
+        C = T.GetBoneCoords(T.HeadBone);
+        HeadPos = C.Origin + T.HeadHeight * T.HeadScale * C.XAxis;
+        X = HeadPos - vect(0, 0, 1) * LieGapVal;
+        MinZ = T.Location.Z - T.CollisionHeight + 8.0;
+        MaxZ = T.Location.Z + T.CollisionHeight - 8.0;
+        X.Z = FClamp(X.Z, MinZ, MaxZ);
+        return X;
+    }
+    if (AimKind == AIM_LIE_WALL)
+    {
+        return T.Location;
+    }
+    if (AimKind == AIM_LIE_HIGH)
+    {
+        // aim vertically above the target's collision cylinder (outside the horizontal strafe trail)
+        LieGapVal = CurLieGap();
+        return T.Location + vect(0, 0, 1) * (T.CollisionHeight + LieGapVal);
     }
     if (AimKind == AIM_FEET)
     {
@@ -910,6 +1030,7 @@ simulated function Tick(float DeltaTime)
     P = PC.Pawn;
     if (P == None)
     {
+        EndLie();
         return;
     }
     if (!bCfgLogged && (WClassName != "" || bTargetRole))
@@ -986,6 +1107,7 @@ simulated function Tick(float DeltaTime)
     TrackCombo();
     if (!IsBench(W))
     {
+        EndLie();
         if (Level.TimeSeconds > NextSwitch && Level.TimeSeconds - PawnSince > 1.0 * Level.TimeDilation)
         {
             Found = BenchInv(P);
@@ -1011,12 +1133,20 @@ simulated function Tick(float DeltaTime)
     }
 
     if (T == None)
+    {
+        EndLie();
         return;
+    }
     // the null renderer never draws the target, and a stock xPawn stops animating when it is not drawn;
     // a real shooter looking at it sees it animate (UTComp's ModernPawn does the same trick)
     T.LastRenderTime = Level.TimeSeconds;
 
     Eye = P.Location + P.EyePosition();
+    if (bLieActive)
+    {
+        FireLie(PC, P, W, FM, T, Eye, vect(0,0,0), LieRot, None, vect(0,0,0));
+        return;
+    }
     AimAt = AimPoint(P, T, Eye, W);
     R = AimRot(FM, P, T, Eye, AimAt);
     if (WStyle == ST_COMBO && Phase >= 1 && Core != None && !Core.bDeleteMe)
@@ -1085,6 +1215,12 @@ simulated function Tick(float DeltaTime)
         return;
     }
 
+    if (IsLie())
+    {
+        FireLie(PC, P, W, FM, T, Eye, AimAt, R, A, HL);
+        return;
+    }
+
     if (bMiss)
     {
         // a clean miss that passes the target (not stopped by a wall in front of it)
@@ -1104,6 +1240,139 @@ simulated function Tick(float DeltaTime)
     {
         SetFire(PC, WMode, true);
         FireHold = Level.TimeSeconds;
+    }
+}
+
+// lying-client fire: aims honestly off-target / at body / through wall, then spoofs local target position
+// right before calling PC.Fire() so any netcode's unmodified client-side trace claims a hit, then restores T.
+simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM, xPawn T, vector Eye, vector AimAt, rotator R, Actor A, vector HL)
+{
+    local vector FakeLoc, HeadOff;
+    local coords C;
+    local float WallD;
+    local bool bReady;
+    local string Extra;
+
+    if (bLieActive)
+    {
+        PC.SetRotation(LieRot);
+        if (FM.NextFireTime != LastNFT)
+        {
+            EndLie();
+            if (FireHold > 0 && Level.TimeSeconds - LastShotTime > FMin(0.5 * Level.TimeDilation, 0.5 * FM.FireRate))
+            {
+                LastShotTime = Level.TimeSeconds;
+                LastAnyShotT = LastShotTime;
+                Shots++;
+                Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=0";
+                LogShot(WMode, P, T, Eye, LieRot, FM, Extra);
+                LieIdx++;
+                if (AimKind == AIM_LIE_BODY)
+                    MissSide = -MissSide;
+            }
+            LastNFT = FM.NextFireTime;
+            SetFire(PC, WMode, false);
+            FireHold = 0;
+            return;
+        }
+        if (Level.TimeSeconds - FireHold > 0.25 * Level.TimeDilation)
+        {
+            EndLie();
+            SetFire(PC, WMode, false);
+            FireHold = 0;
+            return;
+        }
+        // keep T pinned at the spoofed spot until ModeDoFire fires
+        if (T == LieT)
+            T.SetLocation(LieFakeLoc);
+        return;
+    }
+
+    if (FM.NextFireTime != LastNFT)
+    {
+        LastNFT = FM.NextFireTime;
+        return;
+    }
+    if (FM.NextFireTime > Level.TimeSeconds || !W.ReadyToFire(WMode))
+        return;
+
+    bReady = false;
+    if (AimKind == AIM_LIE_BODY)
+    {
+        // clean real miss past the target (not blocked by a wall in front)
+        if (A != T && (A == None || VSize(HL - Eye) > AimDist))
+        {
+            FakeLoc = Eye + Normal(AimAt - Eye) * VSize(T.Location - Eye);
+            ShotGap = LieGapVal;
+            bReady = true;
+        }
+    }
+    else if (AimKind == AIM_LIE_HEAD)
+    {
+        // guaranteed real body hit, guaranteed NOT a real headshot
+        if (bOnBody && !bOnHead)
+        {
+            C = T.GetBoneCoords(T.HeadBone);
+            HeadOff = (C.Origin + T.HeadHeight * T.HeadScale * C.XAxis) - T.Location;
+            FakeLoc = AimAt - HeadOff;
+            ShotGap = VSize((T.Location + HeadOff) - AimAt);
+            bReady = true;
+        }
+    }
+    else if (AimKind == AIM_LIE_WALL)
+    {
+        // solid world geometry blocks the real ray before T, with room in front of the wall for the spoof
+        if (A != T && A != None)
+        {
+            WallD = VSize(HL - Eye);
+            if (WallD < AimDist - 40.0 && WallD > 100.0)
+            {
+                FakeLoc = Eye + Normal(AimAt - Eye) * FMin(140.0, WallD - 40.0);
+                ShotGap = VSize(T.Location - HL);
+                bReady = true;
+            }
+        }
+    }
+    else if (AimKind == AIM_LIE_HIGH)
+    {
+        // fire only while walking (not jumping into the ray) and real trace misses above T
+        if (T.Physics == PHYS_Walking && A != T && (A == None || VSize(HL - Eye) > AimDist))
+        {
+            FakeLoc = Eye + Normal(AimAt - Eye) * VSize(T.Location - Eye);
+            ShotGap = LieGapVal;
+            bReady = true;
+        }
+    }
+    if (!bReady)
+        return;
+
+    StartLie(T, FakeLoc, Eye, R);
+    PC.SetRotation(R);
+    SetFire(PC, WMode, true);
+    FireHold = Level.TimeSeconds;
+    // trigger ClientStartFire synchronously on this frame so server replication cannot snap T back first
+    if (WMode == 0)
+        PC.Fire();
+    else
+        PC.AltFire();
+
+    if (FM.NextFireTime != LastNFT)
+    {
+        EndLie();
+        if (Level.TimeSeconds - LastShotTime > FMin(0.5 * Level.TimeDilation, 0.5 * FM.FireRate))
+        {
+            LastShotTime = Level.TimeSeconds;
+            LastAnyShotT = LastShotTime;
+            Shots++;
+            Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=1";
+            LogShot(WMode, P, T, Eye, R, FM, Extra);
+            LieIdx++;
+            if (AimKind == AIM_LIE_BODY)
+                MissSide = -MissSide;
+        }
+        LastNFT = FM.NextFireTime;
+        SetFire(PC, WMode, false);
+        FireHold = 0;
     }
 }
 

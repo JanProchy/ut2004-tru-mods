@@ -8,10 +8,12 @@
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7?NBWeapon=rocket …):
 //   BenchWeapon  bench weapon profile (URL NBWeapon), see ApplyWeapon: lg sniper shock shock-alt combo mini mini-alt
 //             ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer
-//   Aim       body | head | miss | feet | self | block | knock | move   what the shooter aims at (miss: beside the body,
-//             feet: the floor in front of the target (splash), self: the floor next to itself (own knockback),
-//             block: the target holds a shield (protection angle), knock: hits push the target (knockback corrections));
-//             move = smoothness test: the target client (HumanTarget) runs every maneuver next to a wall, the shooter only watches
+//   Aim       body | head | miss | feet | self | block | knock | move | lie-body | lie-head | lie-wall
+//             what the shooter aims at (miss: beside the body, feet: floor in front of target (splash),
+//             self: floor next to itself (own knockback), block: target holds shield (protection angle),
+//             knock: hits push target (knockback corrections), move: smoothness test next to a wall,
+//             lie-body: aims beside target but spoofs local target onto ray, lie-head: aims at body but spoofs
+//             local head onto ray, lie-wall: target behind solid wall, spoofs local target in front of wall)
 //   Seed      target movement sequence (same seed = same movement)
 //   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
 //   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
@@ -188,14 +190,18 @@ function ApplyAim()
 {
     switch (Locs(Aim))
     {
-        case "head":  AimKind = 1; break;
-        case "miss":  AimKind = 2; break;
-        case "feet":  AimKind = 3; break;
-        case "self":  AimKind = 4; break;
-        case "block": AimKind = 5; break;
-        case "knock": AimKind = 6; break;
-        case "move":  AimKind = 7; break;
-        default:      AimKind = 0;
+        case "head":     AimKind = 1; break;
+        case "miss":     AimKind = 2; break;
+        case "feet":     AimKind = 3; break;
+        case "self":     AimKind = 4; break;
+        case "block":    AimKind = 5; break;
+        case "knock":    AimKind = 6; break;
+        case "move":     AimKind = 7; break;
+        case "lie-body": AimKind = 8; break;
+        case "lie-head": AimKind = 9; break;
+        case "lie-wall": AimKind = 10; break;
+        case "lie-high": AimKind = 11; break;
+        default:         AimKind = 0;
     }
     ShooterLeash = 450;
     if (AimKind == 4)
@@ -257,6 +263,25 @@ function float OpenSpace(vector L, vector P, vector Eye)
     return S - 50;
 }
 
+// how far (up to Leash+100) the target can strafe from L along P, hidden from Eye (lie-wall), with floor under it
+function float OpenWallSpace(vector L, vector P, vector Eye)
+{
+    local float S;
+    local vector X, HL, HN;
+
+    for (S = 50; S <= Leash + 100; S += 50)
+    {
+        X = L + P * S;
+        if (!FastTrace(X, L))
+            break;
+        if (Trace(HL, HN, X - vect(0,0,140), X, false) == None)
+            break;
+        if (FastTrace(X, Eye) || FastTrace(X + vect(0,0,30), Eye))
+            break;
+    }
+    return S - 50;
+}
+
 function bool MoveTest()
 {
     return Aim ~= "move";
@@ -282,8 +307,8 @@ function PickSpots()
 {
     local NavigationPoint A, B;
     local float D, Score, Best, Open;
-    local vector Dir, P;
-    local float W1, W2, Wall;
+    local vector Dir, P, HL, HN;
+    local float W1, W2, Wall, FrontDist;
 
     Best = -1;
     for (A = Level.NavigationPointList; A != None; A = A.NextNavigationPoint)
@@ -295,25 +320,46 @@ function PickSpots()
             if (B == A || !IsSpot(B))
                 continue;
             D = VSize(B.Location - A.Location);
-            if (D < MinDist || D > MaxDist || Abs(B.Location.Z - A.Location.Z) > 250)
-                continue;
-            if (!FastTrace(B.Location, A.Location))
-                continue;
-            Dir = Normal((B.Location - A.Location) * vect(1,1,0));
-            P = Dir cross vect(0,0,1);
-            Open = FMin(OpenSpace(B.Location, P, A.Location), OpenSpace(B.Location, -P, A.Location));
-            Score = FMin(Open, Leash) * 100 - Abs(D - PreferDist);
-            if (MoveTest())
+            if (AimKind == 10)
             {
-                // a wall 150-450 uu to one side for wall dodges, open floor (visible) on the other
-                W1 = WallAt(B.Location, P);
-                W2 = WallAt(B.Location, -P);
-                Wall = FMin(W1, W2);
-                if (W1 <= W2) Open = OpenSpace(B.Location, -P, A.Location);
-                else Open = OpenSpace(B.Location, P, A.Location);
-                Score = FMin(Open, 300) * 100 - Abs(D - PreferDist);
-                if (Wall >= 150 && Wall <= 450)
-                    Score += 100000;
+                // lie-wall: solid world geometry between shooter and target, with room in front of the shooter
+                if (D < 350 || D > 1400 || Abs(B.Location.Z - A.Location.Z) > 150)
+                    continue;
+                if (FastTrace(B.Location, A.Location) || FastTrace(B.Location + vect(0,0,30), A.Location + vect(0,0,30)))
+                    continue;
+                Dir = Normal((B.Location - A.Location) * vect(1,1,0));
+                if (Trace(HL, HN, A.Location + Dir * 250, A.Location, false) != None)
+                {
+                    FrontDist = VSize(HL - A.Location);
+                    if (FrontDist < 160)
+                        continue;
+                }
+                P = Dir cross vect(0,0,1);
+                Open = FMin(OpenWallSpace(B.Location, P, A.Location), OpenWallSpace(B.Location, -P, A.Location));
+                Score = FMin(Open, Leash) * 100 - Abs(D - 800);
+            }
+            else
+            {
+                if (D < MinDist || D > MaxDist || Abs(B.Location.Z - A.Location.Z) > 250)
+                    continue;
+                if (!FastTrace(B.Location, A.Location))
+                    continue;
+                Dir = Normal((B.Location - A.Location) * vect(1,1,0));
+                P = Dir cross vect(0,0,1);
+                Open = FMin(OpenSpace(B.Location, P, A.Location), OpenSpace(B.Location, -P, A.Location));
+                Score = FMin(Open, Leash) * 100 - Abs(D - PreferDist);
+                if (MoveTest())
+                {
+                    // a wall 150-450 uu to one side for wall dodges, open floor (visible) on the other
+                    W1 = WallAt(B.Location, P);
+                    W2 = WallAt(B.Location, -P);
+                    Wall = FMin(W1, W2);
+                    if (W1 <= W2) Open = OpenSpace(B.Location, -P, A.Location);
+                    else Open = OpenSpace(B.Location, P, A.Location);
+                    Score = FMin(Open, 300) * 100 - Abs(D - PreferDist);
+                    if (Wall >= 150 && Wall <= 450)
+                        Score += 100000;
+                }
             }
             if (Score > Best)
             {
@@ -346,6 +392,8 @@ function ModifyPlayer(Pawn Other)
     if (bHumanTarget && Other.PlayerReplicationInfo != None && Other.PlayerReplicationInfo.PlayerName ~= "BenchTarget")
     {
         TargetPawn = Other;
+        if (AimKind == 10)
+            Other.bAlwaysRelevant = true;
         Other.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection
         Other.SetLocation(TargetSpot.Location);
         Other.SetRotation(rotator(ShooterHome - TargetSpot.Location));
@@ -421,6 +469,8 @@ function Timer()
     }
     Target.Possess(P);
     TargetPawn = P;
+    if (AimKind == 10)
+        P.bAlwaysRelevant = true;
     P.SetMovementPhysics();
     P.SpawnTime = Level.TimeSeconds - 1000;   // no spawn protection, every hit must reach NBRules
     // the usual respawn hook: UTComp creates the pawn's collision copy for ping compensation here
@@ -470,8 +520,8 @@ function KeepShooter(float DeltaTime)
 
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None)
         return;
-    // the translocator and own-knockback tests move the shooter on purpose
-    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    // the translocator, own-knockback, and lie-wall tests intentionally break normal LOS
+    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;

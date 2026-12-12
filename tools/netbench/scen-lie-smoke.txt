@@ -1,0 +1,38 @@
+# Lying-client smoke test (bench TRUNetBench_t22):
+#   lie-head: aimed 12/18/24/32/42 uu below head on body, claims headshot
+#   lie-high: aimed 5/8/13/25/50/100 uu above walking target (outside horizontal strafe trail), claims hit
+#   lie-body: aimed 5/8/13/25/50/100 uu beside strafing target (±time search + spatial), claims hit
+#   lie-wall: target behind solid wall, claims hit
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+stock-lie-head-jit   stock   lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  ""                                ""  bot  90  lg
+stock-lie-high-jit   stock   lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  ""                                ""  bot  90  lg
+stock-lie-body-jit   stock   lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  ""                                ""  bot  90  lg
+stock-lie-wall-jit   stock   lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  ""                                ""  bot  90  lg
+ws-lie-head-jit      newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  WSUTComp_V34                      ""  bot  90  lg
+ws-lie-high-jit      newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  WSUTComp_V34                      ""  bot  90  lg
+ws-lie-body-jit      newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  WSUTComp_V34                      ""  bot  90  lg
+ws-lie-wall-jit      newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  WSUTComp_V34                      ""  bot  90  lg
+trunet-lie-head-jit  newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  TRUUTComp_t56                     ""  bot  90  lg
+trunet-lie-high-jit  newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  TRUUTComp_t56                     ""  bot  90  lg
+trunet-lie-body-jit  newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  TRUUTComp_t56                     ""  bot  90  lg
+trunet-lie-wall-jit  newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  TRUUTComp_t56                     ""  bot  90  lg
+hexed-lie-head-jit   newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  HexedNETv10.MutHexedNET           ""  bot  90  lg
+hexed-lie-high-jit   newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  HexedNETv10.MutHexedNET           ""  bot  90  lg
+hexed-lie-body-jit   newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  HexedNETv10.MutHexedNET           ""  bot  90  lg
+hexed-lie-wall-jit   newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  HexedNETv10.MutHexedNET           ""  bot  90  lg
+utc51-lie-head-jit   newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-lie-high-jit   newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-lie-body-jit   newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+utc51-lie-wall-jit   newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg
+ncp-lie-head-jit     newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  NetcodePlus_WS34.MutNetcodePlus   ""  bot  90  lg
+ncp-lie-high-jit     newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  NetcodePlus_WS34.MutNetcodePlus   ""  bot  90  lg
+ncp-lie-body-jit     newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  NetcodePlus_WS34.MutNetcodePlus   ""  bot  90  lg
+ncp-lie-wall-jit     newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  NetcodePlus_WS34.MutNetcodePlus   ""  bot  90  lg
+mia-lie-head-jit     newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  MiA_NewNet_3e594e7.NewNetMut      ""  bot  90  lg
+mia-lie-high-jit     newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  MiA_NewNet_3e594e7.NewNetMut      ""  bot  90  lg
+mia-lie-body-jit     newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  MiA_NewNet_3e594e7.NewNetMut      ""  bot  90  lg
+mia-lie-wall-jit     newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  MiA_NewNet_3e594e7.NewNetMut      ""  bot  90  lg
+utc18b-lie-head-jit  newnet  lie-head  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv18b                        ""  bot  90  lg
+utc18b-lie-high-jit  newnet  lie-high  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv18b                        ""  bot  90  lg
+utc18b-lie-body-jit  newnet  lie-body  "delay 25ms 8ms distribution normal loss 0.5%"  1  UTCompv18b                        ""  bot  90  lg
+utc18b-lie-wall-jit  newnet  lie-wall  "delay 25ms 8ms distribution normal loss 0.5%"  3  UTCompv18b                        ""  bot  90  lg

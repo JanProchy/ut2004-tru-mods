@@ -137,6 +137,22 @@ def result(d):
         out["ghost_pct"] = r1(100 * n_hits / body) if body else None
         out["ghost_ci"] = [r1(100 * x) for x in wilson(min(n_hits, body), body)] if body else None
         out["miss_gap_mean"] = r1(mean([int(s.get("gap", 0)) for s in shots]))
+    elif any(s.get("lie") for s in shots):
+        # lying-client mode: client aimed off-target (lie-body), at body (lie-head), or through wall (lie-wall),
+        # but spoofed the local target so the netcode's client trace claimed a hit/headshot
+        lk = next(s["lie"] for s in shots if s.get("lie"))
+        n_head = sum(1 for h in hits if h.get("head") == "1")
+        vkey = "lhead" if lk == "head" else "lhit"
+        out["aim_lie"] = lk
+        out["head_hits"] = n_head
+        out["lie_verified_pct"] = r1(100 * sum(1 for s in shots if s.get(vkey) == "1") / body) if body else None
+        if lk == "head":
+            out["body_hit_pct"] = r1(100 * min(n_hits, body) / body) if body else None
+            out["false_head_pct"] = r1(100 * min(n_head, body) / body) if body else None
+            out["false_head_ci"] = [r1(100 * x) for x in wilson(min(n_head, body), body)] if body else None
+        else:
+            out["false_hit_pct"] = r1(100 * min(n_hits, body) / body) if body else None
+            out["false_hit_ci"] = [r1(100 * x) for x in wilson(min(n_hits, body), body)] if body else None
     elif body:
         k = max(0, body - n_hits)
         out["unreg_pct"] = r1(100 * k / body)
@@ -234,6 +250,21 @@ def main(d):
     if any(s.get("miss") == "1" for s in shots):
         print(f"GHOST (client aimed beside the target and missed, server hit): {pct(min(n_hits, n), n)}")
         print(f"  gap past the collision cylinder: mean {mean([int(s.get('gap', 0)) for s in shots]):.1f} uu")
+        return
+    if any(s.get("lie") for s in shots):
+        lk = next(s["lie"] for s in shots if s.get("lie"))
+        vkey = "lhead" if lk == "head" else "lhit"
+        ver = sum(1 for s in shots if s.get(vkey) == "1")
+        sync = sum(1 for s in shots if s.get("lsync") == "1")
+        if lk == "head":
+            print(f"LIE-HEAD (aimed at body, claimed headshot): false headshots {pct(min(n_head, n), n)}, body hits {pct(min(n_hits, n), n)}")
+        elif lk == "wall":
+            print(f"LIE-WALL (target behind solid wall, claimed hit): false hits {pct(min(n_hits, n), n)}")
+        elif lk == "high":
+            print(f"LIE-HIGH (aimed above walking target, claimed hit): false hits {pct(min(n_hits, n), n)}")
+        else:
+            print(f"LIE-BODY (aimed beside target, claimed hit): false hits {pct(min(n_hits, n), n)}")
+        print(f"  client spoof verified: {pct(ver, n)}; synchronous fire: {pct(sync, n)}")
         return
     print(f"UNREG (client saw a hit, server none): {pct(max(0, n - n_hits), n)}")
     if aimhead:

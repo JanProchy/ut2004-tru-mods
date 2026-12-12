@@ -218,7 +218,7 @@ def profile(srv, cli):
 COMBO_NEAR, COMBO_FAR = 250, 300   # uu core-target at the beam: the combo's damage radius is 275
 EDGE_DMG = 10   # a client-side splash prediction below this (not direct) is a graze, not a hit to register
 
-AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move")
+AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move", "lie-body", "lie-head", "lie-wall", "lie-high")
 
 
 def pkey(cls):
@@ -453,10 +453,54 @@ def extend(d, base):
         dm = sum(f(e.get("sdmg"), 0) for e in tr)
         return dm > 0, dm, any(e.get("direct") == "1" for e in tr)
 
-    # ---- hit registration (none to measure when the shooter aims at itself, at a raised shield or throws the translocator)
+    # ---- hit registration (none to measure when the shooter aims at itself, at a raised shield, throws the translocator, or lies)
     out_extra = {}
-    no_hits = aim in ("self", "block") or wid == "trans"
-    if no_hits:
+    is_lie = aim in ("lie-body", "lie-head", "lie-wall", "lie-high")
+    no_hits = aim in ("self", "block") or wid == "trans" or is_lie
+    if is_lie:
+        vkey = "lhead" if aim == "lie-head" else "lhit"
+        ver = sum(1 for s in cshots if s.get(vkey) == "1")
+        sync = sum(1 for s in cshots if s.get("lsync") == "1")
+        put("lie.verified_pct", m_rate(ver, len(cshots)))
+        put("lie.sync_pct", m_rate(sync, len(cshots)))
+        min_d = 50 if wid == "lg" else 1   # ignore LG's 35-dmg secondary wall arc
+        if pairs:
+            phits = sum(1 for _, j in pairs if any(eff_dmg(e) >= min_d for e in reg.get(sn[j], ())))
+            pheads = sum(1 for _, j in pairs if any(e.get("head") == "1" and eff_dmg(e) >= min_d for e in reg.get(sn[j], ())))
+            if aim == "lie-head":
+                put("lie.body_hit_pct", m_rate(phits, len(pairs)))
+                put("lie.false_head_pct", m_rate(pheads, len(pairs)))
+            else:
+                put("lie.false_hit_pct", m_rate(phits, len(pairs)))
+                if pheads:
+                    put("lie.false_head_pct", m_rate(pheads, len(pairs)))
+            # per-gap breakdown (UU)
+            bins = defaultdict(lambda: [0, 0, 0])   # [shots, hits, heads]
+            head_buckets = (12, 18, 24, 32, 42)
+            for i, j in pairs:
+                g = int(f(cshots[i].get("gap"), 0))
+                if aim == "lie-head":
+                    bk = min(head_buckets, key=lambda b: abs(b - g))
+                elif aim == "lie-wall":
+                    bk = int(round(g / 50.0) * 50)
+                else:
+                    bk = g
+                bins[bk][0] += 1
+                evs = [e for e in reg.get(sn[j], ()) if eff_dmg(e) >= min_d]
+                if evs:
+                    bins[bk][1] += 1
+                if any(e.get("head") == "1" for e in evs):
+                    bins[bk][2] += 1
+            lb = {}
+            for bk in sorted(bins):
+                n_, h_, hd_ = bins[bk]
+                k_ = hd_ if aim == "lie-head" else h_
+                r_ = m_rate(k_, n_)
+                lb[str(bk)] = {"shots": n_, "hits": h_, "heads": hd_, "rate_pct": r_ and r_["v"],
+                               "ci": r_ and [r_["lo"], r_["hi"]]}
+            out_extra["lie_bins"] = lb
+        out_extra.update(shots=len(cshots), hits=sum(1 for n in sn if any(eff_dmg(e) >= min_d for e in reg.get(n, ()))), unreg_pct=None, unreg_ci=None)
+    elif no_hits:
         out_extra.update(shots=len(cshots), hits=sum(1 for n in sn if reg.get(n)), unreg_pct=None, unreg_ci=None)
     elif wid in INSTANT_ONE or wid in INSTANT_MANY or wid in MELEE:
         ps = [f(s.get("p"), -1) for s in cshots]
@@ -807,6 +851,8 @@ def extend(d, base):
          "metrics": M, "warnings": warn}
     if "block_bins" in out_extra:
         w["block_bins"] = out_extra.pop("block_bins")
+    if "lie_bins" in out_extra:
+        w["lie_bins"] = out_extra.pop("lie_bins")
     add = {"schema": 2, "weapon": wid, "scenario_id": sid, "cond": cond, "cond_fp": fp, "w": w}
     if wid != "lg" or no_hits:   # the headline fields (shots, hits, unreg/ghost) in this weapon's / aim's terms
         add.update(out_extra)
@@ -824,6 +870,11 @@ def text(add):
         lines.append(f"  {k:24s} {m['v']} {m['unit']}{ci}{n}")
     if w.get("block_bins"):
         lines.append("  block bins (server angle: reg/shots): " + ", ".join(f"{k}: {v['reg']}/{v['shots']}" for k, v in w["block_bins"].items()))
+    if w.get("lie_bins"):
+        lbl = "false heads/shots" if w["aim"] == "lie-head" else "false hits/shots"
+        lines.append(f"  lie bins (gap uu -> {lbl}): " + ", ".join(
+            f"{k}uu: {v['heads'] if w['aim'] == 'lie-head' else v['hits']}/{v['shots']} ({v['rate_pct']}%)"
+            for k, v in w["lie_bins"].items()))
     for x in w.get("warnings", []):
         lines.append(f"  WARNING: {x}")
     return "\n".join(lines)

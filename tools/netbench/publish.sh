@@ -28,7 +28,9 @@ from pathlib import Path
 pub, new = Path(sys.argv[1]).read_text(), Path(sys.argv[2])
 s = new.read_text()
 # RAW is one line: without re.S, so the match can't run on into the page code below it
-for pat, fl in ((r"^const RAW = \{.*\};$", re.M), (r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/", re.S)):
+for pat, fl in ((r"^const RAW = \{.*\};$", re.M),
+                (r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/", re.S),
+                (r"/\* LIE:BEGIN[^\n]*\*/\n.*?\n/\* LIE:END \*/", re.S)):
     m = re.search(pat, pub, fl)
     if m and re.search(pat, s, fl):
         s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=fl)
@@ -37,6 +39,7 @@ EOF
 fi
 python3 -I "$HERE/showcase-lag.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
+python3 -I "$HERE/showcase-lie.py" --html "$NEW" || true
 if [[ "${1:-}" != --force && -s "$PUB" ]] && cmp -s "$NEW" "$PUB"; then
   echo "publish: no change"
   rm -f "$NEW"

@@ -172,8 +172,9 @@ function Tick(float DeltaTime)
     else
         Pawn.Acceleration = Perp * Dir * Pawn.AccelRate;
 
-    // out of the shooter's sight (or fell off) for too long: back to the spot
-    if (M.ShooterPawn != None && !FastTrace(Pawn.Location, M.ShooterPawn.Location + M.ShooterPawn.EyePosition()))
+    // out of the shooter's sight (or fell off) for too long: back to the spot (inverted for lie-wall)
+    if (M.ShooterPawn != None && ((M.AimKind != 10 && !FastTrace(Pawn.Location, M.ShooterPawn.Location + M.ShooterPawn.EyePosition()))
+        || (M.AimKind == 10 && FastTrace(Pawn.Location, M.ShooterPawn.Location + M.ShooterPawn.EyePosition()))))
         HiddenTime += DeltaTime;
     else
         HiddenTime = 0;
