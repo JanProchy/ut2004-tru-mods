@@ -70,7 +70,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["src"] = src
     raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
                     "weapons": sum(1 for row in suite["rows"] if row["part"] == "weapons")}
-    raw["lineup"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "color", "tag", "desc")}, **{f: n[f] for f in ("was", "was_version") if n.get(f)}}
+    raw["lineup"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "version", "color", "tag", "desc")}, **{f: n[f] for f in ("was", "was_version") if n.get(f)}}
                      for n in lineup if src[n["key"]]["runs"]]
     # Netcodes tab: every lineup netcode with its version and how far the suite is, measured or not
     raw["netcodes"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "color", "author", "version", "source", "tag")},
