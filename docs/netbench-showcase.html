@@ -462,6 +462,20 @@
   .rk-score.best { color: #34d399; }
   .rk-foot { font-size: 11.5px; color: var(--text-faint); margin-top: 10px; line-height: 1.5; }
   .rk-foot b { color: var(--text-dim); }
+  .rk-how { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .rk-how > summary {
+    cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--ice); user-select: none;
+  }
+  .rk-how > summary::-webkit-details-marker { display: none; }
+  .rk-how > summary::before { content: "▸"; display: inline-block; transition: transform .15s; font-size: 11px; }
+  .rk-how[open] > summary::before { transform: rotate(90deg); }
+  .rk-how > summary:hover { text-decoration: underline; }
+  .rk-how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+  .rk-how-box { background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 10px; padding: 12px 15px; }
+  .rk-how-box h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #fff; }
+  .rk-how-box a { color: var(--ice); text-decoration: none; }
+  .rk-how-box a:hover { text-decoration: underline; }
   .rk-val small { font-weight: 400; color: var(--text-faint); font-size: 11px; }
   .rk .na { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
 
@@ -620,10 +634,10 @@
               <th>Netcode</th>
               <th class="col-prin" title="Core lag-compensation architecture">Principle</th>
               <th title="0–100 score (see formula below)">Score</th>
-              <th title="Unregs plus headshots that only counted as body hits, as a share of the damage you earned">Dmg lost <small>×4</small></th>
-              <th title="Misses on your screen the server counted as hits">Ghost <span class="nm-long">hits</span> <small>×1</small></th>
-              <th title="Position corrections of a moving player per minute: fewer = smoother movement">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
-              <th id="rk-th-trust" title="Combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target (spatial bound)">Fake hits <small>×2</small></th>
+              <th title="Weight ×4 (50% of score): unregs plus headshots that only counted as body hits, as a share of the damage you earned">Dmg lost <small>×4</small></th>
+              <th title="Weight ×1 (12.5% of score): honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span> <small>×1</small></th>
+              <th title="Weight ×1 (12.5% of score): server position corrections of a moving player per minute — fewer = smoother movement">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
+              <th id="rk-th-trust" title="Weight ×2 (25% of score): combined lying-client acceptance — 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2</small></th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests where the netcodes differ. Preliminary, not in the score yet.">Tests won</th>
             </tr>
           </thead>
@@ -631,6 +645,29 @@
         </table>
       </div>
       <div class="rk-foot" id="rk-foot"></div>
+      <details class="rk-how">
+        <summary>How is the 0–100 score calculated — and why these weights?</summary>
+        <div class="rk-how-grid">
+          <div class="rk-how-box">
+            <h4>Why these weights (×4 / ×1 / ×1 / ×2)</h4>
+            <ul class="bullet-list" style="margin:0;gap:6px">
+              <li><b>Dmg lost ×4 (50%)</b> — primary job of a netcode: honest shots you land on screen should register for full damage (body + headshots).</li>
+              <li><b>Fake hits ×2 (25%)</b> — server-side anti-cheat boundary: strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
+              <li><b>Ghost hits ×1 (12.5%)</b> — stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
+              <li><b>Smoothness ×1 (12.5%)</b> — penalizes movement snaps and rubberbanding while dodging.</li>
+            </ul>
+          </div>
+          <div class="rk-how-box">
+            <h4>How the 0–100 score is calculated</h4>
+            <ul class="bullet-list" style="margin:0;gap:6px">
+              <li><b>Each metric → 0–100 pts:</b> <code>100</code> = ideal (0% damage lost, 0% ghost hits, smoothest movement); <code>0</code> = Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest).</li>
+              <li><b>Client trust pts:</b> <code>100 − (0.75 × fake headshots + 0.25 × fake hits above)</code>.</li>
+              <li><b>Weighted average:</b> <code>(4·Dmg + 1·Ghost + 1·Smooth + 2·Trust) / 8</code>. In <b>Honest clients only</b> mode, Trust weight is <code>0</code> (divided by <code>6</code>).</li>
+              <li><b>Custom weights:</b> want to try different weights? Adjust <i>Dmg lost</i>, <i>Ghost</i> and <i>Smooth</i> live in the <a href="#lag-test" data-goto="lg">Hitreg &amp; Move</a> tab.</li>
+            </ul>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="art-grid" id="art-grid">
