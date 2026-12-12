@@ -387,11 +387,14 @@
   #wp-net { align-self: flex-start; }
   #wp-weapon .btn-chip { padding: 4px 9px; }
   #wp-net { margin-left: auto; }
-  #wp-nc-strip { margin-top: -6px; }
-  #wp-nc-filter .btn-chip { padding: 4px 9px; display: inline-flex; align-items: center; gap: 6px; }
+  #wp-nc-strip { margin-top: -6px; flex-wrap: nowrap; align-items: flex-start; }
+  #wp-nc-strip .ctrl-strip-label { flex: none; padding-top: 5px; }
+  #wp-nc-filter { flex: 1; min-width: 0; }
+  #wp-nc-filter .btn-chip { padding: 4px 8px; display: inline-flex; align-items: center; gap: 5px; }
   #wp-nc-filter .btn-chip .nc-dot { width: 7px; height: 7px; margin: 0; }
   #wp-nc-filter .btn-chip.off { opacity: 0.4; text-decoration: line-through; background: transparent; border-color: var(--border); color: var(--text-dim); }
   #wp-nc-filter .btn-chip.off:hover { opacity: 0.75; }
+  #wp-nc-filter .btn-chip.wp-rst-hid { visibility: hidden; pointer-events: none; }
   @media (max-width: 640px) {
     #wp-weapon { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 3px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
     #wp-weapon .btn-chip { flex: none; }
@@ -2853,7 +2856,7 @@ function renderWeapons() {
     ncFilterEl.innerHTML = WP_NC.map(nk => {
       const a = wpNcMeta(nk), off = wpState.hidden.has(nk);
       return `<button class="btn-chip${off ? ' off' : ' active'}" data-wpnc="${esc(nk)}" aria-pressed="${!off}" title="${off ? 'Click to include ' + esc(a.name) : 'Click to hide ' + esc(a.name) + ' and recalculate winners'}"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</button>`;
-    }).join('') + (wpState.hidden.size ? `<button class="btn-chip" data-wpnc-reset="1" title="Show all ${WP_NC.length} netcodes">Show all (${WP_NC.length})</button>` : '');
+    }).join('') + `<button class="btn-chip${wpState.hidden.size ? '' : ' wp-rst-hid'}" data-wpnc-reset="1" title="Show all ${WP_NC.length} netcodes" tabindex="${wpState.hidden.size ? 0 : -1}">Reset</button>`;
   }
   document.getElementById('wp-sub').textContent = g ? 'Click a test for all its numbers.' : 'Every test, per weapon: where each netcode leads (green) and lags (red). Click a test for its numbers.';
   const ncTh = ncs.map(nk => { const a = wpNcMeta(nk); return `<th><span class="nc-cell"><span class="nc-dot" style="background:${a.color};color:${a.color}"></span>${esc(a.short || a.name)}</span></th>`; }).join('');
