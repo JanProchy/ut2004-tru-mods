@@ -262,6 +262,8 @@ def main(d):
             print(f"LIE-WALL (target behind solid wall, claimed hit): false hits {pct(min(n_hits, n), n)}")
         elif lk == "high":
             print(f"LIE-HIGH (aimed above walking target, claimed hit): false hits {pct(min(n_hits, n), n)}")
+        elif lk == "eye":
+            print(f"LIE-EYE (shifted local shooter eye sideways, claimed hit): false hits {pct(min(n_hits, n), n)}")
         else:
             print(f"LIE-BODY (aimed beside target, claimed hit): false hits {pct(min(n_hits, n), n)}")
         print(f"  client spoof verified: {pct(ver, n)}; synchronous fire: {pct(sync, n)}")

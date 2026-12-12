@@ -149,6 +149,20 @@ function Tick(float DeltaTime)
     if (Pawn == None || M == None)
         return;
 
+    if (M.AimKind == 12)
+    {
+        // lie-eye: target stands still at Anchor so eye-spoof acceptance has zero movement noise
+        Pawn.Acceleration = vect(0,0,0);
+        if (M.ShooterPawn != None)
+            Look = M.ShooterPawn.Location;
+        else
+            Look = M.ShooterHome;
+        R = rotator((Look - Pawn.Location) * vect(1,1,0));
+        SetRotation(R);
+        FocalPoint = Look;
+        return;
+    }
+
     if (Level.TimeSeconds >= SegEnd || (Offset() * Dir > M.Leash + 50))
         NextSegment();
 

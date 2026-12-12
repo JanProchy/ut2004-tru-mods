@@ -49,6 +49,21 @@
       "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34"
     },
     {
+      "key": "UTCompv20__nn",
+      "package": "UTCompv20.UTCompv20_MutUTComp__nn",
+      "mode": "newnet",
+      "slug": "utc20",
+      "name": "UTComp v20",
+      "short": "UTComp v20",
+      "principle": "Strict server rewind",
+      "color": "#06b6d4",
+      "author": "Viper` (viperozza)",
+      "version": "v20",
+      "source": "https://github.com/viperozza/utcomp20-server",
+      "tag": "UTComp v20 by Viper`: single-snapshot server rewind capped at 125 ms, no client-broadened search",
+      "desc": "UTComp v20 (UTComp 1.8b-K4 base) by viperozza. Single historical snapshot rewind capped at MaxHitscanRewind=125 ms with mover-aware history (lifts/bases rewound together). Client-reported hits and misses cannot broaden the server's validation sweep; Shield Gun rewind with 15° reflect tolerance."
+    },
+    {
       "key": "UTCompv18b",
       "package": "UTCompv18b",
       "mode": "newnet",

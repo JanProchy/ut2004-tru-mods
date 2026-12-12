@@ -865,6 +865,7 @@
               <th title="Aimed 12-42 UU below head on body, claimed headshot">Fake headshot<br><small style="font-weight:400;opacity:.7">body → head</small></th>
               <th title="Aimed 5-100 UU above walking target (outside horizontal strafe trail), claimed hit">Fake hit above<br><small style="font-weight:400;opacity:.7">spatial bound</small></th>
               <th title="Aimed 5-100 UU beside strafing target, claimed hit (tests ±time search + spatial tolerance)">Fake hit beside<br><small style="font-weight:400;opacity:.7">±time search</small></th>
+              <th title="Shifted local shooter eye sideways 10-60 UU (tests IsReasonable / BAS eye-origin tolerance)">Eye spoof<br><small style="font-weight:400;opacity:.7">corner peek</small></th>
               <th title="Target behind solid world geometry, claimed hit">Wallbang<br><small style="font-weight:400;opacity:.7">blocked LOS</small></th>
               <th>Shots</th>
             </tr>
@@ -883,6 +884,7 @@
             <button class="btn-chip active" data-lk="head">Fake headshot (below head)</button>
             <button class="btn-chip" data-lk="high">Fake hit above (spatial)</button>
             <button class="btn-chip" data-lk="body">Fake hit beside (±time search)</button>
+            <button class="btn-chip" data-lk="eye">Eye spoof (corner peek)</button>
           </div>
         </div>
         <div class="card-sub" id="trust-curve-sub">How far below the real head bone (UU) each server still accepts a client-claimed headshot on a body hit.</div>
@@ -2632,6 +2634,7 @@ function lgUpdated() {
 }
 
 let rkMode = 'competitive';
+let rkInitDone = false;
 function trustOf(nk) {
   const row = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes[nk] : null;
   if (!row || !row.head) return null;
@@ -2655,6 +2658,11 @@ function renderResults() {
   rows.forEach(r => { r.dispPlace = r.complete ? ++place : null; });
   const lgRanked = rows.filter(r => r.complete);
   const w = lgRanked[0];
+  if (w && !rkInitDone) {
+    rkInitDone = true;
+    selectNc(w.nk);
+    renderRadialAndSankeyControls();
+  }
   const T = wpTally(), wt = w && T.by[w.nk], lead = T.list[0];
   const stock = rows.find(r => r.nk === 'stock');
   const shots = RAW.totalShots.toLocaleString('en-US');
@@ -2869,7 +2877,7 @@ function renderTrust() {
     return `<tr>
       <td><span class="nc-cell"><span class="nc-dot" style="background:${m.color}"></span>${m.name}</span></td>
       <td style="opacity:.8">${m.principle || '—'}</td>
-      ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'wall')}
+      ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'eye')}${cell(row, 'wall')}
       <td style="opacity:.75">${shots}</td>
     </tr>`;
   }).join('');
@@ -2884,7 +2892,8 @@ function renderTrustCurve(ncs, keys) {
   const subs = {
     head: 'Aimed honestly at the body (12–42 UU below the real head bone) while claiming a headshot. Lower = stricter server head check.',
     high: 'Aimed vertically above a walking target (5–100 UU past the cylinder, outside the horizontal strafe trail). Isolates pure spatial hitbox inflation.',
-    body: 'Aimed horizontally beside a strafing target (5–100 UU past the cylinder) while claiming a hit. Shows how much a liar gains from ±time search + spatial tolerance.'
+    body: 'Aimed horizontally beside a strafing target (5–100 UU past the cylinder) while claiming a hit. Shows how much a liar gains from ±time search + spatial tolerance.',
+    eye: 'Shifted the shooter client\'s own local eye sideways by 10–60 UU (stationary target). Measures each server\'s eye-position tolerance (IsReasonable / BAS).'
   };
   if (sub) sub.textContent = subs[lk] || '';
 
@@ -3018,6 +3027,7 @@ document.querySelectorAll('#trust-curve-btns .btn-chip').forEach(b => {
 document.querySelectorAll('#rk-mode-btns .btn-chip').forEach(b => {
   b.addEventListener('click', () => {
     rkMode = b.dataset.rkm;
+    rkInitDone = false;
     document.querySelectorAll('#rk-mode-btns .btn-chip').forEach(x => x.classList.toggle('active', x === b));
     renderResults();
   });

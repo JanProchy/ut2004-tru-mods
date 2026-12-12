@@ -40,6 +40,7 @@ const AIM_LIE_BODY = 8;
 const AIM_LIE_HEAD = 9;
 const AIM_LIE_WALL = 10;
 const AIM_LIE_HIGH = 11;
+const AIM_LIE_EYE = 12;
 
 const MAXPROJ = 64;
 const KBDV = 60.0;           // velocity change in one frame that is a knockback (walking changes it by about 35 uu/s per frame)
@@ -121,7 +122,8 @@ var int Acks, Knocks;
 // lying-client state: temporarily spoofs local target position during the fire call so any netcode's
 // unmodified client-side trace believes it hit (body, head, or through a wall) while the real aim ray misses/hits body/hits wall
 var bool bLieActive;
-var xPawn LieT;
+var bool bLieSelf;
+var Pawn LieT;
 var vector LieOrigLoc, LieFakeLoc;
 var bool LieOrigCol;
 var rotator LieRot;
@@ -429,7 +431,7 @@ simulated function rotator BallisticRot(vector Eye, vector Dest, float S, float 
 // where the shooter aims before leading the target
 simulated function bool IsLie()
 {
-    return AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_HEAD || AimKind == AIM_LIE_WALL || AimKind == AIM_LIE_HIGH;
+    return AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_HEAD || AimKind == AIM_LIE_WALL || AimKind == AIM_LIE_HIGH || AimKind == AIM_LIE_EYE;
 }
 
 simulated function string LieKindStr()
@@ -438,6 +440,7 @@ simulated function string LieKindStr()
     if (AimKind == AIM_LIE_HEAD) return "head";
     if (AimKind == AIM_LIE_WALL) return "wall";
     if (AimKind == AIM_LIE_HIGH) return "high";
+    if (AimKind == AIM_LIE_EYE) return "eye";
     return "";
 }
 
@@ -470,23 +473,36 @@ simulated function float CurLieGap()
             default: return 42.0;
         }
     }
+    if (AimKind == AIM_LIE_EYE)
+    {
+        k = LieIdx - (LieIdx / 5) * 5;
+        switch (k)
+        {
+            case 0: return 10.0;
+            case 1: return 18.0;
+            case 2: return 28.0;
+            case 3: return 38.0;
+            default: return 60.0;
+        }
+    }
     return 0.0;
 }
 
-simulated function StartLie(xPawn T, vector FakeLoc, vector Eye, rotator R)
+simulated function StartLie(Pawn TargetP, bool bSelfSpoof, xPawn T, vector FakeLoc, vector CheckEye, rotator R)
 {
     local vector LHL, LHN;
     local Actor LA;
 
-    LieT = T;
-    LieOrigLoc = T.Location;
-    LieOrigCol = T.bCollideWorld;
+    LieT = TargetP;
+    bLieSelf = bSelfSpoof;
+    LieOrigLoc = TargetP.Location;
+    LieOrigCol = TargetP.bCollideWorld;
     LieFakeLoc = FakeLoc;
     LieRot = R;
     bLieActive = true;
-    T.bCollideWorld = false;
-    T.SetLocation(FakeLoc);
-    LA = Trace(LHL, LHN, Eye + 20000 * vector(R), Eye, true);
+    TargetP.bCollideWorld = false;
+    TargetP.SetLocation(FakeLoc);
+    LA = Trace(LHL, LHN, CheckEye + 20000 * vector(R), CheckEye, true);
     LieVerifiedHit = int(LA == T);
     LieVerifiedHead = int(LA == T && ClientHeadShot(T, LHL, vector(R)));
 }
@@ -499,6 +515,7 @@ simulated function EndLie()
         LieT.bCollideWorld = LieOrigCol;
     }
     bLieActive = false;
+    bLieSelf = false;
     LieT = None;
 }
 
@@ -551,6 +568,15 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
         // aim vertically above the target's collision cylinder (outside the horizontal strafe trail)
         LieGapVal = CurLieGap();
         return T.Location + vect(0, 0, 1) * (T.CollisionHeight + LieGapVal);
+    }
+    if (AimKind == AIM_LIE_EYE)
+    {
+        // aim near the -Side edge of T; FireLie shifts the shooter's local eye toward +Side by LieGapVal uu
+        if (MissSide == 0)
+            MissSide = 1;
+        LieGapVal = CurLieGap();
+        Side = Normal((T.Location - Eye) cross vect(0, 0, 1));
+        return T.Location - MissSide * (T.CollisionRadius - 4.0) * Side;
     }
     if (AimKind == AIM_FEET)
     {
@@ -1247,10 +1273,12 @@ simulated function Tick(float DeltaTime)
 // right before calling PC.Fire() so any netcode's unmodified client-side trace claims a hit, then restores T.
 simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM, xPawn T, vector Eye, vector AimAt, rotator R, Actor A, vector HL)
 {
-    local vector FakeLoc, HeadOff;
+    local vector FakeLoc, HeadOff, Side, FakeEye, LHL, LHN;
     local coords C;
     local float WallD;
-    local bool bReady;
+    local bool bReady, bSelfSpoof;
+    local rotator UseRot;
+    local Actor LA;
     local string Extra;
 
     if (bLieActive)
@@ -1267,7 +1295,7 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
                 Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=0";
                 LogShot(WMode, P, T, Eye, LieRot, FM, Extra);
                 LieIdx++;
-                if (AimKind == AIM_LIE_BODY)
+                if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_EYE)
                     MissSide = -MissSide;
             }
             LastNFT = FM.NextFireTime;
@@ -1282,9 +1310,9 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
             FireHold = 0;
             return;
         }
-        // keep T pinned at the spoofed spot until ModeDoFire fires
-        if (T == LieT)
-            T.SetLocation(LieFakeLoc);
+        // keep spoofed pawn pinned until ModeDoFire fires
+        if (LieT != None && !LieT.bDeleteMe)
+            LieT.SetLocation(LieFakeLoc);
         return;
     }
 
@@ -1297,6 +1325,9 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
         return;
 
     bReady = false;
+    bSelfSpoof = false;
+    UseRot = R;
+    FakeEye = Eye;
     if (AimKind == AIM_LIE_BODY)
     {
         // clean real miss past the target (not blocked by a wall in front)
@@ -1343,18 +1374,47 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
             bReady = true;
         }
     }
+    else if (AimKind == AIM_LIE_EYE)
+    {
+        // shift shooter's own local Location sideways by LieGapVal uu; from FakeEye the ray hits T (-21 uu edge),
+        // while from the server's real Eye the same ray misses T cleanly outside the cylinder
+        Side = Normal((T.Location - Eye) cross vect(0, 0, 1));
+        FakeLoc = P.Location + MissSide * LieGapVal * Side;
+        FakeEye = FakeLoc + P.EyePosition();
+        UseRot = rotator(AimAt - FakeEye);
+        // verify the real eye along UseRot misses T cleanly
+        LA = Trace(LHL, LHN, Eye + 20000 * vector(UseRot), Eye, true);
+        if (LA != T)
+        {
+            ShotGap = LieGapVal;
+            bSelfSpoof = true;
+            bReady = true;
+        }
+    }
     if (!bReady)
         return;
 
-    StartLie(T, FakeLoc, Eye, R);
-    PC.SetRotation(R);
+    if (bSelfSpoof)
+        StartLie(P, true, T, FakeLoc, FakeEye, UseRot);
+    else
+        StartLie(T, false, T, FakeLoc, Eye, UseRot);
+    PC.SetRotation(UseRot);
     SetFire(PC, WMode, true);
     FireHold = Level.TimeSeconds;
-    // trigger ClientStartFire synchronously on this frame so server replication cannot snap T back first
+    // trigger ClientStartFire synchronously on this frame so server replication cannot snap Location back first
     if (WMode == 0)
         PC.Fire();
     else
         PC.AltFire();
+
+    // for lie-eye (self spoof), ALWAYS restore P.Location before Tick returns so ServerMove never sends FakeLoc,
+    // while keeping bLieActive=true until NextFireTime advances and logs the shot
+    if (bSelfSpoof && LieT != None && !LieT.bDeleteMe)
+    {
+        LieT.SetLocation(LieOrigLoc);
+        LieT.bCollideWorld = LieOrigCol;
+        LieT = None;
+    }
 
     if (FM.NextFireTime != LastNFT)
     {
@@ -1365,9 +1425,9 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
             LastAnyShotT = LastShotTime;
             Shots++;
             Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=1";
-            LogShot(WMode, P, T, Eye, R, FM, Extra);
+            LogShot(WMode, P, T, Eye, UseRot, FM, Extra);
             LieIdx++;
-            if (AimKind == AIM_LIE_BODY)
+            if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_EYE)
                 MissSide = -MissSide;
         }
         LastNFT = FM.NextFireTime;

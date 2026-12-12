@@ -218,7 +218,7 @@ def profile(srv, cli):
 COMBO_NEAR, COMBO_FAR = 250, 300   # uu core-target at the beam: the combo's damage radius is 275
 EDGE_DMG = 10   # a client-side splash prediction below this (not direct) is a graze, not a hit to register
 
-AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move", "lie-body", "lie-head", "lie-wall", "lie-high")
+AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move", "lie-body", "lie-head", "lie-wall", "lie-high", "lie-eye")
 
 
 def pkey(cls):
@@ -455,7 +455,7 @@ def extend(d, base):
 
     # ---- hit registration (none to measure when the shooter aims at itself, at a raised shield, throws the translocator, or lies)
     out_extra = {}
-    is_lie = aim in ("lie-body", "lie-head", "lie-wall", "lie-high")
+    is_lie = aim in ("lie-body", "lie-head", "lie-wall", "lie-high", "lie-eye")
     no_hits = aim in ("self", "block") or wid == "trans" or is_lie
     if is_lie:
         vkey = "lhead" if aim == "lie-head" else "lhit"

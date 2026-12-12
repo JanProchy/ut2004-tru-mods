@@ -2,7 +2,7 @@
 # One benchmark run: starts the bench server on netcup (server-bench.sh), connects the bench client from this
 # machine (Docker, null renderer, optional tc netem), collects both logs and prints the result (analyze.py).
 #
-# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall> <seconds> ["netem options"] [seed] [tick] [map]
+# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye> <seconds> ["netem options"] [seed] [tick] [map]
 #   e.g. bash run.sh newnet-body-20ms newnet body 300 "delay 20ms 4ms" 1 90
 # Env: BENCH_INSTANCE (1-3: which bench server, port 7807/7817/7827; default 1),
 #      TARGET (set = the target is a second client "BenchTarget" with this netem, "none" = no netem; unset = scripted bot target),
@@ -14,8 +14,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK="${7:-90}"; MAP="${8:-DM-Rankin}"
 PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
-# lie-* needs t22, weapon profiles and the knockback/shield aims t21, move (smoothness) t20
-if [[ "$AIM" =~ ^(lie-body|lie-high|lie-head|lie-wall)$ ]]; then PBDEF=TRUNetBench_t22
+# lie-* needs t23, weapon profiles and the knockback/shield aims t21, move (smoothness) t20
+if [[ "$AIM" =~ ^(lie-body|lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBench_t23
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21
 elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi
 PB="${PB:-$PBDEF}"

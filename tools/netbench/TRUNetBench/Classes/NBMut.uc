@@ -200,7 +200,8 @@ function ApplyAim()
         case "lie-body": AimKind = 8; break;
         case "lie-head": AimKind = 9; break;
         case "lie-wall": AimKind = 10; break;
-        case "lie-high": AimKind = 11; break;
+        case "lie-high": AimKind = 11; JumpChance = 0; break;
+        case "lie-eye":  AimKind = 12; DodgeChance = 0; JumpChance = 0; break;
         default:         AimKind = 0;
     }
     ShooterLeash = 450;
