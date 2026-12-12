@@ -614,7 +614,7 @@
               <th title="Unregs plus headshots that only counted as body hits, as a share of the damage you earned">Dmg lost <small>×4</small></th>
               <th title="Misses on your screen the server counted as hits">Ghost <span class="nm-long">hits</span> <small>×1</small></th>
               <th title="Position corrections of a moving player per minute: fewer = smoother movement">Smooth<span class="nm-long">ness</span> <small>×1</small></th>
-              <th id="rk-th-trust" title="Fake headshots accepted when a lying client aims at the body (12–42 UU below head) and claims a headshot">Fake head <small>×2</small></th>
+              <th id="rk-th-trust" title="Combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target (spatial bound)">Fake hits <small>×2</small></th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests where the netcodes differ. Preliminary, not in the score yet.">Tests won</th>
             </tr>
           </thead>
@@ -2637,8 +2637,9 @@ function trustOf(nk) {
   if (!row || !row.head) return null;
   const head = row.head.rate;
   const high = row.high ? row.high.rate : 0;
-  const pts = Math.max(0, Math.min(100, 100 - (0.75 * head + 0.25 * high)));
-  return { head, high: row.high ? row.high.rate : null, body: row.body ? row.body.rate : null, wall: row.wall ? row.wall.rate : null, pts, row };
+  const fake = Math.max(0, Math.min(100, 0.75 * head + 0.25 * high));
+  const pts = 100 - fake;
+  return { fake, head, high: row.high ? row.high.rate : null, body: row.body ? row.body.rate : null, wall: row.wall ? row.wall.rate : null, pts, row };
 }
 function renderResults() {
   const baseRows = GLOBAL_OVERVIEW.rows;
@@ -2665,9 +2666,9 @@ function renderResults() {
     const tile = (goto, label, big, what, cmp, col) => `<a class="wh-stat" href="#${TAB_HASH[goto]}" data-goto="${goto}">
       <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div><div class="wh-label">${what}</div><div class="wh-cmp">${cmp}</div></a>`;
     const others = T.list.filter(x => x.nk !== w.nk).map(x => `${esc(wpNcMeta(x.nk).short || wpNcMeta(x.nk).name)} ${x.best}`).join(' · ');
-    const trColor = v => v == null ? '' : v <= 2 ? '#34d399' : v <= 30 ? '#fbbf24' : '#f87171';
+    const trColor = v => v == null ? '' : v <= 5 ? '#34d399' : v <= 35 ? '#fbbf24' : '#f87171';
     const trCmp = [lgRanked[1], rows.find(r => r.nk === 'UTCompv51__hr5')].filter((r, i, a) => r && r !== w && r.tr && a.indexOf(r) === i)
-      .map(r => `${esc(r.short)} ${fmtPct(r.tr.head)}`).join(' · ');
+      .map(r => `${esc(r.short)} ${fmtPct(r.tr.fake)}`).join(' · ');
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
     hero.innerHTML = `<div>
@@ -2678,7 +2679,7 @@ function renderResults() {
       <div class="wh-stats">
         ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, rkMode === 'competitive' ? 'competitive score' : 'honest lag score', vs(r => r.dispScore, fmtScore))}
         ${tile('lg', 'Lag test · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
-        ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.head) : '–', 'fake headshots accepted', trCmp || 'lying-client test', trColor(w.tr?.head))}
+        ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted (head + body)', trCmp || 'lying-client test', trColor(w.tr?.fake))}
         ${wt && wt.tests
           ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'tests won or tied', others)
           : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done, results when complete' : 'not run yet', lead ? `leader: ${esc(wpNcMeta(lead.nk).name)}` : '')}
@@ -2706,16 +2707,17 @@ function renderResults() {
     return m ? m[1] : s.split(',')[0].trim();
   };
   const thTrust = document.getElementById('rk-th-trust');
-  if (thTrust) thTrust.innerHTML = rkMode === 'competitive' ? 'Fake head <small>×2</small>' : 'Fake head';
+  if (thTrust) thTrust.innerHTML = rkMode === 'competitive' ? 'Fake hits <small>×2</small>' : 'Fake hits';
   const trustCell = tr => {
     if (!tr) return '<span class="na">–</span>';
-    const col = tr.head <= 2 ? '#34d399' : tr.head <= 30 ? '#fbbf24' : '#f87171';
-    const parts = [`Fake head: ${tr.head.toFixed(1)}%`];
+    const col = tr.fake <= 5 ? '#34d399' : tr.fake <= 35 ? '#fbbf24' : '#f87171';
+    const parts = [`Combined fake hits: ${tr.fake.toFixed(1)}% (75% head + 25% above)`];
+    parts.push(`Fake head: ${tr.head.toFixed(1)}%`);
     if (tr.high != null) parts.push(`Fake hit above: ${tr.high.toFixed(1)}%`);
     if (tr.body != null) parts.push(`Fake hit beside: ${tr.body.toFixed(1)}%`);
     if (tr.wall != null) parts.push(`Wallbang: ${tr.wall.toFixed(1)}%`);
     parts.push(`Trust score: ${Math.round(tr.pts)}/100`);
-    return `<a href="#client-trust" data-goto="trust" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(tr.head)}</a>`;
+    return `<a href="#client-trust" data-goto="trust" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(tr.fake)}</a>`;
   };
   document.getElementById('rk-body').innerHTML = rows.map(r => {
     const t = T.by[r.nk], st = r.stats, meta = NETCODE_META[r.nk] || {};
