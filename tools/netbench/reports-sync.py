@@ -20,7 +20,7 @@ from pathlib import Path
 
 HOST = os.environ.get("REPORT_HOST", "web")
 REMOTE = "/srv/therealunreal/reports/reports.jsonl"
-URL = os.environ.get("UT_ADMIN_URL", "https://ut.imorte.cz").rstrip("/")
+URL = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # the same limits as ut-admin's NetcodeReport: one bad line must not make it refuse the whole batch
 LIMITS = {"netcode": 80, "version": 120, "url": 300, "notes": 1000, "contact": 120}
@@ -55,6 +55,9 @@ def main(argv: list[str]) -> int:
         return 0
     if dry:
         print(json.dumps(reports, indent=1, ensure_ascii=False))
+        return 0
+    if not URL:
+        print("reports-sync: UT_ADMIN_URL not set, skipping")
         return 0
     try:
         req = urllib.request.Request(f"{URL}/api/runner/reports", data=json.dumps({"reports": reports}).encode(), method="POST",

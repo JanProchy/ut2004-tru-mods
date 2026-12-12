@@ -20,7 +20,7 @@ elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|kno
 elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi
 PB="${PB:-$PBDEF}"
 FPS="${FPS:-120}"; NETSPEED="${NETSPEED:-25000}"
-HOST=ut2004; IP=159.195.136.120
+HOST=${BENCH_HOST:-ut2004}; IP=${BENCH_IP:-159.195.136.120}
 BI="${BENCH_INSTANCE:-1}"; SUF=""; [[ "$BI" != 1 ]] && SUF="$BI"
 PORT=$((7797 + 10 * BI)); TB="/opt/ut2004-bench$SUF"; NB="/tmp/netbench$SUF"
 # each bench instance has its own client copy (~/ut2004-client-b<N>: hardlinked data, own ini files): parallel runs
