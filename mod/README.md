@@ -21,6 +21,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
+| `patches/wsutcomp/0007-trunet-v9-head-search-sniper-proj-hits.patch` | TRUnet v9: applies 2.0× head tolerance across the ±time headshot search window (LG + Classic Sniper), adds `FastTrace` wall guard + `TelFix` to 10 UU body tolerance (LG, Classic Sniper, Shock primary), and calls `ProcessTouch` immediately on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket) + fixes Link `OldYAxis`/`OldZAxis` |
 
 ## Rules
 

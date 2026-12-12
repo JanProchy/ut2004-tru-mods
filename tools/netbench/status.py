@@ -32,6 +32,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t34": "TRUnet v6",    # 0007: v4 + a hit the client saw counts if the beam passed within 10 uu of the target in the search window
            "TRUUTComp_t35": "TRUnet v7",    # 0008: v6 with the head tolerance at 2.0 radii (= v5 head + v6 body tolerance)
            "TRUUTComp_t53": "TRUnet v8",    # v7 (wsutcomp patches 0002-0006) ported to WSUTComp V34
+           "TRUUTComp_t55": "TRUnet v9",    # v8 + 2.0x head tolerance in +-time search, Classic Sniper head/body tol, Shock body tol, proj immediate touch
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
