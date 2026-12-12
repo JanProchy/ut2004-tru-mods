@@ -16,8 +16,8 @@
       "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured."
     },
     {
-      "key": "TRUUTComp_t55",
-      "package": "TRUUTComp_t55",
+      "key": "TRUUTComp_t56",
+      "package": "TRUUTComp_t56",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -25,9 +25,9 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "v9 (TRUUTComp_t55, on WSUTComp V34)",
+      "version": "v10 (TRUUTComp_t56, on WSUTComp V34)",
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, wider tolerances for hits the client saw",
-      "desc": "Built on WSUTComp V34: headshot search with a 2.0× head-radius tolerance applied across the ±time search window (Lightning Gun & Classic Sniper), 10 UU line-of-sight body tolerance (LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
+      "desc": "Built on WSUTComp V34: headshot search measuring direct ray-to-rewound-head distance with a 2.0× head-radius tolerance across the ±time window (Lightning Gun & Classic Sniper), 10 UU line-of-sight body tolerance (LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
       "was": "TRUUTComp_t35",
       "was_version": "v7"
     },

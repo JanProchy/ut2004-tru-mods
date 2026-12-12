@@ -16,7 +16,8 @@ Back to [overview](README.md). TRUnet is a patch set on top of WSUTComp (zenakut
 | v6 | v4 + **10 UU body tolerance** | Unreg **0.05 %** vs 0.33–0.38 %; 22 shots saved by `TOL` | Body part of v7 |
 | **v7** | **v5 head tolerance + v6 body tolerance** | Unreg 0.17 %, dropped headshots 4.9 %, damage lost **1.64 % vs 8.74 %** for WSUTComp+ (validation set) | Live 2026-10-23 → 2026-12-12 |
 | **v8** | **v7 ported onto WSUTComp V34** (no tolerance change) | Live telemetry (36 runs): 0.09 % unreg, 4.28 % dropped headshots (64 % in-air, median `hd` 23 UU) | Superseded by v9 |
-| **v9** | **v8 + 2.0× head tolerance across ±time search**, `FastTrace` wall guard + `TelFix` on body tolerance, **Classic Sniper** head/body tolerances, **Shock primary** body tolerance, **immediate `ProcessTouch`** on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket) + Link `OldYAxis`/`OldZAxis` fix | Standard suite `std1` queued 2026-12-12 | **In benchmark (`TRUUTComp_t55`)** |
+| **v9** | **v8 + 2.0× head tolerance across ±time search**, `FastTrace` wall guard + `TelFix` on body tolerance, **Classic Sniper** head/body tolerances, **Shock primary** body tolerance, **immediate `ProcessTouch`** on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket) + Link `OldYAxis`/`OldZAxis` fix | 31 lag runs: 0.10 % body unreg, 2.41 % dropped headshots (down from 4.28 %), 0.00 % ghost hits, 54.8 snaps/min; Classic Sniper client head check non-simulated | Superseded by v10 |
+| **v10** | **v9 + direct ray-to-rewound-head distance** in ±time search (doesn't require cylinder re-hit at offset `F`) + **simulated `TRUClientHeadShot`** on Classic Sniper | Standard suite `std1` queued 2026-12-12 | **In benchmark (`TRUUTComp_t56`)** |
 
 ## What v7 does, step by step
 

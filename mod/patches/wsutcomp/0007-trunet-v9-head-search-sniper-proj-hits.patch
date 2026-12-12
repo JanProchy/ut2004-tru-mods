@@ -51,7 +51,7 @@ index 3072220..3a74613 100644
  }
  
 diff --git i/Classes/NewNet_ClassicSniperFire.uc w/Classes/NewNet_ClassicSniperFire.uc
-index e90a5ea..af5755e 100644
+index e90a5ea..641bd67 100644
 --- i/Classes/NewNet_ClassicSniperFire.uc
 +++ w/Classes/NewNet_ClassicSniperFire.uc
 @@ -10,9 +10,13 @@ var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
@@ -127,15 +127,16 @@ index e90a5ea..af5755e 100644
      if ( (HitNormal != Vect(0,0,0)) && (HitScanBlockingVolume(Other) == None) )
      {
  		S = Weapon.Spawn(class'SniperWallHitEffect',,, HitLocation, rotator(-1 * HitNormal));
-@@ -205,6 +215,115 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -205,6 +215,133 @@ function DoTrace(Vector Start, Rotator Dir)
  	}
  }
  
 +function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector End)
 +{
-+    local float F, MaxD;
-+    local Actor AltOther;
-+    local vector AltHitLocation, AltHitNormal, AltPawnHitLocation;
++    local PawnCollisionCopy PCC, Copy;
++    local coords C;
++    local vector HeadLoc, HeadAt, Diff;
++    local float F, MaxD, Along;
 +    local bool bFound;
 +
 +    if (P.IsHeadShot(Loc, Ray, 1.0))
@@ -145,14 +146,31 @@ index e90a5ea..af5755e 100644
 +    MaxD = P.HeadRadius * P.HeadScale * TRUHeadTolerance;
 +    if (TRUHeadDist(P, Loc, Ray) < MaxD)
 +        return true;
-+    if (PingDT <= 0.0)
++    if (PingDT <= 0.0 || NewNet_ClassicSniperRifle(Weapon).M == None)
 +        return false;
++
++    for (PCC = NewNet_ClassicSniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == P)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
 +
 +    F = 0.01;
 +    while (Abs(F) < (0.04 + 2.0 * AverDT) && !bFound)
 +    {
-+        AltOther = RewoundTrace(TelFix + F, AltHitLocation, AltHitNormal, AltPawnHitLocation, End, Start);
-+        if (AltOther == P && (P.IsHeadShot(AltPawnHitLocation, Ray, 1.0) || TRUHeadDist(P, AltPawnHitLocation, Ray) < MaxD))
++        TimeTravel(PingDT - TelFix - F);
++        HeadAt = HeadLoc + Copy.PendingLocation - P.Location;
++        Diff = HeadAt - Start;
++        Along = Diff dot Ray;
++        if (Along > 0)
++            Diff -= Along * Ray;
++        if (VSize(Diff) < MaxD)
 +            bFound = true;
 +        if (F > 0.0)
 +            F = -F;
@@ -243,7 +261,7 @@ index e90a5ea..af5755e 100644
  // Lag-compensated trace, see MutUTComp.TimeTravelTrace
  function Actor DoTimeTravelTrace(Out vector Hitlocation, out vector HitNormal, vector End, vector Start)
  {
-@@ -227,5 +346,6 @@ function UnTimeTravel()
+@@ -227,5 +364,6 @@ function UnTimeTravel()
  
  DefaultProperties
  {
@@ -252,7 +270,7 @@ index e90a5ea..af5755e 100644
 +    TRUBodyTolerance=10.0
  }
 diff --git i/Classes/NewNet_ClassicSniperRifle.uc w/Classes/NewNet_ClassicSniperRifle.uc
-index 27d9e64..663c8c0 100644
+index 27d9e64..4adfcfb 100644
 --- i/Classes/NewNet_ClassicSniperRifle.uc
 +++ w/Classes/NewNet_ClassicSniperRifle.uc
 @@ -80,8 +80,8 @@ simulated event NewNet_ClientStartFire(int Mode)
@@ -277,24 +295,49 @@ index 27d9e64..663c8c0 100644
 +                AimDir = Vector(class'BS_xPlayer'.static.AlignToView(Pawn(Owner).Controller.Rotation));
 +            A = Trace(HL,HN,Start+AimDir*40000.0,Start,true);
              b = A != None && (A.IsA('xPawn') || A.IsA('Vehicle'));
-+            if(b && Pawn(A) != None)
-+                bHead = Pawn(A).IsHeadShot(HL, AimDir, 1.0);
++            if(b && TRUClientHeadShot(Pawn(A), HL, Normal(HL - Start)))
++                bHead = true;
  
 -            NewNet_ServerStartFire(Mode, T.TimeStamp, T.dt, R, V, b, A);
 +            NewNet_ServerStartFire(Mode, T.TimeStamp, T.dt, R, V, b, A, bHead);
          }
      }
      else
-@@ -121,7 +124,7 @@ simulated event NewNet_ClientStartFire(int Mode)
+@@ -121,7 +124,32 @@ simulated event NewNet_ClientStartFire(int Mode)
      }
  }
  
 -function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional Actor A)
++// Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns.
++simulated function bool TRUClientHeadShot(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    if (P == None || P.HeadBone == '')
++        return false;
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff) < P.HeadRadius * P.HeadScale;
++}
++
 +function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional Actor A, optional bool bBelievesHead)
  {
      local NewNet_ClassicSniperFire F;
  
-@@ -149,6 +152,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
+@@ -149,6 +177,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
      F.bUseEnhancedNetCode = true;
      F.AverDT = M.AverDT;
      F.bBelievesHit = bBelievesHit;
@@ -500,19 +543,24 @@ index 7f55d56..142344f 100644
      BeamEffectClass=Class'NewNet_ShockBeamEffect'
  }
 diff --git i/Classes/NewNet_SniperFire.uc w/Classes/NewNet_SniperFire.uc
-index 818479f..91df09f 100644
+index 818479f..3a580ed 100644
 --- i/Classes/NewNet_SniperFire.uc
 +++ w/Classes/NewNet_SniperFire.uc
-@@ -556,7 +556,7 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -556,9 +556,10 @@ function DoTrace(Vector Start, Rotator Dir)
  // are judged as before.
  function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector End)
  {
 -    local float F;
-+    local float F, D, MaxD;
-     local Actor AltOther;
-     local vector AltHitLocation, AltHitNormal, AltPawnHitLocation;
+-    local Actor AltOther;
+-    local vector AltHitLocation, AltHitNormal, AltPawnHitLocation;
++    local PawnCollisionCopy PCC, Copy;
++    local coords C;
++    local vector HeadLoc, HeadAt, Diff;
++    local float F, D, MaxD, Along;
      local bool bFound;
-@@ -566,8 +566,9 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
+ 
+     if (P.IsHeadShot(Loc, Ray, 1.0))
+@@ -566,30 +567,38 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
      if (!bBelievesHead)
          return false;
      // IsHeadShot just put the pawn into the server's pose estimate (cached for this tick)
@@ -521,49 +569,53 @@ index 818479f..91df09f 100644
 -    if (TelHeadDist < P.HeadRadius * P.HeadScale * TRUHeadTolerance)
 +    if (TelHeadDist < MaxD)
          return true;
-     if (PingDT <= 0.0)
+-    if (PingDT <= 0.0)
++    if (PingDT <= 0.0 || NewNet_SniperRifle(Weapon).M == None)
          return false;
-@@ -588,11 +589,36 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
-                 bFound = true;
-                 TelHeadFix = F;
-             }
-+            else
-+            {
-+                D = TRUHeadDist(P, AltPawnHitLocation, Ray);
-+                if (D < TelHeadDist)
-+                    TelHeadDist = D;
-+                if (D < MaxD)
-+                {
-+                    bFound = true;
-+                    TelHeadFix = F;
-+                }
-+            }
-         }
+ 
++    for (PCC = NewNet_SniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == P)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++
+     F = 0.01;
+     while (Abs(F) < (0.04 + 2.0 * AverDT) && !bFound)
+     {
+         TimeTravel(PingDT - TelFix - F);
+-        if (PingDT - TelFix - F <= 0.0)
+-            AltOther = Weapon.Trace(AltHitLocation, AltHitNormal, End, Start, true);
+-        else
+-            AltOther = DoTimeTravelTrace(AltHitLocation, AltHitNormal, End, Start);
+-        if (AltOther != None && AltOther.IsA('PawnCollisionCopy') && PawnCollisionCopy(AltOther).CopiedPawn == P)
+-        {
+-            AltPawnHitLocation = AltHitLocation + P.Location - AltOther.Location;
+-            if (P.IsHeadShot(AltPawnHitLocation, Ray, 1.0))
+-            {
+-                bFound = true;
+-                TelHeadFix = F;
+-            }
+-        }
 -        else if (AltOther == P && P.IsHeadShot(AltHitLocation, Ray, 1.0))
-+        else if (AltOther == P)
++        HeadAt = HeadLoc + Copy.PendingLocation - P.Location;
++        Diff = HeadAt - Start;
++        Along = Diff dot Ray;
++        if (Along > 0)
++            Diff -= Along * Ray;
++        D = VSize(Diff);
++        if (D < TelHeadDist)
++            TelHeadDist = D;
++        if (D < MaxD)
          {
--            bFound = true;
--            TelHeadFix = F;
-+            if (P.IsHeadShot(AltHitLocation, Ray, 1.0))
-+            {
-+                bFound = true;
-+                TelHeadFix = F;
-+            }
-+            else
-+            {
-+                D = TRUHeadDist(P, AltHitLocation, Ray);
-+                if (D < TelHeadDist)
-+                    TelHeadDist = D;
-+                if (D < MaxD)
-+                {
-+                    bFound = true;
-+                    TelHeadFix = F;
-+                }
-+            }
-         }
-         if (F > 0.0)
-             F = -F;
-@@ -631,7 +657,7 @@ function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
+             bFound = true;
+             TelHeadFix = F;
+@@ -631,7 +640,7 @@ function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
  function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vector PawnHitLoc)
  {
      local PawnCollisionCopy PCC, Copy;
@@ -572,7 +624,7 @@ index 818479f..91df09f 100644
      local vector P, BestP, BestCopyLoc;
  
      if (Pawn(BelievedHitActor) == None || NewNet_SniperRifle(Weapon).M == None)
-@@ -654,15 +680,17 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
+@@ -654,15 +663,17 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
          if (D < BestD)
          {
              BestD = D;
