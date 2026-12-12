@@ -1,0 +1,28 @@
+# 120 Hz core comparison (8 std1-120 scenarios x 13 netcodes, part 2/4)
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+utc51-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+utc51-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  UTCompv51.UTCompv20_MutUTComp__hr5  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+trunet-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_t57  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+trunet-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_t57  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+ws-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  WSUTComp_V34  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+ws-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  WSUTComp_V34  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+utc20-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  UTCompv20.UTCompv20_MutUTComp__nn  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+utc20-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  UTCompv20.UTCompv20_MutUTComp__nn  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+utc18b-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  UTCompv18b  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+utc18b-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  UTCompv18b  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+hexed-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  HexedNETv10.MutHexedNET  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+hexed-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  HexedNETv10.MutHexedNET  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tuslegacy-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_t30  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tuslegacy-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_t30  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tussoftmax-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_t92  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tussoftmax-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_t92  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tusultra-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_t91  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tusultra-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_t91  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tusclamp-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_t32  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+tusclamp-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_t32  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+miapig-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  MiA_NewNet_3e594e7.NewNetMut  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+miapig-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  MiA_NewNet_3e594e7.NewNetMut  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+ncp-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  NetcodePlus_WS34.MutNetcodePlus  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+ncp-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  NetcodePlus_WS34.MutNetcodePlus  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+stock-lag-body-bad-move-s1  stock  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  ""  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg
+stock-lag-miss-bad-move-s1  stock  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  ""  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  120  lg

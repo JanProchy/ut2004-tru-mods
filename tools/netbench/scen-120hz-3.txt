@@ -1,0 +1,28 @@
+# 120 Hz core comparison (8 std1-120 scenarios x 13 netcodes, part 3/4)
+# label  mode  aim  netem  seed  package  move  target  tick  weapon
+utc51-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+utc51-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+trunet-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t57  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+trunet-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  TRUUTComp_t57  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+ws-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  WSUTComp_V34  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+ws-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  WSUTComp_V34  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+utc20-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  UTCompv20.UTCompv20_MutUTComp__nn  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+utc20-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  UTCompv20.UTCompv20_MutUTComp__nn  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+utc18b-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  UTCompv18b  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+utc18b-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  UTCompv18b  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+hexed-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  HexedNETv10.MutHexedNET  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+hexed-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  HexedNETv10.MutHexedNET  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tuslegacy-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t30  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tuslegacy-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  TRUUTComp_t30  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tussoftmax-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t92  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tussoftmax-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  TRUUTComp_t92  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tusultra-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t91  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tusultra-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  TRUUTComp_t91  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tusclamp-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t32  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+tusclamp-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  TRUUTComp_t32  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+miapig-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  MiA_NewNet_3e594e7.NewNetMut  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+miapig-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  MiA_NewNet_3e594e7.NewNetMut  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+ncp-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  NetcodePlus_WS34.MutNetcodePlus  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+ncp-lag-move-jit-s1  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  NetcodePlus_WS34.MutNetcodePlus  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+stock-lag-head-jit-s1  stock  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  ""  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg
+stock-lag-move-jit-s1  stock  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  ""  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg

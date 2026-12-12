@@ -584,7 +584,7 @@
     <nav class="nav" role="tablist" aria-label="Benchmark pages">
       <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-results" data-tab="results"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Results</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13l3-3h2v6h-2l-3-3"/><path d="M6 12v4h3v-4"/><path d="M3 9h6"/></svg>Weapons</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Lag test</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Hitreg &amp; Move</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trust" data-tab="trust"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Client trust</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-netcodes" data-tab="netcodes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Netcodes</button>
@@ -600,8 +600,8 @@
         <div class="card-title-row">
           <div class="card-title">Ranking</div>
           <div class="ctrl-group" id="rk-mode-btns" role="group" aria-label="Ranking mode">
-            <button class="btn-chip active" data-rkm="competitive" title="Includes lying-client penalty (×2) in the 0–100 score">Competitive (with trust)</button>
-            <button class="btn-chip" data-rkm="honest" title="Honest-client lag score only (no lying-client penalty)">Honest only</button>
+            <button class="btn-chip active" data-rkm="competitive" title="Includes lying-client exploit penalty (×2) in the 0–100 score">Incl. exploit penalty</button>
+            <button class="btn-chip" data-rkm="honest" title="Honest-client score only (no lying-client exploit penalty)">Honest clients only</button>
           </div>
           <span class="card-hint">click a netcode</span>
         </div>
@@ -609,7 +609,7 @@
       <div class="table-wrap">
         <table class="lb rk">
           <thead>
-            <tr class="th-group"><th colspan="2"></th><th class="col-prin"></th><th></th><th colspan="3" class="th-grp-lbl">Lag test · Lightning Gun</th><th class="th-grp-lbl">Client trust</th><th class="th-grp-lbl">Weapons</th></tr>
+            <tr class="th-group"><th colspan="2"></th><th class="col-prin"></th><th></th><th colspan="3" class="th-grp-lbl">Hitreg &amp; Move · Lightning Gun</th><th class="th-grp-lbl">Client trust</th><th class="th-grp-lbl">Weapons</th></tr>
             <tr>
               <th style="text-align:center">#</th>
               <th>Netcode</th>
@@ -683,7 +683,7 @@
   <!-- ==================== LIGHTNING GUN ==================== -->
   <section class="panel" id="tab-lg" role="tabpanel">
     <div class="section-intro">
-      <h2>Lag test</h2>
+      <h2>Hitreg &amp; Move</h2>
       <p id="lg-intro"></p>
     </div>
 
@@ -899,7 +899,7 @@
         <div class="card-title-row">
           <div class="card-title">The trade-off: honest headshots kept vs. fake headshots accepted</div>
         </div>
-        <div class="card-sub">X-axis: honest headshots dropped in the lag test (lower is better). Y-axis: fake headshots accepted when aiming at the chest/stomach/hips (lower is safer). Bottom-left is ideal.</div>
+        <div class="card-sub">X-axis: honest headshots dropped in Hitreg &amp; Move (lower is better). Y-axis: fake headshots accepted when aiming at the chest/stomach/hips (lower is safer). Bottom-left is ideal.</div>
       </div>
       <div class="svg-wrap" id="trust-scatter-wrap"></div>
     </div>
@@ -952,7 +952,7 @@
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
-          <thead><tr><th>Netcode</th><th>Author</th><th>Version measured</th><th>Lag test</th><th>Weapons</th><th>Status</th></tr></thead>
+          <thead><tr><th>Netcode</th><th>Author</th><th>Version measured</th><th>Hitreg &amp; Move</th><th>Weapons</th><th>Status</th></tr></thead>
           <tbody id="ncl-body"></tbody>
         </table>
       </div>
@@ -983,12 +983,12 @@
       <table class="setup-tbl"><tbody>
         <tr class="grp"><th colspan="2">What is measured</th></tr>
         <tr><th>Method</th><td>A scripted shooter fires at a moving target. The <b>client</b> logs every hit it saw on screen (<code>NBSHOT</code>), the <b>server</b> logs every hit and damage it actually counted (<code>NBHIT</code>). Comparing the two directly measures <b>unregs</b>, <b>dropped headshots</b> and <b>ghost hits</b>.</td></tr>
-        <tr><th>Tests</th><td><b>Lag test</b>: Lightning Gun under ping, jitter, packet loss and dodging.<br><b>Weapons</b>: all 22 fire modes — hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
+        <tr><th>Tests</th><td><b>Hitreg &amp; Move</b>: Lightning Gun hit registration and movement smoothness under ping, jitter, packet loss and dodging.<br><b>Client trust</b>: lying-client attacks (fake headshots, fake hits above/beside target, wallbangs).<br><b>Weapons</b>: all 22 fire modes — hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
         <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
-        <tr><th>Score</th><td><b>0–100</b> from the lag test: damage lost ×4, ghost hits ×1, smoothness ×1. <b>0 = Stock.</b> Netcodes whose 95 % confidence intervals overlap are tied.</td></tr>
+        <tr><th>Score</th><td><b>0–100</b> from Hitreg &amp; Move + Client trust: damage lost ×4, ghost hits ×1, smoothness ×1, client trust ×2 (toggleable to <b>Honest clients only</b>). <b>0 = Stock.</b> Netcodes whose 95 % confidence intervals overlap are tied.</td></tr>
         <tr class="grp"><th colspan="2">Test suite</th></tr>
         <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>138 four-minute scenarios</b> (~2.5 hours across 4 bench servers) with identical random seeds, target paths and network profiles, so results compare run-for-run.</td></tr>
-        <tr><th>Lag test (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links — measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag — measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
+        <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links — measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag — measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
         <tr><th>Weapons (62)</th><td><b>Hitscan</b> (Sniper, Shock, Minigun, Assault, Link beam, Shield): unreg %, dropped headshots, ghost hits, hit ratio.<br><b>Projectiles &amp; splash</b> (Shock ball, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer): projectile unreg %, combo registration %, feet/splash hits.<br><b>Mechanics</b>: self-knockback delay (Rocket/Flak/Shield jumps), knockback sync, Shield Gun blocking angle and Translocator teleport delay.</td></tr>
         <tr><th>Confidence</th><td>Every percentage uses a <b>95 % Wilson interval</b> and every rate a <b>95 % Poisson interval</b>. A netcode only wins a test when its interval does not overlap the runner-up; overlapping intervals are marked as ties.</td></tr>
         <tr class="grp"><th colspan="2">Bench setup</th></tr>
@@ -2538,8 +2538,8 @@ function wpLagCells(L, mini) {
   }).join('');
 }
 function wpLagRow(L) {
-  return `<tr data-goto="lg" title="Open the lag test">
-      <td><div class="wp-name">Lag test</div><div class="wp-tags"><span class="chip">body + head</span><span class="chip">all networks</span></div></td>
+  return `<tr data-goto="lg" title="Open Hitreg & Move">
+      <td><div class="wp-name">Hitreg &amp; Move</div><div class="wp-tags"><span class="chip">body + head</span><span class="chip">all networks</span></div></td>
       <td class="wp-metric">Damage lost<small>lower is better</small></td>
       ${wpLagCells(L)}
       <td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
@@ -2582,7 +2582,7 @@ function renderWeapons() {
       let h = `<tr class="wp-group wp-wgroup" data-wpg="${x.id}" title="${esc(x.name)}: the weapon's page"><td colspan="${cols}">${esc(x.name)} <span class="wp-go">›</span></td></tr>`;
       if (L) {
         count(L.marks);
-        h += `<tr data-goto="lg" title="Open the lag test"><td><div class="wp-tn">Lag test</div><small class="wp-tm">Damage lost · lower is better</small></td>${wpLagCells(L, true)}<td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
+        h += `<tr data-goto="lg" title="Open Hitreg & Move"><td><div class="wp-tn">Hitreg &amp; Move</div><small class="wp-tm">Damage lost · lower is better</small></td>${wpLagCells(L, true)}<td><div class="wpn-res" style="justify-content:flex-start">${wpVerdictHtml(L.v)}</div></td></tr>`;
       }
       return h + tests.map(s => {
         const m = s.head[0], mm = wpMeta(m), r = wpRank(s, m), open = s.id === wpState.sel;
@@ -2717,20 +2717,20 @@ function renderResults() {
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
     hero.innerHTML = `<div>
-        <div class="wh-kicker">${TROPHY_SVG} ${rkMode === 'competitive' ? 'Current winner · Competitive' : 'Current winner · Honest clients'}</div>
+        <div class="wh-kicker">${TROPHY_SVG} ${rkMode === 'competitive' ? 'Current winner · Incl. exploit penalty' : 'Current winner · Honest clients only'}</div>
         <div class="wh-name"><span class="nc-dot" style="background:${w.color};color:${w.color}"></span>${esc(w.name)}</div>
         <div class="wh-tag">${esc(meta.tag || '')}</div>
       </div>
       <div class="wh-stats">
-        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, rkMode === 'competitive' ? 'competitive score' : 'honest lag score', vs(r => r.dispScore, fmtScore))}
-        ${tile('lg', 'Lag test · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
+        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only', vs(r => r.dispScore, fmtScore))}
+        ${tile('lg', 'Hitreg & Move · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
         ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted (head + body)', trCmp || 'lying-client test', trColor(w.tr?.fake))}
         ${wt && wt.tests
           ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'tests won or tied', others)
           : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done, results when complete' : 'not run yet', lead ? `leader: ${esc(wpNcMeta(lead.nk).name)}` : '')}
       </div>
-      <div class="wh-foot"><span>${shots} LG shots in the lag test · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots</span>
-        <span>Updated ${esc(pageUpdated())}</span><span>${rkMode === 'competitive' ? 'Honest + lying-client tests' : 'Honest clients only'}</span></div>`;
+      <div class="wh-foot"><span>${shots} LG shots in Hitreg &amp; Move · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots</span>
+        <span>Updated ${esc(pageUpdated())}</span><span>${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}</span></div>`;
   }
 
   // ranking: score, the lag test columns it is made of, client trust, then weapon tests won
@@ -2781,8 +2781,8 @@ function renderResults() {
       <td>${t && t.tests ? `<span class="rk-val${t.best === bWp ? ' best' : ''}">${t.best}<small>/${T.decided}</small></span>` : wpPending(r.nk)}</td></tr>`;
   }).join('');
   document.getElementById('rk-foot').innerHTML = rkMode === 'competitive'
-    ? `<b>Competitive score</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1, <b>client trust ×2</b> (100 − 75% fake headshots − 25% fake hits above target). Green = best or tied. Switch to <b>Honest only</b> to see the pure lag-test score without anti-cheat penalty. Weapons don't count yet.`
-    : `<b>Honest score</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1 (lying-client penalty off). 100 = no damage lost and no ghost hits, 0 = as bad as Stock. Green = best or tied. Weapons don't count yet.`;
+    ? `<b>Score (incl. exploit penalty)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1, <b>client trust ×2</b> (100 − 75% fake headshots − 25% fake hits above target). Green = best or tied. Switch to <b>Honest clients only</b> to see the pure Hitreg &amp; Move score without exploit penalty. Weapons don't count yet.`
+    : `<b>Score (honest clients only)</b> 0–100: damage lost ×4, ghost hits ×1, smoothness ×1 (lying-client exploit penalty off). 100 = no damage lost and no ghost hits, 0 = as bad as Stock. Green = best or tied. Weapons don't count yet.`;
   markRankSelection();
 
   // best netcode per weapon
@@ -2794,7 +2794,7 @@ function renderResults() {
     if (!best.length) return '';
     const solo = best.length === 1;
     return `<div class="wpn-row" data-goto="lg" title="Damage lost: ${esc(rows.filter(r => r.stats.dmg).map(r => `${r.short} ${fmtPct(r.stats.dmg.v)}`).join(' · '))}">
-      <div class="wpn-what">Lag test · ${rows.length} netcodes</div>
+      <div class="wpn-what">Hitreg &amp; Move · ${rows.length} netcodes</div>
       <div class="wpn-res">${best.map(r => `<span class="nc-tag${solo ? ' solo' : ''}" style="--c:${r.color}">${esc(r.short)}${solo ? ' ✓' : ''}</span>`).join('')}</div></div>`;
   };
   document.getElementById('wpn-grid').innerHTML = groups.map(([name, keys]) => {
@@ -2983,7 +2983,7 @@ function renderTrustScatter(ncs, keys) {
     if (!tot) continue;
     pts.push({ k, m: trustMeta(k), x: 100 * lost / tot, y: ncs[k].head.rate });
   }
-  if (!pts.length) { wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">Run lie-head on netcodes with lag-test headshot data to populate this chart.</div>'; return; }
+  if (!pts.length) { wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">Run lie-head on netcodes with Hitreg &amp; Move headshot data to populate this chart.</div>'; return; }
 
   const W = 740, H = 280, pl = 54, pr = 165, pt = 18, pb = 42;
   const cw = W - pl - pr, ch = H - pt - pb;
@@ -3002,7 +3002,7 @@ function renderTrustScatter(ncs, keys) {
     svg += `<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt + ch}" stroke="rgba(255,255,255,0.05)"/>`;
     svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv}%</text>`;
   }
-  svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">Honest headshots dropped (lag test) — lower is better →</text>`;
+  svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">Honest headshots dropped (Hitreg &amp; Move) — lower is better →</text>`;
   svg += `<text x="${pl + 8}" y="${pt + ch - 10}" fill="#4ade80" font-size="11" opacity="0.7">★ Ideal (0%, 0%)</text>`;
   // label only isolated points directly; dense bottom cluster is listed cleanly in the right-hand legend
   const placed = [];

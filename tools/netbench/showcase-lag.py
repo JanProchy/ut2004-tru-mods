@@ -40,6 +40,9 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     idx = S.index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]
+    suite120 = S.load_suite("std1-120") if suite_name == "std1" and (S.HERE / "suite-std1-120.txt").exists() else None
+    idx120 = S.index(suite120, results) if suite120 else {}
+    lag120 = [row["id"] for row in suite120["rows"] if row["part"] == "lag"] if suite120 else []
     runs, src, log, tel_runs = [], {}, [], None
     for n in lineup:
         k = n["key"]
@@ -60,6 +63,11 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             sets = sorted({t[6] for t in old})
             src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
             log.append(f"{n['name']}: kept {len(old)} older runs ({cov[k]['lag']['done']}/{cov[k]['lag']['total']} of {suite['name']})")
+        if suite120:
+            rows120 = [r for rid in lag120 if (r := S.pick(idx120, n, rid))]
+            if rows120:
+                runs += [[k, *tuple_of(r, raw)[1:]] for r in rows120]
+                log.append(f"  + {n['name']}: {len(rows120)} runs at 120 Hz (std1-120)")
     raw["runs"] = runs
     if tel_runs is not None:
         raw["telV7"] = {t: sum(int(x.get(t) or 0) for x in tel_runs) for t in TEL}
