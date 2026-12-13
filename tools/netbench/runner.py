@@ -8,9 +8,12 @@ the same time) or a single run (run.sh ...). Progress shows in ut-admin through 
 run started by hand (matrix.sh, run.sh) is going, the runner takes no job: the queue waits until the bench is free, and
 it tells ut-admin what is running (/api/runner/ping), so the queue shows that session. A standard-suite job
 (<suite>-<slug>[-<part>]) of a netcode no longer in lineup.json (a replaced version) is skipped, not run.
+Between jobs the runner re-executes itself when its own code changed (a git pull of this checkout), so a pull never
+has to wait for idle benches or a service restart; a job in progress always finishes on the code it started with.
 
   systemctl --user enable --now ut-netbench-runner     (unit: tools/netbench/ut-netbench-runner.service)
 """
+import hashlib
 import json
 import os
 import re
@@ -164,9 +167,31 @@ def run_job(job: dict) -> tuple[bool, str]:
         return ok, "\n".join(details)
 
 
+def code_rev() -> str:
+    """Hash of the code this process runs: the Python files next to runner.py (the scripts it starts re-read
+    themselves on every run)."""
+    h = hashlib.sha256()
+    for f in sorted(HERE.glob("*.py")):
+        try:
+            h.update(f.name.encode() + b"\0" + f.read_bytes())
+        except OSError:
+            pass
+    return h.hexdigest()
+
+
+def reload_if_changed(started_rev: str) -> None:
+    """Between jobs only: replace this process with the current code (same pid, so systemd keeps tracking it)."""
+    if code_rev() == started_rev:
+        return
+    print("runner: code changed on disk, reloading", flush=True)
+    os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
+
+
 def main() -> None:
+    started_rev = code_rev()
     waiting = False
     while True:
+        reload_if_changed(started_rev)
         if bench_busy():
             if not waiting:
                 print("runner: bench busy (matrix.sh/run.sh running), waiting", flush=True)
