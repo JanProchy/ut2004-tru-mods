@@ -186,7 +186,7 @@ def build(paths, since="", bench="", latest=False, alias=None):
                 p = export.pool(rs)
                 if p is None:
                     continue
-                cells[nk][metric] = [num(p["v"]), num(p["lo"]), num(p["hi"]), p.get("n")]
+                cells[nk][metric] = [num(p["v"]), num(p["lo"]), num(p["hi"]), p.get("n")] + ([p["mins"]] if p.get("mins") else [])   # 5th: exposure minutes of /min cells
         head = [m for m in headline(c["weapon"], c["aim"]) if any(m in cells[nk] for nk in cells)]
         scen.append({"id": sid, "weapon": c["weapon"], "aim": c["aim"], "net": c["net"], "shooter": c["shooter"],
                      "target": c["target"], "tick": c["tick"], "head": head,

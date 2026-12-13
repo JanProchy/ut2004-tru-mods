@@ -97,7 +97,7 @@ def rows(paths):
             out.append({"run": d.name, "set": set_id or "", "label": info.get("label", ""), "netcode": nk, "netcode_name": nn,
                         "scenario_id": sid, "cond_fp": fp, **{k: cond.get(k, "") for k in ("weapon", "aim", "net", "shooter",
                         "target", "tick", "bench", "seed", "move_seed", "secs")}, "metric": name, "v": m.get("v"), "lo": m.get("lo"),
-                        "hi": m.get("hi"), "n": m.get("n"), "unit": m.get("unit", ""), "_cond": cond})
+                        "hi": m.get("hi"), "n": m.get("n"), "mins": m.get("mins"), "unit": m.get("unit", ""), "_cond": cond})
     return out
 
 
@@ -113,11 +113,28 @@ def pool(rs):
         return {"v": round(100 * k / n, 2), "lo": round(100 * lo, 2), "hi": round(100 * hi, 2), "runs": len(vs), "n": n}
     if len(vs) == 1:
         r = vs[0]
-        return {"v": r["v"], "lo": r["lo"], "hi": r["hi"], "runs": 1, "n": r["n"]}
+        return {"v": r["v"], "lo": r["lo"], "hi": r["hi"], "runs": 1, "n": r["n"], **({"mins": r["mins"]} if r.get("mins") else {})}
+    if vs[0]["unit"] == "/min":
+        # event rates: pool the counts over the summed exposure (minutes from wmetrics.m_count, or inverted from its range)
+        z, ks, ms = 1.96, [], []
+        for r in vs:
+            k, mins = r["n"], r.get("mins")
+            if not mins and k is not None and r["hi"]:
+                mins = (k + z * z / 2 + z * math.sqrt(k + z * z / 4)) / r["hi"]
+            if k is None or not mins:
+                break
+            ks.append(k)
+            ms.append(mins)
+        else:
+            k, mins = sum(ks), sum(ms)
+            h = z * math.sqrt(k + z * z / 4)
+            return {"v": round(k / mins, 2), "lo": round(max(0.0, k + z * z / 2 - h) / mins, 2), "hi": round((k + z * z / 2 + h) / mins, 2),
+                    "runs": len(vs), "n": k, "mins": round(mins, 3)}
     xs = [r["v"] for r in vs]
     m, sd = statistics.mean(xs), statistics.stdev(xs)
     h = t975(len(xs) - 1) * sd / math.sqrt(len(xs))
-    return {"v": round(m, 3), "lo": round(m - h, 3), "hi": round(m + h, 3), "runs": len(xs), "n": None}
+    n = sum(r["n"] for r in vs) if all(r["n"] is not None for r in vs) else None   # summed, so a second run doesn't hide the sample size
+    return {"v": round(m, 3), "lo": round(m - h, 3), "hi": round(m + h, 3), "runs": len(xs), "n": n}
 
 
 def se(p):
