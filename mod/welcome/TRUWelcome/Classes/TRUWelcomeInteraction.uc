@@ -1,16 +1,15 @@
-// Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 6 s right after joining (eased fades), plus the tune (15 s).
+// Client-side welcome splash: emblem with a small letter-spaced THE REAL UNREAL for 6 s right after joining (eased fades), plus the tune (15 s).
 // Shown again only after RepeatMinutes, so map changes do not repeat it.
 // Player settings in TRUWelcome.ini, [Player TRUWelcomeSettings]: bShowWelcome, bPlayTune, RepeatMinutes
 // (version-free section, also switched from the F7 menu of the fork).
 class TRUWelcomeInteraction extends Interaction;
 
 #exec TEXTURE IMPORT NAME=Emblem FILE=Textures\Emblem.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
-#exec TEXTURE IMPORT NAME=Title FILE=Textures\Title.tga GROUP=Welcome MIPS=Off ALPHA=1 LODSET=LODSET_Interface
 #exec AUDIO IMPORT FILE=Sounds\Welcome.wav NAME=Welcome GROUP=Welcome
 
 var TRUWelcomeSettings Settings;
 
-var Texture EmblemTex, TitleTex, WhiteTex;
+var Texture EmblemTex, WhiteTex;
 var Sound WelcomeSound;
 var float Duration;
 var float Elapsed;        // splash time, advanced in Tick with a clamped step (see Tick)
@@ -84,6 +83,37 @@ function bool Tint(Canvas C, byte R, byte G, byte B, float Alpha)
     return true;
 }
 
+function SetFont(Canvas C, PlayerController PC, int Step)
+{
+    if (PC.myHUD != None)
+        C.Font = PC.myHUD.GetFontSizeIndex(C, Step);
+    else
+        C.Font = C.SmallFont;
+}
+
+// One line centred horizontally with extra space between the letters, on whole pixels.
+function DrawSpaced(Canvas C, string Text, float Y, float Gap)
+{
+    local int i, n;
+    local float X, W, XL, YL;
+
+    n = Len(Text);
+    for (i = 0; i < n; i++)
+    {
+        C.StrLen(Mid(Text, i, 1), XL, YL);
+        W += XL;
+    }
+    W += Gap * (n - 1);
+    X = (C.ClipX - W) / 2;
+    for (i = 0; i < n; i++)
+    {
+        C.StrLen(Mid(Text, i, 1), XL, YL);
+        C.SetPos(int(X), int(Y));
+        C.DrawText(Mid(Text, i, 1), false);
+        X += XL + Gap;
+    }
+}
+
 function DrawCentered(Canvas C, Texture T, float W, float H, float CY, int UL, int VL)
 {
     C.SetPos((C.ClipX - W) / 2, CY - H / 2);
@@ -93,7 +123,7 @@ function DrawCentered(Canvas C, Texture T, float W, float H, float CY, int UL, i
 function PostRender(Canvas C)
 {
     local PlayerController PC;
-    local float T, A, S, Size, CY, TitleY, Laser, XL, YL;
+    local float T, A, S, Size, CY, TextY, Laser, XL, YL;
     local string Msg;
     local int i, Mid, Half;
 
@@ -158,39 +188,47 @@ function PostRender(Canvas C)
         }
     }
 
-    // emblem, slowly breathing
-    Size = 330 * S * (1.0 + 0.015 * Sin(T * 2.4));
-    // THE REAL UNREAL (the texture is 1024x256, the lettering fills about 2/3 of its height)
-    TitleY = CY + 165 * S + 85 * S;
+    // the emblem carries the splash, slowly breathing
+    Size = 300 * S * (1.0 + 0.015 * Sin(T * 2.4));
     if (Tint(C, 255, 255, 255, 255 * A))
-    {
         DrawCentered(C, EmblemTex, Size, Size, CY, 512, 512);
-        DrawCentered(C, TitleTex, 720 * S, 180 * S, TitleY, 1024, 256);
-    }
 
-    // welcome line in the engine font
-    if (PC.myHUD != None)
-        C.Font = PC.myHUD.GetFontSizeIndex(C, -2);
-    else
-        C.Font = C.SmallFont;
-    Msg = "WELCOME";
+    // name of the server: small, letter-spaced, quiet
+    TextY = CY + 150 * S + 34 * S;
+    SetFont(C, PC, -3);
+    if (Tint(C, 196, 72, 56, 235 * A))
+        DrawSpaced(C, "THE REAL UNREAL", TextY, FMax(3, 9 * S));
+    C.StrLen("A", XL, YL);
+    TextY += YL + 22 * S;
+
+    // personal welcome, then game and map in a dimmer line
+    SetFont(C, PC, -2);
+    Msg = "Welcome";
     if (PC.PlayerReplicationInfo != None)
         Msg = Msg $ ", " $ PC.PlayerReplicationInfo.PlayerName;
-    if (PC.GameReplicationInfo != None)
-        Msg = Msg $ "   -   " $ PC.GameReplicationInfo.GameName;
-    Msg = Msg $ "   -   " $ PC.Level.Title;
     C.StrLen(Msg, XL, YL);
-    if (Tint(C, 216, 198, 161, 255 * A))
+    if (Tint(C, 232, 220, 196, 255 * A))
     {
-        C.SetPos((C.ClipX - XL) / 2, TitleY + 85 * S);
+        C.SetPos(int((C.ClipX - XL) / 2), int(TextY));
+        C.DrawText(Msg, false);
+    }
+    TextY += YL + 6 * S;
+
+    SetFont(C, PC, -4);
+    Msg = PC.Level.Title;
+    if (PC.GameReplicationInfo != None)
+        Msg = PC.GameReplicationInfo.GameName $ "   /   " $ Msg;
+    C.StrLen(Msg, XL, YL);
+    if (Tint(C, 150, 136, 112, 255 * A))
+    {
+        C.SetPos(int((C.ClipX - XL) / 2), int(TextY));
         C.DrawText(Msg, false);
     }
 
-    if (PC.myHUD != None)
-        C.Font = PC.myHUD.GetFontSizeIndex(C, -4);
+    SetFont(C, PC, -4);
     Msg = "F7  3SPN settings     F5  UTComp";
     C.StrLen(Msg, XL, YL);
-    if (Tint(C, 140, 120, 92, 255 * A))
+    if (Tint(C, 120, 106, 86, 220 * A))
     {
         C.SetPos((C.ClipX - XL) / 2, C.ClipY * 0.94);
         C.DrawText(Msg, false);
@@ -209,7 +247,6 @@ defaultproperties
     bActive=False
     bRequiresTick=True
     EmblemTex=Texture'TRUWelcome.Welcome.Emblem'
-    TitleTex=Texture'TRUWelcome.Welcome.Title'
     WhiteTex=Texture'Engine.WhiteSquareTexture'
     WelcomeSound=Sound'TRUWelcome.Welcome.Welcome'
 }

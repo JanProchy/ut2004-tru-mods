@@ -16,6 +16,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/ws3spn/0006-elo-no-bots-provisional-rating.patch` | Excludes bots from Elo and adds provisional encounters (`EloProvisionalEncounters`, `EloProvisionalRating`) |
 | `patches/ws3spn/0007-elo-symmetric-performance-rank-up-announce.patch` | Symmetric performance Elo (`EloPerformanceSpread`, default 400) and rank-up announcements (`TRURANK` log line, `bAnnounceRankUps`) |
 | `patches/ws3spn/0008-speed-berserk-without-team-combos.patch` | Fixes Speed/Berserk combos when team combos are disabled under OldUnreal 3374's `ComboList` check |
+| `patches/ws3spn/0009-menu-ranks-layout-and-tru-info.patch` | F7 Ranks tab laid out inside its section box and scaled with it (upstream drew at a fixed offset, so rows ran over the tab buttons at high resolutions); Info tab describes The Real Unreal, TRUnet, force res, ranks and Elo, with the upstream credits kept below |
 | `patches/wsutcomp/0002-shot-telemetry.patch` | NewNet LG shot telemetry (`TRUNET` server log lines) |
 | `patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch` | TRUnet v7 hitreg tolerance (head 2.0 radius + body tolerance) |
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
@@ -37,7 +38,7 @@ bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is emp
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v14` + `TRUUTComp_v14`** (V34 + TRUnet v11) on TAM (+ `TRUiTAM_v11`, `TRUWelcome_v9`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v14`** too. Test build of the same code: `TRUTAM_t57` + `TRUUTComp_t57` (NetBench: TRUnet v11). Next release is `v15`.
+Currently live: **`TRUTAM_v15` + `TRUUTComp_v15`** (V34 + TRUnet v11) on TAM (+ `TRUiTAM_v12`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM still run **`TRUUTComp_v14`** (v15 only changed the F5 menu logo). Test build of the same code: `TRUTAM_t57` + `TRUUTComp_t57` (NetBench: TRUnet v11). Next release is `v16`.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 

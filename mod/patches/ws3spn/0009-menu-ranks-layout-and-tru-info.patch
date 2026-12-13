@@ -1,0 +1,164 @@
+diff --git a/Classes/Menu_TabInfo.uc b/Classes/Menu_TabInfo.uc
+index 9a37498..2ba39ac 100644
+--- a/Classes/Menu_TabInfo.uc
++++ b/Classes/Menu_TabInfo.uc
+@@ -60,30 +60,42 @@ defaultproperties
+      End Object
+      TextBox=wsGUIScrollTextBox'WS3SPN.Menu_TabInfo.TextBoxObj'
+ 
+-     InfoText(0)="Greetings!"
+-     InfoText(1)="======="
++     InfoText(0)="THE REAL UNREAL"
++     InfoText(1)="==============="
+      InfoText(2)="þ"
+-     InfoText(3)="This is [3SPNVersion], please take a moment to update your settings!"
++     InfoText(3)="Team Arena Master and instaTAM on OldUnreal 3374, hosted in Germany. Stats, ranks and more: therealunreal.net"
+      InfoText(4)="þ"
+-     InfoText(5)="You can always access the 3SPN configuration menu later by pressing [Menu3SPNKey] or typing 'menu3spn' in the console."
+-     InfoText(6)="þ"
+-     InfoText(7)="Send bug reports and feedback / Suggestions to CaptainSnarf#9567 (snarf) on Discord"
+-     InfoText(8)="þ"
+-     InfoText(9)="Special Thanks & CREDITS go to:"
+-     InfoText(10)="  * Aaron Everitt and Joel Moffatt for UTComp."
+-     InfoText(11)="  * Michael Massey, Eric Chavez, Mike Hillard, Len Bradley and Steven Phillips for 3SPN."
+-     InfoText(12)="  * Shaun Goeppinger for Necro."
+-     InfoText(13)="  * Klunxis for keeping SoL alive."
+-     InfoText(14)="  * The SoL community for all the improvement ideas"
+-     InfoText(15)="  * Pooty for help and additions to UTCompOmni."
+-     InfoText(16)="  * Anonymous for general help with UT, PC gaming and optimization."
+-     InfoText(17)="  * Kokuei for for his awesome work on the core game engine."
+-     InfoText(18)="  * Patience, l8erade, Vapor and everyone at UFC for keeping the competitive scene alive."
+-     InfoText(19)="  * void at www.combowhore.com for many many enhancements to 3SPN."
+-     InfoText(20)="  * Beltamaxx for his great ideas, inspiration and encouragement."
+-     InfoText(21)="  * SoL�Lizard for 3SPN changes and support."
+-     InfoText(22)="  * Attila, Horst & InhumanAimz for their work on 3SPN "
+-     InfoText(23)="  * Hv, Viking, f00l, Mythic, Nolja for their help with 3SPN RU "
+-     InfoText(24)="  * The RU Community for their testing, patience, and feedback."
+-     InfoText(25)="All without whom this mutator and its adjustments would not be possible!"
++     InfoText(5)="TRUnet hit registration"
++     InfoText(6)="Our own netcode, built on UTComp's NewNet. The server checks your shot against where the target was on your screen, with tight tolerances that forgive real lag but reject faked hits from cheating clients. It is benchmarked against other netcodes: therealunreal.net/netcode"
++     InfoText(7)="þ"
++     InfoText(8)="What is different here"
++     InfoText(9)="  * Force res: when you are next in line to be resurrected and a living teammate has 100 adrenaline, type 'mutate resmeow' (or bind it to a key) to come back. The teammate pays the 100."
++     InfoText(10)="  * Adrenaline goes up to 200."
++     InfoText(11)="  * Ranks: 30 ranks from Meat I to Real Unreal, plus an Elo letter from S to F (see the Ranks tab and therealunreal.net/ranks). Elo counts human players only; your first 30 encounters are provisional. Rank-ups are announced to everyone."
++     InfoText(12)="  * Bots hunt their enemies and move smarter."
++     InfoText(13)="  * F5 (UTComp): brightskins, forced models and colored names are imported once from your other UTComp installs."
++     InfoText(14)="  * The welcome screen and its tune can be switched off in the Settings tab."
++     InfoText(15)="  * Config problems? therealunreal.net/config-fixer"
++     InfoText(16)="þ"
++     InfoText(17)="This is [3SPNVersion]. Open this menu with [Menu3SPNKey] or by typing 'menu3spn' in the console."
++     InfoText(18)="þ"
++     InfoText(19)="Based on Wicked Sick 3SPN by snarf (zenakuten), GPL-3.0. Bug reports for the 3SPN base: CaptainSnarf#9567 (snarf) on Discord."
++     InfoText(20)="þ"
++     InfoText(21)="Special Thanks & CREDITS go to:"
++     InfoText(22)="  * Aaron Everitt and Joel Moffatt for UTComp."
++     InfoText(23)="  * Michael Massey, Eric Chavez, Mike Hillard, Len Bradley and Steven Phillips for 3SPN."
++     InfoText(24)="  * Shaun Goeppinger for Necro."
++     InfoText(25)="  * Klunxis for keeping SoL alive."
++     InfoText(26)="  * The SoL community for all the improvement ideas"
++     InfoText(27)="  * Pooty for help and additions to UTCompOmni."
++     InfoText(28)="  * Anonymous for general help with UT, PC gaming and optimization."
++     InfoText(29)="  * Kokuei for for his awesome work on the core game engine."
++     InfoText(30)="  * Patience, l8erade, Vapor and everyone at UFC for keeping the competitive scene alive."
++     InfoText(31)="  * void at www.combowhore.com for many many enhancements to 3SPN."
++     InfoText(32)="  * Beltamaxx for his great ideas, inspiration and encouragement."
++     InfoText(33)="  * SoL�Lizard for 3SPN changes and support."
++     InfoText(34)="  * Attila, Horst & InhumanAimz for their work on 3SPN "
++     InfoText(35)="  * Hv, Viking, f00l, Mythic, Nolja for their help with 3SPN RU "
++     InfoText(36)="  * The RU Community for their testing, patience, and feedback."
++     InfoText(37)="All without whom this mutator and its adjustments would not be possible!"
+ }
+diff --git a/Classes/Menu_TabRanks.uc b/Classes/Menu_TabRanks.uc
+index 58b8ab0..23ffe0b 100644
+--- a/Classes/Menu_TabRanks.uc
++++ b/Classes/Menu_TabRanks.uc
+@@ -22,50 +22,52 @@ delegate PositionChanged(int NewPos)
+ 	Offset = NewPos;
+ }
+ 
++// Real Unreal: laid out inside the section background (BackG) and scaled with it. Upstream drew at a fixed
++// 64 px pitch from PageOwner's top + 128 px, which at high resolutions put the first rows over the tab buttons.
+ delegate OnRender(Canvas C)
+-{	
++{
+ 	local int i;
+-	local float x, y, w, h;
+-	local float iconY;
+-	
+-	x = PageOwner.ActualLeft();
+-	y = PageOwner.ActualTop();
+-	w = PageOwner.ActualWidth();
+-	h = PageOwner.ActualHeight();	
+-	
+-	C.DrawColor.R = 255;
+-	C.DrawColor.G = 255;
+-	C.DrawColor.B = 255;
+-	C.DrawColor.A = 255;
+-	
+-	C.SetOrigin(x+64, y+128);
+-	C.SetClip(w,h);
+-	
+-	iconY = 0;
+-	
+-	for(i=0; i<37; ++i)
+-	{		
+-		if(Offset>i)
+-			continue;
+-			
+-		C.SetPos(0,iconY);
++	local float x, y, w, h, Row, Icon, TextX, XL, YL;
++	local Texture Tex;
++	local string Title;
++
++	x = BackG.ActualLeft();
++	y = BackG.ActualTop();
++	w = BackG.ActualWidth();
++	h = BackG.ActualHeight();
++
++	Row = FClamp(h / 9.5, 40, 96); // the icons are 64x64: keep upscaling modest
++	Icon = Row * 0.85;
++	x += w * 0.06;
++	y += Row * 0.35;
++	TextX = x + Icon + Row * 0.5;
++
++	C.Style = 5; // STY_Alpha
++	C.SetDrawColor(255, 255, 255, 255);
++
++	for(i=Offset; i<37; ++i)
++	{
++		if(y + Row > BackG.ActualTop() + h)
++			break;
++
+ 		if(i < 30)
+ 		{
+-			C.DrawTile(RankTex[i], 64,64, 0,0,64,64);
+-			C.SetPos(128,iconY+16);
+-			C.DrawText(RankTitle[i]);
++			Tex = RankTex[i];
++			Title = RankTitle[i];
+ 		}
+ 		else
+ 		{
+-			C.DrawTile(class'TAM_ScoreboardEx'.default.SRankTex[i-30], 64,64, 0,0,64,64);
+-			C.SetPos(128,iconY+16);
+-			C.DrawText(SRankTitle[i-30]);
++			Tex = class'TAM_ScoreboardEx'.default.SRankTex[i-30];
++			Title = SRankTitle[i-30];
+ 		}
+-		
+-		iconY += 64;
+-		
+-		if(C.OrgY+iconY+32 >= C.ClipY)
+-			break;
++
++		C.SetPos(int(x), int(y + (Row - Icon) / 2));
++		C.DrawTile(Tex, Icon, Icon, 0, 0, 64, 64);
++		C.StrLen(Title, XL, YL);
++		C.SetPos(int(TextX), int(y + (Row - YL) / 2));
++		C.DrawText(Title);
++
++		y += Row;
+ 	}
+ }
+ 
