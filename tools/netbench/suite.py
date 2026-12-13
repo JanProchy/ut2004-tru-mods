@@ -26,6 +26,25 @@ DEFAULT = "std1"
 PARTS = ("lag", "weapons", "trust", "inbound")
 
 
+# Client trust (lie-*): the oldest bench (TRUNetBench_t<N>, run.txt pb=) whose results mean the same as today's for that
+# test. Results of older benches are never pooled or shown (showcase-lie.py, _scan_direct below); a semantic change of a
+# lie test in NBMut/NBClient is one line here. t22 = first lying-client bench; t23 = lie-high target no longer jumps
+# (NBMut.ApplyAim JumpChance=0: under t22 the ±time claim search could find the head higher in a jump arc) and lie-eye.
+LIE_MIN_BENCH = {"head": 22, "body": 22, "wall": 22, "high": 23, "eye": 23}
+LIE_PENDING_REASON = {"high": "re-run pending (t22 data, target could jump)"}
+
+
+def bench_version(pb: str | None) -> int:
+    """TRUNetBench_t23 -> 23; unknown / missing -> 0 (older than any test)."""
+    m = re.search(r"_t(\d+)", pb or "")
+    return int(m.group(1)) if m else 0
+
+
+def lie_bench_ok(aim_lie: str, pb: str | None) -> bool:
+    """A lying-client result of this bench version counts for test aim_lie (head, high, body, wall, eye)."""
+    return bench_version(pb) >= LIE_MIN_BENCH.get(aim_lie, 10 ** 6)
+
+
 def row_part(rid: str) -> str:
     if rid.startswith("lag-"):
         return "lag"
@@ -125,7 +144,8 @@ def _key_from_info(info: dict) -> str:
 
 def _scan_direct(suite: dict, results: Path, out: dict) -> None:
     """Include direct disk runs (run.txt + result.json) for trust (lie-*) and inbound (in-*),
-    matching the exact rules of showcase-lie.py and showcase-ingress.py so ut-admin and /netcode/ agree."""
+    matching the exact rules of showcase-lie.py and showcase-ingress.py so ut-admin and /netcode/ agree.
+    Trust rows count Lightning Gun runs of a bench at least LIE_MIN_BENCH only (an older lie-high run is "missing")."""
     by_id = {row["id"]: row for row in suite["rows"]}
     lie_map = {k: f"lie-{k}-jit" for k in ("head", "high", "body", "wall") if f"lie-{k}-jit" in by_id}
     in_ids = [rid for rid, row in by_id.items() if row["part"] == "inbound"]
@@ -154,7 +174,8 @@ def _scan_direct(suite: dict, results: Path, out: dict) -> None:
         rid = None
         if in_rid and info.get("netem_in") and res.get("shots"):
             rid = in_rid
-        elif is_lie_cand and res.get("aim_lie") in lie_map:
+        elif (is_lie_cand and res.get("aim_lie") in lie_map and (info.get("weapon") or "lg") == "lg"
+              and lie_bench_ok(res["aim_lie"], info.get("pb"))):
             rid = lie_map[res["aim_lie"]]
         if rid and (nk, rid, when) not in seen:
             seen.add((nk, rid, when))
