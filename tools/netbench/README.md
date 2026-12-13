@@ -63,6 +63,32 @@ The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 LG lag runs + 
 systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbench/ut-netbench-publish.{service,timer}
 ```
 
+## Server profiles (netcode config variants)
+
+A *profile* is a set of server settings of one netcode, run as a config variant `Package.Class__<profile>` with
+`netcodes/<Package>__<profile>.ini` (see `netcodes/README.md`). `UTCompv20__nn` is the bench default (MaxHitscanRewind
+0.125, MaxSavedMoves at its default 750); `UTCompv20__fleet` is the setting of production UTComp v20 2.1.1 servers
+(MaxHitscanRewind 0.200, MaxSavedMoves 1500). `scen-v20-fleet.txt` runs both at 100 Hz on the core std1 scenarios and the
+~100/150 ms high-ping rows, seeds s1 and s2 (`bash matrix.sh 240 scen-v20-fleet.txt`).
+
+Profiles never pool: every result is keyed by netcode = package plus variant (`UTCompv20__nn` vs `UTCompv20__fleet`,
+`export.py` netcode column, `suite.py`, `showcase-*.py`). `wmetrics.conditions()` / `cond_fp` deliberately leaves the
+netcode out (it says which runs of *different* netcodes compare); it includes bench, tick, fps and netspeed, so the 100 Hz
+runs also never share a `cond_fp` with the 90 Hz suite. The fleet file's labels end in `-t100`, so `suite.py` (label + tick)
+and `showcase-highping.py` (label suffix `-lag-*-100-s1`) never take them for the published 90 Hz suite.
+
+## Ghost hits against miss distance (`ghost-curve.py`)
+
+The miss aim shoots a uniform 2–30 uu past the collision cylinder, so the published ghost % is an average over that ramp.
+`ghost-curve.py` bins the client-missed shots by gap (2–5, 5–10, 10–15, 15–20, 20–30 uu) per netcode and tick with Wilson
+intervals, and adds a half-normal re-weighted ghost % (`--sigma`, default 8 uu, an assumed aim-error spread) next to the
+uniform average. It needs the per-shot server log of bench t21+ (`NBSSHOT`/`NBDMG`); the LG lag-test miss runs of std1 run
+on t19 and are skipped. `python3 -I ghost-curve.py --self-test` checks it on synthetic data.
+
+```bash
+python3 -I tools/netbench/ghost-curve.py ~/netbench-results --weapon lg --json ghost.json --md ghost.md
+```
+
 ## Running from `ut-admin` (Runner)
 
 `ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`. While a bench run started by hand is going, the runner takes no job; it sends those runs to `POST /api/runner/ping` once a minute, so the ut-admin queue shows them as running. A standard-suite job (`std1-<slug>…`) of a netcode that is no longer in `lineup.json` is reported failed without running.

@@ -878,3 +878,41 @@ def text(add):
     for x in w.get("warnings", []):
         lines.append(f"  WARNING: {x}")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- ghost-vs-gap curve input (ghost-curve.py)
+
+def miss_gap_shots(d):
+    """Per-shot input of the ghost-vs-gap curve for one aim=miss run of an instant-hit weapon (lg, sniper, shock).
+
+    Returns (shots, why): shots = [{"gap": uu, "ghost": 0|1}] for every client shot the client saw miss (NBSHOT
+    miss=1 and p <= 0.01, the hit.ghost_pct population of extend()) that pairs with a server shot; gap = NBSHOT gap=
+    (NBClient ShotGap: uu past the collision cylinder, logged as int); ghost = the server registered damage on the
+    target for the paired shot (attribute(), as in extend()). Needs the per-shot server log of bench t21+ (NBSSHOT,
+    NBDMG); older runs (the Lightning Gun lag test runs on t19) give ([], reason). Changes no published metric."""
+    d = Path(d)
+    srv = read(d / "server.log", SERVER_TAGS)
+    cli = read(d / "client.log", CLIENT_TAGS)
+    prof = profile(srv, cli)
+    wid, wm = prof["id"], prof["mode"]
+    if wid not in INSTANT_ONE:
+        return [], f"weapon {wid}: not a one-trace instant-hit weapon"
+    if not srv["NBSSHOT"]:
+        return [], "no per-shot server log (NBSSHOT, bench t21+)"
+    cshots = [s for s in cli["NBSHOT"] if int(s.get("mode", wm)) == wm]
+    sshots = [s for s in srv["NBSSHOT"] if int(s.get("mode", -1)) == wm]
+    pairs, _res, _w = align([f(s["t"]) for s in cshots], [f(s["t"]) for s in sshots])
+    sshot_t = {int(s["n"]): f(s["t"]) for s in sshots}
+    dmg = [e for e in srv["NBDMG"] if e.get("who") == "t" and e.get("by") == "1" and eff_dmg(e) > 0]
+    reg = defaultdict(list)
+    for e, n in zip(dmg, attribute(dmg, sshot_t, {}, False)):
+        if n is not None:
+            reg[n].append(e)
+    sn = [int(s["n"]) for s in sshots]
+    out = []
+    for i, j in pairs:
+        s = cshots[i]
+        if s.get("miss") != "1" or not (0 <= f(s.get("p"), -1) <= 0.01):
+            continue
+        out.append({"gap": f(s.get("gap"), 0.0), "ghost": 1 if reg.get(sn[j]) else 0})
+    return out, "" if out else "no paired client-missed shots"

@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Ghost hits against miss distance: how the ghost-hit rate of each netcode depends on how far the shot missed.
+
+  ghost-curve.py [DIR ...] [--weapon lg|sniper|shock] [--sigma UU] [--bins 2,5,10,15,20,30] [--since YYYYMMDD]
+                 [--json FILE] [--md FILE]
+  ghost-curve.py --self-test
+
+The miss aim (aim=miss) shoots a uniform random gap of MissMin-MissMax = 2-30 uu past the target's collision cylinder
+(NBClient), so the published ghost % is an average over that arbitrary uniform ramp. This script bins every
+client-missed shot by its gap (NBSHOT gap=, uu) and reports per netcode (and server tick, so tick variants never pool):
+
+  bins        ghost % per gap bin [lo, hi) uu (last bin closed) with the 95 % Wilson interval;
+  uniform     all bins pooled = the uniform 2-30 uu average the page uses (same shots);
+  halfnormal  sum_b w_b * ghost%_b with w_b = P(gap in bin b) for a half-normal aim error from the cylinder edge,
+              gap ~ |N(0, sigma)|, truncated to the measured range [first lo, last hi] (no shots exist outside it, so
+              gaps < 2 uu, where ghost hits are most likely, stay out: for tight tolerances this is a lower bound).
+              Default sigma 8 uu: an assumption, not a measured aim-error distribution; pass --sigma to change it.
+              95 % interval: normal approximation, var = sum_b w_b^2 * p~_b (1 - p~_b) / (n_b + 4) with the
+              Agresti-Coull p~_b; null when a bin with weight has no shots.
+
+Data: run dirs (run.txt + client.log + server.log, default ~/netbench-results) of aim=miss runs with the per-shot server
+log of bench t21+ (wmetrics.miss_gap_shots). The Lightning Gun lag-test miss runs of suite std1 run on t19 and have no
+per-shot server log: they are listed as skipped; the curve needs t21+ runs (e.g. PB=TRUNetBench_t23).
+Output: JSON (--json) and a markdown table (--md, else stdout).
+"""
+import json
+import math
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wmetrics as W  # noqa: E402
+
+RESULTS = Path.home() / "netbench-results"
+BINS = (2, 5, 10, 15, 20, 30)
+SIGMA = 8.0
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | tuple[None, None]:
+    lo, hi = W.wilson(k, n, z)
+    return (lo, hi)
+
+
+def bin_of(gap: float, edges: tuple) -> int | None:
+    """Index of the bin [edges[i], edges[i+1]) holding gap; the last bin includes its upper edge."""
+    for i in range(len(edges) - 1):
+        if edges[i] <= gap < edges[i + 1] or (i == len(edges) - 2 and gap == edges[-1]):
+            return i
+    return None
+
+
+def halfnormal_cdf(x: float, sigma: float) -> float:
+    return math.erf(max(0.0, x) / (sigma * math.sqrt(2.0)))
+
+
+def halfnormal_weights(edges: tuple, sigma: float) -> list[float]:
+    """P(gap in bin) for gap ~ |N(0, sigma)| truncated to [edges[0], edges[-1]]."""
+    mass = [halfnormal_cdf(b, sigma) - halfnormal_cdf(a, sigma) for a, b in zip(edges, edges[1:])]
+    tot = sum(mass)
+    return [m / tot for m in mass] if tot > 0 else [0.0] * len(mass)
+
+
+def curve(shots: list[dict], edges: tuple = BINS, sigma: float = SIGMA) -> dict:
+    """shots = [{"gap", "ghost"}] of one netcode -> bins, uniform pooled rate, half-normal re-weighted rate (all in %)."""
+    nb = len(edges) - 1
+    n, k = [0] * nb, [0] * nb
+    outside = 0
+    for s in shots:
+        b = bin_of(s["gap"], edges)
+        if b is None:
+            outside += 1
+            continue
+        n[b] += 1
+        k[b] += s["ghost"]
+    r1 = lambda x: None if x is None else round(100.0 * x, 1)  # noqa: E731
+    bins = []
+    for i in range(nb):
+        lo, hi = wilson(k[i], n[i])
+        bins.append({"lo_uu": edges[i], "hi_uu": edges[i + 1], "shots": n[i], "ghosts": k[i],
+                     "ghost_pct": r1(k[i] / n[i]) if n[i] else None, "ci": [r1(lo), r1(hi)] if n[i] else None})
+    tn, tk = sum(n), sum(k)
+    ulo, uhi = wilson(tk, tn)
+    uniform = {"shots": tn, "ghosts": tk, "ghost_pct": r1(tk / tn) if tn else None, "ci": [r1(ulo), r1(uhi)] if tn else None}
+    w = halfnormal_weights(edges, sigma)
+    if all(n[i] or w[i] == 0 for i in range(nb)) and tn:
+        est = sum(w[i] * k[i] / n[i] for i in range(nb) if n[i])
+        var = 0.0
+        for i in range(nb):
+            if n[i]:
+                pt = (k[i] + 2.0) / (n[i] + 4.0)
+                var += w[i] ** 2 * pt * (1 - pt) / (n[i] + 4.0)
+        h = 1.96 * math.sqrt(var)
+        hn = {"sigma_uu": sigma, "weights": [round(x, 4) for x in w], "ghost_pct": r1(est),
+              "ci": [r1(max(0.0, est - h)), r1(min(1.0, est + h))]}
+    else:
+        hn = {"sigma_uu": sigma, "weights": [round(x, 4) for x in w], "ghost_pct": None, "ci": None,
+              "note": "a weighted bin has no shots"}
+    return {"bins": bins, "uniform": uniform, "halfnormal": hn, "outside_bins": outside}
+
+
+def netcode_key(info: dict) -> str:
+    """Lineup key convention (as showcase-lie.py / suite.py): package, config variant (__suffix) kept."""
+    if info.get("mode") == "stock" or not info.get("pu"):
+        return "stock"
+    pu = info["pu"]
+    if "." in pu:
+        pkg, rest = pu.split(".", 1)
+        return pkg + (("__" + rest.split("__", 1)[1]) if "__" in rest else "")
+    return pu
+
+
+def scan(dirs: list[Path], weapon: str, since: str) -> tuple[dict, list]:
+    """{(netcode key, tick): [shots]} over aim=miss runs of the weapon; skipped = [(run dir, reason)]."""
+    by = defaultdict(list)
+    skipped = []
+    for root in dirs:
+        if not root.exists():
+            continue
+        for rt in sorted(root.rglob("run.txt")):
+            d = rt.parent
+            if since and d.name[:len(since)] < since:
+                continue
+            info = W.run_info(d)
+            if info.get("aim") != "miss" or (info.get("weapon") or "lg") != weapon:
+                continue
+            shots, why = W.miss_gap_shots(d)
+            if not shots:
+                skipped.append((d.name, why))
+                continue
+            by[(netcode_key(info), info.get("tick", "90"))].extend(shots)
+    return by, skipped
+
+
+def markdown(res: dict) -> str:
+    edges = res["params"]["bins_uu"]
+    hdr = ["netcode", "tick"] + [f"{a}-{b} uu" for a, b in zip(edges, edges[1:])] + \
+          ["uniform 2-30", f"half-normal s={res['params']['sigma_uu']:g}"]
+    out = ["| " + " | ".join(hdr) + " |", "|" + "---|" * len(hdr)]
+    fmt = lambda e: "–" if e.get("ghost_pct") is None else f"{e['ghost_pct']}% [{e['ci'][0]}–{e['ci'][1]}]"  # noqa: E731
+    for row in res["netcodes"]:
+        c = row["curve"]
+        cells = [row["netcode"], str(row["tick"])]
+        cells += [fmt(b) + f" n={b['shots']}" for b in c["bins"]]
+        cells += [fmt(c["uniform"]) + f" n={c['uniform']['shots']}", fmt(c["halfnormal"])]
+        out.append("| " + " | ".join(cells) + " |")
+    if res.get("skipped"):
+        out.append("")
+        out.append(f"{len(res['skipped'])} run(s) skipped (first 10): " +
+                   "; ".join(f"{d}: {why}" for d, why in res["skipped"][:10]))
+    return "\n".join(out) + "\n"
+
+
+def build(by: dict, skipped: list, weapon: str, edges: tuple, sigma: float) -> dict:
+    rows = [{"netcode": k, "tick": t, "curve": curve(v, edges, sigma)} for (k, t), v in sorted(by.items())]
+    return {"params": {"weapon": weapon, "bins_uu": list(edges), "sigma_uu": sigma,
+                       "miss_aim": "uniform MissMin..MissMax = 2..30 uu past the collision cylinder (NBClient)"},
+            "netcodes": rows, "skipped": skipped}
+
+
+def self_test() -> int:
+    """Synthetic shots with known ghost behaviour; checks binning, pooling and the half-normal re-weighting."""
+    import random
+    rng = random.Random(7)
+    edges, sigma = BINS, SIGMA
+    # netcode A: accepts every miss closer than 10 uu (a 10 uu body tolerance), none farther
+    a = [{"gap": float(int(rng.uniform(2, 30))), "ghost": 0} for _ in range(4000)]
+    for s in a:
+        s["ghost"] = 1 if s["gap"] < 10 else 0
+    ca = curve(a, edges, sigma)
+    assert [b["ghost_pct"] for b in ca["bins"]] == [100.0, 100.0, 0.0, 0.0, 0.0], ca["bins"]
+    w = halfnormal_weights(edges, sigma)
+    expect = 100 * (w[0] + w[1])   # = P(2 <= |N(0,8)| < 10 | 2 <= |N(0,8)| <= 30)
+    analytic = 100 * (halfnormal_cdf(10, sigma) - halfnormal_cdf(2, sigma)) / (halfnormal_cdf(30, sigma) - halfnormal_cdf(2, sigma))
+    assert abs(expect - analytic) < 1e-9 and abs(ca["halfnormal"]["ghost_pct"] - round(expect, 1)) < 0.051, (ca["halfnormal"], expect)
+    # uniform pooled ~ share of integer gaps 2..9 in 2..29 = 8/28
+    assert abs(ca["uniform"]["ghost_pct"] - 100 * 8 / 28) < 3.0, ca["uniform"]
+    # netcode B: flat 5 % at every gap: both averages agree within noise
+    b = [{"gap": rng.uniform(2, 30), "ghost": 1 if rng.random() < 0.05 else 0} for _ in range(4000)]
+    cb = curve(b, edges, sigma)
+    assert abs(cb["uniform"]["ghost_pct"] - 5) < 1.5 and abs(cb["halfnormal"]["ghost_pct"] - 5) < 2.0, cb
+    # empty bin with weight -> no half-normal estimate; out-of-range gap counted, not binned
+    cc = curve([{"gap": 3.0, "ghost": 1}, {"gap": 40.0, "ghost": 0}], edges, sigma)
+    assert cc["halfnormal"]["ghost_pct"] is None and cc["outside_bins"] == 1
+    assert bin_of(30.0, edges) == 4 and bin_of(2.0, edges) == 0 and bin_of(1.9, edges) is None
+    # end to end through wmetrics.miss_gap_shots and scan(): a synthetic t21+ run dir (server clock 3.2 s ahead,
+    # 40 ms one-way), ghosts on every shot closer than 10 uu, plus a t19-style run without NBSSHOT (skipped)
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        rd = root / "20990101-000000-test-lag-miss-jit-s1"
+        rd.mkdir()
+        (rd / "run.txt").write_text("label=test-lag-miss-jit-s1 mode=newnet aim=miss secs=240 netem=delay 25ms seed=131 tick=90 "
+                                    "map=DM-Rankin fps=120 netspeed=25000 move= target=bot bench_instance=1\n"
+                                    "pu=Fake.Mut__x pb=TRUNetBench_t23 weapon=lg date=x\n")
+        cl, sv, want = [], ["NBCFG weapon id=lg class=XWeapons.SniperRifle mode=0 style=0 aimkind=2"], []
+        for i in range(200):
+            t = 10.0 + 1.6 * i + rng.uniform(0, 0.05)
+            g = int(rng.uniform(2, 30))
+            cl.append(f"ScriptLog: NBSHOT t={t:.3f} n={i + 1} body=0 head=0 miss=1 gap={g} mode=0 w=lg p=0.000000 edmg=0")
+            ts = t + 3.2 + 0.04
+            sv.append(f"ScriptLog: NBSSHOT t={ts:.3f} mode=0 n={i + 1} bang=-1 tv=400 sh=0")
+            if g < 10:
+                sv.append(f"ScriptLog: NBDMG t={ts + 0.001:.3f} who=t by=1 dmg=70 odmg=70 head=0")
+            want.append((g, 1 if g < 10 else 0))
+        (rd / "client.log").write_text("\n".join(cl) + "\n")
+        (rd / "server.log").write_text("\n".join(sv) + "\n")
+        old = root / "20990101-000001-test-lag-miss-jit-s2"
+        old.mkdir()
+        (old / "run.txt").write_text((rd / "run.txt").read_text().replace("t23", "t19"))
+        (old / "client.log").write_text("\n".join(cl) + "\n")
+        (old / "server.log").write_text("ScriptLog: NBHIT t=13.0 dmg=70 type=DamTypeSniperShot head=0\n")
+        sb, sk = scan([root], "lg", "")
+        got = sorted((int(s["gap"]), s["ghost"]) for s in sb[("Fake__x", "90")])
+        assert got == sorted(want), "miss_gap_shots pairing"
+        assert len(sk) == 1 and "NBSSHOT" in sk[0][1], sk
+    res = build({("A_10uu_tolerance", "90"): a, ("B_flat_5pct", "90"): b}, [], "lg", edges, sigma)
+    print(markdown(res), end="")
+    print(f"half-normal weights (sigma {sigma:g} uu) per bin: {[round(x, 3) for x in w]}")
+    print("self-test OK")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if "--self-test" in argv:
+        return self_test()
+    opt = {"--weapon": "lg", "--sigma": str(SIGMA), "--bins": ",".join(map(str, BINS)), "--since": "", "--json": "", "--md": ""}
+    dirs = []
+    it = iter(argv[1:])
+    for a in it:
+        if a in opt:
+            opt[a] = next(it)
+        elif not a.startswith("-"):
+            dirs.append(Path(a))
+        else:
+            print(f"unknown option: {a}", file=sys.stderr)
+            return 2
+    edges = tuple(float(x) if "." in x else int(x) for x in re.split(r"[,\s]+", opt["--bins"].strip()))
+    if len(edges) < 2 or list(edges) != sorted(edges):
+        print("--bins: ascending edges, e.g. 2,5,10,15,20,30", file=sys.stderr)
+        return 2
+    by, skipped = scan(dirs or [RESULTS], opt["--weapon"], opt["--since"])
+    res = build(by, skipped, opt["--weapon"], edges, float(opt["--sigma"]))
+    md = markdown(res)
+    if opt["--json"]:
+        Path(opt["--json"]).write_text(json.dumps(res, indent=1) + "\n")
+    if opt["--md"]:
+        Path(opt["--md"]).write_text(md)
+    else:
+        print(md, end="")
+    if not res["netcodes"]:
+        print(f"ghost-curve: no {opt['--weapon']} aim=miss runs with per-shot server logs (bench t21+) found", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
