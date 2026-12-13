@@ -36,7 +36,8 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t56": "TRUnet v10",   # v9 + direct ray-to-rewound-head distance in +-time search + simulated TRUClientHeadShot on Classic Sniper
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
-           "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
+           "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
+           "MiAHexedNET.MutHexedNET": "MiAHexedNET",   # MariosK145/HexedNET standalone-restoration with MiA config (mod/mia-hexednet)
            "HexedNETv10.MutHexedNET": "HexedNET", "HexedNETv10rc1.MutHexedNET": "HexedNET v10rc1 (old)",
            "NetcodePlus_WS34.MutNetcodePlus": "NetcodePlus",   # UFC servers, built against WSUTComp V34 (mod/netcodeplus)
            "UTCompv51.UTCompv20_MutUTComp__hr5": "F51 HitReg",   # Antowka's UTCompv51, HRFixLevel=5 (netcodes/)
@@ -70,13 +71,18 @@ def scenarios(path):
     for line in Path(path).read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        f = shlex.split(line) + [""] * 10
+        f = shlex.split(line) + [""] * 12
         mode = f[1]
-        runs.append({"label": f[0], "mode": mode, "aim": f[2], "netem": f[3], "seed": int(f[4] or 1),
-                     "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
-                     "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "tick": int(f[8] or 90),
-                     "weapon": f[9] or "lg", "secs": 0, "state": "pending",
-                     "started": None, "finished": None, "result": None})
+        row = {"label": f[0], "mode": mode, "aim": f[2], "netem": f[3], "seed": int(f[4] or 1),
+               "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
+               "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "tick": int(f[8] or 90),
+               "weapon": f[9] or "lg", "secs": 0, "state": "pending",
+               "started": None, "finished": None, "result": None}
+        if f[10]:
+            row["netem_in"] = f[10]
+        if f[11]:
+            row["target_in"] = f[11]
+        runs.append(row)
     for r in runs:
         if r["package"] in NETCODE:
             r["netcode"] = NETCODE[r["package"]]

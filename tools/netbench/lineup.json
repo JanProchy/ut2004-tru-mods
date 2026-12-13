@@ -233,26 +233,28 @@
       ]
     },
     {
-      "key": "MiA_NewNet_3e594e7",
-      "package": "MiA_NewNet_3e594e7.NewNetMut",
+      "key": "MiAHexedNET",
+      "package": "MiAHexedNET.MutHexedNET",
       "mode": "newnet",
-      "slug": "miapig",
-      "name": "MiA NewNet",
-      "short": "MiA NewNet",
-      "principle": "Server rewind",
+      "slug": "miahexed",
+      "name": "MiAHexedNET",
+      "short": "MiAHexedNET",
+      "principle": "Client-assisted rewind",
       "color": "#eab308",
-      "author": "ukpiglet (3SPNv3225PIG, run by MiA)",
-      "version": "3SPNv3225PIG 3e594e7",
-      "source": "https://github.com/ukpiglet/3SPNv3225PIG",
-      "tag": "MiA NewNet from 3SPNv3225PIG",
-      "desc": "MiA's NewNet from ukpiglet/3SPNv3225PIG (3e594e7), standalone, 3SPN defaults: NewNetExp on, hitscan rewind = delay + 1 tick capped at 200 ms, projectiles delay − 2 ticks capped at 45 ms; one check, no ±search; interpolated pawn history.",
+      "author": "hexengraf / MariosK145 (run by MiA)",
+      "version": "standalone-restoration 19463415 (MiA config)",
+      "source": "https://github.com/MariosK145/HexedNET/tree/standalone-restoration",
+      "tag": "MiA's standalone HexedNET (MariosK145/HexedNET standalone-restoration) with MiA's server settings",
+      "desc": "Standalone HexedNET (MariosK145/HexedNET standalone-restoration, commit 19463415) with MiA's server config: PingFrequency=2.0, LagCompensationLimit=300 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, LocationErrorTolerance=36, AngleErrorTolerance=-0.5, ForceStartFireRPCs=True, ClientSideCollisions=True, PingSpikeTolerance=45 ms, RubberbandingFix=False, LinkMeshes=True.",
+      "was": "MiA_NewNet_3e594e7",
+      "was_version": "3SPNv3225PIG 3e594e7",
       "pros": [
-        "Tight server validation (~1.9% fake headshots, ~5.9% fake hits above)",
-        "Curve-interpolated pawn history and clean standalone mutator"
+        "Standalone HexedNET build (no HexedUT dependency) with 200 Hz max collision check rate",
+        "Smoothed-RTT rewind + per-shot client aim/position (BAS) and client-side collision check"
       ],
       "cons": [
-        "No ±time hit search: drops more honest headshots and body hits under jitter",
-        "Higher honest damage lost than WSUTComp V34 / HexedNET / TRUnet"
+        "45 ms ping-spike tolerance + client-side hit check widens validation window vs strict server rewind",
+        "75 ms projectile compensation cap (lower than stock HexedNET v10's 125 ms)"
       ]
     },
     {

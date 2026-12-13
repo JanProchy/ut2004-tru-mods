@@ -2,6 +2,7 @@
 # Rows without a netcode: ut-admin (Netcode benchmark → Start → Standard suite) and suite.py add it (label <slug>-<id>,
 # mode and package from lineup.json). Same rows and seeds for every netcode, so netcodes compare run by run.
 # lag-*  Lightning Gun lag test: 13 hit scenarios x 4 seeds (s1-s4) + 3 movement scenarios x 8 seeds (s1-s8)
+#        + 8 symmetric high-ping scenarios (~100 ms & ~150 ms RTT: body, head, miss, move via eth0 + ifb0)
 # w-*    every weapon profile under jit and bad (Lightning Gun body/head/near miss: the lag test covers them)
 # name: std1
 # secs: 240
@@ -82,6 +83,15 @@ lag-move-bad-s7  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  472  "
 lag-move-0-s8  move  ""  480  ""  none  90  lg
 lag-move-jit-s8  move  'delay 25ms 8ms distribution normal loss 0.5%'  481  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
 lag-move-bad-s8  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  482  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+# High-ping symmetric runs (~100 ms and ~150 ms RTT via eth0 egress + ifb0 ingress on top of ~17 ms real path)
+lag-body-100-s1  body  'delay 40ms 6ms distribution normal loss 0.25%'  193  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-head-100-s1  head  'delay 40ms 6ms distribution normal loss 0.25%'  194  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-miss-100-s1  miss  'delay 40ms 6ms distribution normal loss 0.25%'  195  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-move-100-s1  move  'delay 40ms 6ms distribution normal loss 0.25%'  491  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-body-150-s1  body  'delay 65ms 8ms distribution normal loss 0.25%'  196  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-head-150-s1  head  'delay 65ms 8ms distribution normal loss 0.25%'  197  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-miss-150-s1  miss  'delay 65ms 8ms distribution normal loss 0.25%'  198  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-move-150-s1  move  'delay 65ms 8ms distribution normal loss 0.25%'  492  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
 w-lg-block-jit  block  'delay 25ms 8ms distribution normal loss 0.5%'  104  ""  bot  90  lg
 w-sniper-head-jit  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  ""  bot  90  sniper
 w-sniper-miss-jit  miss  'delay 25ms 8ms distribution normal loss 0.5%'  106  ""  bot  90  sniper
@@ -144,3 +154,14 @@ w-mine-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  "
 w-gl-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  ""  bot  90  gl
 w-avril-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  ""  bot  90  avril
 w-redeemer-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  ""  bot  90  redeemer
+# lie-*  Client trust (lying-client stress test: fake headshot, fake hit above, fake hit beside, wallbang)
+lie-head-jit  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-high-jit  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-body-jit  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-wall-jit  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  ""  bot  90  lg
+# in-*   Inbound jitter & asymmetric path test (columns 9-10: netem_in, target_in via ifb0)
+in-body-const  body  'delay 15ms'  121  ""  'delay 15ms'  90  lg  'delay 30ms'  'delay 30ms'
+in-body-sym    body  'delay 12ms 4ms distribution normal loss 0.25%'  121  ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+in-body-asym   body  'delay 15ms 4ms distribution normal loss 0.25%'  121  ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+in-head-sym    head  'delay 12ms 4ms distribution normal loss 0.25%'  126  ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+in-head-asym   head  'delay 15ms 4ms distribution normal loss 0.25%'  126  ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'

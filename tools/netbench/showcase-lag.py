@@ -24,12 +24,18 @@ RAW_RE = re.compile(r"^const RAW = (\{.*\});$", re.M)
 TEL = ("HIT", "FIX", "TOL", "UNREG", "REV", "GHOST", "MISS")
 
 
+def ensure_idx(lst: list, val: str) -> int:
+    if val not in lst:
+        lst.append(val)
+    return lst.index(val)
+
+
 def tuple_of(r: dict, raw: dict) -> list:
     res = r["result"]
     sm = res.get("smooth") or {}
     move = r["aim"] == "move"
-    return [S.run_key(r), r["aim"], raw["netems"].index(r.get("netem") or ""), 1 if r.get("move") else 0,
-            raw["targets"].index(r.get("target") or "bot"), int(r.get("tick") or 90), r["set_id"],
+    return [S.run_key(r), r["aim"], ensure_idx(raw["netems"], r.get("netem") or ""), 1 if r.get("move") else 0,
+            ensure_idx(raw["targets"], r.get("target") or "bot"), int(r.get("tick") or 90), r["set_id"],
             res.get("shots") or 0, None if move else res.get("unreg_pct"), res.get("head_shots") or 0, res.get("head_lost_pct"),
             res.get("ghost_pct"), sm.get("snaps") if move else None, sm.get("secs") if move else None]
 

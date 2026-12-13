@@ -2,12 +2,19 @@
 # Runs inside the ut2004-netbench container: optional tc netem on eth0, Xvfb, client with the null renderer,
 # then stops after <seconds> and copies the client log to /out. <who>-net.txt: the container's bytes from 20 s in
 # (map loaded) to the end, the bandwidth the netcode costs.
-# Usage: client-session.sh <seconds> <URL> [netem options, e.g. "delay 20ms 5ms loss 0.5%"] [name: client | target]
+# Usage: client-session.sh <seconds> <URL> [egress netem] [name: client | target] [ingress netem]
 set -uo pipefail
-SECS="$1"; URL="$2"; NETEM="${3:-}"; WHO="${4:-client}"
+SECS="$1"; URL="$2"; NETEM="${3:-}"; WHO="${4:-client}"; IN_NETEM="${5:-}"
 if [[ -n "$NETEM" ]]; then
   tc qdisc add dev eth0 root netem $NETEM || { echo "netem failed" >&2; exit 1; }
   tc qdisc show dev eth0 > "/out/$WHO-netem.txt"
+fi
+if [[ -n "$IN_NETEM" ]]; then
+  ip link add ifb0 type ifb && ip link set dev ifb0 up &&
+    tc qdisc add dev eth0 handle ffff: ingress &&
+    tc filter add dev eth0 parent ffff: protocol all u32 match u32 0 0 action mirred egress redirect dev ifb0 &&
+    tc qdisc add dev ifb0 root netem $IN_NETEM || { echo "ingress netem failed" >&2; exit 1; }
+  tc qdisc show dev ifb0 > "/out/$WHO-netem-in.txt"
 fi
 export DISPLAY=:1
 Xvfb :1 -screen 0 640x480x24 -nolisten tcp >/dev/null 2>&1 &

@@ -6,7 +6,7 @@ import collections, glob, json, math, os, re, sys
 ROOT = os.path.expanduser('~/netbench-results')
 NAME = {'TRUUTComp_t23': 'WSUTComp+', 'TRUUTComp_t28': 'TRUnet v4', 'TRUUTComp_t29': 'TRUnet v5', 'TRUUTComp_t34': 'TRUnet v6', 'TRUUTComp_t35': 'TRUnet v7', 'TRUUTComp_t53': 'TRUnet v8', 'TRUUTComp_t55': 'TRUnet v9', 'TRUUTComp_t56': 'TRUnet v10',
         'TRUUTComp_t30': 'TUS Legacy (1.75 * DT)', 'TRUUTComp_t31': 'TUS Legacy (1.75 * DT) + search', 'TRUUTComp_t32': 'TUS Clamp Mode', 'TRUUTComp_t33': 'TUS Clamp Mode + search', 'TRUUTComp_t91': 'TUS Clamp Mode Ultra', 'TRUUTComp_t92': 'TUS Softmax Buffer',
-        'MiA_NewNetv4.NewNetMut': 'MiA NewNet (old v4)', 'MiA_NewNet_3e594e7.NewNetMut': 'MiA NewNet', 'WSUTComp_V34': 'WSUTComp', 'WSUTComp_V30': 'WSUTComp V30 (old)',
+        'MiA_NewNetv4.NewNetMut': 'MiA NewNet (old v4)', 'MiA_NewNet_3e594e7.NewNetMut': 'MiA NewNet (old 3SPN)', 'MiAHexedNET.MutHexedNET': 'MiAHexedNET', 'WSUTComp_V34': 'WSUTComp', 'WSUTComp_V30': 'WSUTComp V30 (old)',
         'HexedNETv10.MutHexedNET': 'HexedNET', 'HexedNETv10rc1.MutHexedNET': 'HexedNET v10rc1 (old)', 'NetcodePlus_WS34.MutNetcodePlus': 'NetcodePlus', 'UTCompv18b': 'UTComp 1.8b'}
 
 

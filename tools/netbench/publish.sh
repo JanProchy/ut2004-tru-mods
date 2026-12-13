@@ -31,7 +31,8 @@ s = new.read_text()
 for pat, fl in ((r"^const RAW = \{.*\};$", re.M),
                 (r"/\* WEAPONS:BEGIN[^\n]*\*/\n.*?\n/\* WEAPONS:END \*/", re.S),
                 (r"/\* LIE:BEGIN[^\n]*\*/\n.*?\n/\* LIE:END \*/", re.S),
-                (r"/\* INGRESS:BEGIN[^\n]*\*/\n.*?\n/\* INGRESS:END \*/", re.S)):
+                (r"/\* INGRESS:BEGIN[^\n]*\*/\n.*?\n/\* INGRESS:END \*/", re.S),
+                (r"/\* HIGHPING:BEGIN[^\n]*\*/\n.*?\n/\* HIGHPING:END \*/", re.S)):
     m = re.search(pat, pub, fl)
     if m and re.search(pat, s, fl):
         s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=fl)
@@ -61,6 +62,8 @@ python3 -I "$HERE/showcase-lag.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --html "$NEW" || true
 python3 -I "$HERE/showcase-ingress.py" --html "$NEW" || true
+python3 -I "$HERE/showcase-highping.py" --html "$NEW" || true
+python3 -I "$HERE/suite.py" sync || true
 # Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
 PRIV_FILE="$STATE/private.txt"
 PRIV_NEW="$STATE/private.new.txt"

@@ -14,8 +14,10 @@ of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a 
 older runs out; until the new runs are complete the page keeps the previous complete set (part_runs)."""
 import json
 import os
+import re
 import shlex
 import sys
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -96,8 +98,80 @@ def matches(r: dict, row: dict, secs: int) -> bool:
             and int(r.get("secs") or 0) == secs and ("seed" not in r or int(r["seed"]) == row["seed"]))
 
 
+def _parse_run_txt(p: Path) -> dict:
+    txt = p.read_text(errors="replace")
+    out = {}
+    for k in ("label", "mode", "aim", "secs", "seed", "tick", "pu", "pb", "weapon"):
+        m = re.search(rf"\b{k}=(\S+)", txt)
+        if m:
+            out[k] = m.group(1)
+    m = re.search(r"\bnetem=(.*?)\s+seed=", txt)
+    out["netem"] = m.group(1).strip() if m else ""
+    m = re.search(r"\bnetem_in=(.*?)(?:\s+target_in=|\n|$)", txt)
+    out["netem_in"] = m.group(1).strip() if m else ""
+    return out
+
+
+def _key_from_info(info: dict) -> str:
+    if info.get("mode") == "stock" or not info.get("pu"):
+        return "stock"
+    pu = info["pu"]
+    if "." in pu:
+        pkg, rest = pu.split(".", 1)
+        suf = ("__" + rest.split("__", 1)[1]) if "__" in rest else ""
+        return pkg + suf
+    return pu
+
+
+def _scan_direct(suite: dict, results: Path, out: dict) -> None:
+    """Include direct disk runs (run.txt + result.json) for trust (lie-*) and inbound (in-*),
+    matching the exact rules of showcase-lie.py and showcase-ingress.py so ut-admin and /netcode/ agree."""
+    by_id = {row["id"]: row for row in suite["rows"]}
+    lie_map = {k: f"lie-{k}-jit" for k in ("head", "high", "body", "wall") if f"lie-{k}-jit" in by_id}
+    in_ids = [rid for rid, row in by_id.items() if row["part"] == "inbound"]
+    if not (lie_map or in_ids) or not results.exists():
+        return
+    seen = {(k, rid, r["_when"]) for (k, rid), rs in out.items() for r in rs}
+    for d in sorted(results.iterdir()):
+        if not d.is_dir() or d.name == "sets":
+            continue
+        rp, rt = d / "result.json", d / "run.txt"
+        if not (rp.is_file() and rt.is_file()):
+            continue
+        when = d.name[:15]
+        # Fast-path filename filter before reading JSON
+        name = d.name
+        is_lie_cand = "-lie-" in name
+        in_rid = next((rid for rid in in_ids if name.endswith("-" + rid)), None)
+        if not (is_lie_cand or in_rid):
+            continue
+        try:
+            res = json.loads(rp.read_text())
+        except (OSError, ValueError):
+            continue
+        info = _parse_run_txt(rt)
+        nk = _key_from_info(info)
+        rid = None
+        if in_rid and info.get("netem_in") and res.get("shots"):
+            rid = in_rid
+        elif is_lie_cand and res.get("aim_lie") in lie_map:
+            rid = lie_map[res["aim_lie"]]
+        if rid and (nk, rid, when) not in seen:
+            seen.add((nk, rid, when))
+            out.setdefault((nk, rid), []).append({
+                "label": info.get("label", d.name),
+                "mode": info.get("mode", ""),
+                "aim": info.get("aim", ""),
+                "package": nk if nk != "stock" else "",
+                "dir": str(d),
+                "result": res,
+                "set_id": None,
+                "_when": when,
+            })
+
+
 def index(suite: dict, results: Path = RESULTS) -> dict:
-    """{(netcode key, row id): done runs of that row, oldest first} over every stored set (run gets set_id, _when)."""
+    """{(netcode key, row id): done runs of that row, oldest first} over every stored set + direct trust/inbound runs."""
     by_id = {row["id"]: row for row in suite["rows"]}
     out = {}
     for f in sorted((results / "sets").glob("*/status.json")):
@@ -112,6 +186,7 @@ def index(suite: dict, results: Path = RESULTS) -> dict:
             rid = next((label[i + 1:] for i in range(len(label)) if label[i] == "-" and label[i + 1:] in by_id), None)
             if rid and matches(r, by_id[rid], suite["secs"]):
                 out.setdefault((run_key(r), rid), []).append({**r, "set_id": st.get("set_id"), "_when": Path(r.get("dir") or "").name[:15]})
+    _scan_direct(suite, results, out)
     for runs in out.values():
         runs.sort(key=lambda r: r["_when"])
     return out
@@ -186,6 +261,36 @@ def scenario_file(rows: list[dict], title: str) -> str:
     return "\n".join([f"# {title}", "# " + "  ".join(cols)] + ["  ".join(q(r.get(c, "")) for c in cols) for r in rows]) + "\n"
 
 
+def sync_coverage(results: Path = RESULTS) -> int:
+    """Push authoritative runner coverage for all suite-*.txt to ut-admin (/api/runner/coverage)."""
+    url = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
+    tok_f = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
+    if not url or not tok_f.exists():
+        print("suite sync: UT_ADMIN_URL or runner_token not configured, skipping", file=sys.stderr)
+        return 0
+    payload = {}
+    for p in sorted(HERE.glob("suite-*.txt")):
+        sname = p.stem.removeprefix("suite-")
+        sd = load_suite(sname)
+        idx = index(sd, results)
+        smap: dict[str, dict[str, str]] = {}
+        for (nk, rid), runs in idx.items():
+            if runs:
+                smap.setdefault(nk, {})[rid] = runs[-1]["_when"]
+        payload[sname] = smap
+    data = json.dumps({"suites": payload}).encode()
+    req = urllib.request.Request(
+        f"{url}/api/runner/coverage",
+        data=data,
+        method="POST",
+        headers={"Authorization": f"Bearer {tok_f.read_text().strip()}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as r:
+        res = json.loads(r.read().decode())
+    print(f"suite sync: pushed {', '.join(res.get('suites') or [])} to {url}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     opt, args, it = {"--suite": DEFAULT, "--only": "all", "--results": str(RESULTS), "--out": "."}, [], iter(argv[1:])
     for a in it:
@@ -196,9 +301,11 @@ def main(argv: list[str]) -> int:
             return 2
         else:
             args.append(a)
-    if not args or args[0] not in ("status", "files") or (args[0] == "files" and len(args) != 2):
+    if not args or args[0] not in ("status", "files", "sync") or (args[0] == "files" and len(args) != 2):
         print(__doc__)
         return 2
+    if args[0] == "sync":
+        return sync_coverage(Path(opt["--results"]))
     suite, lineup = load_suite(opt["--suite"]), load_lineup()
     idx = index(suite, Path(opt["--results"]))
     if args[0] == "status":

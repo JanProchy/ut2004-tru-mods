@@ -336,6 +336,99 @@
     color: var(--text); box-shadow: 0 12px 32px rgba(0,0,0,0.7); opacity: 0; transition: opacity 0.12s; max-width: 300px;
   }
   .tooltip.show { opacity: 1; }
+  .tooltip.wide { max-width: 390px; padding: 12px 14px; }
+  /* Global Netcode Multi-Select Dropdown */
+  .nc-ms-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 6px;
+    background: #171a24; color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: 7px; padding: 6px 10px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; line-height: 1.25;
+    cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s;
+  }
+  .nc-ms-btn:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+  .nc-ms-btn.filtered { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.12); color: #fecaca; }
+  .nc-ms-btn .chev { font-size: 10px; opacity: 0.7; }
+  .nc-ms-pop {
+    position: fixed; z-index: 120; width: 248px; max-height: 380px; display: flex; flex-direction: column;
+    background: rgba(13, 15, 22, 0.98); border: 1px solid var(--border-strong); border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.72); backdrop-filter: blur(10px); padding: 8px;
+  }
+  .nc-ms-pop[hidden] { display: none; }
+  .nc-ms-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+  .nc-ms-top span { font-size: 11px; font-family: var(--mono); color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; }
+  .nc-ms-acts { display: flex; gap: 4px; }
+  .nc-ms-acts button {
+    appearance: none; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-dim);
+    border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: var(--sans);
+  }
+  .nc-ms-acts button:hover { color: #fff; border-color: var(--border-strong); background: rgba(255,255,255,0.09); }
+  .nc-ms-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .nc-ms-item {
+    display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 7px;
+    cursor: pointer; font-size: 12.5px; color: var(--text); user-select: none;
+  }
+  .nc-ms-item:hover { background: rgba(255,255,255,0.06); }
+  .nc-ms-item input[type="checkbox"] { accent-color: var(--tru); width: 14px; height: 14px; cursor: pointer; margin: 0; }
+  .nc-ms-item.off { opacity: 0.55; }
+  .wp-pick-pop {
+    position: fixed; z-index: 120; width: 390px; max-width: calc(100vw - 20px);
+    background: rgba(13, 15, 22, 0.98); border: 1px solid var(--border-strong); border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.72); backdrop-filter: blur(10px); padding: 10px;
+  }
+  .wp-pick-pop[hidden] { display: none; }
+  .wp-pick-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wp-pick-grid .btn-chip { font-size: 12px; padding: 5px 10px; }
+  /* Unified Page Documentation Button & Modal */
+  .doc-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(88, 166, 255, 0.08); color: #93c5fd; border: 1px solid rgba(88, 166, 255, 0.28);
+    border-radius: 99px; padding: 3px 10px 3px 8px; font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s;
+  }
+  .doc-btn:hover { background: rgba(88, 166, 255, 0.18); border-color: rgba(88, 166, 255, 0.55); color: #fff; }
+  .doc-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .doc-backdrop {
+    position: fixed; inset: 0; z-index: 200; background: rgba(4, 6, 12, 0.72); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .doc-backdrop[hidden] { display: none; }
+  .doc-modal {
+    width: 100%; max-width: 680px; max-height: 86vh; display: flex; flex-direction: column;
+    background: #11131c; border: 1px solid var(--border-strong); border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8); overflow: hidden;
+  }
+  .doc-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 15px 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);
+  }
+  .doc-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .doc-head h3 svg { width: 16px; height: 16px; color: var(--ice); }
+  .doc-close {
+    appearance: none; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text-dim);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .doc-close:hover { color: #fff; border-color: var(--border-strong); background: rgba(255,255,255,0.1); }
+  .doc-body { padding: 16px 20px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 1.55; color: var(--text-dim); }
+  .doc-sec h4 { margin: 0 0 6px; font-size: 11.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; color: #93c5fd; }
+  .doc-sec p { margin: 0; }
+  .doc-sec ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+  .doc-sec li b { color: var(--text); }
+  .doc-sec code { font-family: var(--mono); font-size: 11.5px; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: #e2e8f0; }
+  .doc-foot { padding: 11px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--text-faint); background: rgba(255,255,255,0.015); }
+  .doc-foot a { color: var(--ice); text-decoration: none; font-weight: 600; }
+  .doc-foot a:hover { text-decoration: underline; }
+  .hp-curve-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 960px) { .hp-curve-grid { grid-template-columns: minmax(0, 1fr); } }
+  .hp-explain { background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
+  .hp-explain h4 { margin: 0; font-size: 13px; font-weight: 700; color: #fff; }
+  .hp-explain ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 7px; }
+  .hp-explain li b { color: var(--text); }
+  .hp-explain .hp-gh { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .hp-explain .hp-gh a { color: var(--ice); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .hp-explain .hp-gh a:hover { text-decoration: underline; }
+  .ing-info { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
+  .ing-info .info-ico { width: 12px; height: 12px; opacity: 0.72; flex-shrink: 0; }
+  .ing-info:hover .info-ico { opacity: 1; }
   .tooltip .tt-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
   .tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
   .tooltip .tt-row b { color: #fff; }
@@ -437,34 +530,26 @@
 
   .block, #tab-lg > .card { margin-bottom: 18px; }
 
-  /* Results: current winner */
+  /* Results: understated top-ranked summary strip */
   .winner-hero {
-    --wc: #fbbf24;
-    position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 18px;
-    border: 1px solid color-mix(in srgb, var(--wc) 45%, transparent);
-    background:
-      radial-gradient(ellipse 55% 130% at 0% 0%, color-mix(in srgb, var(--wc) 20%, transparent), transparent 70%),
-      linear-gradient(135deg, rgba(22, 24, 34, 0.96), rgba(12, 13, 19, 0.98));
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    padding: 24px 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 18px 24px; align-items: center;
+    --wc: #94a3b8;
+    position: relative; border-radius: 12px; margin-bottom: 16px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
   }
-  .wh-kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
-  .wh-name { font-size: 40px; font-weight: 700; color: #fff; line-height: 1.1; margin: 8px 0 6px; display: flex; align-items: center; gap: 12px; letter-spacing: -0.01em; }
-  .wh-name .nc-dot { width: 16px; height: 16px; }
-  .wh-tag { font-size: 13px; color: var(--text-dim); }
-  .wh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 900px) { .wh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .wh-big { font-family: var(--mono); font-size: 30px; font-weight: 700; color: #34d399; line-height: 1.1; margin-top: 6px; }
-  .wh-big small { font-size: 16px; color: var(--text-dim); font-weight: 500; }
-  .wh-stat { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: rgba(8, 10, 15, 0.72); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color 0.15s, transform 0.15s; }
-  .wh-stat:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-  .wh-stat-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); }
-  .wh-cmp { font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 3px; }
-  .wh-cmp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 1.4; }
-  .wh-cmp-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wh-cmp-v { flex: none; color: var(--text-dim); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .wh-label { font-size: 12.5px; color: #fff; margin: 4px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wh-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 11.5px; color: var(--text-faint); border-top: 1px solid var(--border); padding-top: 12px; }
+  .wh-id { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+  .wh-kicker { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+  .wh-name { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.2; display: flex; align-items: center; gap: 8px; letter-spacing: -0.01em; }
+  .wh-name .nc-dot { width: 10px; height: 10px; }
+  .wh-tag { font-size: 12px; color: var(--text-faint); }
+  .wh-stats { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+  .wh-stat { display: flex; flex-direction: column; justify-content: center; text-decoration: none; color: inherit; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px; min-width: 108px; transition: border-color 0.15s, background 0.15s; }
+  .wh-stat:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.045); }
+  .wh-stat-label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-faint); }
+  .wh-big { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.25; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .wh-big small { font-size: 11px; color: var(--text-faint); font-weight: 500; }
+  .wh-foot { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 11px; color: var(--text-faint); border-top: 1px solid var(--border); padding-top: 9px; margin-top: 2px; }
   .wh-foot b { color: var(--text-dim); font-weight: 600; }
 
   /* Results: ranking */
@@ -706,7 +791,7 @@
   .ncl a:hover { text-decoration: underline; }
   .ncl-cov-stack { display: flex; flex-direction: column; gap: 6px; }
   .ncl-cov { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: nowrap; }
-  .ncl-cov-lbl { width: 52px; color: var(--text-faint); font-size: 10px; }
+  .ncl-cov-lbl { width: 58px; white-space: nowrap; color: var(--text-faint); font-size: 10px; }
   .ncl-cov .track { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; flex: none; }
   .ncl-cov .fill { height: 100%; border-radius: 3px; }
   .ncl small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); line-height: 1.35; }
@@ -733,12 +818,34 @@
   /* Inbound & Asymmetric visual schema */
   .ing-stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .ing-base { font-size: 11.5px; color: var(--text-faint); text-align: center; padding: 2px 0; font-family: var(--mono); }
-  .ing-card { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; }
+  .ing-card { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
+  .ing-card.grp-egress { border-top: 2px solid #94a3b8; }
+  .ing-card.grp-sym { border-top: 2px solid #38bdf8; }
+  .ing-card.grp-asym { border-top: 2px solid #c084fc; }
+  .ing-card.grp-egress.grp-hi { border-color: rgba(148, 163, 184, 0.65); background: rgba(148, 163, 184, 0.07); box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.25); }
+  .ing-card.grp-sym.grp-hi { border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.07); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+  .ing-card.grp-asym.grp-hi { border-color: rgba(192, 132, 252, 0.65); background: rgba(168, 85, 247, 0.08); box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.25); }
+  /* Color-linked table columns <-> explanation cards (slate / sky / purple: non-semantic, never clashes with green/amber/red values) */
+  table.lb th.grp-egress { background: rgba(148, 163, 184, 0.08); border-top: 2px solid #94a3b8; color: #cbd5e1; }
+  table.lb th.grp-sym { background: rgba(56, 189, 248, 0.08); border-top: 2px solid #38bdf8; color: #bae6fd; }
+  table.lb th.grp-asym { background: rgba(168, 85, 247, 0.09); border-top: 2px solid #c084fc; color: #e9d5ff; }
+  table.lb tr:not(.th-group) th.grp-egress { border-top: none; background: rgba(148, 163, 184, 0.05); }
+  table.lb tr:not(.th-group) th.grp-sym { border-top: none; background: rgba(56, 189, 248, 0.05); }
+  table.lb tr:not(.th-group) th.grp-asym { border-top: none; background: rgba(168, 85, 247, 0.055); }
+  table.lb td.grp-egress { background: rgba(148, 163, 184, 0.025); transition: background .14s ease; }
+  table.lb td.grp-sym { background: rgba(56, 189, 248, 0.025); transition: background .14s ease; }
+  table.lb td.grp-asym { background: rgba(168, 85, 247, 0.03); transition: background .14s ease; }
+  table.lb .grp-start.grp-egress { border-left: 1px solid rgba(148, 163, 184, 0.22); }
+  table.lb .grp-start.grp-sym { border-left: 1px solid rgba(56, 189, 248, 0.22); }
+  table.lb .grp-start.grp-asym { border-left: 1px solid rgba(192, 132, 252, 0.24); }
+  table.lb th.grp-egress.grp-hi, table.lb td.grp-egress.grp-hi { background: rgba(148, 163, 184, 0.13); }
+  table.lb th.grp-sym.grp-hi, table.lb td.grp-sym.grp-hi { background: rgba(56, 189, 248, 0.13); }
+  table.lb th.grp-asym.grp-hi, table.lb td.grp-asym.grp-hi { background: rgba(168, 85, 247, 0.15); }
   .ing-hdr { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
   .ing-htitle { font-weight: 600; font-size: 13px; color: #fff; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .ing-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; font-family: var(--mono); letter-spacing: 0.03em; }
-  .ing-b-egress { background: rgba(88, 166, 255, 0.16); color: var(--ice); }
-  .ing-b-sym { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .ing-b-egress { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+  .ing-b-sym { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
   .ing-b-asym { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
   .ing-rtt { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
   .ing-diag { display: grid; grid-template-columns: 74px 1fr 74px; align-items: center; gap: 8px; }
@@ -752,17 +859,17 @@
   .ing-arrow { position: relative; height: 22px; display: flex; align-items: center; }
   .ing-line { width: 100%; height: 2.5px; border-radius: 2px; }
   .ing-l-up { background: var(--ice); }
-  .ing-l-dn { background: var(--emerald); }
+  .ing-l-dn { background: #38bdf8; }
   .ing-l-as { background: #c084fc; }
   .ing-l-cl { background: var(--border-strong); }
   .ing-pill { position: absolute; left: 50%; transform: translateX(-50%); background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 5px; padding: 2px 7px; font-family: var(--mono); font-size: 10px; white-space: nowrap; }
   .ing-p-up { border-color: rgba(88, 166, 255, 0.7); color: #93c5fd; }
-  .ing-p-dn { border-color: rgba(16, 185, 129, 0.7); color: #6ee7b7; }
+  .ing-p-dn { border-color: rgba(56, 189, 248, 0.7); color: #7dd3fc; }
   .ing-p-as { border-color: rgba(192, 132, 252, 0.7); color: #d8b4fe; }
   .ing-p-cl { color: var(--text-dim); }
   .ing-tip-r { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--ice); flex-shrink: 0; }
   .ing-tip-l { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--border-strong); flex-shrink: 0; }
-  .ing-tip-lg { border-right-color: var(--emerald); }
+  .ing-tip-lg { border-right-color: #38bdf8; }
   .ing-tip-la { border-right-color: #c084fc; }
   .ing-note { margin-top: auto; padding-top: 11px; font-size: 11.5px; color: var(--text-dim); line-height: 1.45; }
   .ing-note b { color: var(--text); font-weight: 600; }
@@ -782,6 +889,33 @@
 <body>
 <div class="backdrop"></div>
 <div class="tooltip" id="tooltip"></div>
+<div class="nc-ms-pop" id="nc-ms-pop" hidden>
+  <div class="nc-ms-top">
+    <span id="nc-ms-count">Netcodes</span>
+    <div class="nc-ms-acts">
+      <button type="button" data-ncms-act="all">All</button>
+      <button type="button" data-ncms-act="top5">Top 5</button>
+    </div>
+  </div>
+  <div class="nc-ms-list" id="nc-ms-list"></div>
+</div>
+<div class="wp-pick-pop" id="wp-pick-pop" hidden>
+  <div class="nc-ms-top"><span>Select weapon</span></div>
+  <div class="wp-pick-grid" id="wp-weapon" role="group" aria-label="Weapon"></div>
+</div>
+<div class="doc-backdrop" id="doc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="doc-title">
+  <div class="doc-modal">
+    <div class="doc-head">
+      <h3 id="doc-title"></h3>
+      <button type="button" class="doc-close" id="doc-close" aria-label="Close">×</button>
+    </div>
+    <div class="doc-body" id="doc-body"></div>
+    <div class="doc-foot">
+      <span>Same automated benchmark runs &amp; seeds for every netcode.</span>
+      <a href="#how-it-works" id="doc-how-link">Interactive simulator &amp; method →</a>
+    </div>
+  </div>
+</div>
 
 <div class="app" id="app-root">
   <!-- TOP HEADER + DEDICATED PAGE TABS -->
@@ -802,9 +936,9 @@
   <nav class="nav" role="tablist" aria-label="Benchmark pages">
       <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-results" data-tab="results"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Results</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13l3-3h2v6h-2l-3-3"/><path d="M6 12v4h3v-4"/><path d="M3 9h6"/></svg>Weapons</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Hitreg &amp; Move</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-lg" data-tab="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Hitreg &amp; Move</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-trust" data-tab="trust"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Client trust</button>
-      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ingress" data-tab="ingress"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-6 5 6"/><path d="M12 4v12"/><path d="M17 14l-5 6-5-6"/></svg>Inbound &amp; Asym</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-network" data-tab="network"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Network</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-how" data-tab="how"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>How it works</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-netcodes" data-tab="netcodes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Netcodes</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-agents" data-tab="agents"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg>AI Agents</button>
@@ -818,12 +952,12 @@
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Ranking <span class="rk-mode-badge" id="rk-weight-badge">Weighted results</span></div>
+          <div class="card-title">Ranking <button type="button" class="doc-btn" data-doc="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About</button></div>
           <div class="rk-controls">
             <div class="ctrl-group" id="rk-weight-btns" role="group" aria-label="Score weighting">
-              <button class="btn-chip active" data-rkw="weighted" title="Subjective default weights: Dmg lost ×4, Inbound ×2, Ghost ×1, Smooth ×1, Fake hits ×2">Weighted (subjective)</button>
+              <button class="btn-chip active" data-rkw="weighted" title="Subjective default weights: Dmg lost ×4, Network ×2, Ghost ×1, Smooth ×1, Fake hits ×2">Weighted (subjective)</button>
               <button class="btn-chip" data-rkw="unweighted" title="Unweighted results: equal ×1 weight on every scored metric">Unweighted (1×)</button>
-              <button class="btn-chip" data-rkw="custom" title="Set custom weights for all 5 metrics, including Fake hits &amp; Inbound">Custom</button>
+              <button class="btn-chip" data-rkw="custom" title="Set custom weights for all 5 metrics, including Network &amp; Fake hits">Custom</button>
             </div>
             <span class="ctrl-divider"></span>
             <div class="ctrl-group" id="rk-mode-btns" role="group" aria-label="Ranking mode">
@@ -837,7 +971,7 @@
           <span class="ctrl-strip-label">Weights:</span>
           <div class="weight-group">
             <label class="weight-pill">Dmg lost <input type="number" class="ctrl-num" id="rkw-dmg" min="0" max="10" step="0.5" value="4"></label>
-            <label class="weight-pill">Inbound <input type="number" class="ctrl-num" id="rkw-inb" min="0" max="10" step="0.5" value="2"></label>
+            <label class="weight-pill">Network <input type="number" class="ctrl-num" id="rkw-net" min="0" max="10" step="0.5" value="2"></label>
             <label class="weight-pill">Ghost <input type="number" class="ctrl-num" id="rkw-ghost" min="0" max="10" step="0.5" value="1"></label>
             <label class="weight-pill">Smooth <input type="number" class="ctrl-num" id="rkw-snaps" min="0" max="10" step="0.5" value="1"></label>
             <label class="weight-pill" id="rkw-trust-pill">Fake hits <input type="number" class="ctrl-num" id="rkw-trust" min="0" max="10" step="0.5" value="2"></label>
@@ -856,7 +990,7 @@
               <th class="col-prin" title="Core lag-compensation architecture">Principle</th>
               <th title="0–100 score (see formula below)">Score</th>
               <th id="rk-th-dmg" title="Damage lost: unregs plus headshots that only counted as body hits under outbound netem">Dmg lost <small>×4 (40%)</small></th>
-              <th id="rk-th-inb" title="Inbound jitter: damage lost under bidirectional/inbound jitter (symmetric 12±4 ms &amp; asymmetric 15/30±8 ms)">Inbound <small>×2 (20%)</small></th>
+              <th id="rk-th-net" title="Network resilience: combined damage lost under inbound/asymmetric jitter (~41–62 ms) and high ping (~100 &amp; ~150 ms)">Network <small>×2 (20%)</small></th>
               <th id="rk-th-ghost" title="Ghost hits: honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span> <small>×1 (10%)</small></th>
               <th id="rk-th-snaps" title="Smoothness: server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span> <small>×1 (10%)</small></th>
               <th id="rk-th-trust" title="Client trust: combined lying-client acceptance: 75% fake headshots (body → head) + 25% fake hits above walking target">Fake hits <small>×2 (20%)</small></th>
@@ -874,7 +1008,7 @@
             <h4>Why these default weights (×4 / ×2 / ×1 / ×1 / ×2)</h4>
             <ul class="bullet-list" style="margin:0;gap:6px">
               <li><b>Dmg lost ×4 (40%)</b>: primary job of a netcode; honest shots you land on screen should register for full damage (body + headshots).</li>
-              <li><b>Inbound ×2 (20%)</b>: damage lost when incoming replication also has jitter &amp; asymmetry (real internet links, not just outbound delay).</li>
+              <li><b>Network ×2 (20%)</b>: combined damage lost under bidirectional inbound/asymmetric jitter (~41–62 ms) and high-ping links (~100 ms &amp; ~150 ms RTT).</li>
               <li><b>Fake hits ×2 (20%)</b>: server-side anti-cheat boundary; strong enough that exploitable client-side hitreg cannot win overall, without outweighing real hit registration (AntiTCC still stops casual tampering).</li>
               <li><b>Ghost hits ×1 (10%)</b>: stops a netcode from gaming hitreg by making hitboxes overly generous on honest misses.</li>
               <li><b>Smoothness ×1 (10%)</b>: penalizes movement snaps and rubberbanding while dodging.</li>
@@ -883,9 +1017,9 @@
           <div class="rk-how-box">
             <h4>How the 0–100 score is calculated</h4>
             <ul class="bullet-list" style="margin:0;gap:6px">
-              <li><b>Each metric → 0–100 pts:</b> <code>100</code> = ideal (0% damage lost, 0% inbound loss, 0% ghost hits, smoothest movement); <code>0</code> = Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest).</li>
+              <li><b>Each metric → 0–100 pts:</b> <code>100</code> = ideal (0% damage lost, 0% network loss, 0% ghost hits, smoothest movement); <code>0</code> = Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest).</li>
               <li><b>Client trust pts:</b> <code>100 − (0.75 × fake headshots + 0.25 × fake hits above)</code>.</li>
-              <li><b>Weighted vs. unweighted:</b> default is <code>(4·Dmg + 2·Inbound + 1·Ghost + 1·Smooth + 2·Trust) / 10</code>. Switch to <b>Unweighted (1×)</b> at the top of the table for an equal <code>×1</code> average, or <b>Custom</b> to set any weight (including <i>Fake hits</i> and <i>Inbound</i>). In <b>Honest clients only</b> mode, Trust weight is <code>0</code>.</li>
+              <li><b>Weighted vs. unweighted:</b> default is <code>(4·Dmg + 2·Network + 1·Ghost + 1·Smooth + 2·Trust) / 10</code>. Switch to <b>Unweighted (1×)</b> at the top of the table for an equal <code>×1</code> average, or <b>Custom</b> to set any weight. In <b>Honest clients only</b> mode, Trust weight is <code>0</code>.</li>
               <li><b>Scenario filters:</b> want to filter by movement, netem, or tickrate? Use the <a href="#lag-test" data-goto="lg">Hitreg &amp; Move</a> tab.</li>
             </ul>
           </div>
@@ -965,7 +1099,10 @@
   <!-- ==================== LIGHTNING GUN ==================== -->
   <section class="panel" id="tab-lg" role="tabpanel">
     <div class="section-intro">
-      <h2>Hitreg &amp; Move</h2>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0">Hitreg &amp; Move</h2>
+        <button type="button" class="doc-btn" data-doc="lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button>
+      </div>
       <p id="lg-intro"></p>
     </div>
 
@@ -984,12 +1121,15 @@
         </select>
         <select class="ctrl-select" id="f-netem" aria-label="Network profile filter">
           <option value="all">Network: every profile</option>
-          <option value="25ms">25±8 ms · 0.5% loss</option>
-          <option value="30ms">30±15 ms pareto · 1% loss</option>
+          <option value="25ms">25±8 ms · 0.5% loss (~42 ms)</option>
+          <option value="30ms">30±15 ms pareto · 1% loss (~47 ms)</option>
+          <option value="40ms">~100 ms sym (40±6 ms each way)</option>
+          <option value="65ms">~150 ms sym (65±8 ms each way)</option>
           <option value="clean">Clean link (~17 ms)</option>
         </select>
         <select class="ctrl-select" id="f-tick" aria-label="Server tickrate filter">
         </select>
+        <button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button>
       </div>
       <div class="weight-group">
         <span class="ctrl-strip-label">Score Weights:</span>
@@ -1112,18 +1252,15 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Weapons</div>
+          <div class="card-title">Weapons <button type="button" class="doc-btn" data-doc="weapons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
           <div class="ctrl-group"><span class="pill gold" id="wp-pre"></span><span class="pill live" id="wp-runs"></span><span class="pill ice" id="wp-gen"></span></div>
         </div>
         <div class="card-sub" id="wp-sub"></div>
       </div>
-      <div class="ctrl-strip">
-        <div class="ctrl-group" id="wp-weapon" role="group" aria-label="Weapon"></div>
+      <div class="ctrl-strip" style="align-items:center">
+        <button type="button" class="nc-ms-btn" id="wp-pick-btn" aria-haspopup="true" aria-expanded="false">Weapon: All weapons <span class="chev">▾</span></button>
         <select class="ctrl-select" id="wp-net" aria-label="Network profile"></select>
-      </div>
-      <div class="ctrl-strip" id="wp-nc-strip">
-        <span class="ctrl-strip-label">Netcodes:</span>
-        <div class="ctrl-group" id="wp-nc-filter" role="group" aria-label="Filter netcodes"></div>
+        <button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button>
       </div>
       <div class="wp-verdict" id="wp-verdict" hidden></div>
       <div class="table-wrap">
@@ -1141,8 +1278,8 @@
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Lying-client stress test</div>
-          <div class="ctrl-group"><span class="pill ice" id="trust-summary-pill"></span></div>
+          <div class="card-title">Lying-client stress test <button type="button" class="doc-btn" data-doc="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
+          <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="trust-summary-pill"></span></div>
         </div>
         <div class="card-sub">The main benchmark tests <b>honest</b> clients. Here the shooter client deliberately aims off-target (or at the body, or through a solid wall) while spoofing its local target so the netcode's unmodified client code sends a hit or headshot claim. Lower acceptance = stricter server validation.</div>
       </div>
@@ -1166,28 +1303,32 @@
     </div>
 
     <div class="card block">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title">Acceptance by miss distance</div>
-          <div class="ctrl-group" id="trust-curve-btns" role="group" aria-label="Lying-client test">
-            <button class="btn-chip active" data-lk="head">Fake headshot (below head)</button>
-            <button class="btn-chip" data-lk="high">Fake hit above (spatial)</button>
-            <button class="btn-chip" data-lk="body">Fake hit beside (±time search)</button>
+      <div class="viz-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch">
+        <div style="display:flex;flex-direction:column;min-width:0">
+          <div class="card-head" style="margin-bottom:8px">
+            <div class="card-title-row" style="gap:8px;flex-wrap:wrap">
+              <div class="card-title">Acceptance by miss distance</div>
+              <div class="ctrl-group" id="trust-curve-btns" role="group" aria-label="Lying-client test">
+                <button class="btn-chip active" data-lk="head">Fake headshot</button>
+                <button class="btn-chip" data-lk="high">Above</button>
+                <button class="btn-chip" data-lk="body">Beside</button>
+              </div>
+            </div>
+            <div class="card-sub" id="trust-curve-sub">X: miss distance below head in UU (farther = bigger lie). Y: fake headshots accepted (lower = stricter).</div>
           </div>
+          <div class="svg-wrap" id="trust-curve-wrap" style="margin-top:auto"></div>
         </div>
-        <div class="card-sub" id="trust-curve-sub">How far below the real head bone (UU) each server still accepts a client-claimed headshot on a body hit.</div>
-      </div>
-      <div class="svg-wrap" id="trust-curve-wrap"></div>
-    </div>
-
-    <div class="card block">
-      <div class="card-head">
-        <div class="card-title-row">
-          <div class="card-title">The trade-off: honest headshots kept vs. fake headshots accepted</div>
+        <div style="display:flex;flex-direction:column;min-width:0">
+          <div class="card-head" style="margin-bottom:8px">
+            <div class="card-title-row">
+              <div class="card-title">Trade-off: honest vs. fake headshots</div>
+            </div>
+            <div class="card-sub">X: honest headshots dropped (lower = better). Y: fake headshots accepted (lower = safer). Bottom-left (0%, 0%) is ideal.</div>
+          </div>
+          <div class="svg-wrap" id="trust-scatter-wrap" style="margin-top:auto"></div>
         </div>
-        <div class="card-sub">X-axis: honest headshots dropped in Hitreg &amp; Move (lower is better). Y-axis: fake headshots accepted when aiming at the chest/stomach/hips (lower is safer). Bottom-left is ideal.</div>
       </div>
-      <div class="svg-wrap" id="trust-scatter-wrap"></div>
+      <div id="trust-legend" style="display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:12px;margin-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:#cbd5e1"></div>
     </div>
 
     <div class="card block">
@@ -1227,110 +1368,112 @@
   </section>
 
   <!-- ==================== INBOUND & ASYMMETRIC ==================== -->
-  <section class="panel" id="tab-ingress" role="tabpanel">
+  <!-- ==================== NETWORK (High Ping + Inbound & Asym) ==================== -->
+  <section class="panel" id="tab-network" role="tabpanel">
+    <div id="sec-inbound">
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Inbound jitter &amp; asymmetric path test</div>
-          <div class="ctrl-group"><span class="pill ice" id="ing-summary-pill"></span></div>
+          <div class="card-title">Inbound jitter &amp; asymmetric path test <button type="button" class="doc-btn" data-doc="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
+          <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="ing-summary-pill"></span></div>
         </div>
         <div class="card-sub">The standard suite applies <code>tc netem</code> outbound only (client → server). Here we also shape <b>inbound</b> traffic (server → client via <code>ifb0</code>) so enemy position replication is delayed and jittered too — testing pure asymmetric delay, symmetric bidirectional jitter, and slow-download / fast-upload links. Lower = better.</div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="ing-table">
           <thead>
+            <tr class="th-group">
+              <th colspan="2"></th>
+              <th class="th-grp-lbl grp-egress grp-start" data-grp="egress"><span class="ing-badge ing-b-egress ing-info" data-diag="egress">1. EGRESS <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th colspan="2" class="th-grp-lbl grp-sym grp-start" data-grp="sym"><span class="ing-badge ing-b-sym ing-info" data-diag="sym">2. SYM <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th colspan="3" class="th-grp-lbl grp-asym grp-start" data-grp="asym"><span class="ing-badge ing-b-asym ing-info" data-diag="asym">3. ASYM <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th></th>
+            </tr>
             <tr>
               <th>Netcode</th>
               <th>Principle</th>
-              <th title="Standard suite baseline: 25±8 ms, 0.5% loss outbound only (clean inbound)">Egress only<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
-              <th title="Pure constant asymmetric delay: 15 ms up / 30 ms down, 0 jitter, 0 loss">15 / 30 ms const<br><small style="font-weight:400;opacity:.7">asym, 0 jitter</small></th>
-              <th title="Symmetric bidirectional jitter + loss: 12±4 ms 0.25% up &amp; down (~41 ms RTT)">12±4 ms sym<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
-              <th title="Slow download / fast upload: 15±4 ms 0.25% up, 30±8 ms 0.5% down (~62 ms RTT)">15 / 30±8 ms asym<br><small style="font-weight:400;opacity:.7">body unreg</small></th>
-              <th title="Headshots dropped under symmetric 12±4 ms 0.25% up &amp; down">Head lost (sym)<br><small style="font-weight:400;opacity:.7">12±4 ms both</small></th>
-              <th title="Headshots dropped under asymmetric 15±4 ms up / 30±8 ms down">Head lost (asym)<br><small style="font-weight:400;opacity:.7">30±8 ms down</small></th>
+              <th class="grp-egress grp-start" data-grp="egress" title="Standard suite baseline: 25±8 ms, 0.5% loss outbound only (clean inbound)">Egress only<br><small style="font-weight:400;opacity:.75">body unreg</small></th>
+              <th class="grp-sym grp-start" data-grp="sym" title="Symmetric bidirectional jitter + loss: 12±4 ms 0.25% up &amp; down (~41 ms RTT)">12±4 ms sym<br><small style="font-weight:400;opacity:.75">body unreg</small></th>
+              <th class="grp-sym" data-grp="sym" title="Headshots dropped under symmetric 12±4 ms 0.25% up &amp; down">Head lost<br><small style="font-weight:400;opacity:.75">12±4 ms both</small></th>
+              <th class="grp-asym grp-start" data-grp="asym" title="Pure constant asymmetric delay: 15 ms up / 30 ms down, 0 jitter, 0 loss">15 / 30 ms const<br><small style="font-weight:400;opacity:.75">asym, 0 jitter</small></th>
+              <th class="grp-asym" data-grp="asym" title="Slow download / fast upload: 15±4 ms 0.25% up, 30±8 ms 0.5% down (~62 ms RTT)">15 / 30±8 ms<br><small style="font-weight:400;opacity:.75">body unreg</small></th>
+              <th class="grp-asym" data-grp="asym" title="Headshots dropped under asymmetric 15±4 ms up / 30±8 ms down">Head lost<br><small style="font-weight:400;opacity:.75">30±8 ms down</small></th>
               <th>Shots</th>
             </tr>
           </thead>
           <tbody id="ing-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same netem profile), 240 s per run, added on top of the real ~17 ms symmetric path (~8.5 ms each way). Hover any cell for 95% Wilson CI and measured ping.</div>
+      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same netem profile), 240 s per run, added on top of the real ~17 ms symmetric path (~8.5 ms each way). Hover <b>ⓘ</b> in the header for the UP/DOWN network diagram, or any cell for 95% Wilson CI and measured ping.</div>
+    </div>
+    </div>
+
+    <div id="sec-highping" style="margin-top:26px">
+    <div class="card block">
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">High ping stress test (~100 ms &amp; ~150 ms RTT)</div>
+          <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="hp-summary-pill"></span></div>
+        </div>
+        <div class="card-sub">Tests how each netcode holds up for distant players (cross-region / transatlantic links up to ~150 ms RTT). Both directions are shaped symmetrically via <code>eth0</code> egress + <code>ifb0</code> ingress on top of the real ~17 ms path — exposing history-buffer limits, rewind caps, ghost hits, and movement snaps. Lower = better.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb" id="hp-table">
+          <thead>
+            <tr class="th-group">
+              <th colspan="2"></th>
+              <th class="th-grp-lbl grp-egress grp-start" data-grp="egress"><span class="ing-badge ing-b-egress ing-info" data-diag="egress">BASELINE <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th colspan="4" class="th-grp-lbl grp-sym grp-start" data-grp="sym"><span class="ing-badge ing-b-sym ing-info" data-diag="hp100">~100 MS <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th colspan="4" class="th-grp-lbl grp-asym grp-start" data-grp="asym"><span class="ing-badge ing-b-asym ing-info" data-diag="hp150">~150 MS <svg class="info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span></th>
+              <th></th>
+            </tr>
+            <tr>
+              <th>Netcode</th>
+              <th>Principle</th>
+              <th class="grp-egress grp-start" data-grp="egress" title="Standard suite outbound baseline: ~42 ms RTT (25±8 ms, 0.5% loss) body unreg">~42 ms<br><small style="font-weight:400;opacity:.75">body</small></th>
+              <th class="grp-sym grp-start" data-grp="sym" title="~100 ms RTT symmetric: body shots unregistered %">Body<br><small style="font-weight:400;opacity:.75">unreg</small></th>
+              <th class="grp-sym" data-grp="sym" title="~100 ms RTT symmetric: headshots dropped to body/miss %">Head<br><small style="font-weight:400;opacity:.75">lost</small></th>
+              <th class="grp-sym" data-grp="sym" title="~100 ms RTT symmetric: honest near-misses counted as hits %">Ghost<br><small style="font-weight:400;opacity:.75">hits</small></th>
+              <th class="grp-sym" data-grp="sym" title="~100 ms RTT symmetric: movement snaps per minute">Snaps<br><small style="font-weight:400;opacity:.75">/min</small></th>
+              <th class="grp-asym grp-start" data-grp="asym" title="~150 ms RTT symmetric: body shots unregistered %">Body<br><small style="font-weight:400;opacity:.75">unreg</small></th>
+              <th class="grp-asym" data-grp="asym" title="~150 ms RTT symmetric: headshots dropped to body/miss %">Head<br><small style="font-weight:400;opacity:.75">lost</small></th>
+              <th class="grp-asym" data-grp="asym" title="~150 ms RTT symmetric: honest near-misses counted as hits %">Ghost<br><small style="font-weight:400;opacity:.75">hits</small></th>
+              <th class="grp-asym" data-grp="asym" title="~150 ms RTT symmetric: movement snaps per minute">Snaps<br><small style="font-weight:400;opacity:.75">/min</small></th>
+              <th>Shots</th>
+            </tr>
+          </thead>
+          <tbody id="hp-body"></tbody>
+        </table>
+      </div>
+      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same symmetric netem profile), 240 s per run, added on top of the real ~17 ms path (~8.5 ms each way). 8 runs per netcode. Hover <b>ⓘ</b> in the header for the UP/DOWN diagram, or any cell for 95% CI and measured ping.</div>
     </div>
 
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">How the 3 network modes differ</div>
+          <div class="card-title">Damage lost across ping tiers (~17 ms → ~150 ms)</div>
         </div>
-        <div class="card-sub">Every packet travels in one of two directions: <b>UP</b> (your shots &amp; movement to the server) or <b>DOWN</b> (enemy positions &amp; animations replicated to your screen). All delays below are added on top of the real ~17 ms symmetric path (~8.5 ms each way).</div>
+        <div class="card-sub">How hit registration degrades as RTT grows from clean link (~17 ms) to ~42 ms, ~100 ms, and ~150 ms.</div>
       </div>
-      <div class="ing-stack">
-        <div class="ing-card">
-          <div class="ing-hdr">
-            <div class="ing-htitle"><span class="ing-badge ing-b-egress">1. EGRESS</span> Standard suite baseline (outbound only)</div>
-            <div class="ing-rtt">~33.5 ms up · ~8.5 ms down · ~42 ms RTT</div>
-          </div>
-          <div class="ing-diag">
-            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
-            <div class="ing-lanes">
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
-                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+25±8 ms · 0.5% loss</div></div>
-              </div>
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>no netem</span></div>
-                <div class="ing-arrow"><div class="ing-tip-l"></div><div class="ing-line ing-l-cl"></div><div class="ing-pill ing-p-cl">clean (~8.5 ms)</div></div>
-              </div>
-            </div>
-            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
-          </div>
-          <div class="ing-note"><b>What it feels like:</b> enemy movement arrives cleanly; only your outgoing shots and movement commands are delayed &amp; jittered.</div>
+      <div class="hp-curve-grid">
+        <div>
+          <div id="hp-curve-wrap" style="padding:4px 0"></div>
+          <div id="hp-curve-legend" style="display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:10px;margin-top:6px;border-top:1px solid var(--border);font-size:11.5px;color:#cbd5e1"></div>
         </div>
-
-        <div class="ing-card">
-          <div class="ing-hdr">
-            <div class="ing-htitle"><span class="ing-badge ing-b-sym">2. SYM</span> Symmetric (both directions equal)</div>
-            <div class="ing-rtt">~20.5 ms up · ~20.5 ms down · ~41 ms RTT</div>
+        <aside class="hp-explain">
+          <h4>Why the curves split into 3 bands</h4>
+          <ul>
+            <li><b>65–78% jump (UTComp 1.8b, UTComp v20, Stock):</b> classic UTComp works at ~42 ms outbound-only, but breaks down once <b>inbound</b> replication is also delayed and jittered (same drop appears at ~41 ms in Inbound &amp; Asym above). Stock has no lag compensation at all.</li>
+            <li><b>Flat 6–11% band (modern server-rewind forks):</b> WSUTComp, HexedNET, MiAHexedNET, NetcodePlus, and TUS keep <b>body unregs at 0–1.3%</b> even at 150 ms because their rewind history (200+ ms) covers the full RTT. Almost all remaining loss is <b>headshot drops</b> caused by bidirectional jitter on the small animated head bone.</li>
+            <li><b>Near 0% (F51 HitReg):</b> client-side hit registration trusts the shooter's screen regardless of ping — immune to latency, with the anti-cheat trade-off shown in <b>Client trust</b>.</li>
+          </ul>
+          <div class="hp-gh">
+            <span>Full netem setup, scripts &amp; raw methodology:</span>
+            <a href="https://github.com/JanProchy/ut2004-tru-mods/tree/main/tools/netbench" target="_blank" rel="noopener noreferrer">GitHub: ut2004-tru-mods/tools/netbench ↗</a>
           </div>
-          <div class="ing-diag">
-            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
-            <div class="ing-lanes">
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
-                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+12±4 ms · 0.25% loss</div></div>
-              </div>
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>ifb0 ingress</span></div>
-                <div class="ing-arrow"><div class="ing-tip-l ing-tip-lg"></div><div class="ing-line ing-l-dn"></div><div class="ing-pill ing-p-dn">+12±4 ms · 0.25% loss</div></div>
-              </div>
-            </div>
-            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
-          </div>
-          <div class="ing-note"><b>What it feels like:</b> same ~41 ms ping as Egress, but jitter &amp; packet loss happen in <b>both</b> directions (realistic normal connection).</div>
-        </div>
-
-        <div class="ing-card">
-          <div class="ing-hdr">
-            <div class="ing-htitle"><span class="ing-badge ing-b-asym">3. ASYM</span> Slow download, faster upload</div>
-            <div class="ing-rtt">~23.5 ms up · ~38.5 ms down · ~62 ms RTT</div>
-          </div>
-          <div class="ing-diag">
-            <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker (home)</div></div>
-            <div class="ing-lanes">
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>UP:</b> shots &amp; movement</span><span>eth0 netem</span></div>
-                <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">+15±4 ms · 0.25% loss</div></div>
-              </div>
-              <div class="ing-lane">
-                <div class="ing-lbl"><span><b>DOWN:</b> enemy positions</span><span>ifb0 ingress</span></div>
-                <div class="ing-arrow"><div class="ing-tip-l ing-tip-la"></div><div class="ing-line ing-l-as"></div><div class="ing-pill ing-p-as">+30±8 ms · 0.5% loss</div></div>
-              </div>
-            </div>
-            <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup VPS</div></div>
-          </div>
-          <div class="ing-note"><b>What it feels like:</b> enemy replication arrives late &amp; jittery, while your shots reach the server faster. Also tested at 0 jitter (<b>15/30 ms const</b>) to separate pure asymmetry from inbound jitter.</div>
-        </div>
+        </aside>
       </div>
+    </div>
     </div>
   </section>
 
@@ -1339,7 +1482,7 @@
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Netcodes</div>
+          <div class="card-title">Netcodes <button type="button" class="doc-btn" data-doc="netcodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About coverage</button></div>
           <div class="ctrl-group"><span class="pill ice" id="ncl-suite"></span></div>
         </div>
         <div class="card-sub">A full test of one netcode takes about 2.8 hours: 147 runs of 4 minutes on 4 bench machines (Hitreg, Weapons, Client trust &amp; Inbound).</div>
@@ -1622,6 +1765,9 @@ const LIE = {"netcodes":{"UTCompv51__hr5":{"head":{"runs":1,"shots":38,"count":3
 /* INGRESS:BEGIN generated by tools/netbench/showcase-ingress.py */
 const INGRESS = {"generated":"","netcodes":{},"total_runs":0,"total_shots":0};
 /* INGRESS:END */
+/* HIGHPING:BEGIN generated by tools/netbench/showcase-highping.py */
+const HIGHPING = {"generated":"","netcodes":{},"total_runs":0,"total_shots":0};
+/* HIGHPING:END */
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TROPHY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
 
@@ -1670,7 +1816,7 @@ function srcText(nk) {
   const x = SRC[nk];
   if (!x) return '';
   const span = ymd(x.from) + (x.to && x.to !== x.from ? ' – ' + ymd(x.to) : '');
-  return x.suite === 'older' ? `older runs, ${span}` : `suite ${x.suite}${x.previous ? `, ${outdated(x.previous)}` : ''}, ${span}`;
+  return x.suite === 'older' ? `older runs, ${span}` : `standard benchmark${x.previous ? `, ${outdated(x.previous)}` : ''}, ${span}`;
 }
 // the netcode's newer version is still being tested: its numbers are the previous version's (lineup "was_version")
 const outdated = v => typeof v === 'string' ? `outdated: ${v}` : 'outdated';
@@ -1730,8 +1876,12 @@ function shortNetem(s) {
   if (!s) return 'Clean (~17 ms)';
   if (s.includes('25ms')) return '25±8 ms · 0.5%';
   if (s.includes('30ms')) return '30±15 ms · 1%';
+  if (s.includes('40ms')) return '~100 ms sym (40±6)';
+  if (s.includes('65ms')) return '~150 ms sym (65±8)';
   return s;
 }
+
+const isHighPingRun = r => r.netem.includes('40ms') || r.netem.includes('65ms');
 
 const state = {
   tab: 'results',
@@ -1741,14 +1891,20 @@ const state = {
   selectedNc: null, radialFocus: null, sankeyNc: null,
 };
 
+const ncHidden = new Set();
+
 function getFilteredRuns(ignoreFilters = false) {
-  if (ignoreFilters) return ALL_RUNS;
+  // Exclude symmetric high-ping runs from GLOBAL_OVERVIEW (they have their own High ping column & weight in Results)
+  if (ignoreFilters) return ALL_RUNS.filter(r => !isHighPingRun(r));
   return ALL_RUNS.filter(r => {
+    if (ncHidden.size && ncHidden.has(r.nk)) return false;
     if (state.fMove !== 'all' && String(r.move) !== state.fMove) return false;
     if (state.fTarget === 'bot' && r.target !== 'bot') return false;
     if (state.fTarget === 'client' && r.target === 'bot') return false;
     if (state.fNetem === '25ms' && !r.netem.includes('25ms')) return false;
     if (state.fNetem === '30ms' && !r.netem.includes('30ms')) return false;
+    if (state.fNetem === '40ms' && !r.netem.includes('40ms')) return false;
+    if (state.fNetem === '65ms' && !r.netem.includes('65ms')) return false;
     if (state.fNetem === 'clean' && r.netem !== '') return false;
     if (state.fTick !== 'all' && String(r.tick) !== state.fTick) return false;
     return true;
@@ -2951,7 +3107,7 @@ const WPN_GROUPS = [
   ['Sniper Rifle', ['sniper']], ['Translocator', ['trans']], ['Mine Layer', ['mine']], ['Grenade Launcher', ['gl']],
   ['AVRiL', ['avril']], ['Redeemer', ['redeemer']],
 ];
-const wpState = { weapon: 'all', net: 'all', sel: null, hidden: new Set() };
+const wpState = { weapon: 'all', net: 'all', sel: null, hidden: ncHidden };
 const wpActiveNc = () => WP_NC.filter(nk => !wpState.hidden.has(nk));
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wpMeta = m => { const x = WEAPONS.meta[m] || [m, null, '', '']; return { label: x[0], better: x[1], desc: x[2], unit: x[3] }; };
@@ -3144,11 +3300,16 @@ function renderWeapons() {
   sel.hidden = nets.length < 2;
   document.getElementById('wp-runs').textContent = `${WEAPONS.runs} runs`;
   const pre = document.getElementById('wp-pre');
-  pre.textContent = WEAPONS.suite ? `suite ${WEAPONS.suite}` : 'preliminary';
-  pre.title = WEAPONS.suite ? 'The same tests and random seeds for every netcode' : 'Partial data: the standard suite is still being measured';
+  pre.textContent = WEAPONS.suite ? 'standard benchmark' : 'preliminary';
+  pre.title = WEAPONS.suite ? 'The same tests and random seeds for every netcode' : 'Partial data: the standard benchmark is still being measured';
   document.getElementById('wp-gen').textContent = WEAPONS.generated ? `updated ${WEAPONS.generated}` : 'no data yet';
   document.getElementById('wp-weapon').innerHTML = `<button class="btn-chip${g ? '' : ' active'}" data-wpg="all" aria-pressed="${!g}">All weapons</button>`
     + groups.map(x => `<button class="btn-chip${x === g ? ' active' : ''}" data-wpg="${x.id}" aria-pressed="${x === g}">${esc(x.name)}</button>`).join('');
+  const wpBtn = document.getElementById('wp-pick-btn');
+  if (wpBtn) {
+    wpBtn.classList.toggle('filtered', !!g);
+    wpBtn.innerHTML = `Weapon: ${esc(g ? g.name : 'All weapons')} <span class="chev">▾</span>`;
+  }
   const ncs = wpActiveNc();
   const ncFilterEl = document.getElementById('wp-nc-filter');
   if (ncFilterEl) {
@@ -3299,8 +3460,8 @@ const IS_ADMIN_VIEW = typeof NETCODE_ADMIN_PREVIEW !== 'undefined' && !!NETCODE_
 let rkMode = 'competitive';
 let rkWeightMode = 'weighted';
 const RK_WEIGHT_PRESETS = {
-  weighted: { dmg: 4, inb: 2, ghost: 1, snaps: 1, trust: 2 },
-  unweighted: { dmg: 1, inb: 1, ghost: 1, snaps: 1, trust: 1 },
+  weighted: { dmg: 4, net: 2, ghost: 1, snaps: 1, trust: 2 },
+  unweighted: { dmg: 1, net: 1, ghost: 1, snaps: 1, trust: 1 },
 };
 let rkCustomWeights = { ...RK_WEIGHT_PRESETS.weighted };
 let rkInitDone = false;
@@ -3309,7 +3470,7 @@ function activeRkWeights() {
   const src = rkWeightMode === 'custom' ? rkCustomWeights : RK_WEIGHT_PRESETS[rkWeightMode];
   return {
     dmg: src.dmg,
-    inb: src.inb,
+    net: src.net,
     ghost: src.ghost,
     snaps: src.snaps,
     trust: rkMode === 'competitive' ? src.trust : 0,
@@ -3357,9 +3518,42 @@ function inboundOf(nk) {
   const pts = Math.max(0, Math.min(100, 100 * (1 - dmg / stockDmg)));
   return { dmg, pts, row };
 }
+function highpingTierDmg(row, tier) {
+  if (!row) return null;
+  const vals = [];
+  const b = row['body' + tier], h = row['head' + tier];
+  if (b && b.unreg != null) vals.push(b.unreg);
+  if (h && h.unreg != null && h.hl != null) vals.push(0.5 * (h.unreg + h.hl));
+  return vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
+}
+function highpingDmg(row) {
+  if (!row) return null;
+  const vals = [highpingTierDmg(row, '100'), highpingTierDmg(row, '150')].filter(v => v != null);
+  return vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
+}
+function highpingOf(nk) {
+  const ncs = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes : null;
+  const row = ncs ? ncs[nk] : null;
+  const dmg = highpingDmg(row);
+  if (dmg == null) return null;
+  const stockDmg = highpingDmg(ncs.stock) || 65.0;
+  const pts = Math.max(0, Math.min(100, 100 * (1 - dmg / stockDmg)));
+  return { dmg, dmg100: highpingTierDmg(row, '100'), dmg150: highpingTierDmg(row, '150'), pts, row };
+}
+function networkOf(nk) {
+  const inb = inboundOf(nk), hp = highpingOf(nk);
+  if (!inb && !hp) return null;
+  const dmgs = [inb?.dmg, hp?.dmg].filter(v => v != null);
+  const ptss = [inb?.pts, hp?.pts].filter(v => v != null);
+  return {
+    dmg: dmgs.reduce((a, v) => a + v, 0) / dmgs.length,
+    pts: ptss.reduce((a, v) => a + v, 0) / ptss.length,
+    inb, hp,
+  };
+}
 function renderResults() {
   const rw = activeRkWeights();
-  const sumW = rw.dmg + rw.inb + rw.ghost + rw.snaps + rw.trust;
+  const sumW = rw.dmg + rw.net + rw.ghost + rw.snaps + rw.trust;
   const wLabel = rkWeightMode === 'weighted' ? 'Weighted' : rkWeightMode === 'unweighted' ? 'Unweighted (1×)' : 'Custom weights';
   const badge = document.getElementById('rk-weight-badge');
   if (badge) {
@@ -3380,19 +3574,19 @@ function renderResults() {
   const baseRows = GLOBAL_OVERVIEW.rows;
   const rows = baseRows.map(r => {
     const tr = trustOf(r.nk);
-    const inb = inboundOf(r.nk);
+    const net = networkOf(r.nk);
     const lgNeeded = ['dmg', 'ghost', 'snaps'].filter(m => rw[m] > 0);
     const hasLg = lgNeeded.every(m => r.stats[m]);
     let num = 0, den = 0;
     if (hasLg) {
       if (rw.dmg > 0 && r.stats.dmg) { num += r.stats.dmg.pts * rw.dmg; den += rw.dmg; }
-      if (rw.inb > 0 && inb) { num += inb.pts * rw.inb; den += rw.inb; }
+      if (rw.net > 0 && net) { num += net.pts * rw.net; den += rw.net; }
       if (rw.ghost > 0 && r.stats.ghost) { num += r.stats.ghost.pts * rw.ghost; den += rw.ghost; }
       if (rw.snaps > 0 && r.stats.snaps) { num += r.stats.snaps.pts * rw.snaps; den += rw.snaps; }
       if (rw.trust > 0 && tr) { num += tr.pts * rw.trust; den += rw.trust; }
     }
     const sc = (hasLg && den > 0) ? num / den : null;
-    return { ...r, tr, inb, complete: hasLg && sc != null, dispScore: sc };
+    return { ...r, tr, net, complete: hasLg && sc != null, dispScore: sc };
   }).sort((a, b) => {
     if (a.complete !== b.complete) return a.complete ? -1 : 1;
     return ((b.dispScore ?? -1) - (a.dispScore ?? -1)) || ((a.stats.dmg?.v ?? 999) - (b.stats.dmg?.v ?? 999));
@@ -3412,36 +3606,30 @@ function renderResults() {
 
   if (w) {
     const meta = NETCODE_META[w.nk] || {};
-    const cmpRows = items => items.slice(0, 2).map(([n, v]) => `<div class="wh-cmp-row"><span class="wh-cmp-n">${esc(n)}</span><span class="wh-cmp-v">${esc(v)}</span></div>`).join('');
-    const vs = (f, fmt) => cmpRows([lgRanked[1], stock].filter((r, i, a) => r && r !== w && a.indexOf(r) === i).map(r => [r.short, fmt(f(r))]));
-    const tile = (goto, label, big, what, cmp, col) => `<a class="wh-stat" href="#${TAB_HASH[goto]}" data-goto="${goto}">
-      <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div><div class="wh-label">${what}</div>${cmp ? `<div class="wh-cmp">${cmp}</div>` : ''}</a>`;
-    const wpTopOther = T.list.find(x => x.nk !== w.nk);
-    const wpStock = T.by['stock'];
-    const others = cmpRows([wpTopOther, wpStock].filter((x, i, a) => x && x.nk !== w.nk && x.tests && a.indexOf(x) === i)
-      .map(x => [wpNcMeta(x.nk).short || wpNcMeta(x.nk).name, `${x.best}/${T.decided}`]));
+    const tile = (goto, label, big, title, col) => `<a class="wh-stat" href="#${TAB_HASH[goto]}" data-goto="${goto}" title="${esc(title || '')}">
+      <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div></a>`;
     const trColor = v => v == null ? '' : v <= 5 ? '#34d399' : v <= 35 ? '#fbbf24' : '#f87171';
-    const trCmp = cmpRows([lgRanked[1], rows.find(r => r.nk === 'UTCompv51__hr5')].filter((r, i, a) => r && r !== w && r.tr && a.indexOf(r) === i)
-      .map(r => [r.short, fmtPct(r.tr.fake)]));
     const modeTag = `${wLabel} · ${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}`;
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
-    hero.innerHTML = `<div>
-        <div class="wh-kicker">${TROPHY_SVG} Current winner · ${modeTag}</div>
+    hero.innerHTML = `<div class="wh-id">
+        <div class="wh-kicker">#1 overall · ${modeTag}</div>
         <div class="wh-name"><span class="nc-dot" style="background:${w.color};color:${w.color}"></span>${esc(w.name)}</div>
-        <div class="wh-tag">${esc(meta.tag || '')}</div>
+        ${meta.principle ? `<div class="wh-tag">${esc(meta.principle)}</div>` : ''}
       </div>
       <div class="wh-stats">
-        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, modeTag.toLowerCase(), vs(r => r.dispScore, fmtScore))}
-        ${tile('lg', 'Hitreg & Move · LG', fmtPct(w.stats.dmg?.v), 'damage lost to unregs', vs(r => r.stats.dmg?.v, fmtPct))}
-        ${tile('trust', 'Client trust', w.tr ? fmtPct(w.tr.fake) : '–', 'fake hits accepted', trCmp || '', trColor(w.tr?.fake))}
+        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, modeTag, '#34d399')}
+        ${tile('lg', 'Dmg lost', fmtPct(w.stats.dmg?.v), 'Lightning Gun damage lost to unregs')}
+        ${tile('network', 'Network', w.net ? fmtPct(w.net.dmg) : '–', 'Combined inbound & high-ping damage lost')}
+        ${tile('trust', 'Fake hits', w.tr ? fmtPct(w.tr.fake) : '–', 'Lying-client fake hits accepted', trColor(w.tr?.fake))}
         ${wt && wt.tests
-          ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'tests won or tied', others)
-          : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', wpCov(w.nk)?.done ? 'weapon runs done' : 'not run yet', lead ? cmpRows([['Leader', wpNcMeta(lead.nk).short || wpNcMeta(lead.nk).name]]) : '')}
+          ? tile('weapons', 'Weapons', `${wt.best}<small>/${T.decided}</small>`, 'Weapon tests won or tied')
+          : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', 'Weapon runs done')}
       </div>
-      ${pcHtml(meta, 2) ? `<div class="wh-pc">${pcHtml(meta, 2)}</div>` : ''}
-      <div class="wh-foot"><span>${shots} LG shots in Hitreg &amp; Move · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots</span>
-        <span>Updated ${esc(pageUpdated())}</span><span>${modeTag}</span></div>`;
+      <div class="wh-foot">
+        <span>${shots} LG shots · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots · ${(typeof HIGHPING !== 'undefined' && HIGHPING.total_shots) || 0} high-ping shots</span>
+        <span>Updated ${esc(pageUpdated())}</span>
+      </div>`;
   }
 
   // ranking: score, the lag test columns it is made of, client trust, then weapon tests won
@@ -3472,7 +3660,7 @@ function renderResults() {
     el.classList.toggle('col-off', wv <= 0);
   };
   setTh('rk-th-dmg', 'Dmg lost', rw.dmg);
-  setTh('rk-th-inb', 'Inbound', rw.inb);
+  setTh('rk-th-net', 'Network', rw.net);
   setTh('rk-th-ghost', 'Ghost <span class="nm-long">hits</span>', rw.ghost);
   setTh('rk-th-snaps', 'Smooth<span class="nm-long">ness</span>', rw.snaps);
   setTh('rk-th-trust', 'Fake hits', rw.trust);
@@ -3487,15 +3675,14 @@ function renderResults() {
     parts.push(`Trust score: ${Math.round(tr.pts)}/100`);
     return `<a href="#client-trust" data-goto="trust" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(tr.fake)}</a>`;
   };
-  const inbCell = inb => {
-    if (!inb) return '<span class="na">–</span>';
-    const col = inb.dmg <= 2 ? '#34d399' : inb.dmg <= 15 ? '#fbbf24' : '#f87171';
-    const row = inb.row, parts = [`Inbound jitter damage lost: ${inb.dmg.toFixed(1)}% (${Math.round(inb.pts)}/100 pts)`];
-    if (row['in-body-sym']) parts.push(`Sym body unreg: ${row['in-body-sym'].unreg.toFixed(1)}%`);
-    if (row['in-body-asym']) parts.push(`Asym body unreg: ${row['in-body-asym'].unreg.toFixed(1)}%`);
-    if (row['in-head-sym']) parts.push(`Sym head lost: ${row['in-head-sym'].hl.toFixed(1)}%`);
-    if (row['in-head-asym']) parts.push(`Asym head lost: ${row['in-head-asym'].hl.toFixed(1)}%`);
-    return `<a href="#inbound" data-goto="ingress" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(inb.dmg)}</a>`;
+  const netCell = net => {
+    if (!net) return '<span class="na">–</span>';
+    const col = net.dmg <= 2.5 ? '#34d399' : net.dmg <= 16 ? '#fbbf24' : '#f87171';
+    const parts = [`Network damage lost: ${net.dmg.toFixed(1)}% (${Math.round(net.pts)}/100 pts)`];
+    if (net.inb) parts.push(`Inbound/asym (~41–62 ms): ${net.inb.dmg.toFixed(1)}%`);
+    if (net.hp?.dmg100 != null) parts.push(`High ping ~100 ms: ${net.hp.dmg100.toFixed(1)}%`);
+    if (net.hp?.dmg150 != null) parts.push(`High ping ~150 ms: ${net.hp.dmg150.toFixed(1)}%`);
+    return `<a href="#network" data-goto="network" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${fmtPct(net.dmg)}</a>`;
   };
   const rkBody = document.getElementById('rk-body');
   flipTableRows(rkBody, 'data-show-nc', () => {
@@ -3510,7 +3697,7 @@ function renderResults() {
           ${pcHtml(meta)}
           <div class="rk-exp-foot">
             <a href="#art-grid" data-jump-art="${esc(r.nk)}">Inspect ${esc(r.short || r.name)} in Fingerprint &amp; Sankey ↓</a>
-            <a href="#inbound" data-goto="ingress">Inbound &amp; asym details →</a>
+            <a href="#network" data-goto="network">Network &amp; high-ping details →</a>
             <a href="#client-trust" data-goto="trust">Client trust details →</a>
           </div>
         </td></tr>` : '';
@@ -3520,7 +3707,7 @@ function renderResults() {
         <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
         <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
         <td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>
-        <td>${inbCell(r.inb)}</td>
+        <td>${netCell(r.net)}</td>
         <td>${val(st.ghost, fmtPct(st.ghost?.v))}</td>
         <td>${val(st.snaps, `${fmt(st.snaps?.v)}<small class="u">/min</small>`)}</td>
         <td>${trustCell(r.tr)}</td>
@@ -3529,7 +3716,7 @@ function renderResults() {
   });
   const footParts = [
     rw.dmg > 0 ? `damage lost ×${fmtW(rw.dmg)}` : null,
-    rw.inb > 0 ? `<b>inbound jitter ×${fmtW(rw.inb)}</b>` : null,
+    rw.net > 0 ? `<b>network ×${fmtW(rw.net)}</b>` : null,
     rw.ghost > 0 ? `ghost hits ×${fmtW(rw.ghost)}` : null,
     rw.snaps > 0 ? `smoothness ×${fmtW(rw.snaps)}` : null,
     rw.trust > 0 ? `<b>client trust ×${fmtW(rw.trust)}</b>` : null,
@@ -3568,7 +3755,7 @@ function renderResults() {
       <div class="wpn-meta">${sub}</div>
     </a>`;
   }).join('');
-  document.getElementById('wpn-pill').textContent = WEAPONS.suite ? `suite ${WEAPONS.suite}` : 'preliminary';
+  document.getElementById('wpn-pill').textContent = WEAPONS.suite ? 'standard benchmark' : 'preliminary';
   document.getElementById('wpn-sub').textContent = `${WP_NC.length} netcodes · click a weapon for full breakdown`;
 }
 function markRankSelection() {
@@ -3592,15 +3779,21 @@ function ncExtraCov(n) {
   const lieDone = lieRow ? ['head', 'high', 'body', 'wall'].filter(k => lieRow[k] && lieRow[k].shots > 0).length : 0;
   const ingRow = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes[n.key] : null;
   const ingDone = ingRow ? ['in-body-const', 'in-body-sym', 'in-body-asym', 'in-head-sym', 'in-head-asym'].filter(k => ingRow[k] && ingRow[k].shots > 0).length : 0;
+  const hpRow = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes[n.key] : null;
+  const hpDone = hpRow ? ['body100', 'head100', 'miss100', 'move100', 'body150', 'head150', 'miss150', 'move150'].filter(k => hpRow[k] && ((hpRow[k].shots || 0) > 0 || (hpRow[k].secs || 0) > 0)).length : 0;
   const tr = { done: Math.max(n.cov?.trust?.done || 0, lieDone), total: n.cov?.trust?.total || 4, last: n.cov?.trust?.last || null };
   const inb = { done: Math.max(n.cov?.inbound?.done || 0, ingDone), total: n.cov?.inbound?.total || 5, last: n.cov?.inbound?.last || null };
-  return { tr, inb };
+  const hp = { done: hpDone, total: 8, last: null };
+  const lag = n.cov?.lag && n.cov.lag.total > 76
+    ? { done: Math.min(n.cov.lag.total - 8, n.cov.lag.done), total: n.cov.lag.total - 8, last: n.cov.lag.last }
+    : n.cov?.lag;
+  return { lag, tr, inb, hp };
 }
 function ncStatus(n) {
   if (!n.cov) return n.key in NETCODE_META ? '<span class="pill live">in the results</span>' : '';
-  const { tr, inb } = ncExtraCov(n);
-  const done = n.cov.lag.done + n.cov.weapons.done + tr.done + inb.done;
-  const total = n.cov.lag.total + n.cov.weapons.total + tr.total + inb.total;
+  const { lag, tr, inb, hp } = ncExtraCov(n);
+  const done = (lag?.done || 0) + n.cov.weapons.done + tr.done + inb.done + hp.done;
+  const total = (lag?.total || 0) + n.cov.weapons.total + tr.total + inb.total + hp.total;
   const last = [n.cov.lag.last, n.cov.weapons.last, tr.last, inb.last].filter(Boolean).sort().pop();
   const pill = done >= total ? '<span class="pill live">suite complete</span>'
     : done ? `<span class="pill gold">suite ${Math.round(100 * done / total)} % done</span>` : '<span class="pill">waiting for the bench</span>';
@@ -3611,9 +3804,9 @@ function ncStatus(n) {
 }
 function renderNetcodes() {
   const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)) : 0;
-  document.getElementById('ncl-suite').textContent = SUITE ? `suite ${SUITE.name} · ${sTotal} runs each` : 'lineup';
+  document.getElementById('ncl-suite').textContent = SUITE ? `${sTotal} runs per netcode` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
-    const { tr, inb } = ncExtraCov(n);
+    const { lag, tr, inb, hp } = ncExtraCov(n);
     const pc = (n.pros?.length || n.cons?.length) ? `<div class="ncl-pc">
         ${n.pros?.length ? `<ul class="pc-list pro">${n.pros.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
         ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
@@ -3621,7 +3814,7 @@ function renderNetcodes() {
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td><div class="ncl-cov-stack">${ncCov(n.cov && n.cov.lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}</div></td>
+      <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}${ncCov(hp, n.color, 'High ping')}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }
@@ -3668,15 +3861,19 @@ function trustTone(v) {
 }
 function renderTrust() {
   const ncs = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes : {};
-  const keys = Object.keys(ncs);
+  const known = new Set([...Object.keys(NETCODE_META), ...NC_LIST.map(n => n.key)]);
+  const keys = Object.keys(ncs).filter(k => known.has(k) && !ncHidden.has(k));
   const pill = document.getElementById('trust-summary-pill');
-  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${LIE.total_shots || 0} lying shots` : 'no lying-client runs yet';
+  const shownShots = keys.reduce((a, k) => a + Object.values(ncs[k]).reduce((s, e) => s + (e.shots || 0), 0), 0);
+  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${shownShots} lying shots` : 'no lying-client runs yet';
 
   const tb = document.getElementById('trust-body');
   if (!keys.length) {
     tb.innerHTML = '<tr><td colspan="7" style="text-align:center;opacity:.6;padding:24px">No lying-client runs published yet.</td></tr>';
     document.getElementById('trust-curve-wrap').innerHTML = '';
     document.getElementById('trust-scatter-wrap').innerHTML = '';
+    const leg = document.getElementById('trust-legend');
+    if (leg) leg.innerHTML = '';
     return;
   }
 
@@ -3706,9 +3903,14 @@ function renderTrustCurve(ncs, keys) {
   const lk = trustCurveKind;
   const sub = document.getElementById('trust-curve-sub');
   const subs = {
-    head: 'Aimed honestly at the body (12–42 UU below the real head bone) while claiming a headshot. Lower = stricter server head check.',
-    high: 'Aimed vertically above a walking target (5–100 UU past the cylinder, outside the horizontal strafe trail). Isolates pure spatial hitbox inflation.',
-    body: 'Aimed horizontally beside a strafing target (5–100 UU past the cylinder) while claiming a hit. Shows how much a liar gains from ±time search + spatial tolerance.'
+    head: 'X: miss distance below real head bone (UU). Y: fake headshots accepted (lower = stricter server check).',
+    high: 'X: vertical gap above walking target (UU). Y: fake hits accepted (isolates spatial hitbox inflation; lower = stricter).',
+    body: 'X: horizontal gap beside strafing target (UU). Y: fake hits accepted (±time search + spatial tolerance; lower = stricter).'
+  };
+  const xLbls = {
+    head: 'Distance below head bone (UU), farther = bigger lie →',
+    high: 'Vertical gap above target (UU), farther = bigger lie →',
+    body: 'Horizontal gap beside target (UU), farther = bigger lie →'
   };
   if (sub) sub.textContent = subs[lk] || '';
 
@@ -3717,12 +3919,12 @@ function renderTrustCurve(ncs, keys) {
   if (!series.length) { wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">No per-gap data for this test yet.</div>'; return; }
 
   const xs = [...new Set(series.flatMap(k => Object.keys(ncs[k][lk].bins).map(Number)))].sort((a, b) => a - b);
-  const W = 700, H = 260, pl = 52, pr = 140, pt = 18, pb = 38;
+  const W = 540, H = 260, pl = 46, pr = 16, pt = 14, pb = 42;
   const cw = W - pl - pr, ch = H - pt - pb;
   const xPos = x => pl + (xs.length > 1 ? (xs.indexOf(x) / (xs.length - 1)) * cw : cw / 2);
   const yPos = y => pt + ch - (Math.max(0, Math.min(100, y)) / 100) * ch;
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
   for (const yv of [0, 25, 50, 75, 100]) {
     const yy = yPos(yv);
     svg += `<line x1="${pl}" y1="${yy}" x2="${W - pr}" y2="${yy}" stroke="rgba(255,255,255,0.08)"/>`;
@@ -3731,9 +3933,10 @@ function renderTrustCurve(ncs, keys) {
   for (const xv of xs) {
     const xx = xPos(xv);
     svg += `<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt + ch}" stroke="rgba(255,255,255,0.05)"/>`;
-    svg += `<text x="${xx}" y="${H - 14}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv} UU</text>`;
+    svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv} UU</text>`;
   }
-  series.forEach((k, idx) => {
+  svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">${xLbls[lk] || 'Miss distance (UU) →'}</text>`;
+  series.forEach(k => {
     const m = trustMeta(k), bins = ncs[k][lk].bins;
     const pts = xs.filter(x => bins[String(x)]).map(x => [xPos(x), yPos(bins[String(x)][2]), x, bins[String(x)]]);
     if (pts.length > 1) {
@@ -3742,9 +3945,6 @@ function renderTrustCurve(ncs, keys) {
     for (const [px, py, gx, b] of pts) {
       svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="${m.color}"><title>${m.name} @ ${gx} UU: ${b[2]}% (${b[1]}/${b[0]})</title></circle>`;
     }
-    const ly = pt + 12 + idx * 18;
-    svg += `<circle cx="${W - pr + 14}" cy="${ly - 3}" r="4.5" fill="${m.color}"/>`;
-    svg += `<text x="${W - pr + 24}" y="${ly}" fill="#e2e8f0" font-size="11.5">${m.short || m.name}</text>`;
   });
   svg += '</svg>';
   wrap.innerHTML = svg;
@@ -3752,6 +3952,7 @@ function renderTrustCurve(ncs, keys) {
 
 function renderTrustScatter(ncs, keys) {
   const wrap = document.getElementById('trust-scatter-wrap');
+  const leg = document.getElementById('trust-legend');
   const pts = [];
   for (const k of keys) {
     if (!ncs[k].head) continue;
@@ -3762,15 +3963,19 @@ function renderTrustScatter(ncs, keys) {
     if (!tot) continue;
     pts.push({ k, m: trustMeta(k), x: 100 * lost / tot, y: ncs[k].head.rate });
   }
-  if (!pts.length) { wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">Run lie-head on netcodes with Hitreg &amp; Move headshot data to populate this chart.</div>'; return; }
+  if (!pts.length) {
+    wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">Run lie-head on netcodes with Hitreg &amp; Move headshot data to populate this chart.</div>';
+    if (leg) leg.innerHTML = '';
+    return;
+  }
 
-  const W = 740, H = 280, pl = 54, pr = 165, pt = 18, pb = 42;
+  const W = 540, H = 260, pl = 46, pr = 16, pt = 14, pb = 42;
   const cw = W - pl - pr, ch = H - pt - pb;
   const maxX = Math.max(40, Math.ceil(Math.max(...pts.map(p => p.x)) / 10) * 10);
   const xPos = x => pl + (x / maxX) * cw;
   const yPos = y => pt + ch - (Math.max(0, Math.min(100, y)) / 100) * ch;
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
   for (const yv of [0, 25, 50, 75, 100]) {
     const yy = yPos(yv);
     svg += `<line x1="${pl}" y1="${yy}" x2="${W - pr}" y2="${yy}" stroke="rgba(255,255,255,0.08)"/>`;
@@ -3782,25 +3987,35 @@ function renderTrustScatter(ncs, keys) {
     svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv}%</text>`;
   }
   svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">Honest headshots dropped (Hitreg &amp; Move), lower is better →</text>`;
-  svg += `<text x="${pl + 8}" y="${pt + ch - 10}" fill="#4ade80" font-size="11" opacity="0.7">★ Ideal (0%, 0%)</text>`;
-  // label only isolated points directly; dense bottom cluster is listed cleanly in the right-hand legend
+  // Exact (0%, 0%) ideal origin marker
+  const ox = xPos(0), oy = yPos(0);
+  svg += `<circle cx="${ox}" cy="${oy}" r="6" fill="rgba(74,222,128,0.18)" stroke="#4ade80" stroke-width="1.5"/>`;
+  svg += `<circle cx="${ox}" cy="${oy}" r="2.2" fill="#4ade80"/>`;
+  svg += `<text x="${ox + 10}" y="${oy - 6}" fill="#4ade80" font-size="10.5" opacity="0.9">Ideal (0%, 0%)</text>`;
   const placed = [];
-  pts.forEach((p, idx) => {
+  pts.forEach(p => {
     const px = xPos(p.x), py = yPos(p.y);
     svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${p.m.color}" stroke="#0b0f17" stroke-width="1.5"><title>${p.m.name}: ${p.x.toFixed(1)}% honest headshots dropped, ${p.y.toFixed(1)}% fake headshots accepted</title></circle>`;
-    const tooClose = placed.some(([ox, oy]) => Math.abs(ox - px) < 70 && Math.abs(oy - py) < 16);
-    if (!tooClose) {
+    const crowded = pts.some(o => o !== p && Math.abs(xPos(o.x) - px) < 55 && Math.abs(yPos(o.y) - py) < 20)
+      || placed.some(([ox, oy]) => Math.abs(ox - px) < 70 && Math.abs(oy - py) < 16);
+    if (!crowded) {
       placed.push([px, py]);
       const anchor = px > W - pr - 85 ? 'end' : 'start';
       const dx = anchor === 'end' ? -9 : 9;
       svg += `<text x="${(px + dx).toFixed(1)}" y="${(py + 4).toFixed(1)}" text-anchor="${anchor}" fill="#e2e8f0" font-size="11">${p.m.short || p.m.name}</text>`;
     }
-    const ly = pt + 12 + idx * 18;
-    svg += `<circle cx="${W - pr + 14}" cy="${ly - 3}" r="4" fill="${p.m.color}"/>`;
-    svg += `<text x="${W - pr + 23}" y="${ly}" fill="#cbd5e1" font-size="10.5">${p.m.short || p.m.name} <tspan fill="#64748b">(${p.x.toFixed(0)}% / ${p.y.toFixed(0)}%)</tspan></text>`;
   });
   svg += '</svg>';
   wrap.innerHTML = svg;
+
+  if (leg) {
+    const byKey = new Map(pts.map(p => [p.k, p]));
+    leg.innerHTML = keys.map(k => {
+      const m = trustMeta(k), p = byKey.get(k);
+      const nums = p ? ` <span style="color:#64748b;font-family:var(--mono);font-size:10.5px">(${p.x.toFixed(0)}% / ${p.y.toFixed(0)}%)</span>` : '';
+      return `<span style="display:inline-flex;align-items:center;gap:5px"><span class="nc-dot" style="background:${m.color};width:8px;height:8px"></span>${esc(m.short || m.name)}${nums}</span>`;
+    }).join('');
+  }
 }
 
 // ==================== INBOUND & ASYMMETRIC ====================
@@ -3817,7 +4032,7 @@ function ingTone(v, isHead) {
 }
 function renderIngress() {
   const ncs = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes : {};
-  const keys = Object.keys(ncs);
+  const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
   const pill = document.getElementById('ing-summary-pill');
   if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${INGRESS.total_shots || 0} shots` : 'runs in progress';
 
@@ -3834,45 +4049,508 @@ function renderIngress() {
     const unreg = rs.reduce((a, r) => a + r[7] * r[8] / 100, 0);
     return shots ? 100 * unreg / shots : null;
   };
-  const cell = (row, pid, head) => {
+  const cell = (row, pid, head, grp, start) => {
+    const cls = `grp-${grp}${start ? ' grp-start' : ''}`;
     const e = row[pid];
-    if (!e) return '<td style="opacity:.4">–</td>';
+    if (!e) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
     const v = head ? e.hl : e.unreg;
     const ci = head ? e.hl_ci : e.ci;
-    if (v == null) return '<td style="opacity:.4">–</td>';
+    if (v == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
     const extra = head && e.unreg > 2 ? ` <small style="opacity:.6;font-weight:400">(${e.unreg.toFixed(0)}% unreg)</small>` : '';
     const tip = `${e.shots} shots, 95% CI ${ci ? ci[0] + '–' + ci[1] + '%' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
-    return `<td title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
+    return `<td class="${cls}" data-grp="${grp}" title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
   };
 
   tb.innerHTML = keys.map(k => {
     const m = trustMeta(k);
     const row = ncs[k];
     const eg = egBase(k);
-    const egHtml = eg == null ? '<td style="opacity:.4">–</td>' : `<td style="${ingTone(eg, false)}">${eg.toFixed(1)}%</td>`;
+    const egHtml = eg == null ? '<td class="grp-egress grp-start" data-grp="egress" style="opacity:.4">–</td>'
+      : `<td class="grp-egress grp-start" data-grp="egress" style="${ingTone(eg, false)}">${eg.toFixed(1)}%</td>`;
     const shots = Object.values(row).reduce((a, e) => a + (e.shots || 0), 0);
     return `<tr>
       <td><span class="nc-dot" style="background:${m.color}"></span><b>${m.name}</b></td>
       <td style="opacity:.75;font-size:12px">${m.principle || ''}</td>
       ${egHtml}
-      ${cell(row, 'in-body-const', false)}
-      ${cell(row, 'in-body-sym', false)}
-      ${cell(row, 'in-body-asym', false)}
-      ${cell(row, 'in-head-sym', true)}
-      ${cell(row, 'in-head-asym', true)}
+      ${cell(row, 'in-body-sym', false, 'sym', true)}
+      ${cell(row, 'in-head-sym', true, 'sym', false)}
+      ${cell(row, 'in-body-const', false, 'asym', true)}
+      ${cell(row, 'in-body-asym', false, 'asym', false)}
+      ${cell(row, 'in-head-asym', true, 'asym', false)}
       <td style="opacity:.75">${shots}</td>
     </tr>`;
   }).join('');
 }
 
+function renderHighPing() {
+  const ncs = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes : {};
+  const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
+  const pill = document.getElementById('hp-summary-pill');
+  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${(HIGHPING.total_shots || 0).toLocaleString('en-US')} shots` : 'runs in progress';
+
+  const tb = document.getElementById('hp-body');
+  const curveEl = document.getElementById('hp-curve-wrap');
+  if (!keys.length) {
+    tb.innerHTML = '<tr><td colspan="12" style="text-align:center;opacity:.6;padding:24px">No high-ping runs (~100 ms / ~150 ms) published yet.</td></tr>';
+    if (curveEl) curveEl.innerHTML = '<div style="text-align:center;opacity:.6;padding:24px;font-size:13px">Chart will appear once high-ping runs finish.</div>';
+    return;
+  }
+
+  const baseBody = (k, netemIdx) => {
+    const rs = (RAW.runs || []).filter(r => r[0] === k && r[1] === 'body' && r[2] === netemIdx && r[3] === 0 && r[5] === 90 && r[8] != null);
+    if (!rs.length) return null;
+    const shots = rs.reduce((a, r) => a + r[7], 0);
+    const unreg = rs.reduce((a, r) => a + r[7] * r[8] / 100, 0);
+    return shots ? 100 * unreg / shots : null;
+  };
+  const cellPct = (e, field, ciField, head, grp, start) => {
+    const cls = `grp-${grp}${start ? ' grp-start' : ''}`;
+    if (!e || e[field] == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
+    const v = e[field], ci = e[ciField];
+    const extra = head && e.unreg > 2 ? ` <small style="opacity:.6;font-weight:400">(${e.unreg.toFixed(0)}% unreg)</small>` : '';
+    const tip = `${e.shots} shots, 95% CI ${ci ? ci[0] + '–' + ci[1] + '%' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
+    return `<td class="${cls}" data-grp="${grp}" title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
+  };
+  const cellSnaps = (e, grp) => {
+    const cls = `grp-${grp}`;
+    if (!e || e.snaps == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
+    const tip = `${e.secs || 0} s measured, 95% CI ${e.ci ? e.ci[0] + '–' + e.ci[1] + '/min' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
+    return `<td class="${cls}" data-grp="${grp}" title="${tip}" style="opacity:.85;font-variant-numeric:tabular-nums">${e.snaps.toFixed(1)}</td>`;
+  };
+
+  tb.innerHTML = keys.map(k => {
+    const m = trustMeta(k);
+    const row = ncs[k];
+    const b42 = baseBody(k, 1);
+    const b42Html = b42 == null ? '<td class="grp-egress grp-start" data-grp="egress" style="opacity:.4">–</td>'
+      : `<td class="grp-egress grp-start" data-grp="egress" style="${ingTone(b42, false)}">${b42.toFixed(1)}%</td>`;
+    const shots = Object.values(row).reduce((a, e) => a + (e.shots || 0), 0);
+    return `<tr>
+      <td><span class="nc-dot" style="background:${m.color}"></span><b>${esc(m.name)}</b></td>
+      <td style="opacity:.75;font-size:12px">${esc(m.principle || '')}</td>
+      ${b42Html}
+      ${cellPct(row.body100, 'unreg', 'ci', false, 'sym', true)}
+      ${cellPct(row.head100, 'hl', 'hl_ci', true, 'sym', false)}
+      ${cellPct(row.miss100, 'ghost', 'ci', false, 'sym', false)}
+      ${cellSnaps(row.move100, 'sym')}
+      ${cellPct(row.body150, 'unreg', 'ci', false, 'asym', true)}
+      ${cellPct(row.head150, 'hl', 'hl_ci', true, 'asym', false)}
+      ${cellPct(row.miss150, 'ghost', 'ci', false, 'asym', false)}
+      ${cellSnaps(row.move150, 'asym')}
+      <td style="opacity:.75">${shots}</td>
+    </tr>`;
+  }).join('');
+
+  // Ping-tier degradation SVG chart (~17 ms -> ~42 ms -> ~100 ms -> ~150 ms)
+  if (curveEl) {
+    const legEl = document.getElementById('hp-curve-legend');
+    const W = 620, H = 260, ml = 46, mr = 24, mt = 16, mb = 36;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const tiers = [
+      { x: 17, lbl: '~17 ms (clean)' },
+      { x: 42, lbl: '~42 ms (25±8)' },
+      { x: 100, lbl: '~100 ms (sym)' },
+      { x: 150, lbl: '~150 ms (sym)' },
+    ];
+    const series = keys.map(k => {
+      const m = trustMeta(k), row = ncs[k];
+      const pts = [
+        [17, baseBody(k, 0)],
+        [42, baseBody(k, 1)],
+        [100, highpingTierDmg(row, '100')],
+        [150, highpingTierDmg(row, '150')],
+      ].filter(([, y]) => y != null);
+      return { k, name: m.short || m.name, color: m.color, pts };
+    }).filter(s => s.pts.length >= 2);
+    const maxY = Math.max(20, Math.ceil(Math.max(...series.flatMap(s => s.pts.map(p => p[1])), 20) / 10) * 10);
+    const sx = x => ml + ((x - 10) / 145) * pw;
+    const sy = y => mt + ph - (Math.min(maxY, y) / maxY) * ph;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
+    for (let i = 0; i <= 4; i++) {
+      const yv = (maxY * i) / 4, yy = sy(yv);
+      svg += `<line x1="${ml}" y1="${yy}" x2="${ml + pw}" y2="${yy}" stroke="rgba(255,255,255,.07)"/>`;
+      svg += `<text x="${ml - 8}" y="${yy + 3.5}" text-anchor="end" fill="#8b8a99" font-size="10.5" font-family="var(--mono)">${Math.round(yv)}%</text>`;
+    }
+    for (const t of tiers) {
+      const xx = sx(t.x);
+      svg += `<line x1="${xx}" y1="${mt}" x2="${xx}" y2="${mt + ph}" stroke="rgba(255,255,255,.06)" stroke-dasharray="3,3"/>`;
+      svg += `<text x="${xx}" y="${mt + ph + 20}" text-anchor="middle" fill="#b4b2c0" font-size="10.5" font-family="var(--mono)">${t.lbl}</text>`;
+    }
+    for (const s of series) {
+      const d = s.pts.map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
+      svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-opacity=".9"/>`;
+      for (const [x, y] of s.pts) {
+        svg += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="3.6" fill="${s.color}"><title>${esc(s.name)} @ ~${x} ms: ${y.toFixed(1)}% dmg lost</title></circle>`;
+      }
+    }
+    svg += '</svg>';
+    curveEl.innerHTML = svg;
+    if (legEl) {
+      const sorted = [...series].sort((a, b) => a.pts[a.pts.length - 1][1] - b.pts[b.pts.length - 1][1]);
+      legEl.innerHTML = sorted.map(s => {
+        const last = s.pts[s.pts.length - 1];
+        return `<span style="display:inline-flex;align-items:center;gap:5px"><span class="nc-dot" style="background:${s.color};width:8px;height:8px"></span>${esc(s.name)} <span style="color:#64748b;font-family:var(--mono);font-size:10.5px">(${last[1].toFixed(1)}%)</span></span>`;
+      }).join('');
+    }
+  }
+}
+
+// Network diagram tooltip templates (shown on hover over ⓘ badges in Network tab headers)
+const NET_DIAGS = {
+  egress: {
+    badge: '1. EGRESS', bcls: 'ing-b-egress', title: 'Standard suite baseline (outbound only)',
+    rtt: '~33.5 ms up · ~8.5 ms down · ~42 ms RTT',
+    up: '+25±8 ms · 0.5% loss', dnLbl: 'no netem', dn: 'clean (~8.5 ms)', dnLine: 'ing-l-cl', dnTip: '', dnPill: 'ing-p-cl',
+    note: '<b>What it feels like:</b> enemy movement arrives cleanly; only your outgoing shots and movement commands are delayed &amp; jittered.',
+  },
+  sym: {
+    badge: '2. SYM', bcls: 'ing-b-sym', title: 'Symmetric (both directions equal)',
+    rtt: '~20.5 ms up · ~20.5 ms down · ~41 ms RTT',
+    up: '+12±4 ms · 0.25% loss', dnLbl: 'ifb0 ingress', dn: '+12±4 ms · 0.25% loss', dnLine: 'ing-l-dn', dnTip: 'ing-tip-lg', dnPill: 'ing-p-dn',
+    note: '<b>What it feels like:</b> same ~41 ms ping as Egress, but jitter &amp; packet loss happen in <b>both</b> directions (realistic normal connection).',
+  },
+  asym: {
+    badge: '3. ASYM', bcls: 'ing-b-asym', title: 'Slow download, faster upload',
+    rtt: '~23.5 ms up · ~38.5 ms down · ~62 ms RTT',
+    up: '+15±4 ms · 0.25% loss', dnLbl: 'ifb0 ingress', dn: '+30±8 ms · 0.5% loss', dnLine: 'ing-l-as', dnTip: 'ing-tip-la', dnPill: 'ing-p-as',
+    note: '<b>What it feels like:</b> enemy replication arrives late &amp; jittery, while your shots reach the server faster. Also tested at 0 jitter (<b>15/30 ms const</b>).',
+  },
+  hp100: {
+    badge: '~100 MS', bcls: 'ing-b-sym', title: 'Distant EU / East Coast (symmetric)',
+    rtt: '~48.5 ms up · ~48.5 ms down · ~97 ms RTT',
+    up: '+40±6 ms · 0.25% loss', dnLbl: 'ifb0 ingress', dn: '+40±6 ms · 0.25% loss', dnLine: 'ing-l-dn', dnTip: 'ing-tip-lg', dnPill: 'ing-p-dn',
+    note: '<b>What it tests:</b> typical cross-continent / suboptimal routing ping where targets move noticeably during RTT.',
+  },
+  hp150: {
+    badge: '~150 MS', bcls: 'ing-b-asym', title: 'Transatlantic / High-ping cap (symmetric)',
+    rtt: '~73.5 ms up · ~73.5 ms down · ~147 ms RTT',
+    up: '+65±8 ms · 0.25% loss', dnLbl: 'ifb0 ingress', dn: '+65±8 ms · 0.25% loss', dnLine: 'ing-l-as', dnTip: 'ing-tip-la', dnPill: 'ing-p-as',
+    note: '<b>What it tests:</b> EU↔US play and server history-buffer limits — many netcodes clamp rewind around 120–200 ms.',
+  },
+};
+function netDiagHtml(key) {
+  const d = NET_DIAGS[key];
+  if (!d) return '';
+  return `<div class="ing-hdr" style="margin-bottom:10px">
+      <div class="ing-htitle"><span class="ing-badge ${d.bcls}">${d.badge}</span> ${d.title}</div>
+      <div class="ing-rtt">${d.rtt}</div>
+    </div>
+    <div class="ing-diag">
+      <div class="ing-node"><div class="ing-nname">Client</div><div class="ing-nsub">Docker</div></div>
+      <div class="ing-lanes">
+        <div class="ing-lane">
+          <div class="ing-lbl"><span><b>UP:</b> shots &amp; move</span><span>eth0 netem</span></div>
+          <div class="ing-arrow"><div class="ing-line ing-l-up"></div><div class="ing-tip-r"></div><div class="ing-pill ing-p-up">${d.up}</div></div>
+        </div>
+        <div class="ing-lane">
+          <div class="ing-lbl"><span><b>DOWN:</b> enemies</span><span>${d.dnLbl}</span></div>
+          <div class="ing-arrow"><div class="ing-tip-l ${d.dnTip}"></div><div class="ing-line ${d.dnLine}"></div><div class="ing-pill ${d.dnPill}">${d.dn}</div></div>
+        </div>
+      </div>
+      <div class="ing-node"><div class="ing-nname">Server</div><div class="ing-nsub">netcup</div></div>
+    </div>
+    <div class="ing-note" style="padding-top:9px">${d.note}</div>`;
+}
+
+// Hover-link table columns & diagram tooltips in Network tab (scoped per section)
+for (const secId of ['sec-inbound', 'sec-highping']) {
+  const sec = document.getElementById(secId);
+  if (!sec) continue;
+  let activeGrp = null, activeDiag = null;
+  const setGrp = g => {
+    if (g === activeGrp) return;
+    activeGrp = g;
+    sec.querySelectorAll('.grp-hi').forEach(el => el.classList.remove('grp-hi'));
+    if (g) sec.querySelectorAll(`[data-grp="${g}"]`).forEach(el => el.classList.add('grp-hi'));
+  };
+  sec.addEventListener('mousemove', e => {
+    const grpHit = e.target.closest('[data-grp]');
+    setGrp(grpHit && sec.contains(grpHit) ? grpHit.dataset.grp : null);
+    const diagHit = e.target.closest('[data-diag]');
+    if (diagHit && sec.contains(diagHit)) {
+      const k = diagHit.dataset.diag;
+      tt.classList.add('wide');
+      showTip(e, netDiagHtml(k));
+      activeDiag = k;
+    } else if (activeDiag) {
+      activeDiag = null;
+      tt.classList.remove('wide');
+      hideTip();
+    }
+  });
+  sec.addEventListener('mouseleave', () => {
+    setGrp(null);
+    if (activeDiag) { activeDiag = null; tt.classList.remove('wide'); hideTip(); }
+  });
+}
+
+// Weapon chip-grid picker popover
+(() => {
+  const btn = document.getElementById('wp-pick-btn');
+  const pop = document.getElementById('wp-pick-pop');
+  if (!btn || !pop) return;
+  const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!pop.hidden) { close(); return; }
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    const pw = pop.offsetWidth || 390, ph = pop.offsetHeight || 200;
+    let left = Math.min(r.left, window.innerWidth - pw - 10);
+    if (left < 10) left = 10;
+    let top = r.bottom + 6;
+    if (top + ph > window.innerHeight - 10 && r.top > ph + 10) top = r.top - ph - 6;
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  });
+  pop.addEventListener('click', e => { if (e.target.closest('[data-wpg]')) close(); });
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) close(); });
+})();
+
+// ==================== GLOBAL NETCODE MULTI-SELECT ====================
+(() => {
+  const pop = document.getElementById('nc-ms-pop');
+  const listEl = document.getElementById('nc-ms-list');
+  const cntEl = document.getElementById('nc-ms-count');
+  if (!pop || !listEl) return;
+  let anchorBtn = null;
+
+  const allKeys = () => {
+    const seen = new Set();
+    const out = [];
+    for (const r of GLOBAL_OVERVIEW.rows) { if (!seen.has(r.nk)) { seen.add(r.nk); out.push(r.nk); } }
+    for (const k of WP_NC) { if (!seen.has(k)) { seen.add(k); out.push(k); } }
+    for (const n of NC_LIST) { if (!seen.has(n.key)) { seen.add(n.key); out.push(n.key); } }
+    return out;
+  };
+  const syncButtons = () => {
+    const ks = allKeys(), shown = ks.filter(k => !ncHidden.has(k)).length, filtered = ncHidden.size > 0;
+    document.querySelectorAll('[data-nc-ms]').forEach(b => {
+      b.classList.toggle('filtered', filtered);
+      b.innerHTML = filtered
+        ? `Netcodes (${shown}/${ks.length}) <span class="chev">▾</span>`
+        : `Netcodes (${ks.length}) <span class="chev">▾</span>`;
+    });
+    if (cntEl) cntEl.textContent = `${shown}/${ks.length} shown`;
+  };
+  const rerenderActive = () => {
+    syncButtons();
+    if (state.tab === 'lg') { renderOverview(); renderScenarios(); }
+    else if (state.tab === 'weapons') renderWeapons();
+    else if (state.tab === 'trust') renderTrust();
+    else if (state.tab === 'network') { renderIngress(); renderHighPing(); }
+  };
+  const renderList = () => {
+    const ks = allKeys();
+    listEl.innerHTML = ks.map(k => {
+      const m = trustMeta(k), on = !ncHidden.has(k);
+      return `<label class="nc-ms-item${on ? '' : ' off'}">
+        <input type="checkbox" data-ncms-k="${esc(k)}" ${on ? 'checked' : ''}>
+        <span class="nc-dot" style="background:${m.color};width:8px;height:8px;flex-shrink:0"></span>
+        <span>${esc(m.short || m.name)}</span>
+      </label>`;
+    }).join('');
+    syncButtons();
+  };
+  const closePop = () => {
+    pop.hidden = true;
+    if (anchorBtn) { anchorBtn.setAttribute('aria-expanded', 'false'); anchorBtn = null; }
+  };
+  const openPop = btn => {
+    if (anchorBtn === btn && !pop.hidden) { closePop(); return; }
+    anchorBtn = btn;
+    renderList();
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    const pw = pop.offsetWidth || 248, ph = pop.offsetHeight || 320;
+    let left = Math.min(r.left, window.innerWidth - pw - 10);
+    if (left < 10) left = 10;
+    let top = r.bottom + 6;
+    if (top + ph > window.innerHeight - 10 && r.top > ph + 10) top = r.top - ph - 6;
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  };
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-nc-ms]');
+    if (btn) { e.stopPropagation(); openPop(btn); return; }
+    if (!pop.hidden && !pop.contains(e.target)) closePop();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) closePop(); });
+  listEl.addEventListener('change', e => {
+    const inp = e.target.closest('input[data-ncms-k]');
+    if (!inp) return;
+    const k = inp.dataset.ncmsK, ks = allKeys();
+    if (inp.checked) {
+      ncHidden.delete(k);
+    } else {
+      const remaining = ks.filter(x => x !== k && !ncHidden.has(x)).length;
+      if (remaining < 1) { inp.checked = true; return; }
+      ncHidden.add(k);
+    }
+    inp.closest('.nc-ms-item')?.classList.toggle('off', !inp.checked);
+    rerenderActive();
+  });
+  pop.addEventListener('click', e => {
+    const act = e.target.closest('[data-ncms-act]')?.dataset.ncmsAct;
+    if (!act) return;
+    const ks = allKeys();
+    ncHidden.clear();
+    if (act === 'top5') {
+      const keep = new Set(ks.slice(0, 5));
+      ks.forEach(k => { if (!keep.has(k)) ncHidden.add(k); });
+    }
+    renderList();
+    rerenderActive();
+  });
+  syncButtons();
+})();
+
+// ==================== UNIFIED PAGE DOCUMENTATION MODAL ====================
+const PAGE_DOCS = {
+  results: {
+    title: 'About the Results ranking & testbed',
+    sections: [
+      { h: 'Testbed architecture (real internet, not localhost)', ul: [
+        '<b>Server:</b> isolated UT2004 (OldUnreal 3374) dedicated server running on a <b>netcup VPS</b> in Germany (4 parallel bench instances, unlisted UDP ports, 90 Hz and 120 Hz tickrate).',
+        '<b>Clients:</b> real UT2004 3374 Linux clients running headless (null renderer + Xvfb) inside isolated Docker containers on a home fiber connection (~17 ms real RTT, ~8.5 ms each way).',
+        '<b>Network shaping:</b> Linux <code>tc netem</code> is applied inside each client container on <code>eth0</code> (outbound) and <code>ifb0</code> (inbound) on top of the real ~17 ms route.',
+        '<b>Repeatability:</b> every netcode runs the exact same 155 scenarios (240 seconds each, identical random movement seeds and weapon profiles) so results compare run-for-run.'
+      ]},
+      { h: 'How the 0–100 score is calculated', ul: [
+        '<b>Each metric → 0–100 pts:</b> <code>100</code> is ideal (0% lost damage, 0% inbound loss, 0% high-ping loss, 0% ghost hits, 0% fake hits, smoothest movement). <code>0</code> is the Stock UT2004 baseline (smoothness: 20% more snaps than the smoothest netcode).',
+        '<b>Default weights (Weighted):</b> Dmg lost ×4 (40%), Network ×2 (20% — combined Inbound + High ping), Fake hits ×2 (20%), Ghost hits ×1 (10%), Smoothness ×1 (10%). Switch to <b>Unweighted (1×)</b> or <b>Custom</b> at the top of the table anytime.',
+        '<b>Exploit penalty mode:</b> toggle between <i>Incl. exploit penalty</i> (competitive default) and <i>Honest clients only</i> (sets Fake hits weight to 0).'
+      ]},
+      { h: 'Statistical rigor', p: 'Every percentage uses 95% Wilson confidence intervals (and Poisson intervals for snaps/min), widened by measured run-to-run overdispersion (<code>φ</code>) so random burst noise is never mistaken for a real netcode difference.' }
+    ]
+  },
+  lg: {
+    title: 'About Hitreg & Move (Lightning Gun)',
+    sections: [
+      { h: 'How the server & clients run', ul: [
+        '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; every server hit and rewind decision is logged.',
+        '<b>Shooter client (Docker, home):</b> connects over the real ~17 ms path with <code>tc netem</code> shaping, tracks the target\'s body or animated head bone each frame, and fires only when its own local client trace hits.',
+        '<b>Target:</b> either a <b>live second UT2004 client</b> (<code>BenchTarget</code> in its own Docker container with the same netem profile) or a scripted server-side bot (<code>NBTarget</code>), both executing deterministic seeded strafe/dodge/jump patterns.',
+        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per hit scenario and 8 seeds per movement scenario.'
+      ]},
+      { h: 'What each metric measures', ul: [
+        '<b>Damage lost (%):</b> honest client-seen hits that the server failed to register, plus headshots that the server downgraded to body hits.',
+        '<b>Ghost hits (%):</b> shots deliberately aimed just beside the target (a clean miss on the shooter\'s screen) that the server wrongly counted as hits.',
+        '<b>Smoothness (snaps/min):</b> in movement runs, a second client runs scripted TAM dodge/strafe combos while an observer client counts visible position corrections ≥ 10 UU per minute.',
+        '<b>Shooter movement:</b> in moving-shooter scenarios, <code>NBMoveInteraction</code> drives continuous strafing and dodging through real client prediction and <code>ServerMove</code> RPCs.'
+      ]},
+      { h: 'Network profiles', p: 'Covers Clean link (~17 ms real RTT), Jitter (+25±8 ms normal, 0.5% loss outbound → ~42 ms RTT), Bad (+30±15 ms pareto, 1% bursty loss outbound → ~47 ms RTT), and symmetric High Ping (~100 ms and ~150 ms RTT). Use the filters and <b>Netcodes ▾</b> multi-select to slice any combination.' }
+    ]
+  },
+  weapons: {
+    title: 'About the Weapons benchmark',
+    sections: [
+      { h: 'How every weapon is tested', ul: [
+        '<b>Scope:</b> all 15 UT2004 weapons and 22 fire modes — hitscan (LG, Sniper, Shock beam, Minigun, AR), projectiles (Rocket, Rocket spread, Flak chunks &amp; shell, Shock core, Link plasma, Bio, Mine, Grenade, AVRiL, Redeemer), splash at feet, self-knockback (rocket/shield jump), enemy knockback, Shield Gun block angle, Shock combos, and Translocator.',
+        '<b>Setup:</b> same isolated netcup VPS (90 Hz) and headless Docker UT2004 client on home fiber, 240 seconds per run under two degraded profiles: <b>25±8 ms · 0.5% loss</b> and <b>30±15 ms pareto · 1% bursty loss</b> (62 runs per netcode).',
+        '<b>Target:</b> deterministic moving bot for weapon accuracy/projectile sync, and a live second client for enemy knockback (<code>knock</code>) so real client movement corrections are measured.'
+      ]},
+      { h: 'What is measured per weapon', ul: [
+        '<b>Hitscan:</b> client-seen vs. server-registered hits, headshot drops, and ghost hits on near misses.',
+        '<b>Projectiles:</b> spawn latency (client fire → server spawn), client/server trajectory angle error, end-point divergence (UU), direct-hit agreement, splash damage ratio, and phantom/server-only projectiles.',
+        '<b>Specials:</b> Shock combo detonation sync, Shield Gun protection angle, own/enemy knockback parity, and Translocator beacon sync.'
+      ]},
+      { h: 'Reading the colors &amp; winners', p: '<b>Green (✓)</b> = measurably best (95% CI does not overlap behind netcodes). <b>Red</b> = measurably behind the leader. <b>Pale</b> = best/worst raw value, but within statistical noise. Click any row to expand all underlying metrics, or use <b>Weapon ▾</b> and <b>Netcodes ▾</b> to filter (winners recalculate live).' }
+    ]
+  },
+  trust: {
+    title: 'About Client trust (lying-client stress test)',
+    sections: [
+      { h: 'Why this test exists', p: 'Client-side anti-cheat (like AntiTCC) blocks modified <code>.u</code> packages and public UnrealScript cheats, but it is a user-mode scanner — a private native memory hook or external network proxy can still forge hit/headshot RPC parameters before sending them. This test measures what the <b>server</b> accepts when a client lies.' },
+      { h: 'How the test runs', ul: [
+        '<b>Server &amp; client:</b> same netcup VPS (90 Hz) and Docker UT2004 client with 25±8 ms · 0.5% loss outbound netem (240 s per scenario). The netcode\'s own server and client classes run unmodified; the bench harness aims off-target and spoofs the local hit target.',
+        '<b>Fake headshot:</b> aims honestly at the body at fixed gaps (12, 18, 24, 32, 42 UU below the real head bone) while claiming a headshot.',
+        '<b>Fake hit above (spatial):</b> aims 5–100 UU vertically above a walking target (outside its horizontal strafe trail) to isolate pure hitbox inflation.',
+        '<b>Fake hit beside (±time):</b> aims 5–100 UU horizontally beside a strafing target to measure how much a liar gains from server ±time-search + spatial tolerance.',
+        '<b>Wallbang:</b> places a solid wall between shooter and target while the client claims a hit.'
+      ]},
+      { h: 'How to read the charts', p: '<b>Left chart:</b> acceptance rate vs. miss distance (UU) — lower and steeper drop-off means stricter server validation. <b>Right chart:</b> trade-off between honest headshots dropped (X) and fake headshots accepted (Y); bottom-left <b>(0%, 0%)</b> is ideal. Unmodified honest players never trigger these fake hits.' }
+    ]
+  },
+  network: {
+    title: 'About Network tests (Inbound, Asym & High Ping)',
+    sections: [
+      { h: 'Why outbound-only shaping isn\'t enough', p: 'On a real internet connection, packets experience latency, jitter, and loss in <b>both</b> directions. Outbound-only shaping delays your shots to the server while enemy positions arrive cleanly. Here we shape <b>both directions</b> inside each client Docker container: <b>UP</b> (shots &amp; movement) via <code>eth0</code> egress netem, and <b>DOWN</b> (enemy position replication) via <code>ifb0</code> ingress netem, on top of the real ~17 ms home-to-netcup path (~8.5 ms each way).' },
+      { h: 'Setup', ul: [
+        '<b>Server:</b> netcup VPS at 90 Hz (Lightning Gun, 240 s per run).',
+        '<b>Both players shaped:</b> shooter (<code>Bench</code>) and live human target (<code>BenchTarget</code>) run in separate Docker containers, both shaped with the exact same UP/DOWN netem profile.'
+      ]},
+      { h: 'Inbound &amp; Asymmetric profiles (~41–62 ms RTT)', ul: [
+        '<b>1. Egress (baseline):</b> +25±8 ms, 0.5% loss UP / clean DOWN (~42 ms RTT).',
+        '<b>2. Sym:</b> +12±4 ms, 0.25% loss UP &amp; DOWN (~41 ms RTT) — same ping as baseline, but jitter/loss hit enemy replication too.',
+        '<b>3. Asym:</b> +15±4 ms, 0.25% loss UP / +30±8 ms, 0.5% loss DOWN (~62 ms RTT), plus a zero-jitter <b>15/30 ms const</b> run to separate pure path asymmetry from jitter.'
+      ]},
+      { h: 'High Ping profiles (~100 ms &amp; ~150 ms RTT)', ul: [
+        '<b>~100 ms sym:</b> +40±6 ms, 0.25% loss UP &amp; DOWN (~97 ms RTT) — distant EU / cross-region links.',
+        '<b>~150 ms sym:</b> +65±8 ms, 0.25% loss UP &amp; DOWN (~147 ms RTT) — transatlantic play, exposing server history-buffer limits and rewind caps (typically 120–200 ms).',
+        '<b>Measured at both tiers:</b> body unreg, headshot drop, ghost hits on near misses, and movement snaps/min. Hover any <b>ⓘ</b> header badge for its UP/DOWN packet diagram.'
+      ]}
+    ]
+  },
+  netcodes: {
+    title: 'About Netcodes & benchmark coverage',
+    sections: [
+      { h: 'How netcodes are prepared &amp; run', ul: [
+        '<b>Identical environment:</b> every netcode runs on the same UT2004 3374 server (netcup VPS) and client binaries (home Docker containers), using each mod\'s standard competitive configuration.',
+        '<b>Full benchmark workload:</b> 155 automated runs × 240 seconds (~10.3 hours of game time per netcode, ~2.9 hours wall-clock across 4 parallel bench instances).'
+      ]},
+      { h: 'What each coverage bar counts', ul: [
+        '<b>Hitreg (76):</b> core Lightning Gun hitreg (body, head, near miss, still &amp; moving shooter, bot &amp; live client) and movement smoothness at 90 Hz.',
+        '<b>Weapons (62):</b> all 15 weapons / 22 fire modes under jitter and bursty-loss links.',
+        '<b>Trust (4):</b> the 4 lying-client server-validation scenarios.',
+        '<b>Inbound (5):</b> symmetric &amp; asymmetric bidirectional jitter and constant-asymmetry runs.',
+        '<b>High ping (8):</b> symmetric ~100 ms and ~150 ms RTT runs (body, head, miss, move).'
+      ]},
+      { h: 'Version updates', p: 'When a new netcode version is queued, the previous complete results stay published (marked as outdated) until the new version finishes its full benchmark. Spotted a newer release or missing netcode? Use the report form at the bottom.' }
+    ]
+  }
+};
+(() => {
+  const modal = document.getElementById('doc-modal');
+  const titleEl = document.getElementById('doc-title');
+  const bodyEl = document.getElementById('doc-body');
+  const closeBtn = document.getElementById('doc-close');
+  const howLink = document.getElementById('doc-how-link');
+  if (!modal) return;
+  const ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  const close = () => { modal.hidden = true; };
+  const open = key => {
+    const d = PAGE_DOCS[key];
+    if (!d) return;
+    titleEl.innerHTML = ico + esc(d.title);
+    bodyEl.innerHTML = d.sections.map(s => `<div class="doc-sec"><h4>${esc(s.h)}</h4>${s.p ? `<p>${s.p}</p>` : ''}${s.ul ? `<ul>${s.ul.map(li => `<li>${li}</li>`).join('')}</ul>` : ''}</div>`).join('');
+    modal.hidden = false;
+  };
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-doc]');
+    if (btn) { e.preventDefault(); open(btn.dataset.doc); return; }
+    if (e.target === modal) close();
+  });
+  closeBtn?.addEventListener('click', close);
+  howLink?.addEventListener('click', e => { e.preventDefault(); close(); showTab('how', true); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+})();
+
 // ==================== TABS ====================
-const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', ingress: 'inbound', how: 'how-it-works', netcodes: 'netcodes', agents: 'ai-agents' };
-const TAB_ALIAS = { 'lightning-gun': 'lg', 'all-weapons': 'weapons' };
+const TAB_HASH = { results: '', weapons: 'weapons', lg: 'lag-test', trust: 'client-trust', network: 'network', how: 'how-it-works', netcodes: 'netcodes', agents: 'ai-agents' };
+const TAB_ALIAS = { 'lightning-gun': 'lg', 'all-weapons': 'weapons', 'inbound': 'ingress', 'high-ping': 'highping' };
 function tabFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   return TAB_ALIAS[h] || (h && Object.keys(TAB_HASH).find(t => TAB_HASH[t] === h)) || 'results';
 }
 function showTab(tab, push) {
+  let scrollTo = null;
+  if (tab === 'ingress') { tab = 'network'; scrollTo = 'sec-inbound'; }
+  else if (tab === 'highping') { tab = 'network'; scrollTo = 'sec-highping'; }
   if (!(tab in TAB_HASH)) tab = 'results';
   state.tab = tab;
   const nav = document.querySelector('.nav');
@@ -3886,13 +4564,21 @@ function showTab(tab, push) {
   if (tab === 'lg') { renderOverview(); renderScenarios(); }
   if (tab === 'weapons') renderWeapons();
   if (tab === 'trust') renderTrust();
-  if (tab === 'ingress') renderIngress();
+  if (tab === 'network') { renderIngress(); renderHighPing(); }
   if (tab === 'netcodes') renderNetcodes();
   if (push) {
     const url = TAB_HASH[tab] ? '#' + TAB_HASH[tab] : location.pathname + location.search;
     try { if (tabFromHash() !== tab || (TAB_HASH[tab] && location.hash !== url)) history.pushState(null, '', url); } catch (_) { /* file:// */ }
-    const top = nav.getBoundingClientRect().top;
-    if (top < 0) window.scrollBy(0, top - 8);
+    if (scrollTo) {
+      const el = document.getElementById(scrollTo);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      const top = nav.getBoundingClientRect().top;
+      if (top < 0) window.scrollBy(0, top - 8);
+    }
+  } else if (scrollTo) {
+    const el = document.getElementById(scrollTo);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
   }
 }
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
@@ -3920,7 +4606,7 @@ document.querySelectorAll('#rk-mode-btns .btn-chip').forEach(b => {
   });
 });
 function syncRkWeightInputs() {
-  ['dmg', 'inb', 'ghost', 'snaps', 'trust'].forEach(k => {
+  ['dmg', 'net', 'ghost', 'snaps', 'trust'].forEach(k => {
     const el = document.getElementById('rkw-' + k);
     if (el) el.value = rkCustomWeights[k];
   });
@@ -3934,7 +4620,7 @@ document.querySelectorAll('#rk-weight-btns .btn-chip').forEach(b => {
     renderResults();
   });
 });
-['dmg', 'inb', 'ghost', 'snaps', 'trust'].forEach(k => {
+['dmg', 'net', 'ghost', 'snaps', 'trust'].forEach(k => {
   const el = document.getElementById('rkw-' + k);
   if (el) el.addEventListener('input', e => {
     rkCustomWeights[k] = Math.max(0, Math.min(10, parseFloat(e.target.value) || 0));

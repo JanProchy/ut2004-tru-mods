@@ -31,9 +31,10 @@ def parse(path: Path, text: str | None = None) -> tuple[list[dict], list[str]]:
             if not text.startswith("label "):   # the column header
                 notes.append(text)
             continue
-        f = shlex.split(line) + [""] * 10
+        f = shlex.split(line) + [""] * 12
         rows.append({"label": f[0], "mode": f[1], "aim": f[2], "netem": f[3], "seed": int(f[4] or 1), "package": f[5],
-                     "move": int(f[6]) if f[6] else None, "target": f[7] or "bot", "tick": int(f[8] or 90), "weapon": f[9] or "lg"})
+                     "move": int(f[6]) if f[6] else None, "target": f[7] or "bot", "tick": int(f[8] or 90), "weapon": f[9] or "lg",
+                     "netem_in": f[10], "target_in": f[11]})
     return rows, notes
 
 

@@ -122,7 +122,13 @@ def metric_pts(m: str, v: float, have: list[dict]) -> float:
     return max(0, 100 * (1 - v / ref)) if ref > 0 else 100
 
 
+def is_high_ping_run(r: dict) -> bool:
+    netem = r.get("netem") or ""
+    return "40ms" in netem or "65ms" in netem
+
+
 def lag_overview(runs: list[dict], lineup: dict) -> tuple[list[dict], dict]:
+    runs = [r for r in runs if not is_high_ping_run(r)]
     pooled = {}
     for m in WEIGHTS:
         scen = by_scenario(runs, m)

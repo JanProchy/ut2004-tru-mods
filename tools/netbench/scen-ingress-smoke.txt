@@ -1,0 +1,36 @@
+# Ingress netem smoke test: compares egress-only vs symmetric vs asymmetric slow-down/fast-up
+# Tests whether delayed/jittery inbound replication (server->client) spikes unregs/dropped headshots.
+# Columns: label mode aim netem_up seed package move target_up tick weapon netem_down target_down
+#
+# Profiles (added on top of the real ~17 ms symmetric path):
+#   egress: up 25±8ms 0.5% loss, down none                              (~42 ms RTT, slow-up / fast-down — current harness)
+#   sym:    up 12±4ms 0.25% loss, down 12±4ms 0.25% loss                (~41 ms RTT, symmetric both ways)
+#   asym:   up 15±4ms 0.25% loss, down 30±8ms 0.5% loss                 (~62 ms RTT, slow-down / fast-up — delayed replication)
+
+trunet-in-body-egress  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'   121  TRUUTComp_t57                     ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+trunet-in-body-sym     newnet  body  'delay 12ms 4ms distribution normal loss 0.25%'  121  TRUUTComp_t57                     ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+trunet-in-body-asym    newnet  body  'delay 15ms 4ms distribution normal loss 0.25%'  121  TRUUTComp_t57                     ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+trunet-in-head-egress  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'   126  TRUUTComp_t57                     ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+trunet-in-head-sym     newnet  head  'delay 12ms 4ms distribution normal loss 0.25%'  126  TRUUTComp_t57                     ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+trunet-in-head-asym    newnet  head  'delay 15ms 4ms distribution normal loss 0.25%'  126  TRUUTComp_t57                     ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+
+ws-in-body-egress      newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'   121  WSUTComp_V34                      ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+ws-in-body-sym         newnet  body  'delay 12ms 4ms distribution normal loss 0.25%'  121  WSUTComp_V34                      ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+ws-in-body-asym        newnet  body  'delay 15ms 4ms distribution normal loss 0.25%'  121  WSUTComp_V34                      ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+ws-in-head-egress      newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'   126  WSUTComp_V34                      ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+ws-in-head-sym         newnet  head  'delay 12ms 4ms distribution normal loss 0.25%'  126  WSUTComp_V34                      ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+ws-in-head-asym        newnet  head  'delay 15ms 4ms distribution normal loss 0.25%'  126  WSUTComp_V34                      ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+
+hexed-in-body-egress   newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'   121  HexedNETv10.MutHexedNET           ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+hexed-in-body-sym      newnet  body  'delay 12ms 4ms distribution normal loss 0.25%'  121  HexedNETv10.MutHexedNET           ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+hexed-in-body-asym     newnet  body  'delay 15ms 4ms distribution normal loss 0.25%'  121  HexedNETv10.MutHexedNET           ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+hexed-in-head-egress   newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'   126  HexedNETv10.MutHexedNET           ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+hexed-in-head-sym      newnet  head  'delay 12ms 4ms distribution normal loss 0.25%'  126  HexedNETv10.MutHexedNET           ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+hexed-in-head-asym     newnet  head  'delay 15ms 4ms distribution normal loss 0.25%'  126  HexedNETv10.MutHexedNET           ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+
+utc20-in-body-egress   newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'   121  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+utc20-in-body-sym      newnet  body  'delay 12ms 4ms distribution normal loss 0.25%'  121  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+utc20-in-body-asym     newnet  body  'delay 15ms 4ms distribution normal loss 0.25%'  121  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+utc20-in-head-egress   newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'   126  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 25ms 8ms distribution normal loss 0.5%'   90  lg  ""  ""
+utc20-in-head-sym      newnet  head  'delay 12ms 4ms distribution normal loss 0.25%'  126  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+utc20-in-head-asym     newnet  head  'delay 15ms 4ms distribution normal loss 0.25%'  126  UTCompv20.UTCompv20_MutUTComp__nn ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'

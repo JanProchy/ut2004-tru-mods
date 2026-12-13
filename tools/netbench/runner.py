@@ -26,9 +26,12 @@ HERE = Path(__file__).resolve().parent
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
-FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"), ("aim", r"body|head|miss|move|feet|self|block|knock"), ("netem", r"[A-Za-z0-9 .%]{0,120}"),
+FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"),
+          ("aim", r"body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye"),
+          ("netem", r"[A-Za-z0-9 .%]{0,120}"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
-          ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}")]
+          ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}"),
+          ("netem_in", r"[A-Za-z0-9 .%]{0,120}"), ("target_in", r"[A-Za-z0-9 .%]{0,120}")]
 STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
 
 
@@ -79,7 +82,7 @@ def retired_suite_job(job: dict) -> str | None:
     suites = [p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")]
     slugs = {n["slug"] for n in json.loads((HERE / "lineup.json").read_text())["netcodes"]}
     for s in suites:
-        m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|missing))?", str(job.get("set") or ""))
+        m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|trust|inbound|missing))?", str(job.get("set") or ""))
         # <suite>-<slug>-<anything> (e.g. std1-ncp-smoke) is a hand-made set of a current netcode, not a retired one
         if m and m.group(1) not in slugs and not any(m.group(1).startswith(sl + "-") for sl in slugs):
             return f"netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
