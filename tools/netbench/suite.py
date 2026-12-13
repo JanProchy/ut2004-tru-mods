@@ -21,7 +21,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RESULTS = Path(os.environ.get("OUT", Path.home() / "netbench-results"))
 DEFAULT = "std1"
-PARTS = ("lag", "weapons")
+PARTS = ("lag", "weapons", "trust", "inbound")
+
+
+def row_part(rid: str) -> str:
+    if rid.startswith("lag-"):
+        return "lag"
+    if rid.startswith("lie-"):
+        return "trust"
+    if rid.startswith("in-"):
+        return "inbound"
+    return "weapons"
 
 
 def load_suite(name: str = DEFAULT) -> dict:
@@ -35,16 +45,34 @@ def load_suite(name: str = DEFAULT) -> dict:
             continue
         if not line.strip():
             continue
-        f = shlex.split(line)
+        f = shlex.split(line) + ["", ""]
         rows.append({"id": f[0], "aim": f[1], "netem": f[2], "seed": int(f[3]), "move": f[4], "target": f[5],
-                     "tick": int(f[6]), "weapon": f[7], "part": "lag" if f[0].startswith("lag-") else "weapons"})
+                     "tick": int(f[6]), "weapon": f[7], "netem_in": f[8], "target_in": f[9], "part": row_part(f[0])})
     if head.get("name") != name or not head.get("secs"):
         raise SystemExit(f"{path}: header needs '# name: {name}' and '# secs: N'")
     return {"name": name, "secs": int(head["secs"]), "rows": rows}
 
 
+META_OVERRIDE_FIELDS = ("name", "short", "color", "author", "version", "principle", "desc")
+
+
 def load_lineup() -> list[dict]:
-    return json.loads((HERE / "lineup.json").read_text())["netcodes"]
+    items = json.loads((HERE / "lineup.json").read_text())["netcodes"]
+    meta_file = os.environ.get("NETCODE_META_FILE", "")
+    if meta_file:
+        try:
+            ov = json.loads(Path(meta_file).read_text())
+            if isinstance(ov, dict):
+                for n in items:
+                    patch = ov.get(n.get("key"))
+                    if isinstance(patch, dict):
+                        for f in META_OVERRIDE_FIELDS:
+                            val = patch.get(f)
+                            if isinstance(val, str) and val.strip():
+                                n[f] = val.strip()
+        except (OSError, ValueError):
+            pass
+    return items
 
 
 def netcode(lineup: list[dict], which: str) -> dict:
@@ -63,6 +91,8 @@ def matches(r: dict, row: dict, secs: int) -> bool:
     return (label.endswith("-" + row["id"]) and r.get("aim") == row["aim"] and (r.get("netem") or "") == row["netem"]
             and (r.get("target") or "bot") == row["target"] and int(r.get("tick") or 90) == row["tick"]
             and (r.get("weapon") or "lg") == row["weapon"] and str(r.get("move") or "") == row["move"]
+            and (r.get("netem_in") or "") == (row.get("netem_in") or "")
+            and (r.get("target_in") or "") == (row.get("target_in") or "")
             and int(r.get("secs") or 0) == secs and ("seed" not in r or int(r["seed"]) == row["seed"]))
 
 
@@ -139,10 +169,10 @@ def scenario_rows(suite: dict, n: dict, only: str = "all", idx: dict | None = No
     elif only == "missing":
         rows = [r for r in rows if not pick(idx or {}, n, r["id"])]
     elif only != "all":
-        raise SystemExit(f"--only: all, lag, weapons or missing, not {only!r}")
+        raise SystemExit(f"--only: all, {', '.join(PARTS)} or missing, not {only!r}")
     return [{"label": f"{n['slug']}-{r['id']}", "mode": n["mode"], "aim": r["aim"], "netem": r["netem"], "seed": r["seed"],
              "package": n["package"] if n["mode"] == "newnet" else "", "move": r["move"], "target": r["target"],
-             "tick": r["tick"], "weapon": r["weapon"]} for r in rows]
+             "tick": r["tick"], "weapon": r["weapon"], "netem_in": r.get("netem_in", ""), "target_in": r.get("target_in", "")} for r in rows]
 
 
 def split(rows: list, parts: int = 4) -> list[list]:
@@ -152,8 +182,8 @@ def split(rows: list, parts: int = 4) -> list[list]:
 
 def scenario_file(rows: list[dict], title: str) -> str:
     q = lambda v: shlex.quote(str(v)) if str(v) else '""'  # noqa: E731
-    cols = ("label", "mode", "aim", "netem", "seed", "package", "move", "target", "tick", "weapon")
-    return "\n".join([f"# {title}", "# " + "  ".join(cols)] + ["  ".join(q(r[c]) for c in cols) for r in rows]) + "\n"
+    cols = ("label", "mode", "aim", "netem", "seed", "package", "move", "target", "tick", "weapon", "netem_in", "target_in")
+    return "\n".join([f"# {title}", "# " + "  ".join(cols)] + ["  ".join(q(r.get(c, "")) for c in cols) for r in rows]) + "\n"
 
 
 def main(argv: list[str]) -> int:

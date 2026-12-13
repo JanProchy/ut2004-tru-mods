@@ -38,6 +38,25 @@ for pat, fl in ((r"^const RAW = \{.*\};$", re.M),
 new.write_text(s)
 EOF
 fi
+# Netcode metadata overrides from ut-admin (name, short, color, author, version, principle, desc)
+META_FILE="$STATE/meta.json"
+python3 -I - "$META_FILE" <<'EOF'
+import json, os, sys, urllib.request
+from pathlib import Path
+meta_f = Path(sys.argv[1])
+url = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
+tok_f = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
+if url and tok_f.exists():
+    try:
+        req = urllib.request.Request(f"{url}/api/runner/meta", headers={"Authorization": f"Bearer {tok_f.read_text().strip()}"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            meta = json.loads(r.read().decode()).get("meta")
+            if isinstance(meta, dict):
+                meta_f.write_text(json.dumps(meta, ensure_ascii=False))
+    except Exception as e:
+        print(f"publish: meta fetch failed (keeping previous overrides): {e}", file=sys.stderr)
+EOF
+export NETCODE_META_FILE="$META_FILE"
 python3 -I "$HERE/showcase-lag.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --html "$NEW" || true
