@@ -1,0 +1,6 @@
+[Unit]
+Description=Netbench live feed: is the bench running and when it is done (/live/netbench.json on therealunreal.net)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.t3/projects/ut2004-tru-mods/tools/netbench/live-status.py

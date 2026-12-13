@@ -417,6 +417,27 @@
   .doc-foot { padding: 11px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--text-faint); background: rgba(255,255,255,0.015); }
   .doc-foot a { color: var(--ice); text-decoration: none; font-weight: 600; }
   .doc-foot a:hover { text-decoration: underline; }
+  /* live run notice (/live/netbench.json, tools/netbench/live-status.py) */
+  .live-pill {
+    appearance: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    border: 1px solid rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); color: #fde68a;
+    padding: 7px 12px; border-radius: 99px; font-family: var(--mono); font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .live-pill:hover { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.7); color: #fff; }
+  .live-pill[hidden] { display: none; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); animation: live-pulse 1.8s infinite; flex-shrink: 0; }
+  @keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); } 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+  .doc-modal.live-modal { max-width: 520px; }
+  .live-modal .doc-head h3 { color: #fde68a; }
+  .live-prog { display: flex; flex-direction: column; gap: 6px; }
+  .live-prog .track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .live-prog .fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 99px; transition: width .4s; }
+  .live-prog small { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); }
+  .live-eta { font-size: 15px; color: var(--text); }
+  .live-eta b { color: #fff; }
+  .live-ok { appearance: none; border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.14); color: #fff; padding: 7px 16px; border-radius: 8px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+  .live-ok:hover { background: rgba(251, 191, 36, 0.26); }
   .hp-curve-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, 1fr); gap: 20px; align-items: start; }
   @media (max-width: 960px) { .hp-curve-grid { grid-template-columns: minmax(0, 1fr); } }
   .hp-explain { background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
@@ -925,6 +946,25 @@
   </div>
 </div>
 
+<div class="doc-backdrop" id="live-modal" hidden role="dialog" aria-modal="true" aria-labelledby="live-title">
+  <div class="doc-modal live-modal">
+    <div class="doc-head">
+      <h3 id="live-title"><span class="live-dot"></span>The benchmark is running right now</h3>
+      <button type="button" class="doc-close" id="live-close" aria-label="Close">×</button>
+    </div>
+    <div class="doc-body">
+      <p style="margin:0">A batch of benchmark runs is in progress. The results on this page update live: about every 30 minutes the page is rebuilt with the runs finished so far, so some numbers can still move until the batch is done.</p>
+      <div class="live-prog"><div class="track"><div class="fill" id="live-fill" style="width:0%"></div></div><small id="live-count"></small></div>
+      <div class="live-eta" id="live-eta"></div>
+      <p style="margin:0">For the most consistent numbers, come back after that.</p>
+    </div>
+    <div class="doc-foot">
+      <span>Shown once per batch. The amber badge at the top reopens it.</span>
+      <button type="button" class="live-ok" id="live-ok">Got it</button>
+    </div>
+  </div>
+</div>
+
 <div class="app" id="app-root">
   <!-- TOP HEADER + DEDICATED PAGE TABS -->
   <header class="site-header">
@@ -937,6 +977,7 @@
         </div>
       </div>
 
+      <button type="button" class="live-pill" id="live-pill" hidden title="The benchmark is running: details"><span class="live-dot"></span><span id="live-pill-txt">Benchmark running</span></button>
       <button class="fw-btn" id="btn-fw" title="Toggle full-width layout"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>Full Width</button>
     </div>
   </header>
@@ -4770,6 +4811,59 @@ const PAGE_DOCS = {
   closeBtn?.addEventListener('click', close);
   howLink?.addEventListener('click', e => { e.preventDefault(); close(); showTab('how', true); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+})();
+
+// ==================== LIVE RUN NOTICE ====================
+// /live/netbench.json (tools/netbench/live-status.py on the runner, every minute): {running, updated, started, eta,
+// runs_done, runs_total, benches}. While a batch runs: an amber badge in the header and, once per batch (localStorage
+// key nb-live-seen = the batch's start), a dialog with the progress and the estimated finish. A feed older than 15 min
+// counts as unknown (nothing shown). Re-read every 2 minutes.
+(() => {
+  const pill = document.getElementById('live-pill'), modal = document.getElementById('live-modal');
+  if (!pill || !modal || location.protocol === 'file:') return;
+  let live = null;
+  const when = t => {
+    const d = new Date(t), today = d.toDateString() === new Date().toDateString();
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (today ? '' : ' ' + d.toLocaleDateString([], { weekday: 'short' }));
+  };
+  const span = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const eta = () => live && live.eta ? Date.parse(live.eta) : NaN;
+  const fill = () => {
+    const done = +live.runs_done || 0, total = +live.runs_total || 0;
+    document.getElementById('live-fill').style.width = total ? `${Math.round(100 * done / total)}%` : '0%';
+    document.getElementById('live-count').textContent = `${done} of ${total} runs done` + (live.benches ? ` · ${live.benches} bench machine${live.benches > 1 ? 's' : ''}` : '');
+    const t = eta();
+    document.getElementById('live-eta').innerHTML = isNaN(t) ? 'Estimated finish: not known yet.'
+      : t <= Date.now() ? 'Estimated finish: <b>any minute now</b>.'
+      : `Estimated finish: <b>${esc(when(t))}</b> your time (in about ${esc(span(t - Date.now()))}).`;
+  };
+  const seen = () => { try { return localStorage.getItem('nb-live-seen'); } catch (_) { return null; } };
+  const close = () => {
+    modal.hidden = true;
+    try { if (live && live.started) localStorage.setItem('nb-live-seen', live.started); } catch (_) { /* private mode */ }
+  };
+  const open = () => { fill(); modal.hidden = false; document.getElementById('live-ok').focus(); };
+  pill.addEventListener('click', open);
+  document.getElementById('live-close').addEventListener('click', close);
+  document.getElementById('live-ok').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+  async function poll(first) {
+    try {
+      const r = await fetch('/live/netbench.json', { cache: 'no-store' });
+      live = r.ok ? await r.json() : null;
+    } catch (_) { live = null; }
+    const on = !!(live && live.running && Date.now() - Date.parse(live.updated) < 15 * 60000);
+    pill.hidden = !on;
+    if (!on) { modal.hidden = true; return; }
+    const t = eta();
+    document.getElementById('live-pill-txt').textContent = isNaN(t) ? 'Benchmark running'
+      : t <= Date.now() ? 'Benchmark finishing' : `Benchmark running · done ~${when(t)}`;
+    if (!modal.hidden) fill();
+    else if (first && seen() !== live.started) open();
+  }
+  poll(true);
+  setInterval(() => poll(false), 120000);
 })();
 
 // ==================== TABS ====================

@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the netbench live feed every minute (ut-netbench-live.service)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
