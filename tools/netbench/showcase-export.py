@@ -198,8 +198,16 @@ def rankings(rows: list[dict], extra: dict, spec: dict) -> tuple[dict, dict]:
         ms["net"] = scoring.network(ing.get(nk), hp.get(nk), spec)
         ms["trust"] = scoring.trust(lie.get(nk), spec)
         per[nk] = ms
-    scored = {nk: {m: (x if x and x.get("complete", True) else None) for m, x in ms.items()} for nk, ms in per.items()}
-    ranks = {name: scoring.score_rows(scored, p["weights"]) for name, p in spec["presets"].items()}
+    ranks = {name: scoring.score_rows(per, p["weights"]) for name, p in spec["presets"].items()}
+    stock = {}
+    for r in rows:
+        if r["nk"] == "stock":
+            stock.update({m: r["stats"][m]["v"] for m in ("dmg", "ghost") if m in r["stats"]})
+    if "stock" in per:
+        stock.update({k: c["value"] for k, c in per["stock"]["net"]["components"].items()})
+    stock.update({f"trust.{t}": e["rate"] for t, e in ((lie.get("stock") or {}).items()) if t in spec["metrics"]["trust"]["tests"] and isinstance(e, dict) and e.get("rate") is not None})
+    for w in scoring.anchor_drift(stock, spec):
+        print(f"export: warning: {w}", file=sys.stderr)
     return per, ranks
 
 
@@ -445,7 +453,7 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
            "The anchors are fixed numbers, so adding or hiding a netcode never moves another one's points. Worse than Stock = 0 points.",
            "- Scales: " + "; ".join(f"{M[m]['label']} {M[m]['scale']['full_at']}–{M[m]['scale']['zero_at']} {M[m]['unit']}" for m in ("dmg", "ghost", "snaps"))
            + "; Network = mean of " + ", ".join(f"{k} 0–{c['scale']['zero_at']} %" for k, c in M["net"]["components"].items()) + ".",
-           f"- **Client trust**: {M['trust']['formula']} Weights: " + ", ".join(f"{d['label']} {d['weight']} (Stock {d['stock_rate']} %)" for d in M["trust"]["tests"].values()) + ".",
+           f"- **Client trust**: {M['trust']['formula']} Severities (editorial): " + "; ".join(f"{d['label']} {d['severity']} (Stock {d['stock_rate']} %): {d['why']}" for d in M["trust"]["tests"].values()) + ".",
            f"- **{ed['label']}** (the page's default; the weights are an editorial judgement, not a measurement): ({wtxt(ed)}) / {sum(ed['weights'].values())}. "
            f"Smoothness weighs 0: {ed['why']['snaps']}.",
            *(f"- **{p['label']}**: ({wtxt(p)}) / {sum(p['weights'].values())}." for k, p in spec["presets"].items() if k != spec["default_preset"]),
@@ -466,7 +474,7 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
             body.append([r["tier"], nm(r["netcode"]), "–" if r["score"] is None else f"{r['score']:.1f}{rng(r['score_range95'])}",
                          mcell(ms["dmg"]), mcell(ms["net"]), mcell(ms["ghost"]), mcell(ms["snaps"], "/min"),
                          "–" if not ms["trust"].get("complete") else f"{ms['trust']['points']:.1f}{rng(ms['trust']['points_range'])}",
-                         ", ".join(M[m]["label"] for m in r["missing"]) or ""])
+                         ", ".join(M[m]["label"] + (" (" + "; ".join(f"{t}: {x.get('label', 'pending')}" for t, x in r["pending"][m].items()) + ")" if m in r.get("pending", {}) else "") for m in r["missing"]) or ""])
         out += [md_table(["Tier", "Netcode", "Score [95 % range]", "Damage lost", "Network", "Ghost hits", "Smoothness", "Client trust pts", "Missing (unranked)"], body), ""]
 
     T = M["trust"]["tests"]
@@ -481,7 +489,8 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
             e = row.get(t)
             cells.append("–" if not e else f"{e['rate']:.1f}{rng(e.get('ci'))} n={e.get('shots')}")
         tr = per[nk]["trust"]
-        body.append([nm(nk), *cells, f"{tr['points']:.1f}{rng(tr['points_range'])}" if tr.get("complete") else "incomplete (" + ", ".join(tr["missing"]) + ")"])
+        body.append([nm(nk), *cells, f"{tr['points']:.1f}{rng(tr['points_range'])}" if tr.get("complete") else "incomplete (" + ", ".join(
+            f"{t}: {tr['pending'][t].get('label', 'pending')}" if t in tr.get("pending", {}) else t for t in tr["missing"]) + ")"])
     out += [md_table(["Netcode", *(f"{d['label']} %" for d in T.values()), "Trust pts"], body), ""]
 
     out += ["### Network (inbound jitter and high ping)", "", f"Damage lost %; {M['net']['entry_value']}", ""]
@@ -634,7 +643,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
 
     def ranking_json(key: str) -> list[dict]:
         return [{"tier": r["tier"], "place": r["place"], "netcode": r["netcode"], "name": nm(r["netcode"]), "score": r["score"],
-                 "score_range95": r["score_range95"], "complete": r["complete"], "missing": r["missing"],
+                 "score_range95": r["score_range95"], "complete": r["complete"], "missing": r["missing"], **({"pending": r["pending"]} if r.get("pending") else {}),
                  "points": {m: (per[r["netcode"]][m] or {}).get("points") for m in scoring.METRICS}} for r in ranks[key]]
 
     ed_key = spec["default_preset"]
@@ -645,7 +654,11 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                  "Ranges are 95 %; marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
                  "lean-best / lean-worst = best / worst value within noise. The score is editorial (scoring.weights_editorial): "
                  "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, 95 % ranges overlap); "
-                 "'incomplete' = a weighted metric is missing, so the netcode is not ranked in that preset.",
+                 "'incomplete' = a weighted metric is missing, so the netcode is not ranked in that preset: its score, score_range95 and place are null, "
+                 "missing names the metrics and pending the lying-client tests awaiting a re-run (with the reason).",
+        "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
+                             "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
+                                  "lag_test.weights kept = the default preset's weights; score may be null (incomplete)"},
         "exported": now,
         "scoring": {"id": spec["id"], "version": spec["version"], "default_preset": ed_key, "weights_editorial": True,
                     "presets": {k: {"label": p["label"], "weights": p["weights"], "weights_editorial": p.get("weights_editorial", False)} for k, p in spec["presets"].items()},
@@ -654,19 +667,22 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "metrics_by_netcode": per,
         "client_trust": {"tests": spec["metrics"]["trust"]["tests"], "formula": spec["metrics"]["trust"]["formula"],
                          "total_shots": (extra.get("LIE") or {}).get("total_shots"), "total_runs": (extra.get("LIE") or {}).get("total_runs"),
-                         "netcodes": {nk: {t: {f: e.get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")} for t, e in row.items() if isinstance(e, dict)}
+                         "netcodes": {nk: {**{t: {f: row[t].get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")}
+                                              for t in spec["metrics"]["trust"]["tests"] if isinstance(row.get(t), dict)},
+                                           **({"pending": row["pending"]} if row.get("pending") else {})}
                                       for nk, row in lie.items()}},
         "bench": bench_conditions(raw, lineup),
         "provenance": provenance(),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {
-            "suite": suite, "sources": src,
+            "suite": suite, "sources": src, "weights": spec["presets"][ed_key]["weights"],
+            "weights_doc": "the default preset's weights (scoring.json); kept from schema 1, where it was the lag-only {dmg, ghost, snaps}",
             "metrics": {m: {"label": a, "unit": u, "definition": d, "common_scenarios": pooled[m]["common"]} for m, (a, u, d) in LAG_METRICS.items()},
             "ranking_doc": "the lag test values per netcode; place / tier / score = the default preset's composite (rankings), "
                            "points = the fixed-scale points of scoring.json",
             "ranking": [{"place": ed_by[r["nk"]]["place"], "tier": ed_by[r["nk"]]["tier"], "netcode": r["nk"], "name": nm(r["nk"]),
                          "score": ed_by[r["nk"]]["score"], "complete": ed_by[r["nk"]]["complete"], "lag_complete": r["complete"],
-                         "metrics": {m: {"value": s["v"], "range95": s["ci"], "n": s["n"], "points": s["pts"], "best": s["win"], "tied": s["tie"],
+                         "metrics": {m: {"value": s["v"], "range95": s["ci"], "n": s["n"], "points": (per[r["nk"]].get(m) or {}).get("points"), "best": s["win"], "tied": s["tie"],
                                          **({"borrowed_from": s["borrowed_from"]} if s.get("borrowed_from") else {})} for m, s in r["stats"].items()}}
                         for r in sorted(rows, key=lambda r: [x["netcode"] for x in ranks[ed_key]].index(r["nk"]))],
             "runs_fields": "one lag test run (Lightning Gun, suite run length) each: aim body / head / miss (shots beside the target) / move (smoothness); "

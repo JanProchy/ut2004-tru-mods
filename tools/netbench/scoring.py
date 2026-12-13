@@ -89,31 +89,37 @@ def network(ing_row, hp_row, spec: dict) -> dict:
 
 
 def trust(lie_row, spec: dict) -> dict:
-    """Client trust of one netcode from its LIE row: weighted excess over Stock of all four lying-client tests."""
+    """Client trust of one netcode from its LIE row: severity-capped survival product over the four lying-client tests."""
     m = spec["metrics"]["trust"]
     min_n = m.get("min_n", 0)
-    tests, missing = {}, []
+    pending_row = (lie_row or {}).get("pending") or {}
+    tests, missing, pending = {}, [], {}
     for t, d in m["tests"].items():
         e = (lie_row or {}).get(t)
         if not e or e.get("rate") is None or (e.get("shots") or 0) < min_n:
             missing.append(t)
+            if t in pending_row:
+                pending[t] = pending_row[t]
             continue
         tests[t] = {"rate": e["rate"], "range95": e.get("ci"), "shots": e.get("shots"), "stock_rate": d["stock_rate"],
-                    "excess": max(0.0, e["rate"] - d["stock_rate"]), "weight": d["weight"]}
+                    "excess": max(0.0, e["rate"] - d["stock_rate"]), "severity": d["severity"]}
     out = {"tests": tests, "missing": missing, "complete": not missing}
+    if pending:
+        out["pending"] = pending
     if not out["complete"]:
         return out
-    max_excess = sum(d["weight"] * (100 - d["stock_rate"]) for d in m["tests"].values())
 
     def at(rate_of):
-        ex = sum(d["weight"] * max(0.0, rate_of(t) - d["stock_rate"]) for t, d in m["tests"].items())
-        return 100 * (1 - ex / max_excess), ex
+        p = 1.0
+        for t, d in m["tests"].items():
+            p *= 1 - d["severity"] * max(0.0, rate_of(t) - d["stock_rate"]) / (100 - d["stock_rate"])
+        return 100 * max(0.0, p)
 
-    out["points"], out["excess"] = at(lambda t: tests[t]["rate"])
-    out["value"] = 100 - out["points"]          # % of the possible excess fake hits the netcode accepts
+    out["points"] = at(lambda t: tests[t]["rate"])
+    out["value"] = 100 - out["points"]
     out["points_raw"] = out["points"]
     if all(x["range95"] for x in tests.values()):
-        out["points_range"] = [at(lambda t: tests[t]["range95"][1])[0], at(lambda t: tests[t]["range95"][0])[0]]
+        out["points_range"] = [at(lambda t: tests[t]["range95"][1]), at(lambda t: tests[t]["range95"][0])]
         out["range95"] = [100 - out["points_range"][1], 100 - out["points_range"][0]]
     else:
         out["points_range"] = out["range95"] = None
@@ -130,22 +136,27 @@ def lag_metric(stat: dict, m: str, spec: dict):
 
 
 def score_rows(metrics_by_nk: dict, weights: dict) -> list[dict]:
-    """metrics_by_nk: {nk: {metric: {"points", "points_range"} or None}}. Returns rows sorted (ranked first) with
+    """metrics_by_nk: {nk: {metric: {"points", "points_range"} or None, or an incomplete dict (no "points", maybe "pending")}}. Returns rows sorted (ranked first) with
     score, score_range95, complete, missing; tiers assigned (assign_tiers)."""
     used = [m for m in METRICS if weights.get(m, 0) > 0]
     tw = sum(weights[m] for m in used)
     rows = []
     for nk, ms in metrics_by_nk.items():
-        missing = [m for m in used if not ms.get(m) or ms[m].get("points") is None]
+        missing = [m for m in used if not ms.get(m) or ms[m].get("points") is None or ms[m].get("complete") is False]
         r = {"netcode": nk, "complete": bool(used) and not missing, "missing": missing, "score": None, "score_range95": None}
         if r["complete"]:
             r["score"] = sum(weights[m] * ms[m]["points"] for m in used) / tw
-            lo = sum(weights[m] * (ms[m]["points_range"] or [ms[m]["points"]] * 2)[0] for m in used) / tw
-            hi = sum(weights[m] * (ms[m]["points_range"] or [ms[m]["points"]] * 2)[1] for m in used) / tw
-            r["score_range95"] = [lo, hi]
+            # asymmetric root-sum-square of the weighted point spreads (scoring.json ci.composite)
+            lo = sum((weights[m] / tw * (ms[m]["points"] - ms[m]["points_range"][0])) ** 2 for m in used if ms[m].get("points_range")) ** 0.5
+            hi = sum((weights[m] / tw * (ms[m]["points_range"][1] - ms[m]["points"])) ** 2 for m in used if ms[m].get("points_range")) ** 0.5
+            r["score_range95"] = [r["score"] - lo, r["score"] + hi]
+        pend = {m: ms[m]["pending"] for m in missing if ms.get(m) and ms[m].get("pending")}
+        if pend:
+            r["pending"] = pend
         rows.append(r)
     order = list(metrics_by_nk)
-    rows.sort(key=lambda r: (not r["complete"], -(r["score"] if r["score"] is not None else 0), order.index(r["netcode"])))
+    # ranked: by score (ties: input order); unranked: by key, so page and export list them the same way
+    rows.sort(key=lambda r: (not r["complete"], -(r["score"] if r["score"] is not None else 0), order.index(r["netcode"]) if r["complete"] else 0, r["netcode"]))
     assign_tiers(rows)
     return rows
 
@@ -167,6 +178,18 @@ def assign_tiers(rows: list[dict]) -> None:
         if not r["complete"]:
             r["place"] = None
             r["tier"] = "incomplete"
+
+
+def anchor_drift(stock: dict, spec: dict) -> list[str]:
+    """Warnings where Stock's measured values ({"dmg", "ghost", "inbound", "highping", "trust.<test>": value}) differ from
+    the scoring.json anchors by more than anchor_drift_warn_pp percentage points."""
+    lim = spec.get("anchor_drift_warn_pp", 2.0)
+    M = spec["metrics"]
+    anchors = {"dmg": M["dmg"]["scale"]["zero_at"], "ghost": M["ghost"]["scale"]["zero_at"],
+               **{k: c["scale"]["zero_at"] for k, c in M["net"]["components"].items()},
+               **{f"trust.{t}": d["stock_rate"] for t, d in M["trust"]["tests"].items()}}
+    return [f"Stock {k} measures {stock[k]:.2f}, scoring.json anchor {a:.2f} (drift {stock[k] - a:+.2f} pp > {lim} pp): re-anchor in a new scoring version"
+            for k, a in anchors.items() if stock.get(k) is not None and abs(stock[k] - a) > lim]
 
 
 def sync_html(page: Path, check: bool = False) -> int:

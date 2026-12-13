@@ -19,6 +19,8 @@ flock -n 9 || { echo "publish: another run is busy"; exit 0; }
 # "newer version out?" reports of the Netcodes tab -> ut-admin (never fails the publish)
 python3 -I "$HERE/reports-sync.py" || true
 
+# the page's embedded score spec must match tools/netbench/scoring.json (scoring.py sync-html), else stop here
+python3 -I "$HERE/scoring.py" sync-html --check "$REPO/docs/netbench-showcase.html"
 cp "$REPO/docs/netbench-showcase.html" "$NEW"
 if [[ -s "$PUB" ]]; then
   # carry the published data over to the (possibly newer) page code
