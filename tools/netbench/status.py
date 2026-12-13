@@ -41,6 +41,8 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "HexedNETv10.MutHexedNET": "HexedNET", "HexedNETv10rc1.MutHexedNET": "HexedNET v10rc1 (old)",
            "NetcodePlus_WS34.MutNetcodePlus": "NetcodePlus",   # UFC servers, built against WSUTComp V34 (mod/netcodeplus)
            "UTCompv51.UTCompv20_MutUTComp__hr5": "F51 HitReg",   # Antowka's UTCompv51, HRFixLevel=5 (netcodes/)
+           "UTCompv20.UTCompv20_MutUTComp__nn": "UTComp v20",   # viperozza's UTComp v20, recommended defaults (netcodes/)
+           "UTCompv20.UTCompv20_MutUTComp__fleet": "UTComp v20 (fleet)",   # MaxHitscanRewind 0.200 (netcodes/)
            "UTCompv18b": "UTComp 1.8b",   # Deaod's UTComp 1.8b release (github.com/Deaod/UTComp)
            "TRUUTComp_t30": "TUS Legacy (1.75 * DT)", "TRUUTComp_t31": "TUS Legacy (1.75 * DT) + search",
            "TRUUTComp_t32": "TUS Clamp Mode", "TRUUTComp_t33": "TUS Clamp Mode + search",

@@ -66,10 +66,15 @@ systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbenc
 ## Server profiles (netcode config variants)
 
 A *profile* is a set of server settings of one netcode, run as a config variant `Package.Class__<profile>` with
-`netcodes/<Package>__<profile>.ini` (see `netcodes/README.md`). `UTCompv20__nn` is the bench default (MaxHitscanRewind
-0.125, MaxSavedMoves at its default 750); `UTCompv20__fleet` is the setting of production UTComp v20 2.1.1 servers
-(MaxHitscanRewind 0.200, MaxSavedMoves 1500). `scen-v20-fleet.txt` runs both at 100 Hz on the core std1 scenarios and the
-~100/150 ms high-ping rows, seeds s1 and s2 (`bash matrix.sh 240 scen-v20-fleet.txt`).
+`netcodes/<Package>__<profile>.ini` (see `netcodes/README.md`); the ini is installed on the bench server only.
+`UTCompv20__nn` is the bench default (MaxHitscanRewind 0.125); `UTCompv20__fleet` has the rewind cap of production
+UTComp v20 2.1.1 servers (MaxHitscanRewind 0.200). The cap is read by v20's Strict weapons (shock primary, classic
+sniper, minigun, link, assault rifle, super shock, shield), not by its Lightning Gun (K4 `NewNet_SniperFire`, history
+bounded by `PawnCollisionCopy` MAX_HISTORY_LENGTH 0.350). The fleet's `MaxSavedMoves=1500` is left out: it is a
+client-side move-buffer setting (`ModernPlayer`, read in `GetFreeMoveEx`/`ReplicateMove`, never replicated) that a
+server ini cannot set and that does not affect hit registration. `scen-v20-fleet.txt` (52 runs, tick 100, seeds s1/s2)
+compares the profiles on shock and classic sniper under jit and the ~100/150 ms high-ping conditions, and runs the LG
+core scenarios once (`__nn`) for the 90 -> 100 Hz tick delta (`bash matrix.sh 240 scen-v20-fleet.txt`).
 
 Profiles never pool: every result is keyed by netcode = package plus variant (`UTCompv20__nn` vs `UTCompv20__fleet`,
 `export.py` netcode column, `suite.py`, `showcase-*.py`). `wmetrics.conditions()` / `cond_fp` deliberately leaves the

@@ -2,15 +2,16 @@
 """Ghost hits against miss distance: how the ghost-hit rate of each netcode depends on how far the shot missed.
 
   ghost-curve.py [DIR ...] [--weapon lg|sniper|shock] [--sigma UU] [--bins 2,5,10,15,20,30] [--since YYYYMMDD]
-                 [--json FILE] [--md FILE]
+                 [--netem SLUG] [--min-secs S] [--json FILE] [--md FILE]
   ghost-curve.py --self-test
 
 The miss aim (aim=miss) shoots a uniform random gap of MissMin-MissMax = 2-30 uu past the target's collision cylinder
 (NBClient), so the published ghost % is an average over that arbitrary uniform ramp. This script bins every
-client-missed shot by its gap (NBSHOT gap=, uu) and reports per netcode (and server tick, so tick variants never pool):
+client-missed shot by its gap (NBSHOT gap=, uu) and reports per condition = netcode x server tick x network (egress
+netem, ingress netem, target; wmetrics.netem_slug), so tick variants and network conditions never pool:
 
   bins        ghost % per gap bin [lo, hi) uu (last bin closed) with the 95 % Wilson interval;
-  uniform     all bins pooled = the uniform 2-30 uu average the page uses (same shots);
+  uniform     all bins pooled = the uniform average over the bin range (2-30 uu by default) the page uses;
   halfnormal  sum_b w_b * ghost%_b with w_b = P(gap in bin b) for a half-normal aim error from the cylinder edge,
               gap ~ |N(0, sigma)|, truncated to the measured range [first lo, last hi] (no shots exist outside it, so
               gaps < 2 uu, where ghost hits are most likely, stay out: for tight tolerances this is a lower bound).
@@ -18,8 +19,11 @@ client-missed shot by its gap (NBSHOT gap=, uu) and reports per netcode (and ser
               95 % interval: normal approximation, var = sum_b w_b^2 * p~_b (1 - p~_b) / (n_b + 4) with the
               Agresti-Coull p~_b; null when a bin with weight has no shots.
 
-Data: run dirs (run.txt + client.log + server.log, default ~/netbench-results) of aim=miss runs with the per-shot server
-log of bench t21+ (wmetrics.miss_gap_shots). The Lightning Gun lag-test miss runs of suite std1 run on t19 and have no
+Data: run dirs (run.txt + result.json + client.log + server.log, default ~/netbench-results) of aim=miss runs with the
+per-shot server log of bench t21+ (wmetrics.miss_gap_shots). Like suite.py / showcase-highping.py, only the newest run
+of each (netcode, tick, label) counts (a re-run replaces the earlier one); smoke runs ("smoke" in the label, or shorter
+than --min-secs, default 180 s: the scen-weapons-smoke files run 90-120 s) and runs without result.json are skipped.
+--netem keeps one network condition (its slug as in the output, e.g. d25j8l0.5). The Lightning Gun lag-test miss runs of suite std1 run on t19 and have no
 per-shot server log: they are listed as skipped; the curve needs t21+ runs (e.g. PB=TRUNetBench_t23).
 Output: JSON (--json) and a markdown table (--md, else stdout).
 """
@@ -111,9 +115,19 @@ def netcode_key(info: dict) -> str:
     return pu
 
 
-def scan(dirs: list[Path], weapon: str, since: str) -> tuple[dict, list]:
-    """{(netcode key, tick): [shots]} over aim=miss runs of the weapon; skipped = [(run dir, reason)]."""
-    by = defaultdict(list)
+def condition(info: dict) -> str:
+    """Network condition of a run: egress netem, ingress netem (when set) and target, as slugs."""
+    c = W.netem_slug(info.get("netem", ""))
+    if info.get("netem_in"):
+        c += "/in-" + W.netem_slug(info["netem_in"])
+    t = info.get("target", "bot") or "bot"
+    return c + ("" if t == "bot" else "/tgt-" + W.netem_slug("" if t == "none" else t))
+
+
+def scan(dirs: list[Path], weapon: str, since: str, netem: str = "", min_secs: int = 180) -> tuple[dict, list]:
+    """{(netcode key, tick, condition): [shots]} over aim=miss runs of the weapon, newest run per (netcode, tick, label);
+    skipped = [(run dir, reason)]."""
+    latest = {}
     skipped = []
     for root in dirs:
         if not root.exists():
@@ -125,23 +139,42 @@ def scan(dirs: list[Path], weapon: str, since: str) -> tuple[dict, list]:
             info = W.run_info(d)
             if info.get("aim") != "miss" or (info.get("weapon") or "lg") != weapon:
                 continue
-            shots, why = W.miss_gap_shots(d)
-            if not shots:
-                skipped.append((d.name, why))
+            label = info.get("label", d.name)
+            if "smoke" in label or int(W.f(info.get("secs"), 0) or 0) < min_secs:
+                skipped.append((d.name, "smoke / short run"))
                 continue
-            by[(netcode_key(info), info.get("tick", "90"))].extend(shots)
+            if not (d / "result.json").is_file():
+                skipped.append((d.name, "no result.json (failed or unfinished run)"))
+                continue
+            cond = condition(info)
+            if netem and cond.split("/")[0] != netem and cond != netem:
+                continue
+            slot = (netcode_key(info), info.get("tick", "90"), label)
+            if slot in latest and latest[slot][0] > d.name:
+                skipped.append((d.name, "older run of the same label"))
+                continue
+            if slot in latest:
+                skipped.append((latest[slot][0], "older run of the same label"))
+            latest[slot] = (d.name, d, cond)
+    by = defaultdict(list)
+    for (k, tick, _label), (_dn, d, cond) in sorted(latest.items()):
+        shots, why = W.miss_gap_shots(d)
+        if not shots:
+            skipped.append((d.name, why))
+            continue
+        by[(k, tick, cond)].extend(shots)
     return by, skipped
 
 
 def markdown(res: dict) -> str:
     edges = res["params"]["bins_uu"]
-    hdr = ["netcode", "tick"] + [f"{a}-{b} uu" for a, b in zip(edges, edges[1:])] + \
-          ["uniform 2-30", f"half-normal s={res['params']['sigma_uu']:g}"]
+    hdr = ["netcode", "tick", "network"] + [f"{a}-{b} uu" for a, b in zip(edges, edges[1:])] + \
+          [f"uniform {edges[0]}-{edges[-1]}", f"half-normal s={res['params']['sigma_uu']:g}"]
     out = ["| " + " | ".join(hdr) + " |", "|" + "---|" * len(hdr)]
     fmt = lambda e: "–" if e.get("ghost_pct") is None else f"{e['ghost_pct']}% [{e['ci'][0]}–{e['ci'][1]}]"  # noqa: E731
     for row in res["netcodes"]:
         c = row["curve"]
-        cells = [row["netcode"], str(row["tick"])]
+        cells = [row["netcode"], str(row["tick"]), row["network"]]
         cells += [fmt(b) + f" n={b['shots']}" for b in c["bins"]]
         cells += [fmt(c["uniform"]) + f" n={c['uniform']['shots']}", fmt(c["halfnormal"])]
         out.append("| " + " | ".join(cells) + " |")
@@ -153,7 +186,7 @@ def markdown(res: dict) -> str:
 
 
 def build(by: dict, skipped: list, weapon: str, edges: tuple, sigma: float) -> dict:
-    rows = [{"netcode": k, "tick": t, "curve": curve(v, edges, sigma)} for (k, t), v in sorted(by.items())]
+    rows = [{"netcode": k, "tick": t, "network": c, "curve": curve(v, edges, sigma)} for (k, t, c), v in sorted(by.items())]
     return {"params": {"weapon": weapon, "bins_uu": list(edges), "sigma_uu": sigma,
                        "miss_aim": "uniform MissMin..MissMax = 2..30 uu past the collision cylinder (NBClient)"},
             "netcodes": rows, "skipped": skipped}
@@ -206,16 +239,30 @@ def self_test() -> int:
             want.append((g, 1 if g < 10 else 0))
         (rd / "client.log").write_text("\n".join(cl) + "\n")
         (rd / "server.log").write_text("\n".join(sv) + "\n")
+        (rd / "result.json").write_text("{}")
+        # an older run of the same label (must be replaced) and a smoke run (must be skipped), all ghosts
+        for name, lab, secs in (("20981231-000000-test-lag-miss-jit-s1", "test-lag-miss-jit-s1", 240),
+                                ("20990101-000002-stock-w-lg-miss-0", "stock-w-lg-miss-0", 90)):
+            od = root / name
+            od.mkdir()
+            (od / "run.txt").write_text((rd / "run.txt").read_text().replace("test-lag-miss-jit-s1", lab).replace("secs=240", f"secs={secs}"))
+            (od / "client.log").write_text("\n".join(cl) + "\n")
+            (od / "server.log").write_text("\n".join(sv + [f"ScriptLog: NBDMG t={13.3 + 1.6 * i + 0.001:.3f} who=t by=1 dmg=70 odmg=70" for i in range(200)]) + "\n")
+            (od / "result.json").write_text("{}")
         old = root / "20990101-000001-test-lag-miss-jit-s2"
         old.mkdir()
-        (old / "run.txt").write_text((rd / "run.txt").read_text().replace("t23", "t19"))
+        (old / "run.txt").write_text((rd / "run.txt").read_text().replace("t23", "t19").replace("jit-s1", "jit-s2"))
         (old / "client.log").write_text("\n".join(cl) + "\n")
         (old / "server.log").write_text("ScriptLog: NBHIT t=13.0 dmg=70 type=DamTypeSniperShot head=0\n")
+        (old / "result.json").write_text("{}")
         sb, sk = scan([root], "lg", "")
-        got = sorted((int(s["gap"]), s["ghost"]) for s in sb[("Fake__x", "90")])
-        assert got == sorted(want), "miss_gap_shots pairing"
-        assert len(sk) == 1 and "NBSSHOT" in sk[0][1], sk
-    res = build({("A_10uu_tolerance", "90"): a, ("B_flat_5pct", "90"): b}, [], "lg", edges, sigma)
+        assert list(sb) == [("Fake__x", "90", "d25")], (list(sb), sk)
+        got = sorted((int(s["gap"]), s["ghost"]) for s in sb[("Fake__x", "90", "d25")])
+        assert got == sorted(want), "miss_gap_shots pairing / newest run per label"
+        why = sorted(w for _, w in sk)
+        assert any("NBSSHOT" in w for w in why) and "smoke / short run" in why and "older run of the same label" in why, sk
+        assert not scan([root], "lg", "", netem="d40")[0], "--netem filter"
+    res = build({("A_10uu_tolerance", "90", "d25j8l0.5"): a, ("B_flat_5pct", "90", "d25j8l0.5"): b}, [], "lg", edges, sigma)
     print(markdown(res), end="")
     print(f"half-normal weights (sigma {sigma:g} uu) per bin: {[round(x, 3) for x in w]}")
     print("self-test OK")
@@ -225,23 +272,40 @@ def self_test() -> int:
 def main(argv: list[str]) -> int:
     if "--self-test" in argv:
         return self_test()
-    opt = {"--weapon": "lg", "--sigma": str(SIGMA), "--bins": ",".join(map(str, BINS)), "--since": "", "--json": "", "--md": ""}
+    opt = {"--weapon": "lg", "--sigma": str(SIGMA), "--bins": ",".join(map(str, BINS)), "--since": "", "--json": "", "--md": "",
+           "--netem": "", "--min-secs": "180"}
     dirs = []
-    it = iter(argv[1:])
-    for a in it:
+    args = argv[1:]
+    i = 0
+    while i < len(args):
+        a = args[i]
         if a in opt:
-            opt[a] = next(it)
-        elif not a.startswith("-"):
-            dirs.append(Path(a))
-        else:
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                print(f"{a} needs a value", file=sys.stderr)
+                return 2
+            opt[a] = args[i + 1]
+            i += 2
+            continue
+        if a.startswith("-"):
             print(f"unknown option: {a}", file=sys.stderr)
             return 2
-    edges = tuple(float(x) if "." in x else int(x) for x in re.split(r"[,\s]+", opt["--bins"].strip()))
-    if len(edges) < 2 or list(edges) != sorted(edges):
-        print("--bins: ascending edges, e.g. 2,5,10,15,20,30", file=sys.stderr)
+        dirs.append(Path(a))
+        i += 1
+    try:
+        edges = tuple(float(x) if "." in x else int(x) for x in re.split(r"[,\s]+", opt["--bins"].strip()) if x)
+        sigma = float(opt["--sigma"])
+        min_secs = int(opt["--min-secs"])
+    except ValueError as e:
+        print(f"bad number: {e}", file=sys.stderr)
         return 2
-    by, skipped = scan(dirs or [RESULTS], opt["--weapon"], opt["--since"])
-    res = build(by, skipped, opt["--weapon"], edges, float(opt["--sigma"]))
+    if len(edges) < 2 or edges[0] < 0 or any(b <= a for a, b in zip(edges, edges[1:])):
+        print("--bins: at least two strictly increasing non-negative edges, e.g. 2,5,10,15,20,30", file=sys.stderr)
+        return 2
+    if not (sigma > 0 and math.isfinite(sigma)):
+        print("--sigma: a positive number of uu", file=sys.stderr)
+        return 2
+    by, skipped = scan(dirs or [RESULTS], opt["--weapon"], opt["--since"], opt["--netem"], min_secs)
+    res = build(by, skipped, opt["--weapon"], edges, sigma)
     md = markdown(res)
     if opt["--json"]:
         Path(opt["--json"]).write_text(json.dumps(res, indent=1) + "\n")
