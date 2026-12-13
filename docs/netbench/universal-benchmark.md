@@ -504,6 +504,30 @@ python3 tools/netbench/suite.py open                                     # cover
 python3 tools/netbench/suite.py files utc20fleet --suite v20-fleet --only missing --out /tmp
 ```
 
+### Publishing safety
+
+The /netcode/ data lives only in the page `publish.sh` last deployed (`~/.local/state/ut-netbench/netbench-showcase.html`
+on the runner), not in git: the git copy of `docs/netbench-showcase.html` carries page code and old data. Guards:
+
+- `publish.sh` stops (nothing deployed) when the page code has no slot for a data block of the published page.
+- ut2004-server `public-web/deploy/deploy.sh` builds /netcode/ from the published page by default and runs
+  `netcode-guard.py`: a deploy whose /netcode/ has less data than the live one (lag runs, weapon tests, client-trust
+  tests, network per netcode still in the lineup) is refused, whoever runs it. `ALLOW_NETCODE_SHRINK=1` for a deliberate
+  reset.
+- `deploy.sh` writes `/netcode/admin/deploy.json` (sha256 of the page it was built from); when the live page was not
+  built from the last published page, the next `publish.sh` run (at most 30 min) redeploys it.
+- History: the last 60 published pages in `~/.local/state/ut-netbench/history/*.html.gz` (runner) and the last 10
+  replaced sites in `/srv/therealunreal/site-history/` (web server).
+
+Restore a published page: `gunzip -c history/netbench-showcase.<stamp>.html.gz > netbench-showcase.html` in the state
+dir, then `publish.sh --force`. `publish.sh` still adds the runs in `~/netbench-results` on top of it, and when the
+restored page has less data than live, `netcode-guard.py` refuses it: `ALLOW_NETCODE_SHRINK=1 publish.sh --force`.
+
+Restore the whole site at once: on the web server,
+`cd /srv/therealunreal && mv site site.bad && cp -a site-history/<stamp> site`. Its `deploy.json` names an older page,
+so the next `publish.sh` run (at most 30 min) redeploys the current published page over /netcode/: first stop
+`ut-netbench-publish.timer` on the runner, or put the matching page from `history/` back as the published page.
+
 ## Limitations and phase 2
 
 Limitations:

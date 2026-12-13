@@ -36,7 +36,11 @@ for pat, fl in ((r"^const RAW = \{.*\};$", re.M),
                 (r"/\* INGRESS:BEGIN[^\n]*\*/\n.*?\n/\* INGRESS:END \*/", re.S),
                 (r"/\* HIGHPING:BEGIN[^\n]*\*/\n.*?\n/\* HIGHPING:END \*/", re.S)):
     m = re.search(pat, pub, fl)
-    if m and re.search(pat, s, fl):
+    if m and not re.search(pat, s, fl):
+        # the page code lost (or renamed) a data block: publishing would drop that data from /netcode/
+        sys.exit(f"publish: the published page has a data block this page code has no slot for ({pat[:40]}...); "
+                 "fix docs/netbench-showcase.html, nothing was deployed")
+    if m:
         s = re.sub(pat, lambda _: m.group(0), s, count=1, flags=fl)
 new.write_text(s)
 EOF
@@ -86,12 +90,31 @@ if url and tok_f.exists():
         print(f"publish: visibility fetch failed (keeping previous list): {e}", file=sys.stderr)
 new_f.write_text(val + "\n")
 EOF
-if [[ "${1:-}" != --force && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
+# Is the live /netcode/ the page this publisher last deployed? A public-web deploy of another copy (the git file, an
+# old state file) would otherwise stay live until the data changes: deploy.sh records the source page's sha256.
+# No deploy.json live (a deploy.sh without it) counts as stale too; an ssh error (LIVE_JSON empty) does not.
+F=/srv/therealunreal/site/netcode/admin/deploy.json
+LIVE_JSON="$(ssh -n "${DEPLOY_HOST:-web}" "if [ -f $F ]; then cat $F; else printf '{}'; fi" 2>/dev/null || true)"
+LIVE_SHA="$(printf '%s' "$LIVE_JSON" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("source_sha256") or "")' 2>/dev/null || true)"
+PUB_SHA="$([[ -s "$PUB" ]] && sha256sum "$PUB" | cut -d' ' -f1 || true)"
+STALE_LIVE=""
+if [[ -n "$PUB_SHA" && -n "$LIVE_JSON" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
+  STALE_LIVE=1
+  echo "publish: the live /netcode/ was not built from the last published page (another deploy?), redeploying"
+fi
+if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
   echo "publish: no change"
   rm -f "$NEW" "$PRIV_NEW"
   exit 0
 fi
-NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" bash "$SERVER/public-web/deploy/deploy.sh"
+# deploy.sh refuses a page with less data than the live one (netcode-guard.py); then nothing changes here either
+DEPLOY_VIA=publish NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" bash "$SERVER/public-web/deploy/deploy.sh"
+# history of published pages (the /netcode/ data lives only in them): last 60, restore = copy one back to $PUB
+if [[ -s "$PUB" ]] && ! cmp -s "$NEW" "$PUB"; then
+  mkdir -p "$STATE/history"
+  gzip -c "$PUB" > "$STATE/history/netbench-showcase.$(date -u +%Y%m%dT%H%M%SZ).html.gz"
+  ls -1 "$STATE"/history/netbench-showcase.*.html.gz | head -n -60 | xargs -r -d '\n' rm -f --
+fi
 mv "$NEW" "$PUB"
 mv "$PRIV_NEW" "$PRIV_FILE"
 echo "publish: deployed $(date -u +%FT%TZ)"
