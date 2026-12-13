@@ -1,0 +1,26 @@
+# Open measurement: client trust per weapon (scen-lie-weapons.txt as a suite, so ut-admin and /netcode/ track it).
+# lie-body, lie-high, lie-head x Lightning Gun (lg), shock primary (shock) and classic sniper (sniper), seeds 1 and 2;
+# no lie-head x shock (the shock beam has no headshot damage type). Same conditions as std1 rows lie-*-jit (jit netem,
+# bot target, 90 Hz), bench t23+. The Client trust table keeps pooling the std1 Lightning Gun rows only.
+# name: lie-weapons
+# secs: 240
+# short: Trust wpn
+# title: Client trust, other weapons
+# why: The Client trust tests use the Lightning Gun only. This measures whether shock primary and the classic sniper accept the same lying-client claims (UTComp v20 is a hybrid: only its Lightning Gun searches on client claims).
+# id  aim  netem  seed  move  target  tick  weapon  netem_in  target_in
+lie-body-lg-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg  ""  ""
+lie-high-lg-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg  ""  ""
+lie-head-lg-s1  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg  ""  ""
+lie-body-shock-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-high-shock-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-body-sniper-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s1  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-body-lg-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  lg  ""  ""
+lie-high-lg-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  lg  ""  ""
+lie-head-lg-s2  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  lg  ""  ""
+lie-body-shock-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-high-shock-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-body-sniper-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s2  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""

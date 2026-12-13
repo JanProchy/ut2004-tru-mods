@@ -797,6 +797,9 @@
   .ncl-cov-lbl { width: 58px; white-space: nowrap; color: var(--text-faint); font-size: 10px; }
   .ncl-cov .track { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; flex: none; }
   .ncl-cov .fill { height: 100%; border-radius: 3px; }
+  .card[hidden], .card-sub[hidden] { display: none; }
+  .ncl-cov-sep { margin-top: 2px; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; }
+  .ncl-cov.open .fill { opacity: .55; }
   .ncl small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); line-height: 1.35; }
   @media (max-width: 780px) {
     .ncl thead { display: none; }
@@ -887,6 +890,9 @@
     .ing-pill { font-size: 9.5px; padding: 1px 6px; }
     .ing-lbl span:last-child { display: none; }
   }
+  /* open measurements: after .ncl small and .app .card-sub so the amber wins */
+  .ncl small.ncl-open { display: block; margin-top: 4px; color: #fbbf24; }
+  .app .card-sub.open-note { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -1266,6 +1272,7 @@
           <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="trust-summary-pill"></span></div>
         </div>
         <div class="card-sub">The main benchmark tests <b>honest</b> clients. Here the shooter client deliberately aims off-target (or at the body, or through a solid wall) while spoofing its local target so the netcode's unmodified client code sends a hit or headshot claim. Lower acceptance = stricter server validation.</div>
+        <div class="card-sub open-note" id="trust-open-note" hidden></div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="trust-table">
@@ -1469,12 +1476,28 @@
           <div class="card-title">Netcodes <button type="button" class="doc-btn" data-doc="netcodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About coverage</button></div>
           <div class="ctrl-group"><span class="pill ice" id="ncl-suite"></span></div>
         </div>
-        <div class="card-sub">A full test of one netcode takes about 2.8 hours: 147 runs of 4 minutes on 4 bench machines (Hitreg, Weapons, Client trust &amp; Inbound).</div>
+        <div class="card-sub" id="ncl-sub">The standard suite: the same runs of 4 minutes for every netcode on 4 bench machines (Hitreg, Weapons, Client trust, Inbound &amp; High ping). Bars under <b>Open</b> are measurements outside it that are not complete yet.</div>
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
           <thead><tr><th class="ncl-c-nc">Netcode</th><th class="ncl-c-ver">Version &amp; author</th><th class="ncl-c-cov">Suite coverage</th><th class="ncl-c-st">Status</th></tr></thead>
           <tbody id="ncl-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card block" id="open-card" hidden>
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">Open measurements</div>
+          <div class="ctrl-group"><span class="pill gold" id="open-pill"></span></div>
+        </div>
+        <div class="card-sub">Measured outside the standard suite and not part of the ranking. Until one is complete, the published numbers do not cover what it measures.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb ncl">
+          <thead><tr><th>Measurement</th><th>Why it is open</th><th class="ncl-c-cov">Runs done</th><th class="ncl-c-st">Missing</th></tr></thead>
+          <tbody id="open-body"></tbody>
         </table>
       </div>
     </div>
@@ -3898,7 +3921,59 @@ function ncExtraCov(n) {
     : n.cov?.lag;
   return { lag, tr, inb, hp };
 }
+// Open measurements (RAW.open, showcase-lag.py from suite.py open_measurements): every suite-*.txt except the standard
+// one, per lineup netcode {done, total, last}; a lineup.json variant (e.g. UTComp v20 at fleet settings) counts towards its base.
+const OPEN = Array.isArray(RAW.open) ? RAW.open : [];
+function ncOpen(n) {
+  return OPEN.filter(m => m.netcodes && m.netcodes[n.key] && m.netcodes[n.key].total).map(m => ({ m, c: m.netcodes[n.key] }));
+}
+function ncOpenMissing(n) { return ncOpen(n).filter(({ c }) => c.done < c.total); }
+function ncOpenBars(n) {
+  const list = ncOpen(n);
+  if (!list.length) return '';
+  return '<div class="ncl-cov-sep">Open</div>' + list.map(({ m, c }) => {
+    const pct = Math.round(100 * c.done / c.total);
+    return `<div class="ncl-cov open" title="${esc(m.title)}"><span class="ncl-cov-lbl">${esc(m.short || m.name)}</span><div class="track"><div class="fill" style="width:${pct}%;background:#fbbf24"></div></div>${c.done}/${c.total}</div>`;
+  }).join('');
+}
+function openShown() {
+  // the open measurements over the netcodes this page lists (hidden netcodes left out)
+  const keys = new Set(NC_LIST.map(n => n.key));
+  return OPEN.map(m => {
+    const per = Object.entries(m.netcodes || {}).filter(([k]) => keys.has(k));
+    const done = per.reduce((a, [, c]) => a + (c.done || 0), 0), total = per.reduce((a, [, c]) => a + (c.total || 0), 0);
+    const missing = per.filter(([, c]) => c.done < c.total).map(([k]) => (NC_LIST.find(n => n.key === k) || {}).name || k);
+    return { m, done, total, missing, count: per.length };
+  }).filter(x => x.total);
+}
+function renderOpenNotes() {
+  const shown = openShown();
+  const card = document.getElementById('open-card');
+  if (card) {
+    const open = shown.filter(x => x.done < x.total);
+    card.hidden = !shown.length;
+    document.getElementById('open-pill').textContent = open.length ? `${open.length} open` : 'all complete';
+    document.getElementById('open-body').innerHTML = shown.map(({ m, done, total, missing, count }) => `<tr>
+      <td><b>${esc(m.title)}</b></td>
+      <td><small>${esc(m.why || '')}</small></td>
+      <td><div class="ncl-cov open"><div class="track"><div class="fill" style="width:${Math.round(100 * done / total)}%;background:#fbbf24"></div></div>${done}/${total}</div></td>
+      <td>${done >= total ? '<span class="pill live">complete</span>'
+        : missing.length > 4 ? `<small title="${esc(missing.join(', '))}">${missing.length} of ${count} netcodes</small>`
+        : `<small>${missing.map(esc).join(', ')}</small>`}</td></tr>`).join('');
+  }
+  const note = document.getElementById('trust-open-note');
+  if (note) {
+    const lie = shown.filter(x => String(x.m.name || '').startsWith('lie-') && x.done < x.total);
+    note.hidden = !lie.length;
+    note.innerHTML = lie.map(({ m, done, total }) => `Lightning Gun only. Open: <b>${esc(m.title)}</b>, ${done}/${total} runs measured, not shown here yet (Netcodes tab).`).join(' ');
+  }
+}
 function ncStatus(n) {
+  const openMiss = ncOpenMissing(n);
+  const openTxt = openMiss.length ? `<small class="ncl-open">not measured yet: ${openMiss.map(({ m }) => esc(m.short || m.name)).join(', ')}</small>` : '';
+  return ncStatusBase(n) + openTxt;
+}
+function ncStatusBase(n) {
   if (!n.cov) return n.key in NETCODE_META ? '<span class="pill live">in the results</span>' : '';
   const { lag, tr, inb, hp } = ncExtraCov(n);
   const done = (lag?.done || 0) + n.cov.weapons.done + tr.done + inb.done + hp.done;
@@ -3912,6 +3987,7 @@ function ncStatus(n) {
   return `${pill}<small>${where}${last ? ' · last run ' + ncDay(last) : ''}</small>`;
 }
 function renderNetcodes() {
+  renderOpenNotes();
   const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)) : 0;
   document.getElementById('ncl-suite').textContent = SUITE ? `${sTotal} runs per netcode` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
@@ -3923,7 +3999,7 @@ function renderNetcodes() {
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}${ncCov(hp, n.color, 'High ping')}</div></td>
+      <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}${ncCov(hp, n.color, 'High ping')}${ncOpenBars(n)}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }
@@ -3969,6 +4045,7 @@ function trustTone(v) {
   return 'color:#f87171;font-weight:700';
 }
 function renderTrust() {
+  renderOpenNotes();
   const ncs = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes : {};
   const known = new Set([...Object.keys(NETCODE_META), ...NC_LIST.map(n => n.key)]);
   const keys = Object.keys(ncs).filter(k => known.has(k) && !ncHidden.has(k));
@@ -4620,7 +4697,8 @@ const PAGE_DOCS = {
         '<b>Weapons (62):</b> all 15 weapons / 22 fire modes under jitter and bursty-loss links.',
         '<b>Trust (4):</b> the 4 lying-client server-validation scenarios.',
         '<b>Inbound (5):</b> symmetric &amp; asymmetric bidirectional jitter and constant-asymmetry runs.',
-        '<b>High ping (8):</b> symmetric ~100 ms and ~150 ms RTT runs (body, head, miss, move).'
+        '<b>High ping (8):</b> symmetric ~100 ms and ~150 ms RTT runs (body, head, miss, move).',
+        '<b>Open:</b> measurements outside the standard suite (e.g. the suite at 120 Hz, client trust with other weapons, a netcode under other server settings). Not part of the ranking; listed under Open measurements with what is still missing.'
       ]},
       { h: 'Version updates', p: 'When a new netcode version is queued, the previous complete results stay published (marked as outdated) until the new version finishes its full benchmark. Spotted a newer release or missing netcode? Use the report form at the bottom.' }
     ]

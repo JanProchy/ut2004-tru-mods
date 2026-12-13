@@ -79,12 +79,19 @@ def retired_suite_job(job: dict) -> str | None:
     """A standard-suite job (<suite>-<slug>[-all|lag|weapons|missing]) whose netcode is no longer in lineup.json."""
     if job.get("kind") != "set":
         return None
-    suites = [p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")]
-    slugs = {n["slug"] for n in json.loads((HERE / "lineup.json").read_text())["netcodes"]}
+    # longest first, so std1-120-<slug> is read as suite std1-120, not std1
+    suites = sorted((p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")), key=len, reverse=True)
+    lj = json.loads((HERE / "lineup.json").read_text())
+    slugs = {n["slug"] for n in lj["netcodes"] + lj.get("variants", [])}
+    labels = [str(r.get("label") or "") for p in (job.get("parts") or []) if isinstance(p, list) for r in p if isinstance(r, dict)]
     for s in suites:
         m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|trust|inbound|missing))?", str(job.get("set") or ""))
         # <suite>-<slug>-<anything> (e.g. std1-ncp-smoke) is a hand-made set of a current netcode, not a retired one
         if m and m.group(1) not in slugs and not any(m.group(1).startswith(sl + "-") for sl in slugs):
+            # a suite job's rows are labelled <slug>-<row id>; a hand-made set named <suite>-<anything> (e.g.
+            # v20-fleet-4x, labels utc20nn-...) is not a suite job of a netcode called <anything>
+            if labels and not all(lb.startswith(m.group(1) + "-") for lb in labels):
+                continue
             return f"netcode '{m.group(1)}' is no longer in the lineup (lineup.json; replaced by a newer version)"
     return None
 

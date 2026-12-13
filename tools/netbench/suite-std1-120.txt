@@ -5,6 +5,9 @@
 # w-*    every weapon profile under jit and bad (Lightning Gun body/head/near miss: the lag test covers them)
 # name: std1-120
 # secs: 240
+# short: 120 Hz
+# title: 120 Hz server tick (the standard suite at 120 Hz)
+# why: Published numbers are from a 90 Hz server. The ±time search window and rewind steps scale with the tick, so a 120 Hz server can give different results.
 # id  aim  netem  seed  move  target  tick  weapon
 lag-body-0-s1  body  ""  120  ""  none  120  lg
 lag-body-jit-s1  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  ""  'delay 25ms 8ms distribution normal loss 0.5%'  120  lg

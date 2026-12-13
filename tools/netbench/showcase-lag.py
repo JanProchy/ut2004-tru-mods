@@ -92,6 +92,10 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
                         **{f: n[f] for f in ("pros", "cons") if n.get(f)},
                         "cov": {p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],
                                     "last": cov[n["key"]][p]["last"]} for p in ("lag", "weapons")}} for n in lineup]
+    # Netcodes tab: measurements outside the standard suite (every other suite-*.txt), shown as open until complete
+    raw["open"] = S.open_measurements(lineup, results) if suite_name == S.DEFAULT else []
+    for m in raw["open"]:
+        log.append(f"open: {m['name']} {m['done']}/{m['runs']}")
     return raw, log
 
 

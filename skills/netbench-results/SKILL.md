@@ -19,7 +19,7 @@ NetBench is an automated benchmark for Unreal Tournament 2004 (OldUnreal 3374) n
 
 Check `schema_version` first. This skill describes **schema 2**; `schema_changelog` lists what each version added. If it is higher, read the new changelog entry before trusting the field list below. If it is 1 or missing, there is no `client_trust`, `rankings` or `scoring`.
 
-Top level: `schema_version`, `schema_changelog`, `about`, `exported`, `scoring`, `rankings`, `metrics_by_netcode`, `client_trust`, `bench`, `provenance`, `netcodes`, `lag_test`, `weapons`.
+Top level: `schema_version`, `schema_changelog`, `about`, `exported`, `scoring`, `rankings`, `metrics_by_netcode`, `client_trust`, `bench`, `provenance`, `open_measurements`, `netcodes`, `lag_test`, `weapons`.
 
 - `netcodes[]`: the current lineup. `key`, `name`, `short`, `principle`, `version`, `color`, `tag`, `desc`, `pros`, `cons`; optional `was` / `was_version` = the key and version the netcode's numbers used to come from. **Only keys in `netcodes[]` are current.** Other sections can still hold rows for retired keys (e.g. a `was` key in `client_trust.netcodes`), so filter by `netcodes[]`.
 - `metrics_by_netcode[key][m]` for `m` in `dmg`, `net`, `ghost`, `snaps`, `trust`: the per-metric values behind the composite. Each has `value`, `range95`, `points` (0–100 on a fixed scale, clamped), `points_raw` (unclamped), `points_range`; `dmg`, `ghost`, `snaps` also `n`. Missing data: `dmg`, `ghost`, `snaps` are `null` (none, or below `min_n`); `net` and `trust` have `complete: false` with `missing[]` and no `value` / `points`, and `trust` may carry `pending` (see `client_trust`).
@@ -37,6 +37,7 @@ Top level: `schema_version`, `schema_changelog`, `about`, `exported`, `scoring`,
   - `netcodes[key].pending[t]` = that test's data is excluded until it is re-run on a newer bench (`status`, `label`, `min_bench`, `excluded_runs`, `excluded_bench`).
 - `bench`: `game` (build), `map`, `mode`, `players`, `client_fps_cap`, `client_netspeed`, `server_tick_hz`, `lag_runs_per_aim_and_tick`, `suite`, `max_hitscan_rewind[key]` (seconds, `null` = the package default), `bench_packages` (bench version per test family), `network`. Quote bench conditions from here.
 - `provenance`: `repo`, `git_rev`, `dirty`, and `files[name]` = `{path, last_commit}` for each script and spec behind the export.
+- `open_measurements[]` (added in changelog `2.1`; may be absent in older exports): measurements outside the standard suite that the published numbers do **not** cover yet, e.g. the suite at 120 Hz, client trust with other weapons, UTComp v20 under other server settings. `name`, `title`, `why`, `secs`, `netcodes[key]` = `{done, total, last}`. Never part of a ranking. When a question touches one of them (another tick, a weapon other than the Lightning Gun for trust, other server settings), say the data is open and how far it is.
 - `lag_test` (Lightning Gun hitreg and movement):
   - `suite` (`name`, `secs`, run counts), `sources[key]` (`suite`, `runs`, `from`, `to`, optional `previous` = a newer version is being measured, the numbers are still the previous version's).
   - `metrics[m]` for `m` in `dmg`, `ghost`, `snaps`: `label`, `unit`, `definition`, `common_scenarios`.

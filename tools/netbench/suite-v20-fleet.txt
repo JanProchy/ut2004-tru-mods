@@ -1,0 +1,46 @@
+# Open measurement: UTComp v20 under the settings of the reviewed UTComp v20 2.1.1 servers (scen-v20-fleet.txt as a
+# suite). Both keys run every row: cap-* = shock primary and classic sniper (Strict weapons that read MaxHitscanRewind)
+# under jit and ~100 / ~150 ms RTT, 0.125 s (UTCompv20__nn) vs 0.200 s (UTCompv20__fleet, lineup.json variants);
+# lag-*-t100 = the 8 core Lightning Gun scenarios at 100 Hz, s1 and s2. The Lightning Gun never reads the cap, so its
+# __nn and __fleet rows should agree: a check of that claim. MaxSavedMoves (fleet 1500) is client-side, not a hitreg setting.
+# name: v20-fleet
+# secs: 240
+# short: Fleet cfg
+# title: UTComp v20 at fleet settings (100 Hz, 0.200 s rewind cap)
+# why: Published UTComp v20 numbers use the bench settings (90 Hz, MaxHitscanRewind 0.125). Reviewed v20 servers run 100 Hz with a 0.200 s cap; this measures what that changes.
+# netcodes: UTCompv20__nn UTCompv20__fleet
+# id  aim  netem  seed  move  target  tick  weapon  netem_in  target_in
+cap-shock-body-jit-s1-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  ""  bot  100  shock  ""  ""
+cap-shock-body-100-s1-t100  body  'delay 40ms 6ms distribution normal loss 0.25%'  193  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  shock  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-shock-body-150-s1-t100  body  'delay 65ms 8ms distribution normal loss 0.25%'  196  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  shock  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+cap-sniper-body-jit-s1-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  103  ""  bot  100  sniper  ""  ""
+cap-sniper-body-100-s1-t100  body  'delay 40ms 6ms distribution normal loss 0.25%'  193  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  sniper  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-sniper-body-150-s1-t100  body  'delay 65ms 8ms distribution normal loss 0.25%'  196  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  sniper  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+cap-sniper-head-jit-s1-t100  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  ""  bot  100  sniper  ""  ""
+cap-sniper-head-100-s1-t100  head  'delay 40ms 6ms distribution normal loss 0.25%'  194  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  sniper  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-sniper-head-150-s1-t100  head  'delay 65ms 8ms distribution normal loss 0.25%'  197  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  sniper  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+cap-shock-body-jit-s2-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  207  ""  bot  100  shock  ""  ""
+cap-shock-body-100-s2-t100  body  'delay 40ms 6ms distribution normal loss 0.25%'  293  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  shock  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-shock-body-150-s2-t100  body  'delay 65ms 8ms distribution normal loss 0.25%'  296  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  shock  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+cap-sniper-body-jit-s2-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  203  ""  bot  100  sniper  ""  ""
+cap-sniper-body-100-s2-t100  body  'delay 40ms 6ms distribution normal loss 0.25%'  293  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  sniper  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-sniper-body-150-s2-t100  body  'delay 65ms 8ms distribution normal loss 0.25%'  296  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  sniper  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+cap-sniper-head-jit-s2-t100  head  'delay 25ms 8ms distribution normal loss 0.5%'  205  ""  bot  100  sniper  ""  ""
+cap-sniper-head-100-s2-t100  head  'delay 40ms 6ms distribution normal loss 0.25%'  294  ""  'delay 40ms 6ms distribution normal loss 0.25%'  100  sniper  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+cap-sniper-head-150-s2-t100  head  'delay 65ms 8ms distribution normal loss 0.25%'  297  ""  'delay 65ms 8ms distribution normal loss 0.25%'  100  sniper  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-body-jit-s1-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-miss-jit-s1-t100  miss  'delay 25ms 8ms distribution normal loss 0.5%'  131  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-body-bad-move-s1-t100  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-miss-bad-move-s1-t100  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-head-jit-s1-t100  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-move-jit-s1-t100  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-head-bad-move-s1-t100  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-move-bad-s1-t100  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-body-jit-s2-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  141  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-miss-jit-s2-t100  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-body-bad-move-s2-t100  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  644  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-miss-bad-move-s2-t100  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  652  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-head-jit-s2-t100  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-move-jit-s2-t100  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  ""  'delay 25ms 8ms distribution normal loss 0.5%'  100  lg  ""  ""
+lag-head-bad-move-s2-t100  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  649  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
+lag-move-bad-s2-t100  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  422  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  100  lg  ""  ""
