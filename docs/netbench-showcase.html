@@ -890,9 +890,8 @@
     .ing-pill { font-size: 9.5px; padding: 1px 6px; }
     .ing-lbl span:last-child { display: none; }
   }
-  /* open measurements: after .ncl small and .app .card-sub so the amber wins */
+  /* studies line of the Netcodes status column: after .ncl small so the amber wins */
   .ncl small.ncl-open { display: block; margin-top: 4px; color: #fbbf24; }
-  .app .card-sub.open-note { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -1305,7 +1304,7 @@
           <tbody id="trust-wpn-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Tests client-trace spoofing across every netcode with identical Lightning Gun runs (90 Hz, 25 ms + 8 ms jitter, 0.5% loss). Does not audit raw forged RPC packet exploits (e.g. arbitrary aim-decoupled hit locations or fire-rate bypasses), which remain an additional risk for client-hitreg protocols.</div>
+      <div class="footnote">Tests client-trace spoofing across every netcode with identical runs (90 Hz, 25 ms + 8 ms jitter, 0.5% loss): Lightning Gun in the table above, Shock and Sniper Rifle under Other weapons. Does not audit raw forged RPC packet exploits (e.g. arbitrary aim-decoupled hit locations or fire-rate bypasses), which remain an additional risk for client-hitreg protocols.</div>
     </div>
 
     <div class="card block">
@@ -3928,11 +3927,13 @@ function ncExtraCov(n) {
   const ingDone = ingRow ? ['in-body-const', 'in-body-sym', 'in-body-asym', 'in-head-sym', 'in-head-asym'].filter(k => ingRow[k] && ingRow[k].shots > 0).length : 0;
   const hpRow = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes[n.key] : null;
   const hpDone = hpRow ? ['body100', 'head100', 'miss100', 'move100', 'body150', 'head150', 'miss150', 'move150'].filter(k => hpRow[k] && ((hpRow[k].shots || 0) > 0 || (hpRow[k].secs || 0) > 0)).length : 0;
-  const tr = { done: Math.max(n.cov?.trust?.done || 0, lieDone), total: n.cov?.trust?.total || 4, last: n.cov?.trust?.last || null };
-  const inb = { done: Math.max(n.cov?.inbound?.done || 0, ingDone), total: n.cov?.inbound?.total || 5, last: n.cov?.inbound?.last || null };
+  // the suite's own coverage (RAW.netcodes cov, lineup "since" respected) when the page has it; else the data blocks
+  const tr = n.cov?.trust ? { ...n.cov.trust } : { done: lieDone, total: 4, last: null };
+  const inb = n.cov?.inbound ? { ...n.cov.inbound } : { done: ingDone, total: 5, last: null };
   const hp = { done: hpDone, total: 8, last: null };
+  // the suite's lag part holds the 8 high-ping rows: Hitreg = the rest, so a high-ping run never fills a Hitreg gap
   const lag = n.cov?.lag && n.cov.lag.total > 76
-    ? { done: Math.min(n.cov.lag.total - 8, n.cov.lag.done), total: n.cov.lag.total - 8, last: n.cov.lag.last }
+    ? { done: Math.max(0, Math.min(n.cov.lag.total - 8, n.cov.lag.done - hpDone)), total: n.cov.lag.total - 8, last: n.cov.lag.last }
     : n.cov?.lag;
   // Network = Inbound & asym (5) + High ping (8), the same split as the Network tab
   const net = { done: inb.done + hp.done, total: inb.total + hp.total, last: inb.last };
@@ -4000,7 +4001,7 @@ function ncStatusBase(n) {
 }
 function renderNetcodes() {
   renderOpenNotes();
-  const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 14) + (+SUITE.inbound || 5)) : 0;
+  const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)) : 0;
   document.getElementById('ncl-suite').textContent = SUITE ? `${sTotal} runs per netcode` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
     const { lag, tr, net } = ncExtraCov(n);
@@ -4071,6 +4072,8 @@ function renderTrust() {
     document.getElementById('trust-scatter-wrap').innerHTML = '';
     const leg = document.getElementById('trust-legend');
     if (leg) leg.innerHTML = '';
+    document.getElementById('trust-wpn-wrap').hidden = true;
+    document.getElementById('trust-wpn-body').innerHTML = '';
     return;
   }
 
@@ -4097,7 +4100,10 @@ function renderTrust() {
   // Other weapons (LIE.weapons, showcase-lie.py): {netcode: {shock|sniper: {test: entry}}}, part of the standard suite
   // since 2026-12-13; not in the score
   const wpn = (LIE && LIE.weapons) || {};
-  const wkeys = keys.filter(k => wpn[k] && Object.keys(wpn[k]).length);
+  // every shown netcode with other-weapon runs, also one without Lightning Gun lie runs yet (lineup order)
+  const order = NC_LIST.map(n => n.key);
+  const wkeys = Object.keys(wpn).filter(k => known.has(k) && !ncHidden.has(k) && wpn[k] && Object.keys(wpn[k]).length)
+    .sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
   document.getElementById('trust-wpn-wrap').hidden = !wkeys.length;
   document.getElementById('trust-wpn-body').innerHTML = wkeys.map(k => {
     const m = trustMeta(k), w = wpn[k], sh = w.shock || {}, sn = w.sniper || {};
@@ -4640,7 +4646,7 @@ const PAGE_DOCS = {
         '<b>Server:</b> isolated UT2004 (OldUnreal 3374) dedicated server running on a <b>netcup VPS</b> in Germany (4 parallel bench instances, unlisted UDP ports, 90 Hz and 120 Hz tickrate).',
         '<b>Clients:</b> real UT2004 3374 Linux clients running headless (null renderer + Xvfb) inside isolated Docker containers on a home fiber connection (~17 ms real RTT, ~8.5 ms each way).',
         '<b>Network shaping:</b> Linux <code>tc netem</code> is applied inside each client container on <code>eth0</code> (outbound) and <code>ifb0</code> (inbound) on top of the real ~17 ms route.',
-        '<b>Repeatability:</b> every netcode runs the exact same 155 scenarios (240 seconds each, identical random movement seeds and weapon profiles) so results compare run-for-run.'
+        '<b>Repeatability:</b> every netcode runs the exact same 165 scenarios (240 seconds each, identical random movement seeds and weapon profiles) so results compare run-for-run.'
       ]},
       { h: 'How the 0–100 score is calculated', ul: [
         '<b>Each metric → 0–100 pts on a fixed scale:</b> <code>100</code> = ideal (nothing lost, no ghost hits, no fake hits accepted above Stock), <code>0</code> = the Stock UT2004 value, written into <code>scoring.json</code> as numbers, so adding or hiding a netcode never moves another one\'s points. Smoothness uses an absolute snaps/min scale (0/min = 100, 100/min = 0).',
@@ -4724,7 +4730,7 @@ const PAGE_DOCS = {
     sections: [
       { h: 'How netcodes are prepared &amp; run', ul: [
         '<b>Identical environment:</b> every netcode runs on the same UT2004 3374 server (netcup VPS) and client binaries (home Docker containers), using each mod\'s standard competitive configuration.',
-        '<b>Full benchmark workload:</b> 155 automated runs × 240 seconds (~10.3 hours of game time per netcode, ~2.9 hours wall-clock across 4 parallel bench instances).'
+        '<b>Full benchmark workload:</b> 165 automated runs × 240 seconds (~11 hours of game time per netcode, ~3.1 hours wall-clock across 4 parallel bench instances).'
       ]},
       { h: 'What each coverage bar counts', ul: [
         '<b>Hitreg (76):</b> core Lightning Gun hitreg (body, head, near miss, still &amp; moving shooter, bot &amp; live client) and movement smoothness at 90 Hz.',
@@ -4919,7 +4925,7 @@ document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tic
   ft.hidden = ticks.length < 2;
   document.getElementById('meta-runs').textContent = `Which UT2004 netcode registers your hits best? · updated ${pageUpdated()}`;
   document.getElementById('lg-intro').textContent = `Lightning Gun with ping, jitter, packet loss and dodging, at ${ticks.join(' and ')} Hz: ${shots} shots, ${nLg} netcodes.`;
-  if (SUITE) document.getElementById('how-suite').innerHTML = `<b>${+SUITE.lag + +SUITE.weapons} runs × ${+SUITE.secs / 60} min</b> per netcode, same seeds for every netcode`;
+  if (SUITE) document.getElementById('how-suite').innerHTML = `<b>${+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)} runs × ${+SUITE.secs / 60} min</b> per netcode, same seeds for every netcode`;
 }
 renderScoreDocs();
 syncRkWeightInputs();
