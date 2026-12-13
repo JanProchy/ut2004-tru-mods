@@ -83,6 +83,7 @@ function PostRender(Canvas C)
     local PlayerController PC;
     local float T, A, S, Size, CY, TitleY, Laser, XL, YL;
     local string Msg;
+    local int i, Mid, Half;
 
     if (bDone)
         return;
@@ -128,16 +129,17 @@ function PostRender(Canvas C)
     C.SetPos(0, 0);
     C.DrawTile(WhiteTex, C.ClipX, C.ClipY, 0, 0, 1, 1);
 
-    // laser across the screen (0.4 - 1.6 s), soft rise and fall, brightest at 1.0 s
-    if (T > 0.4 && T < 1.6)
+    // soft glowing line behind the emblem: no pulse of its own, it simply follows the overall fade;
+    // drawn as 1 px rows on whole pixels with a smooth falloff, so there is no hard bright core and no shimmer
+    Mid = int(CY);
+    Half = Max(3, int(8 * S));
+    for (i = -Half; i <= Half; i++)
     {
-        Laser = Smooth(1.0 - Abs(T - 1.0) / 0.6) * A;
-        C.SetDrawColor(255, 90, 60, byte(70 * Laser));
-        C.SetPos(0, CY - 7 * S);
-        C.DrawTile(WhiteTex, C.ClipX, 14 * S, 0, 0, 1, 1);
-        C.SetDrawColor(255, 200, 180, byte(230 * Laser));
-        C.SetPos(0, CY - 1.5 * S);
-        C.DrawTile(WhiteTex, C.ClipX, FMax(2, 3 * S), 0, 0, 1, 1);
+        Laser = 1.0 - Abs(float(i)) / float(Half + 1);
+        Laser = Laser * Laser;
+        C.SetDrawColor(255, 120, 90, byte(80 * Laser * A));
+        C.SetPos(0, Mid + i);
+        C.DrawTile(WhiteTex, C.ClipX, 1, 0, 0, 1, 1);
     }
 
     // emblem, slowly breathing

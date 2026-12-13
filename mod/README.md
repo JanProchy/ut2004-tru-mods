@@ -37,7 +37,7 @@ bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is emp
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v14` + `TRUUTComp_v14`** (V34 + TRUnet v11) on TAM (+ `TRUiTAM_v11`, `TRUWelcome_v7`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v14`** too. Test build of the same code: `TRUTAM_t57` + `TRUUTComp_t57` (NetBench: TRUnet v11). Next release is `v15`.
+Currently live: **`TRUTAM_v14` + `TRUUTComp_v14`** (V34 + TRUnet v11) on TAM (+ `TRUiTAM_v11`, `TRUWelcome_v8`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM run **`TRUUTComp_v14`** too. Test build of the same code: `TRUTAM_t57` + `TRUUTComp_t57` (NetBench: TRUnet v11). Next release is `v15`.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
