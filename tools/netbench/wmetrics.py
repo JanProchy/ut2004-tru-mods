@@ -91,7 +91,8 @@ def m_count(k, secs, unit="/min"):
     h = z * math.sqrt(k + z * z / 4)
     lo, hi = max(0.0, k + z * z / 2 - h), k + z * z / 2 + h
     mins = secs / 60
-    return {"v": rnd(k / mins, 2), "lo": rnd(lo / mins, 2), "hi": rnd(hi / mins, 2), "n": k, "unit": unit}
+    # n = the event count k (not the exposure): mins carries the exposure, so pooling and the min-n gate need no inversion
+    return {"v": rnd(k / mins, 2), "lo": rnd(lo / mins, 2), "hi": rnd(hi / mins, 2), "n": k, "unit": unit, "secs": rnd(secs, 1), "mins": rnd(mins, 3)}
 
 
 def quantile(xs, q):

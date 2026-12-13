@@ -5,9 +5,10 @@
   scoring.py sync-html --check PAGE   exit 1 if PAGE's copy differs from scoring.json
 
 showcase-export.py imports this module; docs/netbench-showcase.html repeats the same functions in JavaScript (the
-SCORE-LIB block: specPoints, trustOf, networkOf, scoreRows, assignTiers) on the embedded copy of scoring.json.
+SCORE-LIB block: specPoints, trustOf, networkOf, scoreRows, assignTiers, wpCellOk) on the embedded copy of scoring.json.
 Change both together."""
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -135,6 +136,42 @@ def lag_metric(stat: dict, m: str, spec: dict):
         return None
     return {"value": stat["v"], "range95": stat.get("ci"), "n": stat.get("n"), "points": points(stat["v"], md["scale"]),
             "points_raw": points(stat["v"], md["scale"], False), "points_range": points_range(stat.get("ci"), md["scale"])}
+
+
+def per_minute_exposure(c):
+    """Minutes behind a /min cell [v, lo, hi, k(, mins)]: its 5th element, else inverted from wmetrics.m_count's Poisson
+    upper bound hi = (k + z²/2 + z·sqrt(k + z²/4)) / mins. None when neither is available."""
+    if len(c) > 4 and c[4]:
+        return c[4]
+    if c[2] is None or c[3] is None or c[2] <= 0:
+        return None
+    z = 1.96
+    k = c[3]
+    return (k + z * z / 2 + z * math.sqrt(k + z * z / 4)) / c[2]
+
+
+def weapon_cell_class(c, better, unit: str, spec: dict):
+    """Gate class of a Weapons cell [value, lo, hi, n(, mins)] (scoring.json min_n.weapons): None = descriptive metric
+    (never gated), "ok" (may carry a mark), "small" (insufficient data), "norange" (no 95% range), "empty" (no value)."""
+    if not better:
+        return None
+    g = spec["min_n"]["weapons"]
+    if not c or c[0] is None:
+        return "empty"
+    has_ci = c[1] is not None and c[2] is not None
+    if unit in g.get("per_minute_units", []):
+        if not has_ci:
+            return "norange"
+        mins = per_minute_exposure(c)
+        return "small" if mins is None or mins < g["min_minutes"] else "ok"
+    n = c[3] if len(c) > 3 else None
+    if n == 0:
+        return "empty"
+    if n is not None and n < g["min_n"]:
+        return "small"
+    if g.get("require_ci") and not has_ci:
+        return "norange"
+    return "ok"
 
 
 def score_rows(metrics_by_nk: dict, weights: dict) -> list[dict]:

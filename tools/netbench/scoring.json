@@ -1,10 +1,12 @@
 {
   "_doc": "NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.",
   "id": "netbench-scoring",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "changelog": {
     "1.0.0": "first spec: fixed anchors, Editorial v1 / Equal presets, trust as linear weighted excess over Stock, tiers from interval propagation",
-    "1.1.0": "trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation"
+    "1.1.0": "trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation",
+    "1.2.0": "min_n.weapons: the Weapons-tab mark gate (marks, verdicts and Tests won only from cells with enough data and a 95% range)",
+    "1.3.0": "min_n.weapons: per-minute (/min) cells gated on exposure minutes (min_minutes), not on their event count; the gate applies to ranked metrics only; 'insufficient data' only for 0 < n < min_n, cells without a 95% range are 'no 95% range'"
   },
   "points": {
     "range": [0, 100],
@@ -110,6 +112,17 @@
     "level": 0.95,
     "metric": "dmg, ghost: Wilson; snaps: Poisson (both widened by the overdispersion phi, see computeOverview); net: entry ranges averaged like the values; trust: each test's Wilson range from showcase-lie.py. The anchors are fixed numbers and carry no range.",
     "composite": "Asymmetric root-sum-square: a metric's points range is [points(range high), points(range low)] (points fall as the value rises); with u_m = w_m / sum w, lo = score - sqrt(sum_m (u_m * (points_m - points_lo_m))^2) and hi = score + sqrt(sum_m (u_m * (points_hi_m - points_m))^2). The metrics come from independent runs (lag test, inbound, high ping, lying-client runs), so their errors add in quadrature. A metric without a range adds nothing to the spread."
+  },
+  "min_n": {
+    "weapons": {
+      "min_n": 30,
+      "require_ci": true,
+      "per_minute_units": ["/min"],
+      "min_minutes": 1.0,
+      "min_minutes_why": "A /min cell's n is its event count k, so k = 0 (no snaps at all) is a result, not missing data. Exposure decides instead: with >= 1 minute observed, the 95% Poisson upper bound for zero events is 3.84/min (score interval as wmetrics.m_count computes it), far below the 50-80/min the snap metrics measure, so a zero is distinguishable from a real rate; below a minute (a handful of knockbacks) it is not. Minutes come from the cell (5th element) or are recovered from its Poisson range: mins = (k + z^2/2 + z*sqrt(k + z^2/4)) / hi, z = 1.96 (wmetrics.m_count inverted).",
+      "classes": "Descriptive metrics (better = null) are never gated or labelled. A ranked cell is: ok (marks); 'insufficient data' (0 < n < min_n, or /min exposure < min_minutes); 'no 95% range' (enough data, no interval model: shown normally, no mark); empty (no value; n = 0 only for non-/min cells).",
+      "doc": "A Weapons-tab cell (one netcode, one metric of one test) takes part in the marks (win, tie, behind, worst, lean-best, lean-worst), the test verdicts and the 'Tests won' tallies only when it is 'ok' per `classes`: a ranked metric with n >= min_n (shots for rates, samples for delays and quantiles, expected hits for ratios) or, for per-minute counts, at least min_minutes observed, plus a 95% range. Small samples show greyed as 'insufficient data'; enough data without an interval model shows normally as 'no 95% range'; neither gets a mark. Descriptive metrics are never gated. A test keeps its verdict among the netcodes that pass; with fewer than 2 passing it reads 'insufficient data' / 'too few data', never 'same'."
+    }
   },
   "tiers": {
     "method": "Rank the complete netcodes by score. The highest-scoring netcode not yet placed leads a tier; the following netcodes join it while their composite range overlaps the leader's (their upper bound >= the leader's lower bound). The first one that doesn't leads the next tier. Label = the leader's position, prefixed with '=' when the tier holds more than one netcode (e.g. '=2' for a tie from place 2 on).",
