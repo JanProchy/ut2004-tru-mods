@@ -2,7 +2,8 @@
 """Standard benchmark suite: the fixed runs every published netcode gets (docs/netbench/universal-benchmark.md,
 "Standard suite"). Rows: suite-<name>.txt, netcodes: lineup.json.
 
-  suite.py status [--suite NAME] [--results DIR]             coverage of every lineup netcode
+  suite.py status [--suite NAME] [--results DIR]             coverage of every netcode of the suite
+  suite.py open [--results DIR]                              open measurements: coverage of every suite except std1
   suite.py files NETCODE [--only all|lag|weapons|missing] [--suite NAME] [--out DIR]
                                                              scenario files for matrix.sh (4 parts, run them at the same time)
 
@@ -11,7 +12,13 @@ a row when it is done with a result, its label ends with -<row id>, its netcode 
 stores it; mode stock = "stock") and aim, netem, target, tick, weapon and seconds equal the row's (seed too when the
 feed has it). The newest such run of each row is the one the page uses; a netcode's part is complete when every row
 of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a new version under the same key) leaves
-older runs out; until the new runs are complete the page keeps the previous complete set (part_runs)."""
+older runs out; until the new runs are complete the page keeps the previous complete set (part_runs).
+
+Suite header lines: "# name:" and "# secs:" (required), "# short:" (bar label), "# title:" and "# why:" (what the suite measures and why it is
+open; shown on /netcode/), "# netcodes:" (space-separated keys; default: every lineup netcode). A key may be a
+lineup.json "variants" entry (a lineup netcode's package under other server settings, e.g. UTCompv20__fleet); a
+variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is an open
+measurement: tracked and shown on /netcode/ as missing until complete, never part of the published ranking."""
 import json
 import os
 import re
@@ -76,7 +83,7 @@ def load_suite(name: str = DEFAULT) -> dict:
     for line in path.read_text().splitlines():
         if line.startswith("#"):
             k, _, v = line[1:].partition(":")
-            if k.strip() in ("name", "secs") and v.strip():
+            if k.strip() in ("name", "secs", "short", "title", "why", "netcodes") and v.strip():
                 head[k.strip()] = v.strip()
             continue
         if not line.strip():
@@ -86,7 +93,8 @@ def load_suite(name: str = DEFAULT) -> dict:
                      "tick": int(f[6]), "weapon": f[7], "netem_in": f[8], "target_in": f[9], "part": row_part(f[0])})
     if head.get("name") != name or not head.get("secs"):
         raise SystemExit(f"{path}: header needs '# name: {name}' and '# secs: N'")
-    return {"name": name, "secs": int(head["secs"]), "rows": rows}
+    return {"name": name, "secs": int(head["secs"]), "rows": rows, "short": head.get("short", ""), "title": head.get("title", ""), "why": head.get("why", ""),
+            "netcodes": head.get("netcodes", "").split()}
 
 
 META_OVERRIDE_FIELDS = ("name", "short", "color", "author", "version", "principle", "desc")
@@ -109,6 +117,52 @@ def load_lineup() -> list[dict]:
         except (OSError, ValueError):
             pass
     return items
+
+
+def load_variants() -> list[dict]:
+    """lineup.json "variants": a lineup netcode's package under other server settings (netcodes/<key>.ini), run by
+    open-measurement suites only and never published as a netcode of its own. Fields as a lineup entry, plus "base"."""
+    return json.loads((HERE / "lineup.json").read_text()).get("variants", [])
+
+
+def suite_lineup(suite: dict, lineup: list[dict]) -> list[dict]:
+    """The netcodes a suite runs on: its "# netcodes:" keys (lineup entries or variants), else the whole lineup."""
+    if not suite.get("netcodes"):
+        return lineup
+    by_key = {n["key"]: n for n in lineup + load_variants()}
+    unknown = [k for k in suite["netcodes"] if k not in by_key]
+    if unknown:
+        raise SystemExit(f"suite {suite['name']}: unknown netcodes {unknown} (lineup.json netcodes or variants)")
+    return [by_key[k] for k in suite["netcodes"]]
+
+
+def suite_names() -> list[str]:
+    return sorted(p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt"))
+
+
+def open_measurements(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
+    """Every suite except the standard one, with its coverage per lineup netcode (a variant counts towards its base):
+    [{name, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py open."""
+    out = []
+    for name in suite_names():
+        if name == DEFAULT:
+            continue
+        suite = load_suite(name)
+        ncs = suite_lineup(suite, lineup)
+        cov = coverage(suite, ncs, index(suite, results))
+        per = {}
+        for n in ncs:
+            c = per.setdefault(n.get("base") or n["key"], {"done": 0, "total": 0, "last": None})
+            for part in PARTS:
+                pc = cov[n["key"]][part]
+                c["done"] += pc["done"]
+                c["total"] += pc["total"]
+                if pc["last"] and (not c["last"] or pc["last"] > c["last"]):
+                    c["last"] = pc["last"]
+        out.append({"name": name, "short": suite["short"] or name, "title": suite["title"] or name, "why": suite["why"], "secs": suite["secs"],
+                    "runs": sum(c["total"] for c in per.values()), "done": sum(c["done"] for c in per.values()),
+                    "netcodes": per})
+    return out
 
 
 def netcode(lineup: list[dict], which: str) -> dict:
@@ -355,12 +409,21 @@ def main(argv: list[str]) -> int:
             return 2
         else:
             args.append(a)
-    if not args or args[0] not in ("status", "files", "sync") or (args[0] == "files" and len(args) != 2):
+    if not args or args[0] not in ("status", "files", "sync", "open") or (args[0] == "files" and len(args) != 2):
         print(__doc__)
         return 2
     if args[0] == "sync":
         return sync_coverage(Path(opt["--results"]))
-    suite, lineup = load_suite(opt["--suite"]), load_lineup()
+    if args[0] == "open":
+        lineup = load_lineup()
+        names = {n["key"]: n["name"] for n in lineup}
+        for m in open_measurements(lineup, Path(opt["--results"])):
+            print(f"{m['name']}: {m['title']}: {m['done']}/{m['runs']} runs of {m['secs']} s")
+            for k, c in m["netcodes"].items():
+                print(f"  {names.get(k, k):<22} {c['done']:>3}/{c['total']:<3}" + (f" (last {c['last'][:8]})" if c["last"] else ""))
+        return 0
+    suite = load_suite(opt["--suite"])
+    lineup = suite_lineup(suite, load_lineup())
     idx = index(suite, Path(opt["--results"]))
     if args[0] == "status":
         cov = coverage(suite, lineup, idx)

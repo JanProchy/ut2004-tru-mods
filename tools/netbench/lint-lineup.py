@@ -25,9 +25,15 @@ PATTERNS = {"key": r"^[A-Za-z0-9_.]{1,60}$", "package": r"^[A-Za-z0-9_.]{0,60}$"
 def main() -> int:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "lineup.json"
     try:
-        netcodes = json.loads(path.read_text(encoding="utf-8"))["netcodes"]
-        if not isinstance(netcodes, list) or not all(isinstance(n, dict) for n in netcodes):
-            raise TypeError("netcodes must be a list of objects")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        netcodes, variants = data["netcodes"], data.get("variants", [])
+        if not all(isinstance(x, list) and all(isinstance(n, dict) for n in x) for x in (netcodes, variants)):
+            raise TypeError("netcodes and variants must be lists of objects")
+        keys = {n.get("key") for n in netcodes}
+        for v in variants:   # suite.py open measurements: a variant counts towards an existing lineup netcode
+            if v.get("base") not in keys:
+                raise ValueError(f"variant {v.get('key')!r}: base {v.get('base')!r} is not a lineup key")
+        netcodes = netcodes + variants
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"{path}: cannot read netcodes: {e}", file=sys.stderr)
         return 2

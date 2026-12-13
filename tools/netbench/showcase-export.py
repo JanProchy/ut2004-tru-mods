@@ -710,7 +710,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                  "missing names the metrics and pending the lying-client tests awaiting a re-run (with the reason).",
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
-                                  "lag_test.weights kept = the default preset's weights; score may be null (incomplete)"},
+                                  "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.1": "adds open_measurements (additive, schema_version stays 2): suites outside the standard one, "
+                                    "{name, title, why, secs, netcodes: {key: {done, total, last}}}; not part of any ranking"},
         "exported": now,
         "scoring": {"id": spec["id"], "version": spec["version"], "default_preset": ed_key, "weights_editorial": True,
                     "presets": {k: {"label": p["label"], "weights": p["weights"], "weights_editorial": p.get("weights_editorial", False)} for k, p in spec["presets"].items()},
@@ -724,6 +726,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                                            **({"pending": row["pending"]} if row.get("pending") else {})}
                                       for nk, row in lie.items()}},
         "bench": bench_conditions(raw, lineup),
+        "open_measurements": [{**{f: m.get(f) for f in ("name", "title", "why", "secs")},
+                               "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
+                              for m in raw.get("open") or []],
         "provenance": provenance(),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {

@@ -68,12 +68,13 @@ def main() -> None:
                     history.append(entry)
     lineup = S.load_lineup()
     # lie_min_bench: ut-admin applies the same bench-version rule to the trust rows as suite.py (LIE_MIN_BENCH)
-    suites = [{**S.load_suite(p.stem.removeprefix("suite-")), "lineup": lineup, "lie_min_bench": S.LIE_MIN_BENCH}
-              for p in sorted(HERE.glob("suite-*.txt"))]
+    # each suite with the netcodes it runs on ("# netcodes:" header: lineup keys or lineup.json variants; default all)
+    suites = [{**sd, "lineup": S.suite_lineup(sd, lineup), "lie_min_bench": S.LIE_MIN_BENCH}
+              for sd in (S.load_suite(name) for name in S.suite_names())]
     for s in sets:
         print(f"{s['name']}: {len(s['parts'])} part(s), {sum(map(len, s['parts']))} runs")
     for s in suites:
-        print(f"suite {s['name']}: {len(s['rows'])} runs of {s['secs']} s, {len(lineup)} netcodes")
+        print(f"suite {s['name']}: {len(s['rows'])} runs of {s['secs']} s, {len(s['lineup'])} netcodes")
     if "--dry-run" not in sys.argv:
         print(f"{len(history)} older label sets from git")
         print("added:", call("/api/runner/scenarios", {"sets": sets, "history": history, "suites": suites}).get("added"))

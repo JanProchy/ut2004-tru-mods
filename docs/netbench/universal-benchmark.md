@@ -485,6 +485,25 @@ for k in 1 2 3 4; do BENCH_INSTANCE=$k bash tools/netbench/matrix.sh 240 /tmp/st
 tools/netbench/publish.sh                                                # page, when anything changed
 ```
 
+### Open measurements
+
+Every `suite-<name>.txt` other than `std1` is an **open measurement**: runs outside the standard suite that the published
+numbers do not cover yet (the suite at 120 Hz, client trust with other weapons, UTComp v20 under the settings of the
+reviewed v20 servers). They never feed the ranking. The page's Netcodes tab shows each one as an amber bar under
+**Open** per netcode, a "not measured yet" line in the status column, and an **Open measurements** card with what is
+still missing; the Client trust tab names an open lie-* measurement. `netbench.json` carries them as
+`open_measurements`. ut-admin lists them next to `std1` (Standard suite) and can queue their missing runs.
+
+Header lines: `# short:` (bar label), `# title:`, `# why:` (one sentence: what the published numbers leave out), and
+optionally `# netcodes:` (space-separated keys; default every lineup netcode). A key can be a lineup.json `variants`
+entry: a lineup netcode's package under other server settings (`netcodes/<key>.ini`, e.g. `UTCompv20__fleet`), counted
+towards its `base` netcode on the page and never published as a netcode of its own.
+
+```bash
+python3 tools/netbench/suite.py open                                     # coverage of every open measurement
+python3 tools/netbench/suite.py files utc20fleet --suite v20-fleet --only missing --out /tmp
+```
+
 ## Limitations and phase 2
 
 Limitations:
