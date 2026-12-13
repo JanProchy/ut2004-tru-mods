@@ -3880,7 +3880,7 @@ function renderTrust() {
   const cell = (row, lk) => {
     const e = row[lk];
     const pend = row.pending && row.pending[lk];
-    if (!e && pend) return `<td style="opacity:.6;font-style:italic" title="results of bench t${esc((pend.excluded_bench || []).join(', t'))} are not shown: this test needs t${esc(pend.min_bench)}+">${esc(pend.label || 're-run pending')}</td>`;
+    if (!e && pend) return `<td style="opacity:.6;font-style:italic" title="results of bench ${esc((pend.excluded_bench || []).join(', ') || 'unknown')} are not shown: this test needs t${esc(pend.min_bench)}+">${esc(pend.label || 're-run pending')}</td>`;
     if (!e) return '<td style="opacity:.4">–</td>';
     const title = `${e.count}/${e.shots} (95% CI ${e.ci[0]}–${e.ci[1]}%), spoof verified ${e.ver}%`;
     return `<td title="${title}" style="${trustTone(e.rate)}">${e.rate.toFixed(1)}% <small style="opacity:.6;font-weight:400">(${e.count}/${e.shots})</small></td>`;

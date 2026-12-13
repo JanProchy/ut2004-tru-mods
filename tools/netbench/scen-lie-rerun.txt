@@ -3,7 +3,8 @@
 # higher in the arc; t23 sets JumpChance=0). Same conditions as suite-std1 row lie-high-jit (jit netem, bot target,
 # 90 Hz, Lightning Gun, run it with 240 s: bash matrix.sh 240 scen-lie-rerun.txt), seeds 1 and 2.
 # Left out (their lie-high cell already came from t23, per the git history of the page's LIE block):
-#   UTCompv20__nn, NetcodePlus_WS34, TRUUTComp_t57. showcase-lie.py --dry lists the cells still pending.
+#   UTCompv20__nn, NetcodePlus_WS34, TRUUTComp_t57, MiAHexedNET (measured after t23; confirm with showcase-lie.py --dry,
+#   which lists the cells still pending).
 # label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
 utc51-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg  ""  ""
 ws-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  WSUTComp_V34  ""  bot  90  lg  ""  ""
@@ -13,7 +14,6 @@ tuslegacy-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal lo
 tussoftmax-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t92  ""  bot  90  lg  ""  ""
 tusultra-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t91  ""  bot  90  lg  ""  ""
 tusclamp-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t32  ""  bot  90  lg  ""  ""
-miahexed-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  MiAHexedNET.MutHexedNET  ""  bot  90  lg  ""  ""
 stock-lie-high-jit  stock  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  ""  bot  90  lg  ""  ""
 utc51-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg  ""  ""
 ws-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  WSUTComp_V34  ""  bot  90  lg  ""  ""
@@ -23,5 +23,4 @@ tuslegacy-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal
 tussoftmax-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t92  ""  bot  90  lg  ""  ""
 tusultra-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t91  ""  bot  90  lg  ""  ""
 tusclamp-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t32  ""  bot  90  lg  ""  ""
-miahexed-lie-high-jit-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  MiAHexedNET.MutHexedNET  ""  bot  90  lg  ""  ""
 stock-lie-high-jit-s2  stock  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  ""  bot  90  lg  ""  ""

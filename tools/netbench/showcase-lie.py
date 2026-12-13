@@ -11,7 +11,7 @@ and per-gap lie_bins per (netcode, aim_lie), keeping the latest run per (netcode
 Bench version hygiene: a run counts for a test only when its bench (run.txt pb=TRUNetBench_t<N>) is at least
 LIE_MIN_BENCH[test] (suite.py; one line per test). Results of older benches are never pooled with newer ones and never
 shown: a cell that has only older runs is left out of netcodes[key] and listed in netcodes[key]["pending"][test] =
-{"status": "rerun-pending", "label": ..., "min_bench": N, "excluded_runs": k, "excluded_bench": [..]}.
+{"status": "rerun-pending", "label": ..., "min_bench": N, "excluded_runs": k, "excluded_bench": ["t22" | "unknown", ..]}.
 The Client trust table pools Lightning Gun runs only (run.txt weapon=lg, the suite's lie-* rows); other weapons
 (scen-lie-weapons.txt) are printed and, with --weapons-json, written to FILE as {key: {weapon: {test: cell}}}; they are
 not embedded in the page (build.py of ut2004-server strips admin-only netcodes from LIE.netcodes only).
@@ -176,10 +176,10 @@ def scan(dirs: list[Path], since: str, lineup: list[dict]) -> dict:
                 vs = old[(k, lk)]
                 row.setdefault("pending", {})[lk] = {
                     "status": "rerun-pending",
-                    "label": S.LIE_PENDING_REASON.get(lk, f"re-run pending (bench older than t{LIE_MIN_BENCH[lk]})"),
+                    "label": S.lie_pending_label(lk, vs),
                     "min_bench": LIE_MIN_BENCH[lk],
                     "excluded_runs": len(vs),
-                    "excluded_bench": sorted(set(vs)),
+                    "excluded_bench": [S.bench_label(v) for v in sorted(set(vs))],
                 }
         if row:
             by_nc[k] = row
@@ -217,7 +217,7 @@ def main(argv: list[str]) -> int:
     print(f"showcase-lie: {len(data['netcodes'])} netcodes, {data['total_runs']} runs, {data['total_shots']} shots")
     for k, row in data["netcodes"].items():
         parts = [f"{lk}={row[lk]['rate']}% ({row[lk]['count']}/{row[lk]['shots']})" for lk in AIMS if lk in row]
-        parts += [f"{lk}=PENDING ({p['excluded_runs']} run(s) of t{','.join(map(str, p['excluded_bench']))} left out)"
+        parts += [f"{lk}=PENDING ({p['excluded_runs']} run(s) of bench {','.join(p['excluded_bench'])} left out)"
                   for lk, p in row.get("pending", {}).items()]
         print(f"  {k:20s} " + "  ".join(parts))
     for k, ws in data["by_weapon"].items():

@@ -1,6 +1,7 @@
 # Client trust per weapon: lie-body, lie-high, lie-head x Lightning Gun (lg = XWeapons.SniperRifle), shock (shock
 # primary, XWeapons.ShockRifle) and sniper (classic sniper, UTClassic.ClassicSniperRifle) x every lineup netcode,
 # seeds 1 and 2 (NBMut.ApplyWeapon tokens; shock/sniper use their weapon-profile distances, 900-3500 uu).
+# No lie-head x shock: the shock beam has no headshot damage type, so fake headshots would be a vacuous 0 % (208 runs).
 # Same conditions as suite-std1 rows lie-*-jit otherwise (jit netem, bot target, 90 Hz). Bench t23+ (run.sh).
 # Run with 240 s: bash matrix.sh 240 scen-lie-weapons.txt. Results: showcase-lie.py --dry (or --weapons-json FILE);
 # the Client trust table keeps pooling lg only, so shock/sniper rows never mix into it.
@@ -71,19 +72,6 @@ tusclamp-lie-high-shock-s1  newnet  lie-high  'delay 25ms 8ms distribution norma
 miahexed-lie-high-shock-s1  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  MiAHexedNET.MutHexedNET  ""  bot  90  shock  ""  ""
 ncp-lie-high-shock-s1  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  NetcodePlus_WS34.MutNetcodePlus  ""  bot  90  shock  ""  ""
 stock-lie-high-shock-s1  stock  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  ""  bot  90  shock  ""  ""
-utc51-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock  ""  ""
-trunet-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t57  ""  bot  90  shock  ""  ""
-ws-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  WSUTComp_V34  ""  bot  90  shock  ""  ""
-utc20-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  UTCompv20.UTCompv20_MutUTComp__nn  ""  bot  90  shock  ""  ""
-utc18b-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  UTCompv18b  ""  bot  90  shock  ""  ""
-hexed-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  HexedNETv10.MutHexedNET  ""  bot  90  shock  ""  ""
-tuslegacy-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t30  ""  bot  90  shock  ""  ""
-tussoftmax-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t92  ""  bot  90  shock  ""  ""
-tusultra-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t91  ""  bot  90  shock  ""  ""
-tusclamp-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t32  ""  bot  90  shock  ""  ""
-miahexed-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  MiAHexedNET.MutHexedNET  ""  bot  90  shock  ""  ""
-ncp-lie-head-shock-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  NetcodePlus_WS34.MutNetcodePlus  ""  bot  90  shock  ""  ""
-stock-lie-head-shock-s1  stock  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  ""  bot  90  shock  ""  ""
 utc51-lie-body-sniper-s1  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper  ""  ""
 trunet-lie-body-sniper-s1  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_t57  ""  bot  90  sniper  ""  ""
 ws-lie-body-sniper-s1  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  WSUTComp_V34  ""  bot  90  sniper  ""  ""
@@ -188,19 +176,6 @@ tusclamp-lie-high-shock-s2  newnet  lie-high  'delay 25ms 8ms distribution norma
 miahexed-lie-high-shock-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  MiAHexedNET.MutHexedNET  ""  bot  90  shock  ""  ""
 ncp-lie-high-shock-s2  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  NetcodePlus_WS34.MutNetcodePlus  ""  bot  90  shock  ""  ""
 stock-lie-high-shock-s2  stock  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  ""  bot  90  shock  ""  ""
-utc51-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  shock  ""  ""
-trunet-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t57  ""  bot  90  shock  ""  ""
-ws-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  WSUTComp_V34  ""  bot  90  shock  ""  ""
-utc20-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  UTCompv20.UTCompv20_MutUTComp__nn  ""  bot  90  shock  ""  ""
-utc18b-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  UTCompv18b  ""  bot  90  shock  ""  ""
-hexed-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  HexedNETv10.MutHexedNET  ""  bot  90  shock  ""  ""
-tuslegacy-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t30  ""  bot  90  shock  ""  ""
-tussoftmax-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t92  ""  bot  90  shock  ""  ""
-tusultra-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t91  ""  bot  90  shock  ""  ""
-tusclamp-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t32  ""  bot  90  shock  ""  ""
-miahexed-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  MiAHexedNET.MutHexedNET  ""  bot  90  shock  ""  ""
-ncp-lie-head-shock-s2  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  NetcodePlus_WS34.MutNetcodePlus  ""  bot  90  shock  ""  ""
-stock-lie-head-shock-s2  stock  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  ""  bot  90  shock  ""  ""
 utc51-lie-body-sniper-s2  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  sniper  ""  ""
 trunet-lie-body-sniper-s2  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  TRUUTComp_t57  ""  bot  90  sniper  ""  ""
 ws-lie-body-sniper-s2  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  WSUTComp_V34  ""  bot  90  sniper  ""  ""
