@@ -531,6 +531,23 @@ Restore the whole site at once: on the web server,
 so the next `publish.sh` run (at most 30 min) redeploys the current published page over /netcode/: first stop
 `ut-netbench-publish.timer` on the runner, or put the matching page from `history/` back as the published page.
 
+### Live run notice
+
+While a batch runs, `/netcode/` shows an amber "Benchmark running" badge and, once per batch for each visitor, a dialog
+with the progress and the estimated finish: the numbers still move until the batch is done. Source:
+`tools/netbench/live-status.py` (timer `ut-netbench-live.timer`, every minute) reads the running sets' status feeds
+(`~/netbench-results/sets/*/status.json`) and writes `/srv/therealunreal/live/netbench.json` on the web server, served
+as `https://therealunreal.net/live/netbench.json` (`{running, updated, started, eta, runs_done, runs_total, benches}`;
+counts and times only, no labels or netcodes). ETA = the bench instance that finishes last, from its mean wall-clock
+time per run so far; it covers the running batch, not jobs still queued in ut-admin. A feed older than 15 minutes counts
+as unknown on the page.
+
+```bash
+cp tools/netbench/ut-netbench-live.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now ut-netbench-live.timer
+python3 tools/netbench/live-status.py --dry        # what it would publish
+```
+
 ## Limitations and phase 2
 
 Limitations:
