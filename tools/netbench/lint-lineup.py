@@ -30,7 +30,7 @@ def main() -> int:
         if not all(isinstance(x, list) and all(isinstance(n, dict) for n in x) for x in (netcodes, variants)):
             raise TypeError("netcodes and variants must be lists of objects")
         keys = {n.get("key") for n in netcodes if n.get("key")}
-        for v in variants:   # suite.py open measurements: a variant counts towards an existing lineup netcode
+        for v in variants:   # suite.py studies: a variant counts towards an existing lineup netcode
             if v.get("base") not in keys:
                 raise ValueError(f"variant {v.get('key')!r}: base {v.get('base')!r} is not a lineup key")
         netcodes = netcodes + variants

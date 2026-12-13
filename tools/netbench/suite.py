@@ -3,7 +3,7 @@
 "Standard suite"). Rows: suite-<name>.txt, netcodes: lineup.json.
 
   suite.py status [--suite NAME] [--results DIR]             coverage of every netcode of the suite
-  suite.py open [--results DIR]                              open measurements: coverage of every suite except std1
+  suite.py studies [--results DIR]                           studies: coverage of every suite except std1
   suite.py files NETCODE [--only all|lag|weapons|missing] [--suite NAME] [--out DIR]
                                                              scenario files for matrix.sh (4 parts, run them at the same time)
 
@@ -14,11 +14,11 @@ feed has it). The newest such run of each row is the one the page uses; a netcod
 of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a new version under the same key) leaves
 older runs out; until the new runs are complete the page keeps the previous complete set (part_runs).
 
-Suite header lines: "# name:" and "# secs:" (required), "# short:" (bar label), "# title:" and "# why:" (what the suite measures and why it is
-open; shown on /netcode/), "# netcodes:" (space-separated keys; default: every lineup netcode). A key may be a
+Suite header lines: "# name:" and "# secs:" (required), "# short:" (bar label), "# title:" and "# why:" (what the suite measures
+beyond the standard one; shown on /netcode/), "# netcodes:" (space-separated keys; default: every lineup netcode). A key may be a
 lineup.json "variants" entry (a lineup netcode's package under other server settings, e.g. UTCompv20__fleet); a
-variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is an open
-measurement: tracked and shown on /netcode/ as missing until complete, never part of the published ranking."""
+variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is a study:
+tracked and shown on /netcode/ (Studies) with what is still missing, never part of the published ranking."""
 import json
 import os
 import re
@@ -121,7 +121,7 @@ def load_lineup() -> list[dict]:
 
 def load_variants() -> list[dict]:
     """lineup.json "variants": a lineup netcode's package under other server settings (netcodes/<key>.ini), run by
-    open-measurement suites only and never published as a netcode of its own. Fields as a lineup entry, plus "base"."""
+    study suites only and never published as a netcode of its own. Fields as a lineup entry, plus "base"."""
     return json.loads((HERE / "lineup.json").read_text()).get("variants", [])
 
 
@@ -140,9 +140,9 @@ def suite_names() -> list[str]:
     return sorted(p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt"))
 
 
-def open_measurements(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
+def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
     """Every suite except the standard one, with its coverage per lineup netcode (a variant counts towards its base):
-    [{name, short, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py open."""
+    [{name, short, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py studies."""
     out = []
     for name in suite_names():
         if name == DEFAULT:
@@ -409,15 +409,15 @@ def main(argv: list[str]) -> int:
             return 2
         else:
             args.append(a)
-    if not args or args[0] not in ("status", "files", "sync", "open") or (args[0] == "files" and len(args) != 2):
+    if not args or args[0] not in ("status", "files", "sync", "studies", "open") or (args[0] == "files" and len(args) != 2):
         print(__doc__)
         return 2
     if args[0] == "sync":
         return sync_coverage(Path(opt["--results"]))
-    if args[0] == "open":
+    if args[0] in ("studies", "open"):   # "open": the name of 2026-12-13
         lineup = load_lineup()
         names = {n["key"]: n["name"] for n in lineup}
-        for m in open_measurements(lineup, Path(opt["--results"])):
+        for m in studies(lineup, Path(opt["--results"])):
             print(f"{m['name']}: {m['title']}: {m['done']}/{m['runs']} runs of {m['secs']} s")
             for k, c in m["netcodes"].items():
                 print(f"  {names.get(k, k):<22} {c['done']:>3}/{c['total']:<3}" + (f" (last {c['last'][:8]})" if c["last"] else ""))

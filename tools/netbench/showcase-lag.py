@@ -83,7 +83,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["totalRuns"] = len(runs)
     raw["src"] = src
     raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
-                    "weapons": sum(1 for row in suite["rows"] if row["part"] == "weapons")}
+                    **{part: sum(1 for row in suite["rows"] if row["part"] == part) for part in ("weapons", "trust", "inbound")}}
     raw["lineup"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "version", "color", "tag", "desc")},
                       **{f: n[f] for f in ("was", "was_version", "pros", "cons") if n.get(f)}}
                      for n in lineup if src[n["key"]]["runs"]]
@@ -91,11 +91,12 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["netcodes"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "color", "author", "version", "source", "tag")},
                         **{f: n[f] for f in ("pros", "cons") if n.get(f)},
                         "cov": {p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],
-                                    "last": cov[n["key"]][p]["last"]} for p in ("lag", "weapons")}} for n in lineup]
-    # Netcodes tab: measurements outside the standard suite (every other suite-*.txt), shown as open until complete
-    raw["open"] = S.open_measurements(lineup, results) if suite_name == S.DEFAULT else []
-    for m in raw["open"]:
-        log.append(f"open: {m['name']} {m['done']}/{m['runs']}")
+                                    "last": cov[n["key"]][p]["last"]} for p in S.PARTS}} for n in lineup]
+    # Netcodes tab: studies, the suites outside the standard one (every other suite-*.txt)
+    raw.pop("open", None)   # their name in pages of 2026-12-13
+    raw["studies"] = S.studies(lineup, results) if suite_name == S.DEFAULT else []
+    for m in raw["studies"]:
+        log.append(f"study: {m['name']} {m['done']}/{m['runs']}")
     return raw, log
 
 

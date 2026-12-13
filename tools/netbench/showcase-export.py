@@ -711,8 +711,10 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
-                             "2.1": "adds open_measurements (additive, schema_version stays 2): suites outside the standard one, "
-                                    "{name, title, why, secs, netcodes: {key: {done, total, last}}}; not part of any ranking"},
+                             "2.1": "adds studies (additive, schema_version stays 2; called open_measurements in exports of "
+                                    "2026-12-13 only): suites outside the standard one, {name, title, why, secs, netcodes: {key: "
+                                    "{done, total, last}}}; not part of any ranking. client_trust.other_weapons: the lies with shock "
+                                    "and the classic sniper, not part of the trust score"},
         "exported": now,
         "scoring": {"id": spec["id"], "version": spec["version"], "default_preset": ed_key, "weights_editorial": True,
                     "presets": {k: {"label": p["label"], "weights": p["weights"], "weights_editorial": p.get("weights_editorial", False)} for k, p in spec["presets"].items()},
@@ -724,11 +726,18 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                          "netcodes": {nk: {**{t: {f: row[t].get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")}
                                               for t in spec["metrics"]["trust"]["tests"] if isinstance(row.get(t), dict)},
                                            **({"pending": row["pending"]} if row.get("pending") else {})}
-                                      for nk, row in lie.items()}},
+                                      for nk, row in lie.items()},
+                         "other_weapons_doc": "the same lies with shock primary and the classic sniper (std1 rows lie-*-shock-s*, "
+                                              "lie-*-sniper-s*): {key: {weapon: {test: cell}}}; not part of the trust score",
+                         "other_weapons": {nk: {w: {t: {f: c.get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")}
+                                                    for t, c in tests.items() if isinstance(c, dict)}
+                                                for w, tests in ws.items() if isinstance(tests, dict)}
+                                           for nk, ws in ((extra.get("LIE") or {}).get("weapons") or {}).items()
+                                           if nk in lineup and isinstance(ws, dict)}},
         "bench": bench_conditions(raw, lineup),
-        "open_measurements": [om for om in ({**{f: m.get(f) for f in ("name", "title", "why", "secs")},
-                                             "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
-                                            for m in raw.get("open") or []) if om["netcodes"]],
+        "studies": [st for st in ({**{f: m.get(f) for f in ("name", "title", "why", "secs")},
+                                   "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
+                                  for m in (raw.get("studies") or raw.get("open") or [])) if st["netcodes"]],
         "provenance": provenance(),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {
