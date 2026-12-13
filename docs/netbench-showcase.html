@@ -538,6 +538,7 @@
     background: var(--bg-card);
     padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
   }
+  .winner-hero[hidden] { display: none; }
   .wh-id { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
   .wh-kicker { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
   .wh-name { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.2; display: flex; align-items: center; gap: 8px; letter-spacing: -0.01em; }
@@ -1967,7 +1968,7 @@ function trustOf(nk) {
   if (Object.keys(pending).length) out.pending = pending;
   if (!out.complete) return out;
   // severity-capped survival product (scoring.json metrics.trust.formula): one fully exploitable severity-1 test -> 0
-  const at = rateOf => 100 * Math.max(0, Object.entries(md.tests).reduce((p, [t, d]) => p * (1 - d.severity * Math.max(0, rateOf(t) - d.stock_rate) / (100 - d.stock_rate)), 1));
+  const at = rateOf => 100 * Object.entries(md.tests).reduce((p, [t, d]) => { const den = 100 - d.stock_rate; const share = den > 0 ? Math.max(0, rateOf(t) - d.stock_rate) / den : 0; return p * Math.max(0, 1 - d.severity * share); }, 1);
   out.points = at(t => tests[t].rate);
   out.value = 100 - out.points;
   if (Object.values(tests).every(x => x.range95)) {

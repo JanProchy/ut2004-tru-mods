@@ -112,8 +112,10 @@ def trust(lie_row, spec: dict) -> dict:
     def at(rate_of):
         p = 1.0
         for t, d in m["tests"].items():
-            p *= 1 - d["severity"] * max(0.0, rate_of(t) - d["stock_rate"]) / (100 - d["stock_rate"])
-        return 100 * max(0.0, p)
+            den = 100 - d["stock_rate"]
+            share = max(0.0, rate_of(t) - d["stock_rate"]) / den if den > 0 else 0.0
+            p *= max(0.0, 1 - d["severity"] * share)
+        return 100 * p
 
     out["points"] = at(lambda t: tests[t]["rate"])
     out["value"] = 100 - out["points"]
