@@ -124,6 +124,18 @@ def condition(info: dict) -> str:
     return c + ("" if t == "bot" else "/tgt-" + W.netem_slug("" if t == "none" else t))
 
 
+NETEM_IN = re.compile(r"\bnetem_in=(.*?)(?:\s+target_in=|\n|$)")
+
+
+def run_info(d: Path) -> dict:
+    """wmetrics.run_info plus the full multi-word netem_in (its key=value parser keeps only the first word)."""
+    info = W.run_info(d)
+    m = NETEM_IN.search((d / "run.txt").read_text(errors="replace"))
+    if m:
+        info["netem_in"] = m.group(1).strip()
+    return info
+
+
 def scan(dirs: list[Path], weapon: str, since: str, netem: str = "", min_secs: int = 180) -> tuple[dict, list]:
     """{(netcode key, tick, condition): [shots]} over aim=miss runs of the weapon, newest run per (netcode, tick, label);
     skipped = [(run dir, reason)]."""
@@ -136,7 +148,7 @@ def scan(dirs: list[Path], weapon: str, since: str, netem: str = "", min_secs: i
             d = rt.parent
             if since and d.name[:len(since)] < since:
                 continue
-            info = W.run_info(d)
+            info = run_info(d)
             if info.get("aim") != "miss" or (info.get("weapon") or "lg") != weapon:
                 continue
             label = info.get("label", d.name)
@@ -217,6 +229,19 @@ def self_test() -> int:
     cc = curve([{"gap": 3.0, "ghost": 1}, {"gap": 40.0, "ghost": 0}], edges, sigma)
     assert cc["halfnormal"]["ghost_pct"] is None and cc["outside_bins"] == 1
     assert bin_of(30.0, edges) == 4 and bin_of(2.0, edges) == 0 and bin_of(1.9, edges) is None
+    # ingress netem is multi-word: two different netem_in values must give two conditions
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as tmp2:
+        conds = set()
+        for i, nin in enumerate(("delay 40ms 6ms distribution normal loss 0.25%", "delay 65ms 6ms distribution normal loss 0.25%")):
+            dd = Path(tmp2) / f"r{i}"
+            dd.mkdir()
+            (dd / "run.txt").write_text(f"label=x{i} aim=miss secs=240 netem=delay 25ms tick=90 target=bot "
+                                        f"netem_in={nin} target_in=\npu=Fake.Mut__x pb=TRUNetBench_t23 weapon=lg\n")
+            info = run_info(dd)
+            assert info["netem_in"] == nin, info
+            conds.add(condition(info))
+        assert len(conds) == 2, conds
     # end to end through wmetrics.miss_gap_shots and scan(): a synthetic t21+ run dir (server clock 3.2 s ahead,
     # 40 ms one-way), ghosts on every shot closer than 10 uu, plus a t19-style run without NBSSHOT (skipped)
     import tempfile
