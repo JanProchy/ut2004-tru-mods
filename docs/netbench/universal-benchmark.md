@@ -398,11 +398,9 @@ The ranking of the lag test (Results tab, computed in the page from `RAW`):
 
 - **Pooling.** Each metric (damage lost, ghost hits, smoothness) is pooled over the scenarios every netcode has, and each scenario weighs the same.
 - **95 % range.** The range is Wilson (rates) or Poisson (snaps per minute), widened by the overdispersion `φ = max(1, between-run variance / variance of the count model)`. Snaps come in bursts (`φ ≈ 2`), so without it noise looked like a real difference. "Tied" = the range overlaps the best one's.
-- **Score.** The score is `(4·dmg + ghost + smooth) / 6` with points from the values, not the places:
-  - damage lost and ghost hits: `100 · (1 − v / v_Stock)` (0 at or below Stock);
-  - smoothness: `100 · v_smoothest / v`.
+- **Score.** `tools/netbench/scoring.json` is the one definition of the score: the weight presets (Editorial v1, an opinion, and Equal), the fixed per-metric anchors (Stock's value = 0 points, nothing lost = 100; smoothness on an absolute snaps/min scale), client trust from all four lying-client tests as the excess over Stock, the min-n rules, the score's 95 % range and the tiers (`=2` = the range overlaps the tier leader's). A netcode missing a weighted metric is unranked, never scored on fewer metrics. `scoring.py` implements it for `showcase-export.py`; the page embeds a copy (`scoring.py sync-html docs/netbench-showcase.html`; `--check` fails when the copy is stale) and repeats the functions in its SCORE-LIB block. The Hitreg & Move tab scores its own three metrics with the default preset's weights on the same scales.
 
-The Fingerprint radar uses the same scale (edge = nothing lost, centre = as bad as Stock), except smoothness: edge = the smoothest netcode, centre = 20 % more snaps, so that small real differences stay visible without turning noise into 0 vs 100 %.
+The Fingerprint radar's damage, ghost and smoothness axes are the score's points (edge = 100, centre = 0).
 
 To compare with another benchmark, map its numbers into the long format, using the same `metric` names where the definition matches. The scenario id gives the join key.
 
@@ -419,7 +417,8 @@ Files in `tools/netbench`:
 | `suite.py` | Coverage per netcode (`status`) and scenario files for `matrix.sh` (`files`). |
 | `showcase-lag.py`, `showcase-weapons.py --suite std1` | Write the suite runs into the page (`RAW`, `WEAPONS`). |
 | `publish.sh` | Rebuilds the page and deploys it when it changed (`ut-netbench-publish.timer`, every 30 min). |
-| `showcase-export.py` | `/netcode/netbench.md` and `netbench.json`: every number of the page as text and JSON (for AI assistants and scripts), written by the site build. It repeats the page's ranking and best / behind rules: change both together. |
+| `scoring.json`, `scoring.py` | The score's spec (weights, anchors, trust, min-n, ranges, tiers) and its Python implementation. `scoring.py sync-html PAGE [--check]` copies the spec into the page's `SCORING` block. |
+| `showcase-export.py` | `/netcode/netbench.md` and `netbench.json`: every number of the page as text and JSON (for AI assistants and scripts), written by the site build. Scores with `scoring.py`; `netbench.json` (`schema_version` 2) carries both preset rankings with tiers, the client trust (LIE) data, the bench conditions and the git revisions. It repeats the page's pooling and best / behind rules: change both together. |
 
 ### std1: 138 runs of 4 min per netcode
 
