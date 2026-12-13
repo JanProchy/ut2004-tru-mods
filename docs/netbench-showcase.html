@@ -1336,7 +1336,7 @@
         <div class="card-title-row">
           <div class="card-title">How realistic are these attacks, and what does AntiTCC catch?</div>
         </div>
-        <div class="card-sub">Unmodified clients never trigger these fake hits (honest false positives are in <b>Ghost hits</b>). These tests measure what happens <b>if</b> a cheat bypasses client-side anti-cheat.</div>
+        <div class="card-sub">Unmodified clients never trigger these fake hits (honest false positives are in <b>Ghost hits</b>). These tests measure what happens <b>if</b> a cheat bypasses client-side anti-cheat. On servers that run <b>no</b> client-side anti-cheat, these results are the operative reality, not a hypothetical.</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:2px 0 4px">
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
@@ -1642,9 +1642,10 @@ Only call a difference real when 95% confidence intervals do not overlap.</pre>
         <tr class="grp"><th colspan="2">Bench setup</th></tr>
         <tr><th>Version</th><td><b>OldUnreal 3374 Preview 23</b> on server and clients (includes the high-fps rubberbanding fix)</td></tr>
         <tr><th>Server</th><td><b>90 tick</b> (and <b>120 tick</b> suite) Deathmatch, only the netcode mutator (no 3SPN/TAM)</td></tr>
-        <tr><th>Clients</th><td>Unmodified Linux clients, <b>~250 fps</b>, <b>netspeed 25000</b>, <b>~20 ms</b> base ping</td></tr>
+        <tr><th>Clients</th><td>Unmodified Linux clients, <b>~250 fps</b> (measured; the online frame-rate cap stays at its 250 fps default), <b>netspeed 25000</b>, <b>~20 ms</b> base ping</td></tr>
         <tr><th>Network</th><td><b>clean</b> · <b>25 ± 8 ms</b> normal, 0.5 % loss · <b>30 ± 15 ms</b> Pareto, 1 % loss</td></tr>
-        <tr><th>Settings</th><td>Netcode defaults. UTComp-based: <b>MaxSavedMoves 750</b>, <b>NetMoveDelta 0.011</b>, <b>new eye height on</b></td></tr>
+        <tr><th>Settings</th><td>Netcode defaults. UTComp-based: <b>NetMoveDelta 0.011</b>, <b>new eye height on</b></td></tr>
+        <tr><th>Conditions</th><td><b>Empty 1v1 DM server</b> (one shooter, one target), each netcode's own rewind cap (UTComp v20: <b>MaxHitscanRewind 0.125 s</b>). Servers with other tick, rewind or player-count settings can differ.</td></tr>
         <tr><th>Data</th><td><a href="netbench.md">netbench.md</a> · <a href="netbench.json">netbench.json</a></td></tr>
       </tbody></table>
     </div>
