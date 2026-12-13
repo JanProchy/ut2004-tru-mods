@@ -520,8 +520,13 @@ on the runner), not in git: the git copy of `docs/netbench-showcase.html` carrie
   replaced sites in `/srv/therealunreal/site-history/` (web server).
 
 Restore a published page: `gunzip -c history/netbench-showcase.<stamp>.html.gz > netbench-showcase.html` in the state
-dir, then `publish.sh --force`. Restore the whole site at once: on the web server,
-`cd /srv/therealunreal && mv site site.bad && cp -a site-history/<stamp> site`.
+dir, then `publish.sh --force`. `publish.sh` still adds the runs in `~/netbench-results` on top of it, and when the
+restored page has less data than live, `netcode-guard.py` refuses it: `ALLOW_NETCODE_SHRINK=1 publish.sh --force`.
+
+Restore the whole site at once: on the web server,
+`cd /srv/therealunreal && mv site site.bad && cp -a site-history/<stamp> site`. Its `deploy.json` names an older page,
+so the next `publish.sh` run (at most 30 min) redeploys the current published page over /netcode/: first stop
+`ut-netbench-publish.timer` on the runner, or put the matching page from `history/` back as the published page.
 
 ## Limitations and phase 2
 

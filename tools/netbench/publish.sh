@@ -92,11 +92,13 @@ new_f.write_text(val + "\n")
 EOF
 # Is the live /netcode/ the page this publisher last deployed? A public-web deploy of another copy (the git file, an
 # old state file) would otherwise stay live until the data changes: deploy.sh records the source page's sha256.
-LIVE_SHA="$(ssh "${DEPLOY_HOST:-web}" 'cat /srv/therealunreal/site/netcode/admin/deploy.json 2>/dev/null' \
-  | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("source_sha256",""))' 2>/dev/null || true)"
+# No deploy.json live (a deploy.sh without it) counts as stale too; an ssh error (LIVE_JSON empty) does not.
+F=/srv/therealunreal/site/netcode/admin/deploy.json
+LIVE_JSON="$(ssh -n "${DEPLOY_HOST:-web}" "if [ -f $F ]; then cat $F; else printf '{}'; fi" 2>/dev/null || true)"
+LIVE_SHA="$(printf '%s' "$LIVE_JSON" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("source_sha256") or "")' 2>/dev/null || true)"
 PUB_SHA="$([[ -s "$PUB" ]] && sha256sum "$PUB" | cut -d' ' -f1 || true)"
 STALE_LIVE=""
-if [[ -n "$PUB_SHA" && -n "$LIVE_SHA" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
+if [[ -n "$PUB_SHA" && -n "$LIVE_JSON" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
   STALE_LIVE=1
   echo "publish: the live /netcode/ was not built from the last published page (another deploy?), redeploying"
 fi
@@ -108,10 +110,10 @@ fi
 # deploy.sh refuses a page with less data than the live one (netcode-guard.py); then nothing changes here either
 DEPLOY_VIA=publish NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" bash "$SERVER/public-web/deploy/deploy.sh"
 # history of published pages (the /netcode/ data lives only in them): last 60, restore = copy one back to $PUB
-if [[ -s "$PUB" ]]; then
+if [[ -s "$PUB" ]] && ! cmp -s "$NEW" "$PUB"; then
   mkdir -p "$STATE/history"
   gzip -c "$PUB" > "$STATE/history/netbench-showcase.$(date -u +%Y%m%dT%H%M%SZ).html.gz"
-  ls -1 "$STATE"/history/netbench-showcase.*.html.gz | head -n -60 | xargs -r rm -f
+  ls -1 "$STATE"/history/netbench-showcase.*.html.gz | head -n -60 | xargs -r -d '\n' rm -f --
 fi
 mv "$NEW" "$PUB"
 mv "$PRIV_NEW" "$PRIV_FILE"
