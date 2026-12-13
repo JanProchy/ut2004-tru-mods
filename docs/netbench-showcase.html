@@ -2182,9 +2182,11 @@ function drawRadialConstellation(t) {
   const cx = W * 0.5, cy = H * 0.52, R = isMob ? 124 : 160;
   const rows = GLOBAL_OVERVIEW.rows;
 
-  // Damage lost, ghost hits and smoothness: the score's own points (SCORE-LIB, fixed scales of scoring.json): edge =
-  // 100 points, centre = 0 (as bad as Stock; smoothness: 100 snaps/min). Unreg and headshot axes: edge = nothing lost,
-  // centre = as bad as Stock (the worst netcode without Stock), from the values
+  // Damage lost and ghost hits: the score's own points (SCORE-LIB, fixed scales of scoring.json): edge = 100 points,
+  // centre = 0 (as bad as Stock). Unreg and headshot axes: edge = nothing lost, centre = as bad as Stock (the worst
+  // netcode without Stock), from the values. Smoothness: relative, a shape not a score: edge = the smoothest netcode,
+  // centre = 20 % more snaps/min than it. The score's absolute scale (100 snaps/min = 0) puts every netcode at ~46
+  // points, which flattens the fingerprint; the score itself is unchanged.
   const stockRow = rows.find(r => r.nk === 'stock');
   const bounds = fn => {
     const vs = rows.map(fn).filter(v => v != null);
@@ -2194,13 +2196,14 @@ function drawRadialConstellation(t) {
         bDmg = bounds(r => r.stats.dmg?.v), bGhost = bounds(r => r.stats.ghost?.v), bSnaps = bounds(r => r.stats.snaps?.v);
   const norm = (v, b) => v == null ? 0 : b.ref > 0 ? Math.max(0, Math.min(1, 1 - v / b.ref)) : 1;
   const specNorm = m => r => (specPoints(r.stats[m]?.v, SPEC_M[m].scale) ?? 0) / 100;
+  const normSmooth = v => v ? Math.max(0, Math.min(1, 1 - (v / bSnaps.min - 1) / 0.2)) : 0;
 
   const axes = [
     { label: 'HIT REGISTRATION', sub: `${fmt(bUnreg.min)}% – ${fmt(bUnreg.max)}% unreg`, val: r => norm(r.unreg, bUnreg) },
     { label: 'HEADSHOT FIDELITY', sub: `${fmt(bHead.min)}% – ${fmt(bHead.max)}% dropped`, val: r => norm(r.head, bHead) },
     { label: 'DAMAGE RETENTION', sub: `${fmt(bDmg.min)}% – ${fmt(bDmg.max)}% lost`, val: specNorm('dmg') },
     { label: 'ANTI-GHOST', sub: `${fmt(bGhost.min)}% – ${fmt(bGhost.max)}% ghost`, val: specNorm('ghost') },
-    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: specNorm('snaps') }
+    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: r => normSmooth(r.stats.snaps?.v) }
   ];
 
   // Concentric reference rings (0% = inner base ring, 100% = outer ring)
