@@ -5,7 +5,7 @@
   scoring.py sync-html --check PAGE   exit 1 if PAGE's copy differs from scoring.json
 
 showcase-export.py imports this module; docs/netbench-showcase.html repeats the same functions in JavaScript (the
-SCORE-LIB block: specPoints, trustOf, networkOf, scoreRows, assignTiers) on the embedded copy of scoring.json.
+SCORE-LIB block: specPoints, trustOf, networkOf, scoreRows, assignTiers, wpCellOk) on the embedded copy of scoring.json.
 Change both together."""
 import json
 import re
@@ -135,6 +135,14 @@ def lag_metric(stat: dict, m: str, spec: dict):
         return None
     return {"value": stat["v"], "range95": stat.get("ci"), "n": stat.get("n"), "points": points(stat["v"], md["scale"]),
             "points_raw": points(stat["v"], md["scale"], False), "points_range": points_range(stat.get("ci"), md["scale"])}
+
+
+def weapon_cell_ok(c, spec: dict) -> bool:
+    """A Weapons cell [value, lo, hi, n] may carry a mark / count in a verdict (scoring.json min_n.weapons)."""
+    g = spec["min_n"]["weapons"]
+    if not c or c[0] is None or len(c) < 4 or c[3] is None or c[3] < g["min_n"]:
+        return False
+    return not g.get("require_ci") or (c[1] is not None and c[2] is not None)
 
 
 def score_rows(metrics_by_nk: dict, weights: dict) -> list[dict]:

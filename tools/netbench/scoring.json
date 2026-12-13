@@ -1,10 +1,11 @@
 {
   "_doc": "NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.",
   "id": "netbench-scoring",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "changelog": {
     "1.0.0": "first spec: fixed anchors, Editorial v1 / Equal presets, trust as linear weighted excess over Stock, tiers from interval propagation",
-    "1.1.0": "trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation"
+    "1.1.0": "trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation",
+    "1.2.0": "min_n.weapons: the Weapons-tab mark gate (marks, verdicts and Tests won only from cells with enough data and a 95% range)"
   },
   "points": {
     "range": [0, 100],
@@ -110,6 +111,13 @@
     "level": 0.95,
     "metric": "dmg, ghost: Wilson; snaps: Poisson (both widened by the overdispersion phi, see computeOverview); net: entry ranges averaged like the values; trust: each test's Wilson range from showcase-lie.py. The anchors are fixed numbers and carry no range.",
     "composite": "Asymmetric root-sum-square: a metric's points range is [points(range high), points(range low)] (points fall as the value rises); with u_m = w_m / sum w, lo = score - sqrt(sum_m (u_m * (points_m - points_lo_m))^2) and hi = score + sqrt(sum_m (u_m * (points_hi_m - points_m))^2). The metrics come from independent runs (lag test, inbound, high ping, lying-client runs), so their errors add in quadrature. A metric without a range adds nothing to the spread."
+  },
+  "min_n": {
+    "weapons": {
+      "min_n": 30,
+      "require_ci": true,
+      "doc": "A Weapons-tab cell (one netcode, one metric of one test) takes part in the marks (win, tie, behind, worst, lean-best, lean-worst), the test verdicts and the 'Tests won' tallies only with n >= min_n shots/events (the cell's n: shots for rates, samples for delays and quantiles, events for per-minute counts, expected hits for ratios) and a 95% range. Otherwise its value is shown greyed as 'insufficient data' with no mark; n = 0 shows no value at all. A test keeps its verdict among the netcodes that pass."
+    }
   },
   "tiers": {
     "method": "Rank the complete netcodes by score. The highest-scoring netcode not yet placed leads a tier; the following netcodes join it while their composite range overlaps the leader's (their upper bound >= the leader's lower bound). The first one that doesn't leads the next tier. Label = the leader's position, prefixed with '=' when the tier holds more than one netcode (e.g. '=2' for a tie from place 2 on).",

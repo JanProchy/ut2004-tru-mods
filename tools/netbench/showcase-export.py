@@ -275,8 +275,9 @@ def wp_fmt(v, unit: str, bare: bool = False) -> str:
 
 
 class Weapons:
-    def __init__(self, w: dict, lineup: dict):
+    def __init__(self, w: dict, lineup: dict, spec: dict):
         self.w = w
+        self.spec = spec
         self.nc = [k for k in lineup if k in w["netcodes"]] + [k for k in w["netcodes"] if k not in lineup]
         self.name = {k: lineup.get(k, {}).get("name") or w["netcodes"][k] for k in self.nc}
 
@@ -288,7 +289,12 @@ class Weapons:
         better = self.meta(m)["better"]
         if not better:
             return {}
-        return wp_marks([x for x in ((nk, wp_score(s["cells"].get(nk, {}).get(m), better)) for nk in self.nc) if x[1]])
+        # min-n gate (scoring.json min_n.weapons): only cells with enough data and a 95 % range take part
+        cells = [(nk, s["cells"].get(nk, {}).get(m)) for nk in self.nc]
+        return wp_marks([x for x in ((nk, wp_score(c, better)) for nk, c in cells if scoring.weapon_cell_ok(c, self.spec)) if x[1]])
+
+    def ok(self, c) -> bool:
+        return scoring.weapon_cell_ok(c, self.spec)
 
     def what(self, s: dict) -> str:
         if s["weapon"] == "combo":
@@ -333,16 +339,19 @@ def lag_test_marks(rows: list[dict], nc: list[str]) -> dict:
 
 
 # ---------- output ----------
-def cell(c, unit: str) -> str:
+def cell(c, unit: str, ok: bool = True) -> str:
+    """A Weapons cell as text; ok=False (below the min-n gate): the value marked insufficient, n = 0: no value."""
     if not c or c[0] is None:
         return "–"
+    if c[3] == 0:
+        return "– (n=0)"
     txt = wp_fmt(c[0], unit)
     lo, hi = (wp_fmt(x, unit, True) for x in c[1:3]) if c[1] is not None else (None, None)
     if lo is not None and not lo == hi == wp_fmt(c[0], unit, True):
         txt += f" [{lo}, {hi}]"
     if c[3] is not None:
         txt += f" n={c[3]:g}"
-    return txt
+    return txt if ok else f"{txt} (insufficient)"
 
 
 def verdict_text(marks: dict, name: dict, better) -> str:
@@ -514,7 +523,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     per, ranks = rankings(rows, extra, spec)
     lie = (extra.get("LIE") or {}).get("netcodes") or {}
     src, suite = raw.get("src", {}), raw.get("suite") or {}
-    W = Weapons(w, lineup) if w.get("scen") else None
+    W = Weapons(w, lineup, spec) if w.get("scen") else None
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     def src_text(nk):
@@ -562,7 +571,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     if tests:
         md += ["## Where each netcode leads and lags (Weapons tab, main metric of every test)", "",
                "Clearly best / tied for best / behind = measurable (95 % ranges apart from the best one's). "
-               "Best / worst value within noise = the netcode has the best / worst value, but the ranges overlap.", ""]
+               "Best / worst value within noise = the netcode has the best / worst value, but the ranges overlap. "
+               f"Only cells with n ≥ {spec['min_n']['weapons']['min_n']} and a 95 % range get a mark or count here (scoring.json min_n.weapons).", ""]
         tally = []
         for nk in W.nc:
             ks = {k: [f"{t['group']}: {t['name']} ({t['metric']})" for t in tests if t["marks"].get(nk) in kinds]
@@ -608,7 +618,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     if W:
         md += ["## Weapons", "",
                "One section per weapon, one table per test with every metric. **Bold** = the test's main metric. Verdict per metric: "
-               "best / behind when measurable, else within noise. \"Registration\" = how F51's release notes say that weapon registers hits "
+               "best / behind when measurable, else within noise. "
+               f"\"(insufficient)\" = n < {spec['min_n']['weapons']['min_n']} or no 95 % range: shown, but no mark and not in any verdict; n = 0: no value. "
+               "\"Registration\" = how F51's release notes say that weapon registers hits "
                "(client = the shooter's client reports hits, the server checks them; server = the server decides; hybrid = both).", ""]
         lagm = lag_test_marks(rows, W.nc)
         for gname, keys in W.groups():
@@ -634,7 +646,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                 for m in W.metrics(s):
                     mm = W.meta(m)
                     label = f"**{mm['label']}**" if m in s["head"] else mm["label"]
-                    body.append([f"{label} (`{m}`)", *(cell(s["cells"].get(nk, {}).get(m), mm["unit"]) for nk in W.nc),
+                    body.append([f"{label} (`{m}`)", *(cell(s["cells"].get(nk, {}).get(m), mm["unit"], W.ok(s["cells"].get(nk, {}).get(m))) for nk in W.nc),
                                  verdict_text(W.marks(s, m), W.name, mm["better"])])
                 md += ["", md_table(["Metric", *(W.name[nk] for nk in W.nc), "Verdict"], body), ""]
         md += ["## Metric definitions (Weapons)", "",
@@ -697,13 +709,17 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         data["weapons"] = {
             "generated": w.get("generated"), "suite": w.get("suite"), "runs": w.get("runs"), "netcodes": {nk: W.name[nk] for nk in W.nc},
             "metrics": {m: W.meta(m) for m in sorted(w["meta"])},
-            "cell_format": "values[netcode][metric] = [value, range95_lo, range95_hi, n] (null = not available)",
+            "cell_format": "values[netcode][metric] = [value, range95_lo, range95_hi, n] (null = not available; n = 0: value null). "
+                           "Marks and verdicts only use cells that pass gate (n >= gate.min_n and a 95 % range); insufficient[netcode] lists the others.",
+            "gate": spec["min_n"]["weapons"],
             "tests": [{"id": s["id"], "group": g, "name": W.what(s), "weapon": s["weapon"], "weapon_name": w["weapons"].get(s["weapon"], s["weapon"]),
                        "aim": s["aim"], "net": s["net"], "shooter": s["shooter"], "target": s["target"], "tick": s["tick"],
                        "main_metrics": s["head"], "registration": s.get("claim") or None, "approx": s.get("approx") or None,
                        "runs": s["runs"], "warnings": {nk: v for nk, v in s["warn"].items() if v},
                        "marks": {m: W.marks(s, m) for m in W.metrics(s) if W.marks(s, m)},
-                       "values": {nk: s["cells"].get(nk, {}) for nk in W.nc}}
+                       "values": {nk: {m: ([None, None, None, 0] if c and c[3] == 0 else c) for m, c in s["cells"].get(nk, {}).items()} for nk in W.nc},
+                       "insufficient": {nk: sorted(m for m, c in s["cells"].get(nk, {}).items() if not W.ok(c)) for nk in W.nc
+                                        if any(not W.ok(c) for c in s["cells"].get(nk, {}).values())}}
                       for g, keys in W.groups() for s in W.tests(keys)],
             "lag_test_marks": lag_test_marks(rows, W.nc),
         }

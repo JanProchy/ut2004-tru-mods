@@ -392,7 +392,7 @@ Columns of `rows`: `run set label netcode netcode_name scenario_id cond_fp weapo
 
 The difference to the anchor gets a normal-approximation interval, `d ± 1.96·√(se² + se_anchor²)` with `se = (hi − lo) / 3.92`. `*` marks a difference whose interval excludes 0.
 
-`showcase-weapons.py` pools the same way per scenario and netcode and writes the result into the "All Weapons" tab of `docs/netbench-showcase.html`. Each test shows a headline metric: unreg for hits, ghost hits for `miss`, the block edge for `block`, the own knockback delay for `self`, combo registration and teleport delay. A netcode is marked best only when its 95 % interval doesn't overlap any other netcode's. `--since` leaves out runs of older bench builds.
+`showcase-weapons.py` pools the same way per scenario and netcode and writes the result into the "All Weapons" tab of `docs/netbench-showcase.html`. Each test shows a headline metric: unreg for hits, ghost hits for `miss`, the block edge for `block`, the own knockback delay for `self`, combo registration and teleport delay. A netcode is marked best only when its 95 % interval doesn't overlap any other netcode's. A cell takes part in marks, verdicts and the "Tests won" tally only with n ≥ `min_n.weapons.min_n` of `scoring.json` (30 shots/events) and a 95 % range; below that the page shows the value greyed as insufficient data, and n = 0 shows no value. `--since` leaves out runs of older bench builds.
 
 The ranking of the lag test (Results tab, computed in the page from `RAW`):
 
