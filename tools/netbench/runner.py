@@ -79,10 +79,11 @@ def retired_suite_job(job: dict) -> str | None:
     """A standard-suite job (<suite>-<slug>[-all|lag|weapons|missing]) whose netcode is no longer in lineup.json."""
     if job.get("kind") != "set":
         return None
-    suites = [p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")]
+    # longest first, so std1-120-<slug> is read as suite std1-120, not std1
+    suites = sorted((p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt")), key=len, reverse=True)
     lj = json.loads((HERE / "lineup.json").read_text())
     slugs = {n["slug"] for n in lj["netcodes"] + lj.get("variants", [])}
-    labels = [str(r.get("label") or "") for p in (job.get("parts") or []) for r in p if isinstance(r, dict)]
+    labels = [str(r.get("label") or "") for p in (job.get("parts") or []) if isinstance(p, list) for r in p if isinstance(r, dict)]
     for s in suites:
         m = re.fullmatch(rf"{re.escape(s)}-([a-z0-9][a-z0-9-]*?)(?:-(all|lag|weapons|trust|inbound|missing))?", str(job.get("set") or ""))
         # <suite>-<slug>-<anything> (e.g. std1-ncp-smoke) is a hand-made set of a current netcode, not a retired one

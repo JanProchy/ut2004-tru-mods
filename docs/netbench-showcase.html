@@ -800,8 +800,6 @@
   .card[hidden], .card-sub[hidden] { display: none; }
   .ncl-cov-sep { margin-top: 2px; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; }
   .ncl-cov.open .fill { opacity: .55; }
-  .ncl-open { display: block; margin-top: 4px; color: #fbbf24; }
-  .open-note { color: #fbbf24; }
   .ncl small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--text-faint); line-height: 1.35; }
   @media (max-width: 780px) {
     .ncl thead { display: none; }
@@ -892,6 +890,9 @@
     .ing-pill { font-size: 9.5px; padding: 1px 6px; }
     .ing-lbl span:last-child { display: none; }
   }
+  /* open measurements: after .ncl small and .app .card-sub so the amber wins */
+  .ncl small.ncl-open { display: block; margin-top: 4px; color: #fbbf24; }
+  .app .card-sub.open-note { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -3932,7 +3933,7 @@ function ncOpenBars(n) {
   if (!list.length) return '';
   return '<div class="ncl-cov-sep">Open</div>' + list.map(({ m, c }) => {
     const pct = Math.round(100 * c.done / c.total);
-    return `<div class="ncl-cov open" title="${esc(m.title)}"><span class="ncl-cov-lbl">${esc(m.short || m.name)}</span><div class="track"><div class="fill" style="width:${pct}%;background:${esc(n.color)}"></div></div>${c.done}/${c.total}</div>`;
+    return `<div class="ncl-cov open" title="${esc(m.title)}"><span class="ncl-cov-lbl">${esc(m.short || m.name)}</span><div class="track"><div class="fill" style="width:${pct}%;background:#fbbf24"></div></div>${c.done}/${c.total}</div>`;
   }).join('');
 }
 function openShown() {
@@ -3942,7 +3943,7 @@ function openShown() {
     const per = Object.entries(m.netcodes || {}).filter(([k]) => keys.has(k));
     const done = per.reduce((a, [, c]) => a + (c.done || 0), 0), total = per.reduce((a, [, c]) => a + (c.total || 0), 0);
     const missing = per.filter(([, c]) => c.done < c.total).map(([k]) => (NC_LIST.find(n => n.key === k) || {}).name || k);
-    return { m, done, total, missing };
+    return { m, done, total, missing, count: per.length };
   }).filter(x => x.total);
 }
 function renderOpenNotes() {
@@ -3952,17 +3953,17 @@ function renderOpenNotes() {
     const open = shown.filter(x => x.done < x.total);
     card.hidden = !shown.length;
     document.getElementById('open-pill').textContent = open.length ? `${open.length} open` : 'all complete';
-    document.getElementById('open-body').innerHTML = shown.map(({ m, done, total, missing }) => `<tr>
+    document.getElementById('open-body').innerHTML = shown.map(({ m, done, total, missing, count }) => `<tr>
       <td><b>${esc(m.title)}</b></td>
       <td><small>${esc(m.why || '')}</small></td>
       <td><div class="ncl-cov open"><div class="track"><div class="fill" style="width:${Math.round(100 * done / total)}%;background:#fbbf24"></div></div>${done}/${total}</div></td>
       <td>${done >= total ? '<span class="pill live">complete</span>'
-        : missing.length > 4 ? `<small title="${esc(missing.join(', '))}">${missing.length} of ${NC_LIST.length} netcodes</small>`
+        : missing.length > 4 ? `<small title="${esc(missing.join(', '))}">${missing.length} of ${count} netcodes</small>`
         : `<small>${missing.map(esc).join(', ')}</small>`}</td></tr>`).join('');
   }
   const note = document.getElementById('trust-open-note');
   if (note) {
-    const lie = shown.filter(x => x.m.name.startsWith('lie-') && x.done < x.total);
+    const lie = shown.filter(x => String(x.m.name || '').startsWith('lie-') && x.done < x.total);
     note.hidden = !lie.length;
     note.innerHTML = lie.map(({ m, done, total }) => `Lightning Gun only. Open: <b>${esc(m.title)}</b>, ${done}/${total} runs measured, not shown here yet (Netcodes tab).`).join(' ');
   }

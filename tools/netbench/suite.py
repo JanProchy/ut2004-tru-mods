@@ -142,7 +142,7 @@ def suite_names() -> list[str]:
 
 def open_measurements(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
     """Every suite except the standard one, with its coverage per lineup netcode (a variant counts towards its base):
-    [{name, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py open."""
+    [{name, short, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py open."""
     out = []
     for name in suite_names():
         if name == DEFAULT:

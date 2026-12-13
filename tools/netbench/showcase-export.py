@@ -726,9 +726,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                                            **({"pending": row["pending"]} if row.get("pending") else {})}
                                       for nk, row in lie.items()}},
         "bench": bench_conditions(raw, lineup),
-        "open_measurements": [{**{f: m.get(f) for f in ("name", "title", "why", "secs")},
-                               "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
-                              for m in raw.get("open") or []],
+        "open_measurements": [om for om in ({**{f: m.get(f) for f in ("name", "title", "why", "secs")},
+                                             "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
+                                            for m in raw.get("open") or []) if om["netcodes"]],
         "provenance": provenance(),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {

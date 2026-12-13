@@ -29,11 +29,16 @@ def main() -> int:
         netcodes, variants = data["netcodes"], data.get("variants", [])
         if not all(isinstance(x, list) and all(isinstance(n, dict) for n in x) for x in (netcodes, variants)):
             raise TypeError("netcodes and variants must be lists of objects")
-        keys = {n.get("key") for n in netcodes}
+        keys = {n.get("key") for n in netcodes if n.get("key")}
         for v in variants:   # suite.py open measurements: a variant counts towards an existing lineup netcode
             if v.get("base") not in keys:
                 raise ValueError(f"variant {v.get('key')!r}: base {v.get('base')!r} is not a lineup key")
         netcodes = netcodes + variants
+        for field in ("key", "slug"):   # suite.py looks netcodes and variants up by key and names sets by slug
+            vals = [n.get(field) for n in netcodes]
+            dup = sorted({v for v in vals if v and vals.count(v) > 1})
+            if dup:
+                raise ValueError(f"duplicate {field} across netcodes and variants: {dup}")
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"{path}: cannot read netcodes: {e}", file=sys.stderr)
         return 2
