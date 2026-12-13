@@ -15,8 +15,8 @@ Client settings are stored in `System/TRUWelcome.ini` under `[Player TRUWelcomeS
 ```bash
 # Build on the server as root:
 bash mod/welcome/build.sh TRUWelcome_v10      # -> /srv/ut-build-welcome/System/TRUWelcome_v10.u (+ .uz2)
-# Deploy to live server (when empty, or --force):
-bash mod/welcome/install.sh TRUWelcome_v10
+# Deploy to the live servers:
+bash mod/welcome/install.sh TRUWelcome_v10    # TAM, Duel and TDM; skips a server with players unless --force
 ```
 
 Always increment the version suffix (`_vN`, test builds `_tN`) on every new build to avoid client package GUID mismatches.
