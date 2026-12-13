@@ -22,21 +22,21 @@ Check `schema_version` first. This skill describes **schema 2**; `schema_changel
 Top level: `schema_version`, `schema_changelog`, `about`, `exported`, `scoring`, `rankings`, `metrics_by_netcode`, `client_trust`, `bench`, `provenance`, `netcodes`, `lag_test`, `weapons`.
 
 - `netcodes[]`: the current lineup. `key`, `name`, `short`, `principle`, `version`, `color`, `tag`, `desc`, `pros`, `cons`; optional `was` / `was_version` = the key and version the netcode's numbers used to come from. **Only keys in `netcodes[]` are current.** Other sections can still hold rows for retired keys (e.g. a `was` key in `client_trust.netcodes`), so filter by `netcodes[]`.
-- `metrics_by_netcode[key][m]` for `m` in `dmg`, `net`, `ghost`, `snaps`, `trust`: the per-metric values behind the composite. Each has `value`, `range95`, `points` (0–100 on a fixed scale, clamped), `points_raw` (unclamped), `points_range`; `dmg`, `ghost`, `snaps` also `n`. `complete: false` with `missing[]` = not enough data for that metric.
+- `metrics_by_netcode[key][m]` for `m` in `dmg`, `net`, `ghost`, `snaps`, `trust`: the per-metric values behind the composite. Each has `value`, `range95`, `points` (0–100 on a fixed scale, clamped), `points_raw` (unclamped), `points_range`; `dmg`, `ghost`, `snaps` also `n`. Missing data: `dmg`, `ghost`, `snaps` are `null` (none, or below `min_n`); `net` and `trust` have `complete: false` with `missing[]` and no `value` / `points`, and `trust` may carry `pending` (see `client_trust`).
   - `dmg`: damage lost % in the lag test (unregistered hits plus headshots the server scored as body hits).
   - `net`: damage lost % under inbound / asymmetric jitter and ~100 / ~150 ms ping; `components.inbound` and `components.highping`.
   - `ghost`: ghost hits % (honest near misses the server counted as hits).
   - `snaps`: position corrections / min of a dodging target (smoothness).
-  - `trust`: `tests[t]` = `{rate, range95, shots, stock_rate, excess, severity}`; `points` = the trust points from `client_trust.formula` (100 = no worse than Stock), `value` = 100 − points.
-- `scoring`: `version`, `default_preset`, `presets`, and `spec` = the full `scoring.json` (anchors, metric scales, `min_n`, `ci`, `tiers`, `composite`). `spec.metrics[m].scale` gives the fixed `full_at` (100 points) and `zero_at` (0 points) anchors, taken from Stock.
-- `rankings[preset][]` for `editorial` and `equal`: `tier`, `place`, `netcode`, `name`, `score`, `score_range95`, `complete`, `missing`, `points[m]`.
-  - `score: null` and `tier: "incomplete"` = a weighted metric is missing; `missing` names it (and a pending lying-client re-run when that is the reason).
+  - `trust`: `tests[t]` = `{rate, range95, shots, stock_rate, excess, severity}`; `points` = the trust points from `client_trust.formula` (100 = no worse than Stock), `value` = 100 − points (a loss, not the trust score). **Quote trust as `points`**, as the page and `netbench.md` do.
+- `scoring`: `version`, `default_preset`, `presets`, and `spec` = the full `scoring.json` (anchors, metric scales, `min_n`, `ci`, `tiers`, `composite`). `spec.metrics[m].scale` gives the fixed `full_at` (100 points) and `zero_at` (0 points) anchors for `dmg` and `ghost` (zero = Stock's value) and `snaps` (absolute 0–100 /min, not Stock); `net` has one scale per `components.{inbound,highping}.scale` (Stock-anchored); `trust` has no scale, it uses `tests[t]` and `formula`.
+- `rankings[preset][]` for `editorial` and `equal`: `tier`, `place`, `netcode`, `name`, `score`, `score_range95`, `complete`, `missing`, `points[m]`, optional `pending`.
+  - `score: null` and `tier: "incomplete"` = a weighted metric is missing; `missing` lists the metric names, and optional `pending[metric][test]` says when the reason is a lying-client test awaiting a re-run.
   - `tier` `=2` = a tie from place 2: these netcodes' composite ranges overlap the tier leader's (`spec.tiers`).
 - `client_trust`: `formula`, `tests[t]` (`label`, `severity`, `stock_rate`, `why`, optional `stock_rate_note`), `total_shots`, `total_runs`, and `netcodes[key][t]` = `{rate, ci, shots, count, runs, ver}` for `t` in `head`, `high`, `body`, `wall`.
   - `rate` and `ci` are %. `ver` = % of shots where the lie was verified (the client really sent the spoofed claim).
-  - `netcodes[key].pending[t]` = that test's data is excluded until it is re-run on a newer bench (`status`, `label`, `min_bench`, `excluded_bench`).
-- `bench`: game build, `map`, `mode`, `players`, `client_fps_cap`, `client_netspeed`, `server_tick_hz`, `lag_runs_per_aim_and_tick`, `suite`, `max_hitscan_rewind[key]` (seconds, `null` = the package default), `bench_packages` (bench version per test family). Quote bench conditions from here.
-- `provenance`: `repo`, `git_rev`, `dirty`, and the last commit of each script and spec behind the export.
+  - `netcodes[key].pending[t]` = that test's data is excluded until it is re-run on a newer bench (`status`, `label`, `min_bench`, `excluded_runs`, `excluded_bench`).
+- `bench`: `game` (build), `map`, `mode`, `players`, `client_fps_cap`, `client_netspeed`, `server_tick_hz`, `lag_runs_per_aim_and_tick`, `suite`, `max_hitscan_rewind[key]` (seconds, `null` = the package default), `bench_packages` (bench version per test family), `network`. Quote bench conditions from here.
+- `provenance`: `repo`, `git_rev`, `dirty`, and `files[name]` = `{path, last_commit}` for each script and spec behind the export.
 - `lag_test` (Lightning Gun hitreg and movement):
   - `suite` (`name`, `secs`, run counts), `sources[key]` (`suite`, `runs`, `from`, `to`, optional `previous` = a newer version is being measured, the numbers are still the previous version's).
   - `metrics[m]` for `m` in `dmg`, `ghost`, `snaps`: `label`, `unit`, `definition`, `common_scenarios`.
@@ -45,7 +45,7 @@ Top level: `schema_version`, `schema_changelog`, `about`, `exported`, `scoring`,
 - `weapons`: `generated`, `suite`, `runs`, `netcodes` (key → name), `metrics` (id → `label`, `better`, `desc`, `unit`), `cell_format`, `gate`, `lag_test_marks`, and `tests[]`:
   - `id`, `group`, `name`, `weapon`, `weapon_name`, `aim`, `net`, `shooter`, `target`, `tick`, `main_metrics`, `registration`, `approx`, `runs` (key → runs), `warnings`, `marks` (metric → key → mark).
   - `values` (key → metric → `[value, range95_lo, range95_hi, n(, minutes)]`, `null` = not available).
-  - `insufficient` (key → metrics below the gate), `no_range95` (key → metrics with enough data but no range), `few` (metric → why the test has no verdict).
+  - Optional, omitted when empty (use `.get()`): `insufficient` (key → metrics below the gate), `no_range95` (key → metrics with enough data but no range), `few` (metric → why the test has no verdict).
   - `gate`: a ranked cell gets marks only with n ≥ `min_n` and a 95 % range. `/min` cells instead need `min_minutes` of exposure, because their n is the event count and 0 events can be a real result. Metrics with `better: null` are descriptive, never gated or marked.
 
 Per-metric table for the current lineup, with 95 % range and n, plus the tier under each preset:
@@ -68,12 +68,16 @@ for key, n in meta.items():
         if x.get("value") is None or not x.get("complete", True):
             cells.append(f"{m}=n/a")
             continue
+        if m == "trust":  # quote trust as points (100 = no worse than Stock), like the page
+            lo, hi = x.get("points_range") or (float("nan"), float("nan"))
+            cells.append(f"trust_pts={x['points']:.1f}[{lo:.1f}-{hi:.1f}]")
+            continue
         lo, hi = x.get("range95") or (float("nan"), float("nan"))
         cells.append(f"{m}={x['value']:.2f}[{lo:.2f}-{hi:.2f}]" + (f" n={x['n']:.0f}" if x.get("n") else ""))
     tiers = " ".join(f"{p}:{r[key]['tier']}" for p, r in rank.items() if key in r)
     s = src.get(key, {})
     print(f"{n['name']:20s} | {n['principle'][:40]:40s} | {' '.join(cells)} | {tiers}"
-          f" | lag {s.get('suite')} {s.get('from')}{' (previous version)' if s.get('previous') else ''}")
+          f" | lag {s.get('suite')} {s.get('from')}-{s.get('to')}{' (previous version)' if s.get('previous') else ''}")
 EOF
 ```
 
@@ -83,17 +87,20 @@ One weapon metric across netcodes, only cells that pass the gate:
 python3 - "$NB" "hit.unreg_pct" <<'EOF'
 import json, sys
 d = json.load(open(sys.argv[1])); metric = sys.argv[2]
-W = d["weapons"]
+W = d["weapons"]; current = {n["key"] for n in d["netcodes"]}
 print("NetBench, exported", d["exported"], "| weapons generated", W["generated"])
 for t in W["tests"]:
     for key, vals in t["values"].items():
+        if key not in current:
+            continue  # retired key
         c = vals.get(metric)
-        if not c or c[0] is None or c[1] is None:
+        if not c or c[0] is None or c[1] is None or c[2] is None:
             continue  # no value, or no 95 % range
         if metric in t.get("insufficient", {}).get(key, []):
             continue  # below the gate (n, or exposure for /min)
         mark = t["marks"].get(metric, {}).get(key, "")
-        print(f"{t['group']:16s} {t['name'][:45]:45s} {W['netcodes'].get(key, key):22s} {c[0]:7.2f} [{c[1]}-{c[2]}] n={c[3]} {mark}")
+        mins = f" ({c[4]:.1f} min)" if len(c) > 4 and c[4] is not None else ""  # /min cells: n = events
+        print(f"{t['group']:16s} {t['name'][:45]:45s} {W['netcodes'].get(key, key):22s} {c[0]:7.2f} [{c[1]}-{c[2]}] n={c[3]}{mins} {mark}")
 EOF
 ```
 
@@ -143,7 +150,7 @@ On every server-side netcode, UE2.5's dedicated server forces its own animation 
 5. **Trust data is a lying-client test with the Lightning Gun only.** It says nothing direct about other weapons (e.g. UTComp v20's strict weapons). Only rows from bench `min_bench` or newer count: the `high` test needs bench t23 (the target no longer jumps), and older rows are listed under `pending`, not in `rate`. Compare a netcode's rates with `client_trust.tests[t].stock_rate` (Stock's own rate): the `trust` metric counts only the excess over Stock, weighted by `severity`. Check that `ver` (verified lie %) is near 100 before quoting a rate.
 6. **The AntiTCC framing applies only to servers that run AntiTCC.** On a server with no client-side anti-cheat, the trust numbers are the expected exposure, not a hypothetical.
 7. **TUS rows are TUS formulas rebuilt on WSUTComp+, not the TUS package.** Report them as "TUS formula on WSUTComp", never as measurements of TUS itself.
-8. **Bench conditions**: quote them from `bench` (game build, map, tick, netspeed, players, `max_hitscan_rewind[key]`, bench package per test family). The core lag test runs at about 17–60 ms; the ~100 / ~150 ms high-ping runs feed `net`, not `dmg`. Never pool tickrates (the 90 Hz and 120 Hz suites are separate). UTComp v20's `MaxHitscanRewind` caps only its strict weapons; its Lightning Gun ignores it (§3). `MaxSavedMoves` is a client-side movement setting, unrelated to hit registration. The ±time search window scales with tick, and caps and history matter at higher ping, so **re-measure before predicting a different config** (other tick, rewind cap, ping, a full server).
+8. **Bench conditions**: quote them from `bench` (game build, map, tick, netspeed, players, `max_hitscan_rewind[key]`, bench package per test family). The core lag test runs at about 17–60 ms; the ~100 / ~150 ms high-ping runs feed `net`, not `dmg`. Keep 90 Hz and 120 Hz apart when you aggregate `lag_test.runs` yourself (`tick` field; `std1` and `std1-120` are separate suites). The published lag metrics pool whatever scenarios every lineup netcode shares (`lag_test.metrics[m].common_scenarios`), which can include 120 Hz ones, so check that list before saying a number is 90 Hz only. UTComp v20's `MaxHitscanRewind` caps only its strict weapons; its Lightning Gun ignores it (§3). `MaxSavedMoves` is a client-side movement setting, unrelated to hit registration. The ±time search window scales with tick, and caps and history matter at higher ping, so **re-measure before predicting a different config** (other tick, rewind cap, ping, a full server).
 9. **Check `lag_test.sources[key]`**: suite, run count and date of each netcode's numbers; `previous` means a newer version is being measured.
 10. **Old docs are history.** `docs/trunet/*` and `docs/research/netbench-2026-10-23-night.md` are October 2026 snapshots (older bench and netcode versions); never quote their numbers as current.
 
@@ -161,7 +168,7 @@ On every server-side netcode, UE2.5's dedicated server forces its own animation 
 
 1. Fetch live data; check `schema_version`; state `exported`, `scoring.version` and each netcode's `lag_test.sources` entry (suite, date, `previous`).
 2. Name each netcode's `principle` and the mechanism that explains the difference (§3).
-3. Lag test and network: damage lost (split into unreg and dropped headshots from `runs` if needed), `net` (inbound and high-ping components), ghost hits, snaps / min, each with range and n; say which differences are `win`/`behind` and which are within noise (ranges overlap).
+3. Lag test and network: damage lost (split into unreg and dropped headshots from `runs` if needed), `net` (inbound and high-ping components), ghost hits, snaps / min, each with its range (and n where given; `net` has none); say which differences are real (ranges don't overlap; `lag_test.ranking[].metrics[m].best` / `tied`, `weapons.lag_test_marks`) and which are within noise.
 4. Weapons: list only tests where one is `win`/`tie` and the other `behind`/`worst`, both cells passing the gate.
 5. Client trust: `head`, `high`, `body`, `wall` rates with range, shots and Stock's rate, any `pending` test, plus the caveats in §4.5–4.6.
 6. Composite, if asked: both presets' `tier` and `score_range95`, naming the preset.
