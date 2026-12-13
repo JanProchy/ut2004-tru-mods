@@ -4814,10 +4814,11 @@ const PAGE_DOCS = {
 })();
 
 // ==================== LIVE RUN NOTICE ====================
-// /live/netbench.json (tools/netbench/live-status.py on the runner, every minute): {running, updated, started, eta,
-// runs_done, runs_total, benches}. While a batch runs: an amber badge in the header and, once per batch (localStorage
-// key nb-live-seen = the batch's start), a dialog with the progress and the estimated finish. A feed older than 15 min
-// counts as unknown (nothing shown). Re-read every 2 minutes.
+// /live/netbench.json (tools/netbench/live-status.py on the runner, every minute): {running, updated, batch, started,
+// eta, runs_done, runs_total, benches}. While a batch runs: an amber badge in the header and, once per batch
+// (localStorage nb-live-seen = the batch id), a dialog with the progress and the estimated finish; it opens on the
+// first poll that finds an unseen batch while no other dialog is open. A feed older than 15 min counts as unknown
+// (nothing shown). Re-read every 2 minutes.
 (() => {
   const pill = document.getElementById('live-pill'), modal = document.getElementById('live-modal');
   if (!pill || !modal || location.protocol === 'file:') return;
@@ -4837,18 +4838,40 @@ const PAGE_DOCS = {
       : t <= Date.now() ? 'Estimated finish: <b>any minute now</b>.'
       : `Estimated finish: <b>${esc(when(t))}</b> your time (in about ${esc(span(t - Date.now()))}).`;
   };
-  const seen = () => { try { return localStorage.getItem('nb-live-seen'); } catch (_) { return null; } };
+  const batchId = () => live && (live.batch || live.started);
+  let dismissed = null;   // this page view, also when localStorage is unavailable
+  const seen = () => { try { return localStorage.getItem('nb-live-seen') || dismissed; } catch (_) { return dismissed; } };
+  let returnFocus = null;
   const close = () => {
+    if (modal.hidden) return;
     modal.hidden = true;
-    try { if (live && live.started) localStorage.setItem('nb-live-seen', live.started); } catch (_) { /* private mode */ }
+    dismissed = batchId();
+    try { if (dismissed) localStorage.setItem('nb-live-seen', dismissed); } catch (_) { /* private mode */ }
+    if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+    returnFocus = null;
   };
-  const open = () => { fill(); modal.hidden = false; document.getElementById('live-ok').focus(); };
+  const open = () => {
+    returnFocus = document.activeElement;
+    fill(); modal.hidden = false; document.getElementById('live-ok').focus();
+  };
+  const otherDialogOpen = () => [...document.querySelectorAll('.doc-backdrop')].some(d => d !== modal && !d.hidden);
   pill.addEventListener('click', open);
   document.getElementById('live-close').addEventListener('click', close);
   document.getElementById('live-ok').addEventListener('click', close);
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
-  async function poll(first) {
+  // capture: Escape and Tab belong to this dialog while it is open (the doc dialog's handler must not see them)
+  document.addEventListener('keydown', e => {
+    if (modal.hidden) return;
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); return; }
+    if (e.key === 'Tab') {
+      const f = [...modal.querySelectorAll('button, a[href]')].filter(x => !x.hidden);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+    }
+  }, true);
+  async function poll() {
     try {
       const r = await fetch('/live/netbench.json', { cache: 'no-store' });
       live = r.ok ? await r.json() : null;
@@ -4860,10 +4883,10 @@ const PAGE_DOCS = {
     document.getElementById('live-pill-txt').textContent = isNaN(t) ? 'Benchmark running'
       : t <= Date.now() ? 'Benchmark finishing' : `Benchmark running · done ~${when(t)}`;
     if (!modal.hidden) fill();
-    else if (first && seen() !== live.started) open();
+    else if (seen() !== batchId() && !otherDialogOpen()) open();
   }
-  poll(true);
-  setInterval(() => poll(false), 120000);
+  poll();
+  setInterval(poll, 120000);
 })();
 
 // ==================== TABS ====================

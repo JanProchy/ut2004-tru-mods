@@ -55,6 +55,8 @@ def now():
 
 def save(setdir, st):
     st["updated"] = now()
+    if os.environ.get("NB_NO_FEED"):
+        st["no_feed"] = True   # a local test set: live-status.py keeps it off the public feed too
     data = json.dumps(st, indent=1) + "\n"
     (setdir / "status.json").write_text(data)
     if os.environ.get("NB_NO_FEED"):  # test sets stay local, out of ut-admin
