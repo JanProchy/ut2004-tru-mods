@@ -21,7 +21,7 @@ netem, ingress netem, target; wmetrics.netem_slug), so tick variants and network
 
 Data: run dirs (run.txt + result.json + client.log + server.log, default ~/netbench-results) of aim=miss runs with the
 per-shot server log of bench t21+ (wmetrics.miss_gap_shots). Like suite.py / showcase-highping.py, only the newest run
-of each (netcode, tick, label) counts (a re-run replaces the earlier one); smoke runs ("smoke" in the label, or shorter
+of each (netcode, tick, label, condition) counts (a re-run replaces the earlier one); smoke runs ("smoke" in the label, or shorter
 than --min-secs, default 180 s: the scen-weapons-smoke files run 90-120 s) and runs without result.json are skipped.
 --netem keeps one network condition (its slug as in the output, e.g. d25j8l0.5). The Lightning Gun lag-test miss runs of suite std1 run on t19 and have no
 per-shot server log: they are listed as skipped; the curve needs t21+ runs (e.g. PB=TRUNetBench_t23).
@@ -35,6 +35,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import suite as S  # noqa: E402
 import wmetrics as W  # noqa: E402
 
 RESULTS = Path.home() / "netbench-results"
@@ -104,40 +105,23 @@ def curve(shots: list[dict], edges: tuple = BINS, sigma: float = SIGMA) -> dict:
     return {"bins": bins, "uniform": uniform, "halfnormal": hn, "outside_bins": outside}
 
 
-def netcode_key(info: dict) -> str:
-    """Lineup key convention (as showcase-lie.py / suite.py): package, config variant (__suffix) kept."""
-    if info.get("mode") == "stock" or not info.get("pu"):
-        return "stock"
-    pu = info["pu"]
-    if "." in pu:
-        pkg, rest = pu.split(".", 1)
-        return pkg + (("__" + rest.split("__", 1)[1]) if "__" in rest else "")
-    return pu
-
-
 def condition(info: dict) -> str:
-    """Network condition of a run: egress netem, ingress netem (when set) and target, as slugs."""
-    c = W.netem_slug(info.get("netem", ""))
-    if info.get("netem_in"):
-        c += "/in-" + W.netem_slug(info["netem_in"])
-    t = info.get("target", "bot") or "bot"
-    return c + ("" if t == "bot" else "/tgt-" + W.netem_slug("" if t == "none" else t))
-
-
-NETEM_IN = re.compile(r"\bnetem_in=(.*?)(?:\s+target_in=|\n|$)")
+    """Keep the familiar egress slug for filtering, and distinguish full two-way profiles."""
+    keys = ("netem", "netem_in", "target", "target_in")
+    profiles = [" ".join(info.get(k, "").split()) for k in keys]
+    profiles[2] = profiles[2] or "bot"
+    slug = W.netem_slug(profiles[0])
+    if profiles[1:] == ["", "bot", ""] and re.fullmatch(r"delay [0-9.]+ms", profiles[0]):
+        return slug
+    return slug + "/" + ", ".join(f"{k}={v or 'clean'}" for k, v in zip(keys, profiles))
 
 
 def run_info(d: Path) -> dict:
-    """wmetrics.run_info plus the full multi-word netem_in (its key=value parser keeps only the first word)."""
-    info = W.run_info(d)
-    m = NETEM_IN.search((d / "run.txt").read_text(errors="replace"))
-    if m:
-        info["netem_in"] = m.group(1).strip()
-    return info
+    return S.parse_run_txt(d / "run.txt")
 
 
 def scan(dirs: list[Path], weapon: str, since: str, netem: str = "", min_secs: int = 180) -> tuple[dict, list]:
-    """{(netcode key, tick, condition): [shots]} over aim=miss runs of the weapon, newest run per (netcode, tick, label);
+    """{(netcode key, tick, condition): [shots]} over aim=miss runs of the weapon, newest run per (netcode, tick, label, condition);
     skipped = [(run dir, reason)]."""
     latest = {}
     skipped = []
@@ -161,15 +145,15 @@ def scan(dirs: list[Path], weapon: str, since: str, netem: str = "", min_secs: i
             cond = condition(info)
             if netem and cond.split("/")[0] != netem and cond != netem:
                 continue
-            slot = (netcode_key(info), info.get("tick", "90"), label)
+            slot = (S.key_from_info(info), info.get("tick", "90"), label, cond)
             if slot in latest and latest[slot][0] > d.name:
                 skipped.append((d.name, "older run of the same label"))
                 continue
             if slot in latest:
                 skipped.append((latest[slot][0], "older run of the same label"))
-            latest[slot] = (d.name, d, cond)
+            latest[slot] = (d.name, d)
     by = defaultdict(list)
-    for (k, tick, _label), (_dn, d, cond) in sorted(latest.items()):
+    for (k, tick, _label, cond), (_dn, d) in sorted(latest.items()):
         shots, why = W.miss_gap_shots(d)
         if not shots:
             skipped.append((d.name, why))

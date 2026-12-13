@@ -13,7 +13,7 @@
       "author": "Antowka",
       "version": "UTCompv51, HRFixLevel=5",
       "tag": "UTCompv51 by Antowka, HRFixLevel=5: the shooter's client reports hits, the server checks them",
-      "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured.",
+      "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The Client trust tests measure registrations during spoof attempts separately from honest hit registration.",
       "pros": [
         "Near-zero honest unregs and dropped headshots, feels like LAN for honest players",
         "Leads the most individual weapon tests under honest-client play"

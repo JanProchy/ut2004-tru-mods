@@ -1,0 +1,8 @@
+# NetBench 1.4.0 wall reruns after the current batch. Run with bash matrix.sh 240 scen-lie-wall-rerun.txt
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+utc51-lie-wall-jit  newnet  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  UTCompv51.UTCompv20_MutUTComp__hr5  ""  bot  90  lg  ""  ""
+ws-lie-wall-jit  newnet  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  WSUTComp_V34  ""  bot  90  lg  ""  ""
+utc20-lie-wall-jit  newnet  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  UTCompv20.UTCompv20_MutUTComp__nn  ""  bot  90  lg  ""  ""
+hexed-lie-wall-jit  newnet  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  HexedNETv10.MutHexedNET  ""  bot  90  lg  ""  ""
+ncp-lie-wall-jit  newnet  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  NetcodePlus_WS34.MutNetcodePlus  ""  bot  90  lg  ""  ""
+stock-lie-wall-jit  stock  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  ""  ""  bot  90  lg  ""  ""
