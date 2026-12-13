@@ -42,8 +42,11 @@ for r in L["ranking"]:
     src = L["sources"].get(r["netcode"], {})
     cells = []
     for m, x in r["metrics"].items():
-        lo, hi = x["range95"]
-        cells.append(f"{m}={x['value']:.2f} [{lo}-{hi}] n={x['n']:.0f}")
+        if x.get("value") is None:
+            cells.append(f"{m}=n/a")
+            continue
+        lo, hi = x.get("range95") or (None, None)
+        cells.append(f"{m}={x['value']:.2f} [{lo}-{hi}] n={x.get('n') or 0:.0f}")
     print(f"{r['name']:22s} | {meta.get(r['netcode'], {}).get('principle', '?'):48s} | {' '.join(cells)}"
           f" | suite {src.get('suite')} {src.get('from')}{' (previous version)' if src.get('previous') else ''}")
 PY
@@ -76,7 +79,8 @@ import json, re, sys
 m = re.search(r"LIE = (\{.*?\});\n/\* LIE:END", sys.stdin.read(), re.S)
 lie = json.loads(m.group(1))
 for key, tests in lie["netcodes"].items():
-    print(key, {t: (x["rate"], x["ci"], x["shots"]) for t, x in tests.items() if isinstance(x, dict)})
+    print(key, {t: (x["rate"], x["ci"], x["shots"]) for t, x in tests.items()
+               if isinstance(x, dict) and (x.get("shots") or 0) >= 30})
 '
 ```
 
@@ -108,7 +112,7 @@ On every server-side netcode, UE2.5's dedicated server forces its own animation 
 5. **Trust data is a lying-client test with the Lightning Gun only.** It says nothing direct about other weapons (e.g. UTComp v20's strict weapons). Rows can come from different bench versions: UTComp v20's `high` row was measured on a later bench (the `high` target no longer jumps) than UTComp 1.8b / WSUTComp / HexedNET, so don't compare `high` across those until they are re-run. `body` for v20 and 1.8b (same Lightning Gun code) agrees.
 6. **The AntiTCC framing applies only to servers that run AntiTCC.** On a server with no client-side anti-cheat, the trust numbers are the expected exposure, not a hypothetical.
 7. **TUS rows are TUS formulas rebuilt on WSUTComp+, not the TUS package.** Report them as "TUS formula on WSUTComp", never as measurements of TUS itself.
-8. **Bench conditions**: 90 Hz server tick (a separate 120 Hz suite exists; never pool tickrates), `MaxHitscanRewind=0.125`, `MaxSavedMoves=750`, netspeed 25000, empty 1v1 DM, about 17–60 ms. The ±time search window scales with tick, and caps and history matter at higher ping, so **re-measure before predicting a different config** (other tick, rewind cap, history, ping, a full server).
+8. **Bench conditions**: 90 Hz server tick (a separate 120 Hz suite exists; never pool tickrates), `MaxHitscanRewind=0.125` (UTComp v20 bench ini; other netcodes use their package defaults), `MaxSavedMoves=750` (UTComp-based default), client netspeed 25000, empty 1v1 DM, about 17–60 ms in the core lag test (separate ~100 / ~150 ms high-ping runs exist and are not in the lag-test ranking). The ±time search window scales with tick, and caps and history matter at higher ping, so **re-measure before predicting a different config** (other tick, rewind cap, history, ping, a full server).
 9. **Check `lag_test.sources[key]`**: suite, run count and date of each netcode's numbers; `previous` means a newer version is being measured.
 10. **Old docs are history.** `docs/trunet/*` and `docs/research/netbench-2026-10-23-night.md` are October 2026 snapshots (older bench and netcode versions); never quote their numbers as current.
 

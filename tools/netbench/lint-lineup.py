@@ -21,8 +21,10 @@ FIELDS = ("tag", "desc", "pros", "cons")
 def main() -> int:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "lineup.json"
     try:
-        netcodes = json.loads(path.read_text())["netcodes"]
-    except (OSError, ValueError, KeyError) as e:
+        netcodes = json.loads(path.read_text(encoding="utf-8"))["netcodes"]
+        if not isinstance(netcodes, list) or not all(isinstance(n, dict) for n in netcodes):
+            raise TypeError("netcodes must be a list of objects")
+    except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"{path}: cannot read netcodes: {e}", file=sys.stderr)
         return 2
     bad = 0
@@ -31,6 +33,9 @@ def main() -> int:
             val = n.get(field)
             texts = val if isinstance(val, list) else [val] if isinstance(val, str) else []
             for i, text in enumerate(texts):
+                if not isinstance(text, str):
+                    print(f"{path}: {n.get('key', '?')}.{field}[{i}]: not a string: {text!r}", file=sys.stderr)
+                    return 2
                 for m in PCT.finditer(text):
                     where = f"{field}[{i}]" if isinstance(val, list) else field
                     print(f"{path}: {n.get('key', '?')}.{where}: hardcoded percentage {m.group(0)!r}: {text}")

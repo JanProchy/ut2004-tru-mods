@@ -136,7 +136,7 @@
       "was_version": "v10rc1",
       "source": "https://github.com/hexengraf/HexedUT2k4/releases/tag/v10",
       "pros": [
-        "Server pose decides headshots under the lying-client test, and very smooth movement",
+        "Server-side headshot validation (server pose decides headshots) and very smooth movement",
         "Smoothed-RTT rewind + per-shot client aim/position (BAS) handles steady ping well"
       ],
       "cons": [

@@ -1,5 +1,9 @@
 # 🎯 How UT2004 registers hitscan shots
 
+> [!WARNING]
+> **Historical snapshot (October 2026) — superseded, see live data at [therealunreal.net/netcode](https://therealunreal.net/netcode/).**
+> The netcode versions, bench version and numbers here are from October 2026 and no longer current. Kept as a record; quote current results only from the live data.
+
 Back to [overview](README.md). Sources: UT2004 3369 script source, `github.com/zenakuten/WSUTComp` (`NewNet_SniperRifle.uc`, `NewNet_SniperFire.uc`, `PawnCollisionCopy.uc`, `TimeStamp*.uc`), `github.com/hexengraf/HexedNET`, our TRUNET telemetry.
 
 ---
