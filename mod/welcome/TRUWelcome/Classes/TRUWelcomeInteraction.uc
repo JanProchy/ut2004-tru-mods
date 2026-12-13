@@ -72,6 +72,18 @@ event NotifyLevelChange()
     bDone = true;
 }
 
+// Sets the draw colour with an alpha given in 0..255 and says whether to draw at all.
+// A DrawColor alpha of 0 does not draw invisibly: the layer comes out fully opaque (seen in a recording as a
+// full black screen with the whole logo for a few frames at the very start and end of the fades). So anything
+// whose alpha rounds down to 0 is skipped instead of drawn.
+function bool Tint(Canvas C, byte R, byte G, byte B, float Alpha)
+{
+    if (Alpha < 1.0)
+        return false;
+    C.SetDrawColor(R, G, B, byte(FMin(Alpha, 255.0)));
+    return true;
+}
+
 function DrawCentered(Canvas C, Texture T, float W, float H, float CY, int UL, int VL)
 {
     C.SetPos((C.ClipX - W) / 2, CY - H / 2);
@@ -125,9 +137,11 @@ function PostRender(Canvas C)
     C.Style = 5; // STY_Alpha (Actor enums are not visible in an Interaction)
 
     // darkened veil over the map
-    C.SetDrawColor(8, 5, 4, byte(170 * A));
-    C.SetPos(0, 0);
-    C.DrawTile(WhiteTex, C.ClipX, C.ClipY, 0, 0, 1, 1);
+    if (Tint(C, 8, 5, 4, 170 * A))
+    {
+        C.SetPos(0, 0);
+        C.DrawTile(WhiteTex, C.ClipX, C.ClipY, 0, 0, 1, 1);
+    }
 
     // soft glowing line behind the emblem: no pulse of its own, it simply follows the overall fade;
     // drawn as 1 px rows on whole pixels with a smooth falloff, so there is no hard bright core and no shimmer
@@ -137,19 +151,22 @@ function PostRender(Canvas C)
     {
         Laser = 1.0 - Abs(float(i)) / float(Half + 1);
         Laser = Laser * Laser;
-        C.SetDrawColor(255, 120, 90, byte(80 * Laser * A));
-        C.SetPos(0, Mid + i);
-        C.DrawTile(WhiteTex, C.ClipX, 1, 0, 0, 1, 1);
+        if (Tint(C, 255, 120, 90, 80 * Laser * A))
+        {
+            C.SetPos(0, Mid + i);
+            C.DrawTile(WhiteTex, C.ClipX, 1, 0, 0, 1, 1);
+        }
     }
 
     // emblem, slowly breathing
     Size = 330 * S * (1.0 + 0.015 * Sin(T * 2.4));
-    C.SetDrawColor(255, 255, 255, byte(255 * A));
-    DrawCentered(C, EmblemTex, Size, Size, CY, 512, 512);
-
     // THE REAL UNREAL (the texture is 1024x256, the lettering fills about 2/3 of its height)
     TitleY = CY + 165 * S + 85 * S;
-    DrawCentered(C, TitleTex, 720 * S, 180 * S, TitleY, 1024, 256);
+    if (Tint(C, 255, 255, 255, 255 * A))
+    {
+        DrawCentered(C, EmblemTex, Size, Size, CY, 512, 512);
+        DrawCentered(C, TitleTex, 720 * S, 180 * S, TitleY, 1024, 256);
+    }
 
     // welcome line in the engine font
     if (PC.myHUD != None)
@@ -163,17 +180,21 @@ function PostRender(Canvas C)
         Msg = Msg $ "   -   " $ PC.GameReplicationInfo.GameName;
     Msg = Msg $ "   -   " $ PC.Level.Title;
     C.StrLen(Msg, XL, YL);
-    C.SetDrawColor(216, 198, 161, byte(255 * A));
-    C.SetPos((C.ClipX - XL) / 2, TitleY + 85 * S);
-    C.DrawText(Msg, false);
+    if (Tint(C, 216, 198, 161, 255 * A))
+    {
+        C.SetPos((C.ClipX - XL) / 2, TitleY + 85 * S);
+        C.DrawText(Msg, false);
+    }
 
     if (PC.myHUD != None)
         C.Font = PC.myHUD.GetFontSizeIndex(C, -4);
     Msg = "F7  3SPN settings     F5  UTComp";
     C.StrLen(Msg, XL, YL);
-    C.SetDrawColor(140, 120, 92, byte(255 * A));
-    C.SetPos((C.ClipX - XL) / 2, C.ClipY * 0.94);
-    C.DrawText(Msg, false);
+    if (Tint(C, 140, 120, 92, 255 * A))
+    {
+        C.SetPos((C.ClipX - XL) / 2, C.ClipY * 0.94);
+        C.DrawText(Msg, false);
+    }
 
     C.Style = 1; // STY_Normal
     C.SetDrawColor(255, 255, 255, 255);
