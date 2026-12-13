@@ -173,7 +173,7 @@ def code_rev() -> str:
     h = hashlib.sha256()
     for f in sorted(HERE.glob("*.py")):
         try:
-            h.update(f.name.encode() + b"\0" + f.read_bytes())
+            h.update(f.name.encode() + b"\0" + f.read_bytes() + b"\0")
         except OSError:
             pass
     return h.hexdigest()
@@ -181,7 +181,18 @@ def code_rev() -> str:
 
 def reload_if_changed(started_rev: str) -> None:
     """Between jobs only: replace this process with the current code (same pid, so systemd keeps tracking it)."""
-    if code_rev() == started_rev:
+    rev = code_rev()
+    if rev == started_rev:
+        return
+    # a git pull may be half done: wait until no git lock and two reads 2 s apart agree (else try again next loop)
+    lock = HERE.parents[1] / ".git" / "index.lock"
+    for _ in range(15):
+        time.sleep(2)
+        again = code_rev()
+        if again == rev and not lock.exists():
+            break
+        rev = again
+    else:
         return
     print("runner: code changed on disk, reloading", flush=True)
     os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
