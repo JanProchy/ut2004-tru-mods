@@ -1,4 +1,4 @@
-// Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 6 s right after joining, plus the tune (15 s).
+// Client-side welcome splash: emblem and THE REAL UNREAL wordmark for 6 s right after joining (eased fades), plus the tune (15 s).
 // Shown again only after RepeatMinutes, so map changes do not repeat it.
 // Player settings in TRUWelcome.ini, [Player TRUWelcomeSettings]: bShowWelcome, bPlayTune, RepeatMinutes
 // (version-free section, also switched from the F7 menu of the fork).
@@ -13,7 +13,8 @@ var TRUWelcomeSettings Settings;
 var Texture EmblemTex, TitleTex, WhiteTex;
 var Sound WelcomeSound;
 var float Duration;
-var float StartTime;
+var float Elapsed;        // splash time, advanced in Tick with a clamped step (see Tick)
+var float FadeIn, FadeOut;
 var bool bStarted, bDone;
 var bool bAlwaysShow;    // set by TRUWelcomeLink from the server option
 
@@ -28,6 +29,13 @@ event Initialized()
     Settings = new(None, "Player") class'TRUWelcomeSettings';
     if (ViewportOwner == None || ViewportOwner.Actor == None || !Settings.bShowWelcome)
         bDone = true;
+}
+
+// 0..1 with eased ends, so fades start and stop softly instead of a visible linear kink
+static function float Smooth(float X)
+{
+    X = FClamp(X, 0.0, 1.0);
+    return X * X * (3.0 - 2.0 * X);
 }
 
 // Called once right before the splash starts (bAlwaysShow is only known after Initialized).
@@ -46,6 +54,11 @@ function bool ShouldShow(LevelInfo L)
 
 function Tick(float DeltaTime)
 {
+    // Own clock instead of Level.TimeSeconds: the first frames after a map load hitch for hundreds of ms
+    // (precaching, texture uploads), which made the fade-in jump from invisible to full in one or two frames.
+    // Clamping the step to 1/30 s means every fade is spread over at least a handful of rendered frames.
+    if (bStarted && !bDone)
+        Elapsed += FMin(DeltaTime, 0.033);
     if (bDone)
     {
         bRequiresTick = false;
@@ -68,7 +81,7 @@ function DrawCentered(Canvas C, Texture T, float W, float H, float CY, int UL, i
 function PostRender(Canvas C)
 {
     local PlayerController PC;
-    local float T, A, S, Size, CY, TitleY, Laser, Flash, XL, YL;
+    local float T, A, S, Size, CY, TitleY, Laser, XL, YL;
     local string Msg;
 
     if (bDone)
@@ -88,25 +101,23 @@ function PostRender(Canvas C)
             return;
         }
         bStarted = true;
-        StartTime = PC.Level.TimeSeconds;
+        Elapsed = 0;
         // played on the PlayerController, not the view target, so a pawn dying mid-tune does not cut it off;
         // not attenuated, so it sounds the same wherever the player is
         if (Settings.bPlayTune && WelcomeSound != None)
             PC.PlaySound(WelcomeSound,, 1.0, false, 100000.0, 1.0, false);
     }
-    T = PC.Level.TimeSeconds - StartTime;
+    T = Elapsed;
     if (T >= Duration)
     {
         bDone = true;
         return;
     }
 
-    // fade in 0.5 s, hold, fade out the last 0.8 s
-    A = 1.0;
-    if (T < 0.5)
-        A = T / 0.5;
-    else if (T > Duration - 0.8)
-        A = (Duration - T) / 0.8;
+    // eased fade in and out; one alpha drives every layer so nothing pops on its own
+    A = Smooth(T / FadeIn) * Smooth((Duration - T) / FadeOut);
+    if (A <= 0.0)
+        return;
     S = C.ClipY / 1080.0;
     CY = C.ClipY * 0.40;
 
@@ -117,10 +128,10 @@ function PostRender(Canvas C)
     C.SetPos(0, 0);
     C.DrawTile(WhiteTex, C.ClipX, C.ClipY, 0, 0, 1, 1);
 
-    // laser across the screen (0.5 - 1.4 s), brightest at 0.9 s
-    if (T > 0.5 && T < 1.4)
+    // laser across the screen (0.4 - 1.6 s), soft rise and fall, brightest at 1.0 s
+    if (T > 0.4 && T < 1.6)
     {
-        Laser = 1.0 - Abs(T - 0.9) / 0.5;
+        Laser = Smooth(1.0 - Abs(T - 1.0) / 0.6) * A;
         C.SetDrawColor(255, 90, 60, byte(70 * Laser));
         C.SetPos(0, CY - 7 * S);
         C.DrawTile(WhiteTex, C.ClipX, 14 * S, 0, 0, 1, 1);
@@ -162,15 +173,6 @@ function PostRender(Canvas C)
     C.SetPos((C.ClipX - XL) / 2, C.ClipY * 0.94);
     C.DrawText(Msg, false);
 
-    // short white flash when the laser fires
-    if (T > 0.85 && T < 1.15)
-    {
-        Flash = 1.0 - Abs(T - 0.92) / 0.23;
-        C.SetDrawColor(255, 235, 220, byte(FMax(0, 60 * Flash)));
-        C.SetPos(0, 0);
-        C.DrawTile(WhiteTex, C.ClipX, C.ClipY, 0, 0, 1, 1);
-    }
-
     C.Style = 1; // STY_Normal
     C.SetDrawColor(255, 255, 255, 255);
 }
@@ -178,6 +180,8 @@ function PostRender(Canvas C)
 defaultproperties
 {
     Duration=6.0
+    FadeIn=0.8
+    FadeOut=1.2
     bVisible=True
     bActive=False
     bRequiresTick=True
