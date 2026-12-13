@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail if lineup.json prose carries hardcoded percentages.
+"""Fail if lineup.json prose carries hardcoded percentages, or a field is longer than ut-admin accepts.
 
 lineup.json describes each netcode's mechanism; the numbers come from the measured data (netbench.json and the
 page). A percentage typed into tag / desc / pros / cons goes stale with the next bench or netcode version, so this
@@ -16,6 +16,10 @@ from pathlib import Path
 
 PCT = re.compile(r"\d+(\.\d+)?\s*%")
 FIELDS = ("tag", "desc", "pros", "cons")
+# ut-admin's SuiteNetcode limits (ut2004-server admin/web/backend/ut_admin/app.py): import-scenarios.py gets HTTP 422 past these
+MAX_LEN = {"name": 60, "short": 30, "principle": 60, "color": 20, "author": 100, "version": 80, "source": 200, "tag": 300, "desc": 1000}
+PATTERNS = {"key": r"^[A-Za-z0-9_.]{1,60}$", "package": r"^[A-Za-z0-9_.]{0,60}$", "mode": r"^(newnet|stock)$",
+            "slug": r"^[a-z0-9][a-z0-9-]{0,18}$", "source": r"^(https://[^\s]*)?$", "since": r"^(\d{8}(-\d{0,6})?)?$"}
 
 
 def main() -> int:
@@ -29,6 +33,17 @@ def main() -> int:
         return 2
     bad = 0
     for n in netcodes:
+        for field, limit in MAX_LEN.items():
+            val = n.get(field)
+            if isinstance(val, str) and len(val) > limit:
+                print(f"{path}: {n.get('key', '?')}.{field}: {len(val)} characters, ut-admin accepts at most {limit}")
+                bad += 1
+        for field, pat in PATTERNS.items():
+            val = n.get(field, "")
+            if not isinstance(val, str) or not re.fullmatch(pat, val):
+                print(f"{path}: {n.get('key', '?')}.{field}: {val!r} does not match ut-admin's pattern {pat}")
+                bad += 1
+    for n in netcodes:
         for field in FIELDS:
             val = n.get(field)
             texts = val if isinstance(val, list) else [val] if isinstance(val, str) else []
@@ -41,7 +56,7 @@ def main() -> int:
                     print(f"{path}: {n.get('key', '?')}.{where}: hardcoded percentage {m.group(0)!r}: {text}")
                     bad += 1
     if bad:
-        print(f"{bad} hardcoded percentage(s): describe the mechanism, the numbers come from the data.", file=sys.stderr)
+        print(f"{bad} finding(s): describe the mechanism without numbers (they come from the data) and keep fields within ut-admin's limits.", file=sys.stderr)
         return 1
     return 0
 
