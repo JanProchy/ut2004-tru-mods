@@ -67,7 +67,9 @@ def main() -> None:
                 if labels and entry not in history:
                     history.append(entry)
     lineup = S.load_lineup()
-    suites = [{**S.load_suite(p.stem.removeprefix("suite-")), "lineup": lineup} for p in sorted(HERE.glob("suite-*.txt"))]
+    # lie_min_bench: ut-admin applies the same bench-version rule to the trust rows as suite.py (LIE_MIN_BENCH)
+    suites = [{**S.load_suite(p.stem.removeprefix("suite-")), "lineup": lineup, "lie_min_bench": S.LIE_MIN_BENCH}
+              for p in sorted(HERE.glob("suite-*.txt"))]
     for s in sets:
         print(f"{s['name']}: {len(s['parts'])} part(s), {sum(map(len, s['parts']))} runs")
     for s in suites:
