@@ -1,5 +1,9 @@
 # 🔍 Other netcodes: what their code does
 
+> [!WARNING]
+> **Historical snapshot (October 2026) — superseded, see live data at [therealunreal.net/netcode](https://therealunreal.net/netcode/).**
+> The netcode versions, bench version and numbers here are from October 2026 and no longer current. Kept as a record; quote current results only from the live data.
+
 Back to [overview](README.md). Results: [04 Final benchmark](04-final-benchmark.md).
 
 ---

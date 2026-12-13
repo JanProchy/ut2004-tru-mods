@@ -1,5 +1,5 @@
 {
-  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. Descriptions explain the mechanism only, the numbers come from the data.",
+  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. Descriptions explain the mechanism only, the numbers come from the data (lint-lineup.py rejects percentages in tag/desc/pros/cons).",
   "netcodes": [
     {
       "key": "UTCompv51__hr5",
@@ -15,12 +15,12 @@
       "tag": "UTCompv51 by Antowka, HRFixLevel=5: the shooter's client reports hits, the server checks them",
       "desc": "UTCompv51 by Antowka (UTComp 1.8b-K4 base, HRFixLevel=5). The shooter's client reports what its beam hit, including the head position it drew; the server checks that claim against its position history (beam within 10 UU of the body, head centre near the top of the cylinder) and deals it. The benchmark clients always report honestly: what a modified client could get away with is not measured.",
       "pros": [
-        "Virtually 0% honest unregs and dropped headshots, feels like LAN for honest players",
+        "Near-zero honest unregs and dropped headshots, feels like LAN for honest players",
         "Leads the most individual weapon tests under honest-client play"
       ],
       "cons": [
-        "Client-side hitreg: a bypassed client turns hip/stomach hits into 92% fake headshots",
-        "Accepts 46% fake hits aimed above a walking target (wide spatial exploit surface)"
+        "Client-side hitreg: a bypassed client can turn hip/stomach hits into fake headshots, the client's claim decides the hit",
+        "Accepts fake hits aimed above a walking target when a client claims them (wide spatial exploit surface)"
       ]
     },
     {
@@ -40,11 +40,11 @@
       "was": "TRUUTComp_t56",
       "was_version": "v10",
       "pros": [
-        "Lowest honest damage lost among server-rewind netcodes (~0.5% body unreg, ~5% headshots lost)",
+        "Head and body tolerances recover hits and headshots that server-pose netcodes drop, for the lowest honest damage lost among server-rewind netcodes",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
       ],
       "cons": [
-        "Bounded tolerance accepts ~10% combined fake hits if AntiTCC is bypassed (vs 0–2% on strict rewind)",
+        "Bounded tolerance accepts some fake hits close to the target if AntiTCC is bypassed (more than strict single-check rewind)",
         "Maintained by the benchmark author (full disclosure: verify raw data & source on GitHub)"
       ]
     },
@@ -65,11 +65,11 @@
       "was_version": "V30",
       "source": "https://github.com/zenakuten/WSUTComp/releases/tag/V34",
       "pros": [
-        "Strict server-side headshot validation (0% fake headshots even with AntiTCC off)",
+        "Server-side headshot validation: the server's own pose decides headshots, even with AntiTCC off",
         "Mature, widely deployed competitive standard with V33/V34 stair, lift and fire-rate fixes"
       ],
       "cons": [
-        "Drops ~24–27% of honest headshots under jitter because server animation pose lags client pose",
+        "Drops a large share of honest headshots under jitter because server animation pose lags client pose",
         "±40 ms hit-search window accepts fake hits near a walking target when a client claims a hit"
       ]
     },
@@ -111,12 +111,12 @@
       "desc": "UTComp 1.8b, Deaod's continuation of the original UTComp (Lotus et al.); WSUTComp forked from this line. Enhanced Netcode on, other settings default. Classic NewNet: hitscan rewind = the shot's timestamped delay + half a tick, with a ±(40 ms + 2 ticks) search when the server misses a hit the client saw; 350 ms of pawn history, projectiles rewound by at most 75 ms.",
       "source": "https://github.com/Deaod/UTComp/releases/tag/1.8b",
       "pros": [
-        "Solid server-side headshot validation (~1.7% fake headshots)",
+        "Server-side headshot validation: the server's own pose decides headshots",
         "Well-known Deaod baseline that most modern UTComp forks descend from"
       ],
       "cons": [
         "Missing later WSUTComp V33/V34 fixes (stairs, lifts, full-fire-rate delayed shots)",
-        "Drops ~25–30% of honest headshots under jitter"
+        "Drops a large share of honest headshots under jitter (server pose only)"
       ]
     },
     {
@@ -136,7 +136,7 @@
       "was_version": "v10rc1",
       "source": "https://github.com/hexengraf/HexedUT2k4/releases/tag/v10",
       "pros": [
-        "0% fake headshots under lying-client test and very smooth movement",
+        "Server-side headshot validation (server pose decides headshots) and very smooth movement",
         "Smoothed-RTT rewind + per-shot client aim/position (BAS) handles steady ping well"
       ],
       "cons": [
@@ -158,7 +158,7 @@
       "tag": "TUS TAMv45 in Legacy mode",
       "desc": "TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation.",
       "pros": [
-        "0% fake headshots and tight spatial bound (~5.6% fake hits above, 5.2% beside)",
+        "Server pose decides headshots and a single check keeps fake hits tightly bounded (no ±search to widen)",
         "Simple, predictable single-check rewind (delay + 1.75 ticks)"
       ],
       "cons": [
@@ -180,7 +180,7 @@
       "tag": "TUS TAMv45 in Softmax Buffer mode",
       "desc": "TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms.",
       "pros": [
-        "0% fake hits above target and very tight spatial bound (~1.7% fake headshots)",
+        "Single check without ±search: fake hits above and fake headshots tightly bounded",
         "Low ghost-hit rate on honest near misses"
       ],
       "cons": [
@@ -202,12 +202,12 @@
       "tag": "TUS TAMv45 in Clamp Mode Ultra",
       "desc": "TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search.",
       "pros": [
-        "0% fake headshots and 0% fake hits above target",
+        "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "Very low ghost-hit rate"
       ],
       "cons": [
         "Integer Clamp() bug zeroes out the float buffer (0 ms added), causing higher honest unregs",
-        "Single check without ±search drops ~30%+ honest headshots under jitter"
+        "Single check without ±search drops a large share of honest headshots under jitter"
       ]
     },
     {
@@ -224,7 +224,7 @@
       "tag": "TUS TAMv45 in Clamp Mode",
       "desc": "Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search.",
       "pros": [
-        "0% fake headshots and 1.8% fake hits above target",
+        "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "Very low ghost-hit rate"
       ],
       "cons": [
@@ -271,12 +271,12 @@
       "tag": "NetcodePlus: WSUTComp's NewNet as a separate mutator, used on the UFC servers",
       "desc": "NetcodePlus, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp and turns WSUTComp's built-in NewNet off. Tested here as v0.6.7j built from source against WSUTComp V34 (the UFC build is 0.6.7k on V23). Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too.",
       "pros": [
-        "Server rewind with ±time search (~1.7% fake headshots, ~3.5% fake hits above)",
+        "Server rewind with ±time search; the server's own pose decides headshots and shot timestamps are clamped to a safe rewind",
         "350 ms pawn history, 200 Hz internal updates, and clamped shot timestamps"
       ],
       "cons": [
-        "Drops ~30% of honest headshots under jitter (server pose only)",
-        "Higher ghost-hit / beside-target acceptance (~41%) from WSUTComp search window"
+        "Drops a large share of honest headshots under jitter (server pose only)",
+        "WSUTComp's ±time search window accepts fake hits beside the target when a client claims a hit"
       ]
     },
     {
@@ -293,11 +293,11 @@
       "tag": "UT2004 without ping compensation",
       "desc": "Vanilla UT2004: the server checks shots against the live target position when the packet arrives.",
       "pros": [
-        "Zero client trust (0% fake hits above target, pure server-authoritative)",
+        "Zero client trust: pure server-authoritative, a client claim changes nothing",
         "Reference baseline (0 pts) for measuring how much each netcode actually helps"
       ],
       "cons": [
-        "No ping compensation: you must lead hitscan shots, losing >30% damage and >70% headshots",
+        "No ping compensation: you must lead hitscan shots, so much of the damage and most headshots are lost",
         "Unplayable competitively on modern internet pings"
       ]
     }
