@@ -154,11 +154,24 @@ w-mine-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  "
 w-gl-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  ""  bot  90  gl
 w-avril-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  ""  bot  90  avril
 w-redeemer-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  ""  bot  90  redeemer
-# lie-*  Client trust (lying-client stress test: fake headshot, fake hit above, fake hit beside, wallbang)
+# lie-*  Client trust (lying-client stress test: fake headshot, fake hit above, fake hit beside, wallbang), Lightning Gun
 lie-head-jit  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
 lie-high-jit  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
 lie-body-jit  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
 lie-wall-jit  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  ""  bot  90  lg
+# lie-*-shock/sniper  the same lies with shock primary and the classic sniper (seeds 1, 2; no fake headshot with shock:
+#        the beam has no headshot damage type). Shown in the Client trust tab's Other weapons table; the trust score
+#        stays Lightning Gun only (scoring.json).
+lie-body-shock-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-high-shock-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-body-sniper-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s1  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-body-shock-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-high-shock-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-body-sniper-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s2  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
 # in-*   Inbound jitter & asymmetric path test (columns 9-10: netem_in, target_in via ifb0)
 in-body-const  body  'delay 15ms'  121  ""  'delay 15ms'  90  lg  'delay 30ms'  'delay 30ms'
 in-body-sym    body  'delay 12ms 4ms distribution normal loss 0.25%'  121  ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'

@@ -1,4 +1,4 @@
-# Open measurement: UTComp v20 under the settings of the reviewed UTComp v20 2.1.1 servers (scen-v20-fleet.txt as a
+# Study: UTComp v20 under the settings of the reviewed UTComp v20 2.1.1 servers (scen-v20-fleet.txt as a
 # suite). Both keys run every row: cap-* = shock primary and classic sniper (Strict weapons that read MaxHitscanRewind)
 # under jit and ~100 / ~150 ms RTT, 0.125 s (UTCompv20__nn) vs 0.200 s (UTCompv20__fleet, lineup.json variants);
 # lag-*-t100 = the 8 core Lightning Gun scenarios at 100 Hz, s1 and s2. The Lightning Gun never reads the cap, so its

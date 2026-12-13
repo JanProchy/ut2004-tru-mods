@@ -302,7 +302,7 @@
       ]
     }
   ],
-  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), run only by open-measurement suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage.",
+  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage.",
   "variants": [
     {
       "key": "UTCompv20__fleet",

@@ -1272,7 +1272,6 @@
           <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="trust-summary-pill"></span></div>
         </div>
         <div class="card-sub">The main benchmark tests <b>honest</b> clients. Here the shooter client deliberately aims off-target (or at the body, or through a solid wall) while spoofing its local target so the netcode's unmodified client code sends a hit or headshot claim. Lower acceptance = stricter server validation.</div>
-        <div class="card-sub open-note" id="trust-open-note" hidden></div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="trust-table">
@@ -1288,6 +1287,22 @@
             </tr>
           </thead>
           <tbody id="trust-body"></tbody>
+        </table>
+      </div>
+      <div class="table-wrap" id="trust-wpn-wrap" hidden>
+        <div class="card-sub" style="margin:14px 0 6px"><b>Other weapons</b> (Shock Rifle, Sniper Rifle): same lies, same network. Shown for comparison only; the score and the columns above use the Lightning Gun.</div>
+        <table class="lb" id="trust-wpn-table">
+          <thead>
+            <tr>
+              <th>Netcode</th>
+              <th title="Shock Rifle primary: aimed 5-100 UU above walking target, claimed hit">Shock: hit above</th>
+              <th title="Shock Rifle primary: aimed 5-100 UU beside strafing target, claimed hit">Shock: hit beside</th>
+              <th title="Sniper Rifle: aimed 12-42 UU below head on body, claimed headshot">Sniper: fake headshot</th>
+              <th title="Sniper Rifle: aimed 5-100 UU above walking target, claimed hit">Sniper: hit above</th>
+              <th title="Sniper Rifle: aimed 5-100 UU beside strafing target, claimed hit">Sniper: hit beside</th>
+            </tr>
+          </thead>
+          <tbody id="trust-wpn-body"></tbody>
         </table>
       </div>
       <div class="footnote">Tests client-trace spoofing across every netcode with identical Lightning Gun runs (90 Hz, 25 ms + 8 ms jitter, 0.5% loss). Does not audit raw forged RPC packet exploits (e.g. arbitrary aim-decoupled hit locations or fire-rate bypasses), which remain an additional risk for client-hitreg protocols.</div>
@@ -1476,7 +1491,7 @@
           <div class="card-title">Netcodes <button type="button" class="doc-btn" data-doc="netcodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About coverage</button></div>
           <div class="ctrl-group"><span class="pill ice" id="ncl-suite"></span></div>
         </div>
-        <div class="card-sub" id="ncl-sub">The standard suite: the same runs of 4 minutes for every netcode on 4 bench machines (Hitreg, Weapons, Client trust, Inbound &amp; High ping). Bars under <b>Open</b> are measurements outside it that are not complete yet.</div>
+        <div class="card-sub" id="ncl-sub">The standard suite: the same runs of 4 minutes for every netcode on 4 bench machines (Hitreg, Weapons, Client trust, Network). Bars under <b>Studies</b> are extra measurements outside it (not in the ranking) that are not complete yet.</div>
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
@@ -1489,14 +1504,14 @@
     <div class="card block" id="open-card" hidden>
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Open measurements</div>
+          <div class="card-title">Studies</div>
           <div class="ctrl-group"><span class="pill gold" id="open-pill"></span></div>
         </div>
         <div class="card-sub">Measured outside the standard suite and not part of the ranking. Until one is complete, the published numbers do not cover what it measures.</div>
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
-          <thead><tr><th>Measurement</th><th>Why it is open</th><th class="ncl-c-cov">Runs done</th><th class="ncl-c-st">Missing</th></tr></thead>
+          <thead><tr><th>Study</th><th>Why we measure it</th><th class="ncl-c-cov">Runs done</th><th class="ncl-c-st">Missing</th></tr></thead>
           <tbody id="open-body"></tbody>
         </table>
       </div>
@@ -3919,11 +3934,14 @@ function ncExtraCov(n) {
   const lag = n.cov?.lag && n.cov.lag.total > 76
     ? { done: Math.min(n.cov.lag.total - 8, n.cov.lag.done), total: n.cov.lag.total - 8, last: n.cov.lag.last }
     : n.cov?.lag;
-  return { lag, tr, inb, hp };
+  // Network = Inbound & asym (5) + High ping (8), the same split as the Network tab
+  const net = { done: inb.done + hp.done, total: inb.total + hp.total, last: inb.last };
+  return { lag, tr, net };
 }
-// Open measurements (RAW.open, showcase-lag.py from suite.py open_measurements): every suite-*.txt except the standard
-// one, per lineup netcode {done, total, last}; a lineup.json variant (e.g. UTComp v20 at fleet settings) counts towards its base.
-const OPEN = Array.isArray(RAW.open) ? RAW.open : [];
+// Studies (RAW.studies, showcase-lag.py from suite.py studies; RAW.open in pages before 2026-12-13): every suite-*.txt
+// except the standard one, per lineup netcode {done, total, last}; a lineup.json variant (e.g. UTComp v20 at fleet
+// settings) counts towards its base.
+const OPEN = Array.isArray(RAW.studies) ? RAW.studies : Array.isArray(RAW.open) ? RAW.open : [];
 function ncOpen(n) {
   return OPEN.filter(m => m.netcodes && m.netcodes[n.key] && m.netcodes[n.key].total).map(m => ({ m, c: m.netcodes[n.key] }));
 }
@@ -3931,13 +3949,13 @@ function ncOpenMissing(n) { return ncOpen(n).filter(({ c }) => c.done < c.total)
 function ncOpenBars(n) {
   const list = ncOpen(n);
   if (!list.length) return '';
-  return '<div class="ncl-cov-sep">Open</div>' + list.map(({ m, c }) => {
+  return '<div class="ncl-cov-sep">Studies</div>' + list.map(({ m, c }) => {
     const pct = Math.round(100 * c.done / c.total);
     return `<div class="ncl-cov open" title="${esc(m.title)}"><span class="ncl-cov-lbl">${esc(m.short || m.name)}</span><div class="track"><div class="fill" style="width:${pct}%;background:#fbbf24"></div></div>${c.done}/${c.total}</div>`;
   }).join('');
 }
 function openShown() {
-  // the open measurements over the netcodes this page lists (hidden netcodes left out)
+  // the studies over the netcodes this page lists (hidden netcodes left out)
   const keys = new Set(NC_LIST.map(n => n.key));
   return OPEN.map(m => {
     const per = Object.entries(m.netcodes || {}).filter(([k]) => keys.has(k));
@@ -3952,7 +3970,7 @@ function renderOpenNotes() {
   if (card) {
     const open = shown.filter(x => x.done < x.total);
     card.hidden = !shown.length;
-    document.getElementById('open-pill').textContent = open.length ? `${open.length} open` : 'all complete';
+    document.getElementById('open-pill').textContent = open.length ? `${open.length} in progress` : 'all complete';
     document.getElementById('open-body').innerHTML = shown.map(({ m, done, total, missing, count }) => `<tr>
       <td><b>${esc(m.title)}</b></td>
       <td><small>${esc(m.why || '')}</small></td>
@@ -3961,24 +3979,18 @@ function renderOpenNotes() {
         : missing.length > 4 ? `<small title="${esc(missing.join(', '))}">${missing.length} of ${count} netcodes</small>`
         : `<small>${missing.map(esc).join(', ')}</small>`}</td></tr>`).join('');
   }
-  const note = document.getElementById('trust-open-note');
-  if (note) {
-    const lie = shown.filter(x => String(x.m.name || '').startsWith('lie-') && x.done < x.total);
-    note.hidden = !lie.length;
-    note.innerHTML = lie.map(({ m, done, total }) => `Lightning Gun only. Open: <b>${esc(m.title)}</b>, ${done}/${total} runs measured, not shown here yet (Netcodes tab).`).join(' ');
-  }
 }
 function ncStatus(n) {
   const openMiss = ncOpenMissing(n);
-  const openTxt = openMiss.length ? `<small class="ncl-open">not measured yet: ${openMiss.map(({ m }) => esc(m.short || m.name)).join(', ')}</small>` : '';
+  const openTxt = openMiss.length ? `<small class="ncl-open">studies in progress: ${openMiss.map(({ m }) => esc(m.short || m.name)).join(', ')}</small>` : '';
   return ncStatusBase(n) + openTxt;
 }
 function ncStatusBase(n) {
   if (!n.cov) return n.key in NETCODE_META ? '<span class="pill live">in the results</span>' : '';
-  const { lag, tr, inb, hp } = ncExtraCov(n);
-  const done = (lag?.done || 0) + n.cov.weapons.done + tr.done + inb.done + hp.done;
-  const total = (lag?.total || 0) + n.cov.weapons.total + tr.total + inb.total + hp.total;
-  const last = [n.cov.lag.last, n.cov.weapons.last, tr.last, inb.last].filter(Boolean).sort().pop();
+  const { lag, tr, net } = ncExtraCov(n);
+  const done = (lag?.done || 0) + n.cov.weapons.done + tr.done + net.done;
+  const total = (lag?.total || 0) + n.cov.weapons.total + tr.total + net.total;
+  const last = [n.cov.lag.last, n.cov.weapons.last, tr.last, net.last].filter(Boolean).sort().pop();
   const pill = done >= total ? '<span class="pill live">suite complete</span>'
     : done ? `<span class="pill gold">suite ${Math.round(100 * done / total)} % done</span>` : '<span class="pill">waiting for the bench</span>';
   const old = SRC[n.key]?.previous;
@@ -3988,10 +4000,10 @@ function ncStatusBase(n) {
 }
 function renderNetcodes() {
   renderOpenNotes();
-  const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)) : 0;
+  const sTotal = SUITE ? (+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 14) + (+SUITE.inbound || 5)) : 0;
   document.getElementById('ncl-suite').textContent = SUITE ? `${sTotal} runs per netcode` : 'lineup';
   document.getElementById('ncl-body').innerHTML = NC_LIST.map(n => {
-    const { lag, tr, inb, hp } = ncExtraCov(n);
+    const { lag, tr, net } = ncExtraCov(n);
     const pc = (n.pros?.length || n.cons?.length) ? `<div class="ncl-pc">
         ${n.pros?.length ? `<ul class="pc-list pro">${n.pros.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
         ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
@@ -3999,7 +4011,7 @@ function renderNetcodes() {
     return `<tr>
       <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
-      <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(inb, n.color, 'Inbound')}${ncCov(hp, n.color, 'High ping')}${ncOpenBars(n)}</div></td>
+      <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(net, n.color, 'Network')}${ncOpenBars(n)}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
   }).join('');
 }
@@ -4045,7 +4057,6 @@ function trustTone(v) {
   return 'color:#f87171;font-weight:700';
 }
 function renderTrust() {
-  renderOpenNotes();
   const ncs = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes : {};
   const known = new Set([...Object.keys(NETCODE_META), ...NC_LIST.map(n => n.key)]);
   const keys = Object.keys(ncs).filter(k => known.has(k) && !ncHidden.has(k));
@@ -4080,6 +4091,19 @@ function renderTrust() {
       <td style="opacity:.8">${m.principle || '–'}</td>
       ${cell(row, 'head')}${cell(row, 'high')}${cell(row, 'body')}${cell(row, 'wall')}
       <td style="opacity:.75">${shots}</td>
+    </tr>`;
+  }).join('');
+
+  // Other weapons (LIE.weapons, showcase-lie.py): {netcode: {shock|sniper: {test: entry}}}, part of the standard suite
+  // since 2026-12-13; not in the score
+  const wpn = (LIE && LIE.weapons) || {};
+  const wkeys = keys.filter(k => wpn[k] && Object.keys(wpn[k]).length);
+  document.getElementById('trust-wpn-wrap').hidden = !wkeys.length;
+  document.getElementById('trust-wpn-body').innerHTML = wkeys.map(k => {
+    const m = trustMeta(k), w = wpn[k], sh = w.shock || {}, sn = w.sniper || {};
+    return `<tr>
+      <td><span class="nc-cell"><span class="nc-dot" style="background:${m.color}"></span>${m.name}</span></td>
+      ${cell(sh, 'high')}${cell(sh, 'body')}${cell(sn, 'head')}${cell(sn, 'high')}${cell(sn, 'body')}
     </tr>`;
   }).join('');
 
@@ -4695,10 +4719,9 @@ const PAGE_DOCS = {
       { h: 'What each coverage bar counts', ul: [
         '<b>Hitreg (76):</b> core Lightning Gun hitreg (body, head, near miss, still &amp; moving shooter, bot &amp; live client) and movement smoothness at 90 Hz.',
         '<b>Weapons (62):</b> all 15 weapons / 22 fire modes under jitter and bursty-loss links.',
-        '<b>Trust (4):</b> the 4 lying-client server-validation scenarios.',
-        '<b>Inbound (5):</b> symmetric &amp; asymmetric bidirectional jitter and constant-asymmetry runs.',
-        '<b>High ping (8):</b> symmetric ~100 ms and ~150 ms RTT runs (body, head, miss, move).',
-        '<b>Open:</b> measurements outside the standard suite (e.g. the suite at 120 Hz, client trust with other weapons, a netcode under other server settings). Not part of the ranking; listed under Open measurements with what is still missing.'
+        '<b>Trust (14):</b> the 4 lying-client server-validation scenarios with the Lightning Gun, plus the same lies with the Shock Rifle and Sniper Rifle (2 seeds each; shown in the Other weapons table, not in the score).',
+        '<b>Network (13):</b> Inbound &amp; asym (5: symmetric &amp; asymmetric bidirectional jitter and constant asymmetry) and High ping (8: symmetric ~100 ms and ~150 ms RTT, body, head, miss, move), the two halves of the Network tab.',
+        '<b>Studies:</b> extra measurements outside the standard suite (e.g. the suite at 120 Hz, a netcode under other server settings). Not part of the ranking; listed under Studies with what is still missing.'
       ]},
       { h: 'Version updates', p: 'When a new netcode version is queued, the previous complete results stay published (marked as outdated) until the new version finishes its full benchmark. Spotted a newer release or missing netcode? Use the report form at the bottom.' }
     ]

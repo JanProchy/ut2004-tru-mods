@@ -12,9 +12,10 @@ Bench version hygiene: a run counts for a test only when its bench (run.txt pb=T
 LIE_MIN_BENCH[test] (suite.py; one line per test). Results of older benches are never pooled with newer ones and never
 shown: a cell that has only older runs is left out of netcodes[key] and listed in netcodes[key]["pending"][test] =
 {"status": "rerun-pending", "label": ..., "min_bench": N, "excluded_runs": k, "excluded_bench": ["t22" | "unknown", ..]}.
-The Client trust table pools Lightning Gun runs only (run.txt weapon=lg, the suite's lie-* rows); other weapons
-(scen-lie-weapons.txt) are printed and, with --weapons-json, written to FILE as {key: {weapon: {test: cell}}}; they are
-not embedded in the page (build.py of ut2004-server strips admin-only netcodes from LIE.netcodes only).
+The Client trust table and the trust score pool Lightning Gun runs only (run.txt weapon=lg, suite rows lie-*-jit);
+other weapons (suite rows lie-*-shock-s*, lie-*-sniper-s*) go to LIE.weapons = {key: {weapon: {test: cell}}} for the
+tab's Other weapons table (build.py of ut2004-server strips admin-only netcodes from LIE.netcodes and LIE.weapons) and,
+with --weapons-json, to FILE.
 """
 import json
 import math
@@ -226,6 +227,7 @@ def main(argv: list[str]) -> int:
             print(f"  {k:20s} [{wpn}] " + "  ".join(parts))
 
     by_weapon = data.pop("by_weapon")
+    data["weapons"] = by_weapon
     if opt["--weapons-json"]:
         Path(opt["--weapons-json"]).write_text(json.dumps({"min_bench": LIE_MIN_BENCH, "netcodes": by_weapon}, indent=1))
         print(f"wrote {opt['--weapons-json']}")
