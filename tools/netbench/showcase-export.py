@@ -374,6 +374,9 @@ def cell(c, unit: str, cls=None) -> str:
         return "– (n=0)"
     txt = wp_fmt(c[0], unit)
     if cls == "small":
+        if unit in scoring.load()["min_n"]["weapons"].get("per_minute_units", []):
+            mins = scoring.per_minute_exposure(c)
+            return txt + (f" {mins:.2f} min" if mins is not None else "") + " (insufficient)"
         return txt + (f" n={c[3]:g}" if c[3] is not None else "") + " (insufficient)"
     lo, hi = (wp_fmt(x, unit, True) for x in c[1:3]) if c[1] is not None else (None, None)
     if lo is not None and not lo == hi == wp_fmt(c[0], unit, True):
@@ -749,7 +752,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
             "cell_format": "values[netcode][metric] = [value, range95_lo, range95_hi, n(, minutes)] (null = not available). n = events for /min metrics "
                            "(5th element: exposure minutes), else samples; n = 0 on a non-/min metric: value null. Ranked metrics only (better != null): "
                            "marks and verdicts use cells that pass gate (n >= gate.min_n, /min: minutes >= gate.min_minutes, and a 95 % range); "
-                           "insufficient[netcode] lists 0 < n < min_n cells, no_range95[netcode] cells with enough data but no range; "
+                           "insufficient[netcode] lists 0 < n < min_n cells (or /min cells under min_minutes observed), no_range95[netcode] cells with enough data but no range; "
                            "few[metric] = why a test's metric has no verdict (fewer than 2 netcodes pass).",
             "gate": spec["min_n"]["weapons"],
             "tests": [{"id": s["id"], "group": g, "name": W.what(s), "weapon": s["weapon"], "weapon_name": w["weapons"].get(s["weapon"], s["weapon"]),
