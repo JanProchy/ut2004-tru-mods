@@ -59,6 +59,12 @@ python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/n
 
 The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 LG lag runs + 62 weapon runs, 240 s each, the same seeds for every netcode) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
 
+`lineup.json` prose (`tag`, `desc`, `pros`, `cons`) describes each netcode's mechanism only; the numbers come from the measured data. Check it after editing the lineup (exit 1 lists every hardcoded percentage):
+
+```bash
+python3 -I tools/netbench/lint-lineup.py            # or: lint-lineup.py path/to/lineup.json
+```
+
 ```bash
 systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbench/ut-netbench-publish.{service,timer}
 ```

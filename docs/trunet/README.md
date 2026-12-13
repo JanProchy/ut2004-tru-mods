@@ -1,5 +1,9 @@
 # ⚡ TRUnet: what we learned about UT2004 hit registration
 
+> [!WARNING]
+> **Historical snapshot (October 2026) — superseded, see live data at [therealunreal.net/netcode](https://therealunreal.net/netcode/).**
+> The netcode versions, bench version and numbers here are from October 2026 and no longer current. Kept as a record; quote current results only from the live data.
+
 > [!NOTE]
 > **What this folder is**
 > Between 21 and 26 October 2026 we measured why Lightning Gun (LG) shots "unreg" in UT2004 TAM, built an automated benchmark (**NetBench**) to count it, and used it to iterate our own netcode, **TRUnet**, on top of WSUTComp (UTComp NewNet). The final comparison covers **9 netcodes, 443 runs and 145,643 LG shots** from one test environment. **TRUnet v7 has been live on The Real Unreal since 23 October 2026.**

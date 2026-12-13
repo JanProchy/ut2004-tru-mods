@@ -1,5 +1,9 @@
 # NetBench: night measurement 22/23 Oct 2026
 
+> [!WARNING]
+> **Historical snapshot (October 2026) — superseded, see live data at [therealunreal.net/netcode](https://therealunreal.net/netcode/).**
+> The netcode versions, bench version and numbers here are from October 2026 and no longer current. Kept as a record; quote current results only from the live data.
+
 Lightning Gun hit registration for eight netcodes, measured simultaneously on four bench instances (01:50–06:42). Tool and methodology: `tools/netbench/README.md`. Data: `~/netbench-results/sets/20261022-2349*`, `20261022-2350*` (the machine the measurements run from), progress and comparison in ut-admin (https://ut-admin.example/netbench).
 
 ## Conditions
