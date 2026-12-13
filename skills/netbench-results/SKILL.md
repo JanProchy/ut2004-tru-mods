@@ -73,8 +73,9 @@ Each metric is mapped to **0–100 points** (`100` = ideal: 0% damage lost, 0% g
    - Standard suite `std1` runs at **90 Hz**; `std1-120` runs at **120 Hz**. Always compare 90 Hz against 90 Hz and 120 Hz against 120 Hz.
 5. **Contextualize results on the UE2.5 server-authority spectrum.**
    - UT2004's 2004 UE2.5 dedicated server does not evaluate full client skeletal animation poses (unlike CS2/Valorant):
-     - **Strict server rewind** (`Stock`, `UTComp v20`, `TUS`, `MiA NewNet`): 98–100% cheat rejection, ~25–35% honest headshots dropped under jitter.
-     - **Rewind + ±time search** (`WSUTComp V34`, `UTComp 1.8b`, `NetcodePlus`, `HexedNET`): 0–2% fake headshots, ~14–15% fake hits above, ~24–30% honest headshots dropped.
+     - **Strict server rewind** (`Stock`, `TUS`, `MiA NewNet`, and `UTComp v20` on every hitscan weapon except the Lightning Gun): one check against server history (Stock: no rewind), client hit claims cannot widen it; ~25–35% honest headshots dropped under jitter.
+     - **Rewind + ±time search** (`WSUTComp V34`, `UTComp 1.8b`, `NetcodePlus`, `HexedNET`, and `UTComp v20`'s Lightning Gun): 0–2% fake headshots; a client claiming a hit can get shots beside or above the target accepted; ~24–30% honest headshots dropped.
+     - **UTComp v20 is a hybrid**: its Lightning Gun is the unmodified 1.8b-K4 class with the believed-hit ±(40 ms + 2 ticks) search; its rewind and search ignore `MaxHitscanRewind` (bounded by the 350 ms pawn history); only the other hitscan weapons are strict single-snapshot. NetBench's hitreg and trust tests use the Lightning Gun, so v20's trust rows measure the client-assisted path.
      - **Rewind + bounded tolerance** (`TRUnet`): ~5% honest headshots dropped, ~10% combined fake hits if AntiTCC is bypassed.
      - **Client-reported hitreg** (`F51 HitReg`): ~0% honest unregs, 92% fake headshots if AntiTCC is bypassed.
 

@@ -70,7 +70,7 @@
       ],
       "cons": [
         "Drops ~24–27% of honest headshots under jitter because server animation pose lags client pose",
-        "±40 ms hit-search window still accepts ~14% fake hits above a walking target"
+        "±40 ms hit-search window accepts fake hits near a walking target when a client claims a hit"
       ]
     },
     {
@@ -80,20 +80,20 @@
       "slug": "utc20",
       "name": "UTComp v20",
       "short": "UTComp v20",
-      "principle": "Strict server rewind",
+      "principle": "Hybrid: LG search, strict rest",
       "color": "#06b6d4",
       "author": "Viper` (viperozza)",
       "version": "v20",
       "source": "https://github.com/viperozza/utcomp20-server",
-      "tag": "UTComp v20 by Viper`: single-snapshot server rewind capped at 125 ms, no client-broadened search",
-      "desc": "UTComp v20 (UTComp 1.8b-K4 base) by viperozza. Single historical snapshot rewind capped at MaxHitscanRewind=125 ms with mover-aware history (lifts/bases rewound together). Client-reported hits and misses cannot broaden the server's validation sweep; Shield Gun rewind with 15° reflect tolerance.",
+      "tag": "UTComp v20 by Viper`: 1.8b-K4 believed-hit search on the Lightning Gun, strict single-snapshot rewind capped at MaxHitscanRewind on the other hitscan weapons",
+      "desc": "UTComp v20 (UTComp 1.8b-K4 base) by viperozza. A hybrid: the Lightning Gun keeps the unmodified 1.8b-K4 NewNet class, so when the shooter's client reports a hit the server's first rewound trace missed, the server searches ±(40 ms + 2 ticks) around the shot time in 20 ms steps for the claimed pawn (and runs the reverse search on claimed misses); neither the Lightning Gun's rewind nor that search reads MaxHitscanRewind (bounded only by the 350 ms pawn history). Shock primary, Minigun, Link beam, Classic Sniper, Assault primary and Super Shock use strict wrappers: one historical snapshot, rewind capped at MaxHitscanRewind (125 ms in the benchmark config), client hit claims ignored, with mover-aware history (lifts/bases rewound together). Shock alt (a projectile) uses MaxHitscanRewind only to bound the client-sent core origin; Shield Gun adds a server-side reflection grace window (up to MaxHitscanRewind) with 15° arc tolerance. The benchmark's hitreg and client-trust tests use the Lightning Gun, i.e. the client-assisted path.",
       "pros": [
-        "Strictest server validation: 0% fake headshots and only 1.8% fake hits above target",
-        "Mover-aware history (lifts/bases rewound together) and Shield Gun rewind"
+        "Strict single-snapshot validation on Shock primary, Minigun, Link beam, Classic Sniper, Assault primary and Super Shock: client hit claims cannot widen the server's check",
+        "Mover-aware history (lifts/bases rewound together) on the strict weapons, and a Shield Gun reflection grace window"
       ],
       "cons": [
-        "Single-snapshot rewind drops ~28% of honest headshots under jitter",
-        "125 ms MaxHitscanRewind cap hurts high-ping players more than 200–350 ms caps"
+        "Lightning Gun keeps the 1.8b-K4 believed-hit ±time search, not capped by MaxHitscanRewind: a client claiming a hit can get a shot beside the target accepted",
+        "The server's animation pose decides headshots, so honest headshots drop under jitter; the MaxHitscanRewind cap (125 ms here) limits the strict weapons for high-ping players"
       ]
     },
     {
@@ -140,7 +140,7 @@
         "Smoothed-RTT rewind + per-shot client aim/position (BAS) handles steady ping well"
       ],
       "cons": [
-        "60 ms ping-spike hit tolerance accepts ~15% fake hits above a walking target",
+        "60 ms ping-spike hit tolerance accepts fake hits near a walking target when a client claims a hit",
         "Drops more honest headshots under jitter than tolerance-based netcodes"
       ]
     },
@@ -271,7 +271,7 @@
       "tag": "NetcodePlus: WSUTComp's NewNet as a separate mutator, used on the UFC servers",
       "desc": "NetcodePlus, the netcode of the UFC servers. WSUTComp's NewNet moved into its own mutator: it runs next to WSUTComp and turns WSUTComp's built-in NewNet off. Tested here as v0.6.7j built from source against WSUTComp V34 (the UFC build is 0.6.7k on V23). Default settings: 350 ms of pawn history, netcode updates at 200 Hz, shot timestamps far outside ping + jitter clamped to a safe rewind instead of the oldest history, shield hits rewound too.",
       "pros": [
-        "Strict server validation (~1.7% fake headshots, ~3.5% fake hits above)",
+        "Server rewind with ±time search (~1.7% fake headshots, ~3.5% fake hits above)",
         "350 ms pawn history, 200 Hz internal updates, and clamped shot timestamps"
       ],
       "cons": [

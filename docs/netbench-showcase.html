@@ -1358,7 +1358,7 @@
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Why the server bound matters</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>Strict server rewind</b> (WSUTComp, UTComp v20, NetcodePlus): <b>0–2%</b> fake headshots even without AntiTCC.</li>
+            <li><b>Server-pose headshots</b> (WSUTComp, UTComp 1.8b, UTComp v20, NetcodePlus): <b>0–2%</b> fake headshots even without AntiTCC; their ±time hit search (on UTComp v20 only the Lightning Gun’s) still accepts some fake hits beside the target.</li>
             <li><b>Bounded tolerance</b> (TRUnet): caps gains to a tight radius + server-side outlier flagging.</li>
             <li><b>Client hitreg</b> (F51): a bypassed client turns hip/stomach hits into <b>92%</b> headshots.</li>
           </ul>
@@ -1511,14 +1511,14 @@
         <div class="spec-col" style="--sc:#34d399">
           <div class="spec-title">Strict server rewind</div>
           <div class="spec-games">Closest to: CS2 · Valorant</div>
-          <div class="spec-ncs"><span>Stock</span><span>UTComp v20</span><span>TUS modes</span><span>MiA NewNet</span></div>
-          <p class="spec-desc">Single-snapshot server validation (or no rewind on Stock). Rejects 98–100% of fake hits even with AntiTCC off, but UE2.5’s simplified server pose drops ~25–35% of honest headshots under jitter.</p>
+          <div class="spec-ncs"><span>Stock</span><span>TUS modes</span><span>MiA NewNet</span><span>UTComp v20 (all but LG)</span></div>
+          <p class="spec-desc">One check against the server’s own history, no client-broadened search (or no rewind on Stock). Client hit claims cannot widen the check, so fake hits stay tightly bounded even with AntiTCC off, but UE2.5’s simplified server pose drops ~25–35% of honest headshots under jitter. UTComp v20 does this on every hitscan weapon except the Lightning Gun.</p>
         </div>
         <div class="spec-col" style="--sc:#38bdf8">
           <div class="spec-title">Rewind + ±time search</div>
           <div class="spec-games">Closest to: Apex · Fortnite</div>
-          <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8b</span><span>NetcodePlus</span><span>HexedNET</span></div>
-          <p class="spec-desc">Searches ±40–60 ms when the client saw a hit. Keeps 0–2% fake headshots and strong body registration, accepts ~14–15% fake hits above target, and still drops ~24–30% of honest headshots.</p>
+          <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8b</span><span>NetcodePlus</span><span>HexedNET</span><span>UTComp v20 (LG)</span></div>
+          <p class="spec-desc">Searches ±40–60 ms when the client saw a hit. Keeps 0–2% fake headshots and strong body registration, but a client that claims a hit can get shots beside or above the target accepted, and it still drops ~24–30% of honest headshots. UTComp v20 keeps the 1.8b-K4 search on the Lightning Gun; it ignores MaxHitscanRewind (350 ms pawn history cap).</p>
         </div>
         <div class="spec-col" style="--sc:#fbbf24">
           <div class="spec-title">Rewind + bounded tolerance</div>
