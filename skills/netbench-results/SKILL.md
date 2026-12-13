@@ -96,7 +96,7 @@ Read each netcode's `principle` (and `desc`) from `netbench.json` → `netcodes[
 
 - **No compensation** (Stock): the server checks the shot against the live position.
 - **Server rewind**: the server rewinds the target to the shot time and checks there. With a **±time search** (UTComp 1.8b, WSUTComp, NetcodePlus): when the shooter's client saw a hit the first check missed, the server searches neighbouring times, so a client claim widens the check. Without it (TUS modes): one check.
-- **Hybrid** (UTComp v20): the Lightning Gun is the unmodified UTComp 1.8b-K4 class, with the believed-hit ±(40 ms + 2 ticks) search on client claims and not capped by `MaxHitscanRewind`; all other hitscan weapons are strict single-snapshot rewind capped at `MaxHitscanRewind`. NetBench's lag test and trust tests use the Lightning Gun, so v20's rows measure the client-assisted path.
+- **Hybrid** (UTComp v20): the Lightning Gun is the unmodified UTComp 1.8b-K4 class, with the believed-hit ±(40 ms + 2 ticks) search on client hit and miss claims; its rewind and search ignore `MaxHitscanRewind` (bounded by the 350 ms pawn history); all other hitscan weapons are strict single-snapshot rewind capped at `MaxHitscanRewind`. NetBench's lag test and trust tests use the Lightning Gun, so v20's rows measure the client-assisted path.
 - **Client-assisted rewind** (HexedNET, MiAHexedNET): the client sends its own position, aim and hit with each shot; the server matches it within a tolerance.
 - **Server rewind + tolerance** (TRUnet): a shot the client saw counts within a bounded head/body distance.
 - **Client hit registration** (F51 HitReg): the client's claim decides the hit; the server sanity-checks it.
