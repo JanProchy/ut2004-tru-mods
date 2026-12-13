@@ -4270,6 +4270,16 @@ function renderIngress() {
   }).join('');
 }
 
+// one ping tier's damage lost for the ping-tier chart: mean of body unreg % and head (unreg % + headshots lost %) / 2
+// (the score uses networkOf, which also requires min_n shots per entry)
+function highpingTierDmg(row, tier) {
+  if (!row) return null;
+  const vals = [];
+  const b = row['body' + tier], h = row['head' + tier];
+  if (b && b.unreg != null) vals.push(b.unreg);
+  if (h && h.unreg != null && h.hl != null) vals.push(0.5 * (h.unreg + h.hl));
+  return vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
+}
 function renderHighPing() {
   const ncs = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes : {};
   const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
@@ -4751,11 +4761,13 @@ function showTab(tab, push) {
     if (act && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
   });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
-  if (tab === 'lg') { renderOverview(); renderScenarios(); }
-  if (tab === 'weapons') renderWeapons();
-  if (tab === 'trust') renderTrust();
-  if (tab === 'network') { renderIngress(); renderHighPing(); }
-  if (tab === 'netcodes') renderNetcodes();
+  // a render error must not stop the tab switch (URL, scroll) or the tab's other renders
+  const run = f => { try { f(); } catch (e) { console.error(e); } };
+  if (tab === 'lg') { run(renderOverview); run(renderScenarios); }
+  if (tab === 'weapons') run(renderWeapons);
+  if (tab === 'trust') run(renderTrust);
+  if (tab === 'network') { run(renderIngress); run(renderHighPing); }
+  if (tab === 'netcodes') run(renderNetcodes);
   if (push) {
     const url = TAB_HASH[tab] ? '#' + TAB_HASH[tab] : location.pathname + location.search;
     try { if (tabFromHash() !== tab || (TAB_HASH[tab] && location.hash !== url)) history.pushState(null, '', url); } catch (_) { /* file:// */ }
