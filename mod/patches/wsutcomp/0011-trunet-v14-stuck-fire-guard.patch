@@ -1,17 +1,22 @@
 diff --git i/Classes/NewNet_SniperFire.uc w/Classes/NewNet_SniperFire.uc
-index 0a94eba..62dcafe 100644
+index 0a94eba..80f3e32 100644
 --- i/Classes/NewNet_SniperFire.uc
 +++ w/Classes/NewNet_SniperFire.uc
-@@ -41,6 +41,15 @@ var bool bFreshReport;        // TRUnet v12: this shot has its own report from t
+@@ -41,6 +41,20 @@ var bool bFreshReport;        // TRUnet v12: this shot has its own report from t
  var bool TelHeadGate;         // TRUnet v12: the stock head check said headshot, but the client reported a body hit, so it counts as body
  //var vector BelievedHLDelta;
  
-+// TRUnet v14: a server refire without its own client report goes through the stop guard first
++// TRUnet v14: a server refire without its own client report goes through the stop guard first; a reported
++// shot records when it fired, which the guard counts from
 +event ModeDoFire()
 +{
-+    if (!bFreshReport && Weapon != None && Weapon.Role == ROLE_Authority && NewNet_SniperRifle(Weapon) != None
-+        && NewNet_SniperRifle(Weapon).TRUStopUnreported())
-+        return;
++    if (Weapon != None && Weapon.Role == ROLE_Authority && NewNet_SniperRifle(Weapon) != None)
++    {
++        if (bFreshReport)
++            NewNet_SniperRifle(Weapon).TRULastFreshShot = Level.TimeSeconds;
++        else if (NewNet_SniperRifle(Weapon).TRUStopUnreported())
++            return;
++    }
 +    Super.ModeDoFire();
 +}
 +
@@ -19,10 +24,10 @@ index 0a94eba..62dcafe 100644
  {
     super.PlayFiring();
 diff --git i/Classes/NewNet_SniperRifle.uc w/Classes/NewNet_SniperRifle.uc
-index c0e601b..266dcd9 100644
+index c0e601b..4487285 100644
 --- i/Classes/NewNet_SniperRifle.uc
 +++ w/Classes/NewNet_SniperRifle.uc
-@@ -40,6 +40,13 @@ var string TRUDiagResendState1; // fire mode state when the first resent stop si
+@@ -40,6 +40,14 @@ var string TRUDiagResendState1; // fire mode state when the first resent stop si
  var string TRUDiagResendState; // fire mode state when the last resent stop arrived
  var bool bTRUInResend;        // inside TRUServerStopFire
  var bool bTRUWaitLogged;      // the waiting engine-delayed start was logged
@@ -33,10 +38,11 @@ index c0e601b..266dcd9 100644
 +// primary fire it still runs with the button up; the server ends a NewNet fire loop the client stopped reporting.
 +var float TRUFireUpSince;     // client: when primary fire was first seen running with the fire button up (0 = not)
 +var bool bTRUNewNetFire;      // server: the running primary fire was started by a NewNet report, not a classic ServerStartFire
++var float TRULastFreshShot;   // server: Level.TimeSeconds of the last shot fired from a client report (may wait after the report)
  
  replication
  {
-@@ -76,6 +83,10 @@ simulated function BringUp(optional Weapon PrevWeapon)
+@@ -76,6 +84,10 @@ simulated function BringUp(optional Weapon PrevWeapon)
          bTRUWaitLogged = false;
          ClearClientAim();
      }
@@ -47,7 +53,7 @@ index c0e601b..266dcd9 100644
      Super.BringUp(PrevWeapon);
  }
  
-@@ -97,6 +108,9 @@ function ServerStartFire(byte Mode)
+@@ -97,6 +109,9 @@ function ServerStartFire(byte Mode)
      }
      else if (Mode == 0)
          bTRUWaitLogged = false;
@@ -57,7 +63,7 @@ index c0e601b..266dcd9 100644
  
      if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
      {
-@@ -131,6 +145,9 @@ simulated function ClientStartFire(int mode)
+@@ -131,6 +146,9 @@ simulated function ClientStartFire(int mode)
      }
      else
      {
@@ -67,7 +73,7 @@ index c0e601b..266dcd9 100644
          if(BS_xPlayer(Level.GetLocalPlayerController()).UseNewNet())
              NewNet_ClientStartFire(mode);
          else
-@@ -290,6 +307,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+@@ -290,6 +308,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
      TRULastReport = Level.TimeSeconds;
      if (Mode == 0)
      {
@@ -75,7 +81,7 @@ index c0e601b..266dcd9 100644
          TRUDiagStops = 0;
          TRUDiagStopState = "";
          TRUDiagResends = 0;
-@@ -368,6 +386,42 @@ simulated function Weapontick(float deltatime)
+@@ -368,6 +387,47 @@ simulated function Weapontick(float deltatime)
             TRUServerStopFire(0);
         }
     }
@@ -101,15 +107,20 @@ index c0e601b..266dcd9 100644
 +
 +// TRUnet v14, server: called for a refire that has no client report of its own (NewNet_SniperFire.ModeDoFire).
 +// A client holding fire reports every shot, so a NewNet fire loop without a report for 1.5 refire intervals is one
-+// the client no longer runs: stop it and skip the shot. Bots, listen hosts and classic starts are left alone.
++// the client no longer runs: stop it and skip the shot. Counted from the later of the last report and the last
++// reported shot, since an engine-delayed start fires a report after it arrived. Bots, listen hosts and classic
++// starts are left alone.
 +function bool TRUStopUnreported()
 +{
++    local float Since;
++
 +    if (!bTRUNewNetFire || Instigator == None || PlayerController(Instigator.Controller) == None || Instigator.IsLocallyControlled())
 +        return false;
-+    if (Level.TimeSeconds - TRULastReport < 1.5 * FireMode[0].FireRate)
++    Since = FMax(TRULastReport, TRULastFreshShot);
++    if (Level.TimeSeconds - Since < 1.5 * FireMode[0].FireRate)
 +        return false;
 +    if (Instigator.PlayerReplicationInfo != None)
-+        Log("TRUNET stopguard pid="$Instigator.PlayerReplicationInfo.PlayerID$" held="$int(1000 * (Level.TimeSeconds - TRULastReport))
++        Log("TRUNET stopguard pid="$Instigator.PlayerReplicationInfo.PlayerID$" held="$int(1000 * (Level.TimeSeconds - Since))
 +            $" lstop="$TRUAgo(TRUDiagStopT)$" nr="$TRUDiagResends$" name="$Instigator.PlayerReplicationInfo.PlayerName);
 +    bTRUNewNetFire = false;
 +    StopFire(0);

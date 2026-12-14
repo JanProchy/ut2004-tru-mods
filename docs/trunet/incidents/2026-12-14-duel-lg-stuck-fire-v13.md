@@ -60,6 +60,8 @@ TRU patches do not touch these paths. That he sees it only on TRU most likely co
 - Client: `BringUp` sends the stop when it clears a running fire (the engine repairs a `WS_None` weapon through
   `BringUp`, which would otherwise drop the fire without telling the server).
 - Client: a primary fire still running 0.25 s after the fire button is up is stopped (`TRUNET client stopfix`).
-- Server: a NewNet fire loop with no client report for 1.5 refire intervals is stopped and that shot is skipped
-  (`TRUNET stopguard pid= held= lstop= nr=`). A held LG reports every shot, so the first unreported refire (like
-  t=19325.46) still fires; the second one does not. Bots, listen hosts and clients with NewNet off are not guarded.
+- Server: a NewNet fire loop with no client report for 1.5 refire intervals, counted from the later of the last
+  report and the last reported shot (an engine-delayed start fires after its report arrived), is stopped and that
+  shot is skipped (`TRUNET stopguard pid= held= lstop= nr=`). A held LG reports every shot, so with normal timing a
+  single late report (like t=19325.46) still fires, and the second unreported refire in a row does not. The server
+  guard leaves bots, listen hosts and clients with NewNet off alone; the client guards apply to every client.
