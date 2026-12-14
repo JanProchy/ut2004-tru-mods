@@ -76,9 +76,10 @@ for p in "${WPKGS[@]}" "$PKG" "$PB"; do
 done
 
 NET=True; [[ $MODE == stock ]] && NET=False
-python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" <<'PY'
+[[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
+python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" "${UTC_EXTRA:-}" <<'PY'
 import sys
-src, dst, port, tick, pu, pb, net, netmut, extra, withp = sys.argv[1:]
+src, dst, port, tick, pu, pb, net, netmut, extra, withp, utcextra = sys.argv[1:]
 import os
 lines = open(src, encoding="latin-1").read().split("\n")
 out, sec = [], None
@@ -106,6 +107,7 @@ for l in lines:
         out += [f"ServerPackages={w}" for w in withp.split(",") if w] + [f"ServerPackages={pu}", f"ServerPackages={pb}"]
 if "." not in netmut:
     out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
+    out += [kv for kv in utcextra.split(",") if kv]   # extra MutUTComp settings (UTC_EXTRA), e.g. warmup
 if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut2004-bench/extra-ini/<package>.ini
     out += [""] + open(extra, encoding="latin-1").read().split("\n")
 open(dst, "w", encoding="latin-1").write("\n".join(out))

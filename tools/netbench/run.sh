@@ -31,7 +31,7 @@ DIR="${RUN_DIR:-${OUT:-$HOME/netbench-results}/$(date +%Y%m%d-%H%M%S)-$LABEL}"
 mkdir -p "$DIR"
 
 ssh "$HOST" "rm -rf $NB && mkdir $NB" && tar -C "$HERE" -czf - . | ssh "$HOST" "tar -C $NB -xzf -"
-ssh "$HOST" "sudo BENCH_INSTANCE=$BI bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)${WEAPON:+?NBWeapon=$WEAPON}'" | tee "$DIR/server-start.txt"
+ssh "$HOST" "sudo BENCH_INSTANCE=$BI UTC_EXTRA='${UTC_EXTRA:-}' bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)${WEAPON:+?NBWeapon=$WEAPON}${NB_URL:+?$NB_URL}'" | tee "$DIR/server-start.txt"
 # companion packages of netcodes/<Package>.with (see server-bench.sh) go to the client too
 WITHP=$(sed -n 's/^\([A-Za-z0-9_]*\)\.[A-Za-z0-9_]*$/\1/p' "$HERE/netcodes/${PU%%.*}.with" 2>/dev/null || true)
 for p in $WITHP "${PU%%.*}" "$PB"; do

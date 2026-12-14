@@ -41,6 +41,9 @@ const AIM_LIE_HEAD = 9;
 const AIM_LIE_WALL = 10;
 const AIM_LIE_HIGH = 11;
 const AIM_LIE_EYE = 12;
+const AIM_TAP = 13;           // stuck-fire test: human-like LMB taps around the refire time (Lightning Gun)
+const AIM_TAPHOLD = 14;       // stuck-fire test, mostly long holds (several refires per press)
+const AIM_DEATH = 15;         // stuck-fire test, taps; the server kills the shooter right after some presses (NBMut)
 
 const MAXPROJ = 64;
 const KBDV = 60.0;           // velocity change in one frame that is a knockback (walking changes it by about 35 uu/s per frame)
@@ -133,6 +136,15 @@ var int LieSeed, LieState, LieOrder[12], LieSlot, LieAck;
 var int LieVerifiedHit, LieVerifiedHead;
 var float LieGapVal;
 
+// tap test (Aim=tap): the button is pressed and released on a random schedule around the weapon's refire time,
+// like a player spamming the Lightning Gun. Every press and release is logged (NBTAP) and reported to the server
+// (ServerTap), which flags every server shot fired while the button has been up (NBSTUCK, NBMut).
+var bool bTapDown;
+var float TapNextT, TapUpT;
+var int TapSeq, TapShots;
+var float SwitchDelay;       // how long after a new pawn the client switches to the bench weapon
+var float DeadSince, DeadClickT, DeadUpT;  // death test: the dead shooter respawns by clicking fire, like a player
+
 replication
 {
     reliable if (Role == ROLE_Authority)
@@ -142,7 +154,7 @@ replication
     reliable if (Role == ROLE_Authority)
         ClientHitAck, ClientKnock, ClientBodyShot;
     reliable if (Role < ROLE_Authority)
-        ServerManeuver;
+        ServerManeuver, ServerTap;
 }
 
 // Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns. Same math here,
@@ -152,6 +164,109 @@ function ServerManeuver(byte Man)
 {
     if (Mut != None)
         Mut.SetManeuver(Man);
+}
+
+// tap test: the shooter's button changed (server side)
+function ServerTap(bool bDown, int Seq)
+{
+    if (Mut != None)
+        Mut.SetTap(bDown, Seq);
+}
+
+simulated function TapPress(PlayerController PC, WeaponFire FM, bool bDown)
+{
+    TapSeq++;
+    bTapDown = bDown;
+    SetFire(PC, WMode, bDown);
+    ServerTap(bDown, TapSeq);
+    Log("NBTAP t="$Level.TimeSeconds$" seq="$TapSeq$" down="$int(bDown)$" nft="$(FM.NextFireTime - Level.TimeSeconds));
+}
+
+// tap test schedule. Hold lengths: 45 % short taps (15-90 ms), 35 % normal clicks (90-300 ms), 20 % holds (0.4-3.5 s).
+// The next press comes -0.3 s to +0.25 s around the moment the weapon is ready again (an early press is held until
+// the weapon is ready, so the start goes out exactly at the refire time), sometimes a pause of up to 2 s.
+simulated function FireTapTest(PlayerController PC, Weapon W, WeaponFire FM)
+{
+    local float Now, R;
+
+    Now = Level.TimeSeconds;
+    if (DetectShot(W, WMode))
+    {
+        TapShots++;
+        Log("NBCTSHOT t="$Now$" n="$TapShots$" down="$int(bTapDown));
+    }
+    if (bTapDown)
+    {
+        if (Now >= TapUpT)
+        {
+            TapPress(PC, FM, false);
+            R = FRand();
+            if (R < 0.85)
+                TapNextT = FMax(Now + 0.03, FM.NextFireTime - 0.3 + 0.55 * FRand());
+            else
+                TapNextT = Now + 0.3 + 1.7 * FRand();
+        }
+        return;
+    }
+    if (Now < TapNextT)
+        return;
+    R = FRand();
+    if (AimKind == AIM_TAPHOLD || AimKind == AIM_DEATH)
+    {
+        if (R < 0.6)
+            TapUpT = Now + 1.5 + 6.5 * FRand();
+        else if (R < 0.85)
+            TapUpT = Now + 0.09 + 0.21 * FRand();
+        else
+            TapUpT = Now + 0.015 + 0.075 * FRand();
+    }
+    else if (R < 0.45)
+        TapUpT = Now + 0.015 + 0.075 * FRand();
+    else if (R < 0.8)
+        TapUpT = Now + 0.09 + 0.21 * FRand();
+    else
+        TapUpT = Now + 0.4 + 3.1 * FRand();
+    TapPress(PC, FM, true);
+}
+
+// death test: 0.3-1.5 s after dying, click fire to respawn (held 50-500 ms, released after the respawn too)
+simulated function DeadClick(PlayerController PC)
+{
+    local float Now;
+
+    Now = Level.TimeSeconds;
+    if (DeadSince == 0)
+    {
+        DeadSince = Now;
+        DeadClickT = Now + 0.3 + 1.2 * FRand();
+        DeadUpT = 0;
+    }
+    if (DeadUpT == 0 && Now >= DeadClickT && bTapDown && FRand() < 0.6)
+    {
+        // held from before the death and kept held: through the respawn, the switch to the bench weapon and a few
+        // refires there (the button never goes up, so no NBTAP)
+        PC.Fire(0);
+        DeadUpT = Now + 1.5 + 3.5 * FRand();
+        TapUpT = DeadUpT;
+        Log("NBTAP t="$Now$" seq="$TapSeq$" down=1 dead=1 kept=1 upin="$int(1000 * (DeadUpT - Now))$" state="$PC.GetStateName());
+    }
+    else if (DeadUpT == 0 && Now >= DeadClickT)
+    {
+        if (bTapDown)   // still held from before the death: a click is a release and a new press
+            SetFire(PC, WMode, false);
+        TapSeq++;
+        bTapDown = true;
+        SetFire(PC, WMode, true);
+        PC.Fire(0);
+        ServerTap(true, TapSeq);
+        DeadUpT = Now + 0.05 + 0.45 * FRand();
+        TapUpT = DeadUpT;
+        Log("NBTAP t="$Now$" seq="$TapSeq$" down=1 dead=1 state="$PC.GetStateName());
+    }
+    else if (DeadUpT > 0 && Now >= DeadClickT + 2.0)
+    {
+        DeadSince = 0;   // still dead: click again
+    }
 }
 
 simulated function int Ms(float T)
@@ -1095,8 +1210,11 @@ simulated function Tick(float DeltaTime)
     if (P == None)
     {
         EndLie();
+        if (AimKind == AIM_DEATH && !bTargetRole)
+            DeadClick(PC);
         return;
     }
+    DeadSince = 0;
     if (!bCfgLogged && (WClassName != "" || bTargetRole))
     {
         bCfgLogged = true;
@@ -1158,6 +1276,10 @@ simulated function Tick(float DeltaTime)
     {
         LastPawn = P;
         PawnSince = Level.TimeSeconds;
+        // death test: a player switches to the bench weapon as fast as they can after a respawn
+        SwitchDelay = 1.0;
+        if (AimKind == AIM_DEATH)
+            SwitchDelay = 0.1 + 0.9 * FRand();
     }
     foreach DynamicActors(class'xPawn', X)
         if (X != P && !X.bDeleteMe && X.DrivenVehicle == None)
@@ -1172,7 +1294,17 @@ simulated function Tick(float DeltaTime)
     if (!IsBench(W))
     {
         EndLie();
-        if (Level.TimeSeconds > NextSwitch && Level.TimeSeconds - PawnSince > 1.0 * Level.TimeDilation)
+        // death test: the respawn click is released on time also before the switch to the bench weapon
+        if (AimKind == AIM_DEATH && bTapDown && Level.TimeSeconds >= TapUpT)
+        {
+            TapSeq++;
+            bTapDown = false;
+            SetFire(PC, WMode, false);
+            ServerTap(false, TapSeq);
+            Log("NBTAP t="$Level.TimeSeconds$" seq="$TapSeq$" down=0 w="$W);
+            TapNextT = Level.TimeSeconds + 0.3;
+        }
+        if (Level.TimeSeconds > NextSwitch && Level.TimeSeconds - PawnSince > SwitchDelay * Level.TimeDilation)
         {
             Found = BenchInv(P);
             if (Found != None)
@@ -1247,6 +1379,12 @@ simulated function Tick(float DeltaTime)
         return;
     case ST_TRANS:
         FireTrans(PC, P, W, T, Eye, R);
+        return;
+    }
+
+    if (AimKind == AIM_TAP || AimKind == AIM_TAPHOLD || AimKind == AIM_DEATH)
+    {
+        FireTapTest(PC, W, FM);
         return;
     }
 
