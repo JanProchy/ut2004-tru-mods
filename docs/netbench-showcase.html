@@ -1092,7 +1092,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Fingerprint</div>
-          <div class="card-sub">The score's points, Network split into inbound jitter and high ping. Bigger shape = better: edge = 100 points, centre = 0 (as bad as Stock). Follows the ranking's weights; smoothness shows only when weighted.</div>
+          <div class="card-sub">The score's points, Network split into inbound jitter and high ping. Bigger shape = better: edge = 100 points, centre = 0 points on each metric's fixed scale; a hollow marker = no data. Follows the ranking's weights; smoothness shows only when weighted.</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -2293,10 +2293,12 @@ function fingerprintData() {
   fpCache = { key, w, mets: new Map(mets), scored: new Map(scoreRows(mets, w).map(x => [x.nk, x])) };
   return fpCache;
 }
+let fpStripKey = null;
 function renderRadialSummary() {
   const sel = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.radialFocus) || GLOBAL_OVERVIEW.rows[0];
   if (!sel) return;
   const fp = fingerprintData(), ms = fp.mets.get(sel.nk), sc = fp.scored.get(sel.nk);
+  fpStripKey = fp.key + '|' + state.radialFocus;
   const pts = m => ms?.[m]?.points == null ? '–' : fmtScore(ms[m].points);
   const label = { ...FP_LABEL, net: 'Network' };
   document.getElementById('radial-summary').innerHTML = `
@@ -2320,8 +2322,8 @@ function drawRadialConstellation(t) {
     const vals = rows.map(r => fpMetric(fp.mets.get(r.nk), a)?.value).filter(v => v != null);
     const unit = SPEC_M[m].unit;
     const span = vals.length ? `${fmt(Math.min(...vals))}${unit === '%' ? '%' : ''} – ${fmt(Math.max(...vals))}${unit === '%' ? '%' : ' ' + unit}` : 'no data';
-    return { label: FP_LABEL[a].toUpperCase(), scored, sub: scored ? `${span} ${FP_WHAT[a]}`.trim() : 'not scored',
-             val: r => (fpMetric(fp.mets.get(r.nk), a)?.points ?? 0) / 100 };
+    return { label: FP_LABEL[a].toUpperCase(), scored, sub: !scored ? 'not scored' : vals.length ? `${span} ${FP_WHAT[a]}`.trim() : 'no data',
+             val: r => { const p = fpMetric(fp.mets.get(r.nk), a)?.points; return p == null ? null : p / 100; } };
   });
 
   // Concentric reference rings (0% = inner base ring, 100% = outer ring)
@@ -2362,8 +2364,8 @@ function drawRadialConstellation(t) {
     const isFocus = r.nk === focus;
     const pts = axes.map((ax, i) => {
       const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
-      const rad = R * (0.24 + 0.76 * ax.val(r)); // strictly inside [0.24R, 1.0R], never bulges past outer ring!
-      return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad };
+      const v = ax.val(r), rad = R * (0.24 + 0.76 * (v ?? 0)); // strictly inside [0.24R, 1.0R], never bulges past outer ring!
+      return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad, missing: v == null };
     });
 
     // Straight polygon (never overshoots vertices or 100% ring!)
@@ -2384,8 +2386,9 @@ function drawRadialConstellation(t) {
 
         const pulse = REDUCED_MOTION ? 7.5 : (7.5 + Math.sin(t * 1.6 + idx) * 1.5);
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pulse, 0, Math.PI * 2); ctx.strokeStyle = r.color + '88'; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.stroke();
+        // no measurement: a hollow grey marker at the base ring, never mistaken for a measured 0 points
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2); ctx.fillStyle = pt.missing ? '#0b0d13' : '#fff'; ctx.fill();
+        ctx.strokeStyle = pt.missing ? '#6c6a7c' : r.color; ctx.lineWidth = 2; ctx.stroke();
       });
     } else {
       ctx.strokeStyle = r.color + '40'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -2394,6 +2397,8 @@ function drawRadialConstellation(t) {
 
   const sel = rows.find(r => r.nk === focus);
   const selScore = sel && fp.scored.get(sel.nk);
+  // another tab can change the selection without re-rendering this card: keep the strip on what the canvas shows
+  if (fpStripKey !== fp.key + '|' + focus) renderRadialSummary();
   if (sel) {
     ctx.beginPath(); ctx.arc(cx, cy, 45, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(11, 13, 19, 0.95)'; ctx.fill();
