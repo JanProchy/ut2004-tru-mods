@@ -1,7 +1,7 @@
 # UTComp v20 at 100 Hz (tick of the reviewed UTComp v20 2.1.1 servers). Two questions, 52 runs, seeds s1 and s2:
-# (a) cap-*: rewind cap 0.125 s (UTCompv20__nn) vs 0.200 s (UTCompv20__fleet, netcodes/UTCompv20__fleet.ini) on the
-#     Strict weapons that read MaxHitscanRewind: shock primary (body; the beam has no headshots) and classic sniper
-#     (body, head), under jit (bot target, as suite rows w-*-jit) and the ~100 / ~150 ms RTT high-ping conditions of
+# (a) cap-*: rewind cap 0.125 s (UTCompv20__nn) vs 0.200 s (UTCompv20__fleet, netcodes/UTCompv20__fleet.ini) on
+#     classic sniper (body, head, reads MaxHitscanRewind) and shock primary (body, ignores the cap in 2.1.1,
+#     a control for run variation), under jit (bot target, as suite rows w-*-jit) and the ~100 / ~150 ms RTT high-ping conditions of
 #     suite-std1 (lag-*-100/150: live target, ingress netem). s1 seeds from std1 (sniper body jit: 103, no std1 row),
 #     s2 = s1 + 100. 36 runs.
 # (b) lag-*: the 8 core std1 Lightning Gun scenarios of the 120 Hz comparison (scen-120hz-*.txt) for UTCompv20__nn

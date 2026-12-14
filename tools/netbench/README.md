@@ -75,9 +75,12 @@ systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbenc
 A *profile* is a set of server settings of one netcode, run as a config variant `Package.Class__<profile>` with
 `netcodes/<Package>__<profile>.ini` (see `netcodes/README.md`); the ini is installed on the bench server only.
 `UTCompv20__nn` is the bench default (MaxHitscanRewind 0.125); `UTCompv20__fleet` has the rewind cap of production
-UTComp v20 2.1.1 servers (MaxHitscanRewind 0.200). The cap is read by v20's Strict weapons (shock primary, classic
-sniper, minigun, link, assault rifle, super shock, shield), not by its Lightning Gun (K4 `NewNet_SniperFire`, history
-bounded by `PawnCollisionCopy` MAX_HISTORY_LENGTH 0.350). The fleet's `MaxSavedMoves=1500` is left out: it is a
+UTComp v20 2.1.1 servers (MaxHitscanRewind 0.200). Classic Sniper, Minigun, Link, Assault Rifle, Super Shock and Shield
+read the cap. Lightning Gun and Shock primary retain the K4 time search with 350 ms of pawn history.
+In [2.1.1](https://github.com/viperozza/utcomp20-server/releases/tag/v2.1.1), `UTCompv20_StrictShockBeamFire`
+passes the claim and rewind time through to `NewNet_ShockBeamFire`. The similarly named Super Shock wrapper
+clears the claim and clamps the rewind. Treat Shock primary as a control for run variation when comparing caps.
+Use Classic Sniper to measure sensitivity to the cap. The fleet's `MaxSavedMoves=1500` is left out: it is a
 client-side move-buffer setting (`ModernPlayer`, read in `GetFreeMoveEx`/`ReplicateMove`, never replicated) that a
 server ini cannot set and that does not affect hit registration. `scen-v20-fleet.txt` (52 runs, tick 100, seeds s1/s2)
 compares the profiles on shock and classic sniper under jit and the ~100/150 ms high-ping conditions, and runs the LG

@@ -504,7 +504,10 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
            f"- **Range**: {spec['ci']['composite']}",
            f"- **Tiers**: {spec['tiers']['method']}", ""]
 
-    def mcell(x, unit="%"):
+    def mcell(m, x):
+        if m == "trust":
+            return "–" if not x.get("complete") else f"{x['points']:.1f}{rng(x['points_range'])}"
+        unit = "/min" if m == "snaps" else "%"
         if not x or x.get("points") is None:
             return "–" if not x or not x.get("missing") else "missing: " + ", ".join(x["missing"])
         return f"{x['value']:.2f}{unit} ({x['points']:.0f} pts)"
@@ -512,13 +515,13 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
     for key, p in spec["presets"].items():
         out += [f"### Ranking: {p['label']}", ""]
         body = []
+        active = [m for m, weight in p["weights"].items() if weight > 0]
         for r in ranks[key]:
             ms = per[r["netcode"]]
             body.append([r["tier"], nm(r["netcode"]), "–" if r["score"] is None else f"{r['score']:.1f}{rng(r['score_range95'])}",
-                         mcell(ms["dmg"]), mcell(ms["net"]), mcell(ms["ghost"]), mcell(ms["snaps"], "/min"),
-                         "–" if not ms["trust"].get("complete") else f"{ms['trust']['points']:.1f}{rng(ms['trust']['points_range'])}",
+                         *(mcell(m, ms[m]) for m in active),
                          ", ".join(M[m]["label"] + (" (" + "; ".join(f"{t}: {x.get('label', 'pending')}" for t, x in r["pending"][m].items()) + ")" if m in r.get("pending", {}) else "") for m in r["missing"]) or ""])
-        out += [md_table(["Tier", "Netcode", "Score [95 % range]", "Damage lost", "Network", "Ghost hits", "Smoothness", "Client trust pts", "Missing (unranked)"], body), ""]
+        out += [md_table(["Tier", "Netcode", "Score [95 % range]", *("Client trust pts" if m == "trust" else M[m]["label"] for m in active), "Missing (unranked)"], body), ""]
 
     T = M["trust"]["tests"]
     out += ["### Client trust (lying client)", "",
