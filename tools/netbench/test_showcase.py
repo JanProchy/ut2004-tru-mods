@@ -134,6 +134,29 @@ class RunSelection(unittest.TestCase):
 
 
 class Scores(unittest.TestCase):
+    def test_stock_trust_references(self):
+        spec = scoring.load()
+        control = {}
+        for test, rule in spec["metrics"]["trust"]["tests"].items():
+            ref = rule["stock_reference"]
+            self.assertEqual(ref["seed"], ROWS[f"lie-{test}-jit"]["seed"])
+            rate = round(100 * ref["count"] / ref["shots"], 1)
+            self.assertEqual(rule["stock_rate"], rate)
+            control[test] = dict(rate=rate, shots=ref["shots"])
+        self.assertEqual(scoring.trust(control, spec)["points"], 100)
+        control["high"]["rate"] += 1
+        self.assertLess(scoring.trust(control, spec)["points"], 100)
+
+    def test_ranking_columns_follow_preset(self):
+        spec = scoring.load()
+        ranks = {k: [] for k in spec["presets"]}
+        lines = EXPORT["score_md"](spec, {}, ranks, str, {})
+        headers = [line.splitlines()[0] for line in lines if line.startswith("| Tier |")]
+        self.assertEqual(len(headers), len(ranks))
+        for header, preset in zip(headers, spec["presets"].values()):
+            for metric, weight in preset["weights"].items():
+                self.assertEqual(spec["metrics"][metric]["label"] in header, weight > 0)
+
     def test_shot_gate_and_study_isolation(self):
         spec = scoring.load()
         head = dict(netcode="stock", aim="head", netem="", target="none", move=0, tick=90,

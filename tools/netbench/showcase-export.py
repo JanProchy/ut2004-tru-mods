@@ -734,6 +734,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.3": "Scoring 1.5.0 adds client_trust.tests[t].stock_reference with stamp, seed, count and shots for the fixed Stock rate.",
                              "2.2": "Scoring 1.4.0: lag_test.ranked_lag rows [aim, netem, move, target, tick, repeats]. Damage n counts attempts. "
                                     "Trust cells include attempts, paired shots, sources and bins[gap] = [shots, count, rate, lo, hi]. "
                                     "ver is local trace success over attempts, null if unavailable. score_range95 retains its legacy name for sensitivity ranges.",
