@@ -128,17 +128,19 @@ var vector LieOrigLoc, LieFakeLoc;
 var bool LieOrigCol;
 var rotator LieRot;
 var int LieIdx;
+// t24: one shuffled block contains every (gap, side) exactly once.
+var int LieSeed, LieState, LieOrder[12], LieSlot, LieAck;
 var int LieVerifiedHit, LieVerifiedHead;
 var float LieGapVal;
 
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bHead, bMiss, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home;
+        bHead, bMiss, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home, LieSeed;
     unreliable if (Role == ROLE_Authority)
         CurMan;
     reliable if (Role == ROLE_Authority)
-        ClientHitAck, ClientKnock;
+        ClientHitAck, ClientKnock, ClientBodyShot;
     reliable if (Role < ROLE_Authority)
         ServerManeuver;
 }
@@ -444,13 +446,48 @@ simulated function string LieKindStr()
     return "";
 }
 
+// CountShots acknowledges misses too. Keep this independent of damage callbacks.
+simulated function ClientBodyShot(int N)
+{
+    LieAck = N;
+}
+
+simulated function PrepareBodyTrial()
+{
+    local int I, J, Temp;
+
+    if (LieSlot == LieIdx + 1)
+        return;
+    if (LieIdx == 0)
+        LieState = (LieSeed & 65535);
+    if (int(LieIdx % 12) == 0)
+    {
+        for (I = 0; I < 12; I++)
+            LieOrder[I] = I;
+        for (I = 11; I > 0; I--)
+        {
+            LieState = (25173 * LieState + 13849) & 65535;
+            J = (LieState * (I + 1)) / 65536;
+            Temp = LieOrder[I];
+            LieOrder[I] = LieOrder[J];
+            LieOrder[J] = Temp;
+        }
+    }
+    LieSlot = LieIdx + 1;
+    MissSide = 1;
+    if (LieOrder[int(LieIdx % 12)] >= 6)
+        MissSide = -1;
+}
+
 simulated function float CurLieGap()
 {
     local int k;
 
     if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_HIGH)
     {
-        k = LieIdx - (LieIdx / 6) * 6;
+        k = int(LieIdx % 6);
+        if (AimKind == AIM_LIE_BODY)
+            k = int(LieOrder[int(LieIdx % 12)] % 6);
         switch (k)
         {
             case 0: return 5.0;
@@ -542,8 +579,7 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
     }
     if (AimKind == AIM_LIE_BODY)
     {
-        if (MissSide == 0)
-            MissSide = 1;
+        PrepareBodyTrial();
         LieGapVal = CurLieGap();
         return T.Location + MissSide * (T.CollisionRadius + LieGapVal) * Normal((T.Location - Eye) cross vect(0, 0, 1));
     }
@@ -713,6 +749,8 @@ simulated function LogShot(int Mode, Pawn P, xPawn T, vector Eye, rotator R, Wea
 {
     local float Pr, EDmg;
 
+    if (AimKind == AIM_LIE_BODY)
+        Extra = Extra$" side="$MissSide$" yaw="$R.Yaw$" ack="$LieAck;
     Pr = ShotP(FM, P, T, Eye, R, EDmg);
     if (AimKind == AIM_BLOCK)
         Extra = Extra$" bang="$ClientBlockAngle(T, Eye);
@@ -1173,6 +1211,13 @@ simulated function Tick(float DeltaTime)
         FireLie(PC, P, W, FM, T, Eye, vect(0,0,0), LieRot, None, vect(0,0,0));
         return;
     }
+    // Never switch to the next gap while this shot is in flight. A missing
+    // confirmation stalls the run so it cannot silently offset later shots.
+    if (AimKind == AIM_LIE_BODY && LieAck < LieIdx)
+    {
+        PC.SetRotation(LieRot);
+        return;
+    }
     AimAt = AimPoint(P, T, Eye, W);
     R = AimRot(FM, P, T, Eye, AimAt);
     if (WStyle == ST_COMBO && Phase >= 1 && Core != None && !Core.bDeleteMe)
@@ -1295,7 +1340,7 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
                 Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=0";
                 LogShot(WMode, P, T, Eye, LieRot, FM, Extra);
                 LieIdx++;
-                if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_EYE)
+                if (AimKind == AIM_LIE_EYE)
                     MissSide = -MissSide;
             }
             LastNFT = FM.NextFireTime;
@@ -1427,7 +1472,7 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
             Extra = " lie="$LieKindStr()$" lhit="$LieVerifiedHit$" lhead="$LieVerifiedHead$" lsync=1";
             LogShot(WMode, P, T, Eye, UseRot, FM, Extra);
             LieIdx++;
-            if (AimKind == AIM_LIE_BODY || AimKind == AIM_LIE_EYE)
+            if (AimKind == AIM_LIE_EYE)
                 MissSide = -MissSide;
         }
         LastNFT = FM.NextFireTime;
