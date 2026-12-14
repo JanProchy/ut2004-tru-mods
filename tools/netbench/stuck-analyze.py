@@ -36,6 +36,10 @@ def run(d):
     cshots = sum(1 for l in cli if "NBCTSHOT" in l)
     pings = [kv(l).get("ping") for l in srv if "NBSTAT" in l]
     pings = [p for p in pings if p]
+    # an incomplete run must not read as a clean one
+    problems = [w for w, bad in (("no run.txt", not info), ("no server.log", not srv), ("no client.log", not cli),
+                                 ("no NBSTAT (bench package without the stuck-fire aims?)", not any("NBSTAT" in l for l in srv)),
+                                 ("no presses", not downs), ("no client shots", not cshots)) if bad]
     m = re.search(r"label=(\S+)", info)
     pu = re.search(r"pu=(\S+)", info)
     # runs of real stuck shots: consecutive real NBSTUCK with no press between them
@@ -56,7 +60,7 @@ def run(d):
         "presses": len(downs), "sshots": len(shots), "cshots": cshots, "extra": len(shots) - cshots,
         "stuck": len(real), "reordered": len(stuck) - len(real), "runs": runs,
         "states300": len(long_states), "maxstate": max((s.get("dur", 0) for s in states), default=0),
-        "stopfix": len(stopfix), "tapgaps": len(gaps), "deaths": deaths,
+        "stopfix": len(stopfix), "tapgaps": len(gaps), "deaths": deaths, "problems": problems,
     }
 
 
@@ -65,9 +69,13 @@ def main():
     hdr = "label pu ping presses sshots cshots extra stuck reordered runs states300 maxstate_ms stopfix tapgaps deaths"
     print(hdr)
     for r in rows:
+        if r["problems"]:
+            print(r["label"], "INCOMPLETE:", "; ".join(r["problems"]))
+            continue
         print(r["label"], r["pu"], r["ping"], r["presses"], r["sshots"], r["cshots"], r["extra"], r["stuck"], r["reordered"],
               ",".join(map(str, r["runs"])) or "-", r["states300"], int(r["maxstate"]), r["stopfix"], r["tapgaps"], r["deaths"])
+    return 1 if any(r["problems"] for r in rows) else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

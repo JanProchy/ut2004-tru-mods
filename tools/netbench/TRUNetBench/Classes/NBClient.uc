@@ -1331,6 +1331,10 @@ simulated function Tick(float DeltaTime)
     if (T == None)
     {
         EndLie();
+        // the stuck-fire aims press and release on their own schedule, target or not (a death-test spawn can leave
+        // the target out of sight and irrelevant to this client)
+        if (AimKind == AIM_TAP || AimKind == AIM_TAPHOLD || AimKind == AIM_DEATH)
+            FireTapTest(PC, W, FM);
         return;
     }
     // the null renderer never draws the target, and a stock xPawn stops animating when it is not drawn;

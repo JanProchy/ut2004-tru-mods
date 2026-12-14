@@ -19,6 +19,14 @@ if [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
 elif [[ "$AIM" =~ ^(lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBench_t23
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21
 elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi
+# the stuck-fire aims (tap, taphold, death) exist only in the TRUNetBench builds that have them: PB is required, and
+# the extra URL options (NB_URL) and MutUTComp settings (UTC_EXTRA) are only for them, so they never alter a
+# standard benchmark run; their result is stuck-analyze.py, not analyze.py
+STUCK=""; [[ "$AIM" =~ ^(tap|taphold|death)$ ]] && STUCK=1
+if [[ -n "$STUCK" && -z "${PB:-}" ]]; then echo "aim $AIM needs PB=<TRUNetBench build with the stuck-fire aims>" >&2; exit 1; fi
+if [[ -z "$STUCK" && -n "${NB_URL:-}${UTC_EXTRA:-}" ]]; then echo "NB_URL / UTC_EXTRA are only for the aims tap, taphold, death" >&2; exit 1; fi
+[[ "${NB_URL:-}" =~ ^[A-Za-z0-9_.=?]*$ ]] || { echo "NB_URL: Key=Value?Key=Value" >&2; exit 1; }
+[[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
 PB="${PB:-$PBDEF}"
 FPS="${FPS:-120}"; NETSPEED="${NETSPEED:-25000}"
 HOST=${BENCH_HOST:-ut2004}; IP=${BENCH_IP:-159.195.136.120}
@@ -41,7 +49,7 @@ PASS=$(ssh "$HOST" "sudo grep -m1 '^GamePassword=' $TB/System/BenchServer.ini" |
 python3 -I "$HERE/setup-client.py" "$UT/System" "$FPS" "$NETSPEED"
 cat > "$DIR/run.txt" <<INFO
 label=$LABEL mode=$MODE aim=$AIM secs=$SECS netem=$NETEM seed=$SEED tick=$TICK map=$MAP fps=$FPS netspeed=$NETSPEED move=${MOVE:-} target=${TARGET:-bot} bench_instance=$BI
-pu=$PU pb=$PB weapon=${WEAPON:-lg} date=$(date -Is)${NETEM_IN:+ netem_in=$NETEM_IN}${TARGET_IN:+ target_in=$TARGET_IN}
+pu=$PU pb=$PB weapon=${WEAPON:-lg} date=$(date -Is)${NETEM_IN:+ netem_in=$NETEM_IN}${TARGET_IN:+ target_in=$TARGET_IN}${NB_URL:+ nb_url=$NB_URL}${UTC_EXTRA:+ utc_extra=$UTC_EXTRA}
 INFO
 
 set +e
@@ -62,4 +70,5 @@ for try in 1 2 3 4 5; do
   ssh -o ConnectTimeout=15 "$HOST" "sudo BENCH_INSTANCE=$BI bash $NB/server-bench.sh stop; sleep 1; sudo cat $TB/System/bench.log" > "$DIR/server.log" && [[ -s "$DIR/server.log" ]] && break
   echo "server log fetch failed (try $try)" >&2; sleep 10
 done
-python3 -I "$HERE/analyze.py" "$DIR" | tee "$DIR/result.txt"
+if [[ -n "$STUCK" ]]; then python3 -I "$HERE/stuck-analyze.py" "$DIR" | tee "$DIR/stuck.txt"
+else python3 -I "$HERE/analyze.py" "$DIR" | tee "$DIR/result.txt"; fi
