@@ -1,0 +1,12 @@
+Log: Log file open, Mon Dec 14 17:08:51 2026
+ScriptWarning: NewNet_SniperRifle DM-Rankin-NE2.NewNet_SniperRifle#100226 (Function XWeapons.SniperRifle.BringUp:000F) Accessed None 'Instigator'
+ScriptStack: BS_xPlayer'BS_xPlayer#64020'.Function.PlayerController.SwitchWeapon -> UTComp_xPawn'UTComp_xPawn#100234'.Function.Pawn.SwitchWeapon -> Function.xPawn.ChangedWeapon -> Function.Pawn.ChangedWeapon -> NewNet_SniperRifle'NewNet_SniperRifle#100226'.Function.NewNet_SniperRifle.BringUp -> Function.UTComp_SniperRifle.BringUp -> Function.SniperRifle.BringUp
+Log: NewNet_SniperRifle ClientState was WRONG! (0)
+ScriptWarning: NewNet_SniperFire DM-Rankin-NE2.NewNet_SniperRifle.NewNet_SniperFire#100227 (Function TRUUTComp_v17.NewNet_SniperFire.DoInstantFireEffect:0023) Accessed None 'Instigator'
+ScriptStack: NewNet_SniperRifle'NewNet_SniperRifle#100226'.Function.NewNet_SniperRifle.ClientStartFire -> Function.NewNet_SniperRifle.NewNet_ClientStartFire -> NewNet_SniperFire'NewNet_SniperFire#100227'.Function.NewNet_SniperFire.DoInstantFireEffect
+ScriptWarning: NewNet_SniperRifle DM-Rankin-NE2.NewNet_SniperRifle#104807 (Function XWeapons.SniperRifle.BringUp:000F) Accessed None 'Instigator'
+ScriptStack: BS_xPlayer'BS_xPlayer#64020'.Function.PlayerController.SwitchWeapon -> UTComp_xPawn'UTComp_xPawn#104793'.Function.Pawn.SwitchWeapon -> Function.xPawn.ChangedWeapon -> Function.Pawn.ChangedWeapon -> NewNet_SniperRifle'NewNet_SniperRifle#104807'.Function.NewNet_SniperRifle.BringUp -> Function.UTComp_SniperRifle.BringUp -> Function.SniperRifle.BringUp
+Log: NewNet_SniperRifle ClientState was WRONG! (0)
+ScriptWarning: NewNet_SniperFire DM-Rankin-NE2.NewNet_SniperRifle.NewNet_SniperFire#104210 (Function TRUUTComp_v17.NewNet_SniperFire.DoInstantFireEffect:0023) Accessed None 'Instigator'
+ScriptStack: NewNet_SniperRifle'NewNet_SniperRifle#104807'.Function.NewNet_SniperRifle.ClientStartFire -> Function.NewNet_SniperRifle.NewNet_ClientStartFire -> NewNet_SniperFire'NewNet_SniperFire#104210'.Function.NewNet_SniperFire.DoInstantFireEffect
+Uninitialized: Log file closed, Mon Dec 14 17:20:13 2026

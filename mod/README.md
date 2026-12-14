@@ -26,6 +26,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0008-trunet-v11-tight-tol-adaptive-head.patch` | TRUnet v11: tightens body near-miss tolerance (2 UU grounded / 4 UU airborne on LG, Classic Sniper, Shock primary) and adapts head tolerance by victim physics (1.45× grounded / 1.90× airborne on LG & Classic Sniper), cutting lying-client fake hits nearly 3× |
 | `patches/wsutcomp/0009-trunet-v12-stuck-fire-head-gate-fresh-report.patch` | TRUnet v12: Lightning Gun stop-fire is resent (+0.3 s, +0.7 s) so a lost stop no longer leaves the server firing on its own (logged as `TRUNET stopfix`); the client hit claim is per shot and cleared on every trace exit; a server headshot is refused when the shooter's own fresh report saw a body hit on that victim (`hgate=1`); telemetry adds `new=` (shot had a fresh client report) |
 | `patches/wsutcomp/0010-trunet-v13-fire-diagnostics.patch` | TRUnet v13: logging only, for the Lightning Gun stuck fire that v12 did not end. Shots without their own client report (`new=0`) get `lrep= lstop= ns= sst= lres= nr= rs1= rs2= st= cs= pw=` (time since the last report, original stop and resent stop, their counts and the fire state they found); weapon mismatch, rejected start, waiting delayed start and bring-up while firing log `TRUNET firediag ev=` |
+| `patches/wsutcomp/0011-trunet-v14-stuck-fire-guard.patch` | TRUnet v14: ends the Lightning Gun stuck fire found with the v13 logs (client weapon left in `WS_None` after switching to a just-picked-up LG, so the engine never sent a stop). The client does not start primary fire in `WS_None`, sends the stop when `BringUp` clears a running fire, and stops a primary fire still running 0.25 s after the button is up (`TRUNET client stopfix` in the client log); the server stops a NewNet fire loop with no client report for 1.5 refire intervals and skips that shot (`TRUNET stopguard`). Bots, listen hosts and clients with NewNet off are not guarded |
 
 ## Rules
 
@@ -40,7 +41,7 @@ bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is emp
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
 
-Currently live: **`TRUTAM_v17` + `TRUUTComp_v17`** (V34 + TRUnet v13) on TAM (+ `TRUiTAM_v14`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v17`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v18`.
+Currently live: **`TRUTAM_v17` + `TRUUTComp_v17`** (V34 + TRUnet v13) on TAM (+ `TRUiTAM_v14`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v17`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Built, not deployed yet: `TRUTAM_v18` + `TRUUTComp_v18` (V34 + TRUnet v14). Next release is `v18`.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
