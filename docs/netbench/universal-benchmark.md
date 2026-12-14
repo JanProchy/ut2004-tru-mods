@@ -131,7 +131,7 @@ Scenario files (`matrix.sh`) gain a 10th column, `weapon` (empty = `lg`). Rows w
 utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
 ```
 
-`run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
+`run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, `lie-body` uses t24, other lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
 
 Ready-made sets:
 

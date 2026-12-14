@@ -167,6 +167,24 @@ def eff_dmg(e):
     return f(e.get("dmg"), f(e.get("odmg"), 0))
 
 
+def body_pairs(client, server):
+    """t24 holds each trial until the server counts it, including misses."""
+    slots = {(str(g), side) for g in (5, 8, 13, 25, 50, 100) for side in ("-1", "1")}
+    if len(client) - len(server) not in (0, 1):
+        raise ValueError("lie-body server/client count mismatch")
+    for start in range(0, len(client), 12):
+        block = client[start:start + 12]
+        seen = {(s.get("gap"), s.get("side")) for s in block}
+        if len(seen) != len(block) or not seen <= slots:
+            raise ValueError("lie-body has duplicate or invalid gap/side trials")
+    for i, shot in enumerate(client):
+        if shot.get("n") != str(i + 1) or shot.get("ack") != str(i):
+            raise ValueError("lie-body missing prior shot acknowledgement")
+    if any(s.get("n") != str(i + 1) for i, s in enumerate(server)):
+        raise ValueError("lie-body server sequence discontinuity")
+    return [(i, i) for i in range(len(server))]
+
+
 def align(c, s):
     """Pairs (client index, server index) of the same shot, residuals s-c of the pairs, window used."""
     if not c or not s:
@@ -401,7 +419,12 @@ def extend(d, base):
     sshots = [s for s in srv["NBSSHOT"] if int(s.get("mode", -1)) == wm]
     ct = [f(s["t"]) for s in cshots]
     st = [f(s["t"]) for s in sshots]
-    pairs, res, win = align(ct, st)
+    acknowledged = aim == "lie-body" and cond["bench"] == "TRUNetBench_t24"
+    if acknowledged:
+        pairs = body_pairs(cshots, sshots)
+        res, win = [st[j] - ct[i] for i, j in pairs], None
+    else:
+        pairs, res, win = align(ct, st)
     put("shot.client", m_val(len(cshots), "shots", nd=0))
     put("shot.server", m_val(len(sshots), "shots", nd=0))
     if cshots:
@@ -850,6 +873,8 @@ def extend(d, base):
 
     w = {"profile": prof, "aim": aim, "f51_reg": F51_REG.get(wid), "pairing": {"pairs": len(pairs), "window_ms": rnd(1000 * win) if win else None},
          "metrics": M, "warnings": warn}
+    if acknowledged:
+        w["pairing"]["method"] = "server-ack"
     if "block_bins" in out_extra:
         w["block_bins"] = out_extra.pop("block_bins")
     if "lie_bins" in out_extra:

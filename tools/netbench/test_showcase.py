@@ -37,6 +37,8 @@ class RunSelection(unittest.TestCase):
                       fps=120, netspeed=25000, move=row["move"], target=row["target"], bench_instance=1,
                       pu="TRUUTComp_t23", pb="TRUNetBench_t23", weapon=row["weapon"], date="today",
                       netem_in=row["netem_in"], target_in=row["target_in"])
+        if row["aim"] == "lie-body":
+            fields["pb"] = "TRUNetBench_t24"
         fields.update(overrides)
         d = self.root / (stamp + "-" + fields["label"])
         d.mkdir()
@@ -45,6 +47,11 @@ class RunSelection(unittest.TestCase):
         if row["aim"].startswith("lie-"):
             res.update(aim_lie=row["aim"][4:], lie_verified_pct=92,
                        w={"lie_bins": {"5": dict(shots=40, hits=hits, heads=0)}})
+        if row["aim"] == "lie-body":
+            res["shots"] = 156
+            res["w"] = {"pairing": {"method": "server-ack", "pairs": 156},
+                        "lie_bins": {g: dict(shots=26, hits=hits if g == "5" else 0, heads=0)
+                                     for g in ("5", "8", "13", "25", "50", "100")}}
         (d / "result.json").write_text(json.dumps(res))
         return d
 
@@ -82,11 +89,34 @@ class RunSelection(unittest.TestCase):
 
     def test_lateral_reversal_is_flagged_without_dropping_data(self):
         d = self.write("20261201-010000", "lie-body-jit")
-        bins = {"50": dict(shots=26, hits=0, heads=0), "100": dict(shots=26, hits=16, heads=0)}
-        (d / "result.json").write_text(json.dumps(dict(aim_lie="body", shots=52, w={"lie_bins": bins})))
+        res = json.loads((d / "result.json").read_text())
+        res["w"]["lie_bins"]["5"]["hits"] = 0
+        res["w"]["lie_bins"]["100"]["hits"] = 16
+        del res["lie_verified_pct"]
+        (d / "result.json").write_text(json.dumps(res))
         cell = script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"]["stock"]["body"]
         self.assertIn("50 to 100", cell["warning"])
-        self.assertEqual((cell["count"], cell["shots"], cell["ver"]), (16, 52, None))
+        self.assertEqual((cell["count"], cell["shots"], cell["ver"]), (16, 156, None))
+
+    def test_body_ack_and_balanced_trials(self):
+        client = [dict(gap=str(g), side=side) for side in ("1", "-1") for g in (5, 8, 13, 25, 50, 100)]
+        for i, row in enumerate(client):
+            row.update(n=str(i+1), ack=str(i))
+        server = [dict(n=r["n"]) for r in client]
+        self.assertEqual(len(wmetrics.body_pairs(client, server[:-1])), 11)
+        for change in (dict(ack="0"), dict(side="1"), dict(gap="9")):
+            with self.assertRaises(ValueError):
+                wmetrics.body_pairs(client[:-1] + [{**client[-1], **change}], server)
+        with self.assertRaises(ValueError):
+            wmetrics.body_pairs(client, server[1:])
+        rid = "lie-body-jit"
+        self.write("20261201-010000", rid, pb="TRUNetBench_t23")
+        self.assertFalse(suite.index(SUITE, self.root))
+        d = self.write("20261202-010000", rid)
+        res = json.loads((d / "result.json").read_text())
+        self.assertTrue(suite.paired_lie(res))
+        del res["w"]["pairing"]
+        self.assertFalse(suite.paired_lie(res))
 
     def test_weapon_batch_lg_alias_still_requires_standard_seed(self):
         rid = "lie-body-jit"

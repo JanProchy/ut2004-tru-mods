@@ -37,9 +37,9 @@ PARTS = ("lag", "weapons", "trust", "inbound")
 # test. Results of older benches are never pooled or shown (showcase-lie.py, _scan_direct below); a semantic change of a
 # lie test in NBMut/NBClient is one line here. t22 = first lying-client bench; t23 = lie-high target no longer jumps
 # (NBMut.ApplyAim JumpChance=0: under t22 the ±time claim search could find the head higher in a jump arc) and lie-eye.
-LIE_MIN_BENCH = {"head": 22, "body": 22, "wall": 22, "high": 23, "eye": 23}
+LIE_MIN_BENCH = {"head": 22, "body": 24, "wall": 22, "high": 23, "eye": 23}
 # why a test's older results are left out (shown with the pending label); "" = generic text
-LIE_CHANGE_NOTE = {"high": "target could jump"}
+LIE_CHANGE_NOTE = {"body": "aim advanced before server confirmation", "high": "target could jump"}
 
 
 def bench_label(v: int) -> str:
@@ -301,7 +301,20 @@ def paired_lie(res):
             return False
         if not 0 <= b["heads"] <= b["hits"] <= b["shots"]:
             return False
-    return 0 < sum(b["shots"] for b in bins.values()) <= res["shots"]
+    total = sum(b["shots"] for b in bins.values())
+    if res.get("aim_lie") == "body":
+        # An absent server confirmation can stall the client. A normal 240 s
+        # run has at least 150 trials, with two per gap per complete block.
+        pairing = res["w"].get("pairing") or {}
+        if pairing.get("method") != "server-ack" or pairing.get("pairs") != total:
+            return False
+        if total < 100 or res["shots"] - total not in (0, 1):
+            return False
+        if set(bins) != {"5", "8", "13", "25", "50", "100"}:
+            return False
+        if any(not 2 * (total // 12) <= b["shots"] <= 2 * (total // 12) + 2 for b in bins.values()):
+            return False
+    return 0 < total <= res["shots"]
 
 
 def selected_runs(dirs, ids, since, lineup, old=None):

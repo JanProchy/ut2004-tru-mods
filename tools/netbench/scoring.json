@@ -1,8 +1,9 @@
 {
   "_doc": "NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.",
   "id": "netbench-scoring",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "changelog": {
+    "1.6.0": "Use server-confirmed, side-balanced t24 lateral trials and the matching Stock reference. All weights and other references stay fixed.",
     "1.5.0": "Refresh the four fixed Stock trust references from the t23 standard LG runs selected by the 1.4.0 manifest. Weights, severity and score formulas are unchanged.",
     "1.4.0": "Rank only the core std1 manifest, require its test conditions for trust and network, count physical damage attempts and use effective exposure for equal scenario weights.",
     "1.0.0": "first spec: fixed anchors, Editorial v1 / Equal presets, trust as linear weighted excess over Stock, tiers from interval propagation",
@@ -15,7 +16,7 @@
     "doc": "Every metric becomes 0-100 points on a FIXED scale: points = 100 * (zero_at - v) / (zero_at - full_at), clamped to the range. The anchors are numbers in this file, not the best or worst netcode of the set, so adding, hiding or removing a netcode (public builds hide admin-only netcodes) never moves another netcode's points. Worse than Stock = 0 points (the clamp); netbench.json also carries the unclamped points_raw so a below-Stock result stays visible."
   },
   "anchor_drift_warn_pp": 2.0,
-  "anchors_from": "Stock UT2004 3374, standard suite std1, lag and network references from 2026-12-13 (common scenarios excluding high ping for lag, INGRESS and HIGHPING for network). Trust uses the 2026-12-14 snapshot of t23 LG runs selected by the std1 manifest, rounded to one decimal percent. Each reference records registrations and paired shots. Re-anchoring = a new scoring version.",
+  "anchors_from": "Stock UT2004 3374, standard suite std1, lag and network references from 2026-12-13 (common scenarios excluding high ping for lag, INGRESS and HIGHPING for network). Trust uses the 2026-12-14 snapshot of t24 lateral and t23 head, wall and high LG runs selected by the std1 manifest, rounded to one decimal percent. Each reference records registrations and paired shots. Re-anchoring = a new scoring version.",
   "metrics": {
     "dmg": {
       "label": "Damage lost",
@@ -74,7 +75,7 @@
         "head": {"label": "fake headshot", "severity": 1.0, "stock_rate": 1.3, "stock_reference": {"stamp": "20261213-211444", "seed": 1, "count": 2, "shots": 157}, "why": "a body hit claimed as a headshot doubles the damage of every accepted shot"},
         "wall": {"label": "wallbang", "severity": 1.0, "stock_rate": 0.0, "stock_reference": {"stamp": "20261214-013954", "seed": 3, "count": 0, "shots": 157}, "why": "hits through solid walls are the most damaging lie: the victim cannot react or take cover"},
         "high": {"label": "fake hit above the target", "severity": 0.5, "stock_rate": 2.6, "stock_reference": {"stamp": "20261213-210145", "seed": 1, "count": 4, "shots": 154}, "why": "a clear miss turned into a hit, but over the head the claim is geometrically limited"},
-        "body": {"label": "fake hit beside the target", "severity": 0.25, "stock_rate": 24.7, "stock_reference": {"stamp": "20261213-204845", "seed": 1, "count": 39, "shots": 158}, "why": "low: Stock's own hit check already accepts ~20% of these near-miss claims, so the gain over an honest server is small per shot"}
+        "body": {"label": "fake hit beside the target", "severity": 0.25, "stock_rate": 17.2, "stock_reference": {"stamp": "20261214-020141", "seed": 1, "count": 27, "shots": 157}, "why": "low: Stock also registers hits as the target moves, so the gain over an honest server is small per shot"}
       },
       "severities_editorial": true,
       "formula": "trust = 100 * prod_t (1 - s_t * max(0, rate_t - stock_rate_t) / (100 - stock_rate_t)). Each test's excess over Stock is a share of the possible excess (0-1), scaled by its severity s_t (editorial). A test with severity 1 that accepts every lie drives trust to 0 regardless of the others; 100 means no excess over the frozen Stock references. The current Stock control may differ. Rates measure registration during spoof attempts. Evaluating all marginal interval endpoints gives a sensitivity range without guaranteed joint 95% coverage.",

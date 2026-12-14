@@ -544,7 +544,7 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
     T = M["trust"]["tests"]
     out += ["### Client trust (lying client)", "",
             "Rates count server registrations during spoof attempts (n = paired shots). The local trace cannot confirm claim transmission or establish causality. "
-            "Trust uses fixed historical Stock references. Lateral gap bins are exploratory because timing and side can confound distance.", ""]
+            "Trust uses fixed historical Stock references. Lateral trials balance both sides and hold aim until server confirmation. Gaps describe client aim.", ""]
     body = []
     for nk in per:
         row = lie.get(nk) or {}

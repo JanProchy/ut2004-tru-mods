@@ -425,6 +425,7 @@ function ModifyPlayer(Pawn Other)
     C.AimKind = AimKind;
     C.Home = ShooterHome;
     C.MoveSeed = MoveSeed;
+    C.LieSeed = Seed;
     C.bMoveTest = MoveTest();
     if (C.bMoveTest)
         C.NetUpdateFrequency = 30;   // the maneuver id goes to the watcher with every update
@@ -545,7 +546,7 @@ function CountShots()
 {
     local Weapon W;
     local WeaponFire FM;
-    local int M;
+    local int M, I;
     local float NFT, Now, Deb;
     local bool bShot;
 
@@ -585,9 +586,25 @@ function CountShots()
         {
             ServerShots++;
             NFTShots++;
+            if (AimKind == 8)
+                for (I = 0; I < Clients.Length; I++)
+                    if (Clients[I] != None && !Clients[I].bTargetRole && Clients[I].Owner == ShooterPawn.Controller)
+                        Clients[I].ClientBodyShot(ModeShots[M]);
         }
+        ViewCheck("shot");
         Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp());
     }
+}
+
+// Diagnostic controller direction, not a reconstruction of a modified rewind trace.
+function ViewCheck(string Kind)
+{
+    local vector D, Side;
+    if (AimKind != 8 || ShooterPawn == None || ShooterPawn.Controller == None || TargetPawn == None)
+        return;
+    D = TargetPawn.Location - ShooterPawn.Location - ShooterPawn.EyePosition();
+    Side = Normal(vector(ShooterPawn.Controller.Rotation) cross vect(0,0,1));
+    Log("NBVIEW kind="$Kind$" t="$Level.TimeSeconds$" n="$ModeShots[WMode]$" offset="$(D dot Side)$" speed="$(TargetPawn.Velocity dot Side)$" yaw="$ShooterPawn.Controller.Rotation.Yaw$" radius="$TargetPawn.CollisionRadius);
 }
 
 // a netcode that fires on the server from its own request (UTComp 1.51's Bio Rifle) never moves the next fire time
@@ -674,6 +691,7 @@ function OnDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn InstigatedB
         TypeName = string(DamageType.Name);
     bHeadHit = InStr(Caps(TypeName), "HEAD") >= 0;
     bKeep = (Who == "s" && AimKind == 4) || (Who == "t" && AimKind == 6);
+    ViewCheck("damage");
     Log("NBDMG t="$Level.TimeSeconds$" odmg="$OriginalDamage$" dmg="$Damage$" type="$TypeName$" head="$int(bHeadHit)$" who="$Who
         $" by="$int(InstigatedBy == ShooterPawn)$" mz="$int(VSize(Momentum))$" keep="$int(bKeep)$" hz="$int(HitLocation.Z - Injured.Location.Z)
         $" hd="$int(VSize((HitLocation - Injured.Location) * vect(1,1,0)))$" tv="$int(VSize(Injured.Velocity))$" bang="$BlockAngle());
