@@ -135,3 +135,7 @@ Fix: `mod/patches/wsutcomp/0009-trunet-v12-stuck-fire-head-gate-fresh-report.pat
   longer turn it into a headshot (`hgate=1` in the log). A client can only lower its own damage with this claim.
 - **Telemetry.** New fields `new=1|0` (this shot has its own client report) and `hgate=0|1`. ut-admin counts only
   `new=1` shots (legacy lines: `rep=1`) for unreg, headshots lost and ghost hits, and shows the rest as unreported.
+
+Deployed 2026-12-14 while all servers were empty: `TRUTAM_v16` + `TRUUTComp_v16` (+ `TRUiTAM_v13`) on TAM, and
+`TRUUTComp_v16` on Duel and TDM (which were still on v14). Watch the Duel log for `TRUNET stopfix` and `hgate=1`.
+Not compared on NetBench yet (v12 against v11).
