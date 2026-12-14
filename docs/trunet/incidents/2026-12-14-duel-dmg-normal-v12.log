@@ -1,0 +1,36 @@
+# 2026-12-14 Duel, second session on TRUnet v12 (TRUUTComp_v16), dmg.normal vs Lethargy, DM-Rankin-NE2
+# Server log lines 12240-12345, master-server noise removed. Level travel at t=12223.50 = 04:45:36 server time.
+ScriptLog: TRUNET shot t=12093.59 pid=5 ping=128 pdt=129 adt=9 rep=1 err=0 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=835 sv=229 sph=1 vv=-1 vph=-1 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12094.23 pid=4 ping=116 pdt=127 adt=9 rep=1 err=2 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1393 sv=451 sph=2 vv=-1 vph=-1 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12097.57 pid=5 ping=128 pdt=132 adt=9 rep=1 err=0 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=4 dist=1394 sv=80 sph=1 vv=133 vph=2 new=1 hgate=1 name=dmg.normal
+ScriptLog: TRUNET shot t=12098.24 pid=4 ping=116 pdt=124 adt=9 rep=1 err=2 bel=1 belh=1 first=B fix=0 res=HIT head=0 hfix=0 hd=20 md=-1 vid=5 dist=1495 sv=439 sph=1 vv=798 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12100.96 pid=4 ping=116 pdt=123 adt=9 rep=1 err=0 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=5 dist=1086 sv=800 sph=2 vv=823 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12101.30 pid=5 ping=128 pdt=134 adt=9 rep=1 err=3 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1063 sv=439 sph=1 vv=433 vph=2 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12109.87 pid=4 ping=116 pdt=127 adt=9 rep=1 err=3 bel=1 belh=1 first=B fix=0 res=HIT head=0 hfix=0 hd=14 md=-1 vid=-1 dist=1597 sv=440 sph=1 vv=0 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12119.78 pid=4 ping=116 pdt=123 adt=9 rep=1 err=0 bel=1 belh=1 first=B fix=0 res=HIT head=1 hfix=0 hd=-1 md=-1 vid=5 dist=979 sv=399 sph=1 vv=0 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12121.54 pid=4 ping=116 pdt=124 adt=9 rep=1 err=2 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1013 sv=439 sph=1 vv=0 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12130.37 pid=5 ping=128 pdt=128 adt=9 rep=1 err=0 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1851 sv=118 sph=1 vv=-1 vph=-1 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12130.51 pid=4 ping=116 pdt=124 adt=9 rep=1 err=3 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2484 sv=439 sph=1 vv=-1 vph=-1 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12131.98 pid=5 ping=128 pdt=135 adt=9 rep=0 err=91 bel=1 belh=0 first=W fix=0 res=UNREG head=0 hfix=0 hd=-1 md=6 vid=4 dist=1711 sv=650 sph=2 vv=440 vph=1 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12134.04 pid=4 ping=116 pdt=121 adt=9 rep=1 err=1 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=5 dist=1125 sv=255 sph=2 vv=153 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12134.32 pid=5 ping=128 pdt=128 adt=9 rep=1 err=2 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=4 dist=1151 sv=137 sph=1 vv=506 vph=2 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12136.22 pid=5 ping=128 pdt=131 adt=9 rep=1 err=0 bel=1 belh=0 first=B fix=0 res=HIT head=0 hfix=0 hd=-1 md=-1 vid=4 dist=1277 sv=52 sph=1 vv=169 vph=2 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12137.89 pid=5 ping=128 pdt=133 adt=9 rep=1 err=0 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1512 sv=220 sph=1 vv=-1 vph=-1 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12139.77 pid=5 ping=128 pdt=132 adt=9 rep=1 err=2 bel=0 belh=0 first=W fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2101 sv=41 sph=1 vv=-1 vph=-1 new=1 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12141.36 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=250 sv=397 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12142.97 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=230 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12144.56 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=230 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12146.17 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=230 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12147.32 pid=4 ping=116 pdt=118 adt=9 rep=1 err=0 bel=1 belh=1 first=B fix=0 res=HIT head=1 hfix=0 hd=-1 md=-1 vid=5 dist=1894 sv=0 sph=1 vv=0 vph=2 new=1 hgate=0 name=Lethargy
+ScriptLog: TRUNET shot t=12147.76 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=230 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12149.36 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=1099 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12150.96 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=3433 sv=439 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12152.56 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12154.17 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12155.76 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12157.37 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12158.96 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12160.56 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12162.16 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12163.76 pid=5 ping=128 pdt=132 adt=9 rep=0 err=2 bel=0 belh=0 first=N fix=0 res=MISS head=0 hfix=0 hd=-1 md=-1 vid=-1 dist=2959 sv=0 sph=1 vv=-1 vph=-1 new=0 hgate=0 name=dmg.normal
+ScriptLog: TRUNET shot t=12166.92 pid=5 ping=128 pdt=134 adt=9 rep=1 err=0 bel=1 belh=1 first=B fix=0 res=HIT head=1 hfix=0 hd=-1 md=-1 vid=-1 dist=300 sv=0 sph=1 vv=0 vph=2 new=1 hgate=0 name=dmg.normal

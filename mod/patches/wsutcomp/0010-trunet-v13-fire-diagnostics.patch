@@ -1,0 +1,176 @@
+diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
+index bf44708..1d3ed76 100644
+--- a/Classes/NewNet_SniperFire.uc
++++ b/Classes/NewNet_SniperFire.uc
+@@ -752,7 +752,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+ {
+     local PlayerReplicationInfo PRI;
+     local Pawn V;
+-    local string Res;
++    local string Res, DiagStr;
+     local int VID, VV, VPh, Err;
+ 
+     if (Instigator == None || Instigator.PlayerReplicationInfo == None)
+@@ -794,6 +794,9 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+         if (V.PlayerReplicationInfo != None)
+             VID = V.PlayerReplicationInfo.PlayerID;
+     }
++    // TRUnet v13 stuck-fire diagnostics on shots the client did not report
++    if (!bShotRep && NewNet_SniperRifle(Weapon) != None)
++        DiagStr = NewNet_SniperRifle(Weapon).TRUDiagShot();
+     Err = -1;
+     if (ShotClErr >= 0)
+         Err = Sqrt(ShotClErr);
+@@ -802,7 +805,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+         $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
+         $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" md="$int(TelMissDist)$" vid="$VID
+         $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
+-        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$" name="$PRI.PlayerName);
++        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$DiagStr$" name="$PRI.PlayerName);
+ }
+ 
+ // Lag-compensated trace, see MutUTComp.TimeTravelTrace
+diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
+index 59ae963..e95044a 100644
+--- a/Classes/NewNet_SniperRifle.uc
++++ b/Classes/NewNet_SniperRifle.uc
+@@ -30,6 +30,12 @@ var float DelayStamp;
+ var int TRUStopResends;       // client: resends left
+ var float TRUStopResendAt;    // client: when the next resend is due
+ var float TRULastReport;      // server: Level.TimeSeconds of the last client shot report
++// Real Unreal (TRUnet v13): stuck-fire diagnostics, server only, logging only
++var float TRUDiagStopT;       // last stop from the client (ServerStopFire, the engine's or the resend's)
++var float TRUDiagResendT;     // last resent stop (TRUServerStopFire)
++var int TRUDiagResends;       // resent stops since the last client shot report
++var string TRUDiagResendState; // fire mode state when the last resent stop arrived
++var bool bTRUWaitLogged;      // the waiting engine-delayed start was logged
+ 
+ replication
+ {
+@@ -60,7 +66,11 @@ function ClearClientAim()
+ simulated function BringUp(optional Weapon PrevWeapon)
+ {
+     if(Role == ROLE_Authority)
++    {
++        if (FireMode[0].bIsFiring || FireMode[0].bServerDelayStartFire || FireMode[0].bServerDelayStopFire)
++            TRUDiag("bringup", " prev="$TRUClassName(PrevWeapon));
+         ClearClientAim();
++    }
+     Super.BringUp(PrevWeapon);
+ }
+ 
+@@ -69,7 +79,19 @@ simulated function BringUp(optional Weapon PrevWeapon)
+ // grows by the time it waited, so it still goes back to when the client fired.
+ function ServerStartFire(byte Mode)
+ {
++    local bool bNN;
++
++    bNN = bNewNetDelayed;
+     Super.ServerStartFire(Mode);
++    // TRUnet v13 diagnostics: an engine-delayed start that does not go through on its first try, logged once
++    if (Mode == 0 && FireMode[0].bServerDelayStartFire)
++    {
++        if (!bTRUWaitLogged)
++            TRUDiag("sstart-wait", " nn="$int(bNN));
++        bTRUWaitLogged = true;
++    }
++    else if (Mode == 0)
++        bTRUWaitLogged = false;
+ 
+     if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
+     {
+@@ -229,6 +251,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+ {
+ 	if ( (Instigator != None) && (Instigator.Weapon != self) )
+ 	{
++		if (Mode == 0)
++			TRUDiag("mismatch", " me="$TRUClassName(self));
+ 		if ( Instigator.Weapon == None )
+ 			Instigator.ServerChangedWeapon(None,self);
+ 		else
+@@ -259,6 +283,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
+     NewNet_SniperFire(FireMode[Mode]).bFreshReport = true;
+     TRULastReport = Level.TimeSeconds;
++    if (Mode == 0)
++        TRUDiagResends = 0;
+ 
+     // Saved before the refire test, so a shot the server holds back keeps them too.
+     // The aim is always the client's; its eye position only when it is believable.
+@@ -295,6 +321,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+ 	}
+ 	else
+ 	{
++		if (Mode == 0)
++			TRUDiag("reject");
+ 		ClearClientAim();
+ 		ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));
+ 	}
+@@ -342,12 +370,67 @@ simulated event ClientStopFire(int Mode)
+ // The client's resent stop. Sent only while the client is not primary-firing (WeaponTick cancels the resends the
+ // moment it is, so a zoom or a rejected click leaves them running), and before any later start (reliable, in order),
+ // so a fire loop still running here is a stuck one.
++// TRUnet v13 diagnostics: the time of every stop from the client
++function ServerStopFire(byte Mode)
++{
++    if (Mode == 0)
++        TRUDiagStopT = Level.TimeSeconds;
++    Super.ServerStopFire(Mode);
++}
++
++function string TRUClassName(Object O)
++{
++    if (O == None)
++        return "None";
++    return string(O.Class.Name);
++}
++
++// primary fire state: firing, engine-delayed start and stop, ms to the next allowed shot, ms since the last start
++function string TRUFireState()
++{
++    local WeaponFire F;
++
++    F = FireMode[0];
++    return int(F.bIsFiring)$"/"$int(F.bServerDelayStartFire)$"/"$int(F.bServerDelayStopFire)
++        $"/"$int(1000 * (F.NextFireTime - Level.TimeSeconds))$"/"$int(1000 * (Level.TimeSeconds - F.ServerStartFireTime));
++}
++
++// Appended to the shot line of every shot the client did not report (NewNet_SniperFire.TelLog): ms since the last
++// client report, stop and resent stop (-1 = none), resends since the report, the state when the last resend arrived,
++// and the state now. Stuck shots with nr=0 mean the client never resent (it believed it was still firing).
++function string TRUDiagShot()
++{
++    return " lrep="$TRUAgo(TRULastReport)$" lstop="$TRUAgo(TRUDiagStopT)$" lres="$TRUAgo(TRUDiagResendT)$" nr="$TRUDiagResends
++        $" rst="$TRUDiagResendState$" st="$TRUFireState()$" cs="$ClientState$" pw="$TRUClassName(Instigator.PendingWeapon);
++}
++
++function int TRUAgo(float T)
++{
++    if (T <= 0)
++        return -1;
++    return int(1000 * (Level.TimeSeconds - T));
++}
++
++// one line for a rare server-side event of the primary fire (weapon switch race, rejected start, delayed start that
++// keeps waiting, bring-up while firing), with the fire state before it
++function TRUDiag(string Ev, optional string Extra)
++{
++    if (Instigator == None || Instigator.PlayerReplicationInfo == None)
++        return;
++    Log("TRUNET firediag ev="$Ev$" t="$Level.TimeSeconds$" pid="$Instigator.PlayerReplicationInfo.PlayerID
++        $" st="$TRUFireState()$" cs="$ClientState$" w="$TRUClassName(Instigator.Weapon)$" pw="$TRUClassName(Instigator.PendingWeapon)
++        $Extra$" name="$Instigator.PlayerReplicationInfo.PlayerName);
++}
++
+ function TRUServerStopFire(byte Mode)
+ {
+     local bool bStuck;
+ 
+     if (Mode != 0)
+         return;
++    TRUDiagResendT = Level.TimeSeconds;
++    TRUDiagResends++;
++    TRUDiagResendState = TRUFireState();
+     bStuck = FireMode[0].bIsFiring && !FireMode[0].bServerDelayStartFire && FireMode[0].ServerStartFireTime != Level.TimeSeconds;
+     ServerStopFire(0);
+     if (bStuck && Instigator != None && Instigator.PlayerReplicationInfo != None)
