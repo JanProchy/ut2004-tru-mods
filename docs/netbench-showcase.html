@@ -1092,7 +1092,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Fingerprint</div>
-          <div class="card-sub">Bigger shape = better. Edge = perfect, centre = as bad as Stock. Damage, ghost hits and smoothness use the score's points (smoothness: absolute scale, edge = 0 snaps/min, centre = 100/min, so every netcode sits near the middle).</div>
+          <div class="card-sub">The score's points, Network split into inbound jitter and high ping. Bigger shape = better: edge = 100 points, centre = 0 points on each metric's fixed scale; a hollow marker = no data. Follows the ranking's weights; smoothness shows only when weighted.</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -2274,6 +2274,38 @@ function showTip(ev, html) {
 function hideTip() { tt.classList.remove('show'); }
 
 // ==================== TAB 3: RADIAL POLYGON + DISJOINT SANKEY + WAVEFORMS ====================
+// Fingerprint: the score's metrics with the Results ranking's active weights (cached per weight set; the animation
+// redraws it every frame). Network shows its two scored components (inbound jitter, high ping) as separate axes;
+// smoothness gets an axis only while it is weighted (Editorial: 0, every netcode's range overlaps).
+const FP_AXES = ['dmg', 'inbound', 'highping', 'trust', 'ghost', 'snaps'];
+const FP_METRIC = { dmg: 'dmg', inbound: 'net', highping: 'net', trust: 'trust', ghost: 'ghost', snaps: 'snaps' };
+const FP_LABEL = { dmg: 'Damage', inbound: 'Inbound jitter', highping: 'High ping', trust: 'Client trust', ghost: 'Anti-ghost', snaps: 'Smoothness' };
+const FP_WHAT = { dmg: 'lost', inbound: 'lost', highping: 'lost', trust: 'lost', ghost: 'ghost', snaps: '' };
+const fpAxes = w => FP_AXES.filter(a => a !== 'snaps' || (w.snaps || 0) > 0);
+// an axis' metric object ({value, points}) of one netcode: Network's components live in net.components
+const fpMetric = (ms, a) => !ms ? null : a === 'inbound' || a === 'highping' ? ms.net?.components?.[a] ?? null : ms[a];
+let fpCache = null;
+function fingerprintData() {
+  const w = activeRkWeights(), key = JSON.stringify(w);
+  if (fpCache && fpCache.key === key) return fpCache;
+  const mets = GLOBAL_OVERVIEW.rows.map(r => [r.nk, { dmg: lagMetricOf(r.stats.dmg, 'dmg'), ghost: lagMetricOf(r.stats.ghost, 'ghost'),
+    snaps: lagMetricOf(r.stats.snaps, 'snaps'), net: networkOf(r.nk), trust: trustOf(r.nk) }]);
+  fpCache = { key, w, mets: new Map(mets), scored: new Map(scoreRows(mets, w).map(x => [x.nk, x])) };
+  return fpCache;
+}
+let fpStripKey = null;
+function renderRadialSummary() {
+  const sel = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.radialFocus) || GLOBAL_OVERVIEW.rows[0];
+  if (!sel) return;
+  const fp = fingerprintData(), ms = fp.mets.get(sel.nk), sc = fp.scored.get(sel.nk);
+  fpStripKey = fp.key + '|' + state.radialFocus;
+  const pts = m => ms?.[m]?.points == null ? '–' : fmtScore(ms[m].points);
+  const label = { ...FP_LABEL, net: 'Network' };
+  document.getElementById('radial-summary').innerHTML = `
+    <span>Score: <b style="color:#fff">${fmtScore(sc?.score)} · ${sc?.complete ? `tier ${sc.tier}` : 'not ranked'}</b></span>
+    ${SCORE_METRICS.filter(m => (fp.w[m] || 0) > 0).map(m => `<span>${label[m]}: <b style="color:#fff">${pts(m)}</b> pts</span>`).join('')}
+  `;
+}
 function drawRadialConstellation(t) {
   const { ctx, W, H } = C_RADIAL;
   ctx.clearRect(0, 0, W, H);
@@ -2281,29 +2313,18 @@ function drawRadialConstellation(t) {
   const cx = W * 0.5, cy = H * 0.52, R = isMob ? 124 : 160;
   const rows = GLOBAL_OVERVIEW.rows;
 
-  // Damage lost and ghost hits: the score's own points (SCORE-LIB, fixed scales of scoring.json): edge = 100 points,
-  // centre = 0 (as bad as Stock). Unreg and headshot axes: edge = nothing lost, centre = as bad as Stock (the worst
-  // netcode without Stock), from the values. Smoothness: relative, a shape not a score: edge = the smoothest netcode,
-  // centre = 20 % more snaps/min than it. The score's absolute scale (100 snaps/min = 0) puts every netcode at ~46
-  // points, which flattens the fingerprint; the score itself is unchanged.
-  const stockRow = rows.find(r => r.nk === 'stock');
-  const bounds = fn => {
-    const vs = rows.map(fn).filter(v => v != null);
-    return { min: Math.min(...vs), max: Math.max(...vs), ref: (stockRow && fn(stockRow)) || Math.max(...vs) };
-  };
-  const bUnreg = bounds(r => r.unreg), bHead = bounds(r => r.head),
-        bDmg = bounds(r => r.stats.dmg?.v), bGhost = bounds(r => r.stats.ghost?.v), bSnaps = bounds(r => r.stats.snaps?.v);
-  const norm = (v, b) => v == null ? 0 : b.ref > 0 ? Math.max(0, Math.min(1, 1 - v / b.ref)) : 1;
-  const specNorm = m => r => (specPoints(r.stats[m]?.v, SPEC_M[m].scale) ?? 0) / 100;
-  const normSmooth = v => v ? Math.max(0, Math.min(1, 1 - (v / bSnaps.min - 1) / 0.2)) : 0;
-
-  const axes = [
-    { label: 'HIT REGISTRATION', sub: `${fmt(bUnreg.min)}% – ${fmt(bUnreg.max)}% unreg`, val: r => norm(r.unreg, bUnreg) },
-    { label: 'HEADSHOT FIDELITY', sub: `${fmt(bHead.min)}% – ${fmt(bHead.max)}% dropped`, val: r => norm(r.head, bHead) },
-    { label: 'DAMAGE RETENTION', sub: `${fmt(bDmg.min)}% – ${fmt(bDmg.max)}% lost`, val: specNorm('dmg') },
-    { label: 'ANTI-GHOST', sub: `${fmt(bGhost.min)}% – ${fmt(bGhost.max)}% ghost`, val: specNorm('ghost') },
-    { label: 'SMOOTHNESS', sub: `${fmt(bSnaps.min)} – ${fmt(bSnaps.max)}/min`, val: r => normSmooth(r.stats.snaps?.v) }
-  ];
+  // Each axis on the score's own fixed scale (SCORE-LIB, scoring.json): edge = 100 points, centre = 0 (as bad as
+  // Stock), so the shape is what the Results ranking adds up. An axis whose metric the ranking's current weights
+  // leave out (client trust in Honest clients only) stays in the shape, dimmed and marked "not scored".
+  const fp = fingerprintData();
+  const axes = fpAxes(fp.w).map(a => {
+    const m = FP_METRIC[a], scored = (fp.w[m] || 0) > 0;
+    const vals = rows.map(r => fpMetric(fp.mets.get(r.nk), a)?.value).filter(v => v != null);
+    const unit = SPEC_M[m].unit;
+    const span = vals.length ? `${fmt(Math.min(...vals))}${unit === '%' ? '%' : ''} – ${fmt(Math.max(...vals))}${unit === '%' ? '%' : ' ' + unit}` : 'no data';
+    return { label: FP_LABEL[a].toUpperCase(), scored, sub: !scored ? 'not scored' : vals.length ? `${span} ${FP_WHAT[a]}`.trim() : 'no data',
+             val: r => { const p = fpMetric(fp.mets.get(r.nk), a)?.points; return p == null ? null : p / 100; } };
+  });
 
   // Concentric reference rings (0% = inner base ring, 100% = outer ring)
   [0.25, 0.5, 0.75, 1.0].forEach((f, idx) => {
@@ -2332,8 +2353,7 @@ function drawRadialConstellation(t) {
     // Clamp label anchors so boosted mobile labels NEVER clip at left/right canvas edges!
     if (isMob && align === 'left') lx = Math.min(lx, W - 155);
     if (isMob && align === 'right') lx = Math.max(lx, 155);
-    const lblText = isMob ? ax.label.replace('REGISTRATION', 'REG.').replace('RETENTION', 'RET.') : ax.label;
-    drawHaloText(ctx, lblText, lx, ly, '#eeeaf2', align, '700 10px ui-monospace, monospace');
+    drawHaloText(ctx, ax.label, lx, ly, ax.scored ? '#eeeaf2' : '#6c6a7c', align, '700 10px ui-monospace, monospace');
     drawHaloText(ctx, ax.sub, lx, ly + (isMob ? 16 : 13), '#88869a', align, '9px ui-monospace, monospace');
   });
 
@@ -2344,8 +2364,8 @@ function drawRadialConstellation(t) {
     const isFocus = r.nk === focus;
     const pts = axes.map((ax, i) => {
       const a = (i / axes.length) * Math.PI * 2 - Math.PI / 2;
-      const rad = R * (0.24 + 0.76 * ax.val(r)); // strictly inside [0.24R, 1.0R], never bulges past outer ring!
-      return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad };
+      const v = ax.val(r), rad = R * (0.24 + 0.76 * (v ?? 0)); // strictly inside [0.24R, 1.0R], never bulges past outer ring!
+      return { x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad, a, rad, missing: v == null };
     });
 
     // Straight polygon (never overshoots vertices or 100% ring!)
@@ -2366,8 +2386,9 @@ function drawRadialConstellation(t) {
 
         const pulse = REDUCED_MOTION ? 7.5 : (7.5 + Math.sin(t * 1.6 + idx) * 1.5);
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pulse, 0, Math.PI * 2); ctx.strokeStyle = r.color + '88'; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.stroke();
+        // no measurement: a hollow grey marker at the base ring, never mistaken for a measured 0 points
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.4, 0, Math.PI * 2); ctx.fillStyle = pt.missing ? '#0b0d13' : '#fff'; ctx.fill();
+        ctx.strokeStyle = pt.missing ? '#6c6a7c' : r.color; ctx.lineWidth = 2; ctx.stroke();
       });
     } else {
       ctx.strokeStyle = r.color + '40'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -2375,11 +2396,14 @@ function drawRadialConstellation(t) {
   }
 
   const sel = rows.find(r => r.nk === focus);
+  const selScore = sel && fp.scored.get(sel.nk);
+  // another tab can change the selection without re-rendering this card: keep the strip on what the canvas shows
+  if (fpStripKey !== fp.key + '|' + focus) renderRadialSummary();
   if (sel) {
     ctx.beginPath(); ctx.arc(cx, cy, 45, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(11, 13, 19, 0.95)'; ctx.fill();
     ctx.strokeStyle = sel.color; ctx.lineWidth = 2; ctx.stroke();
-    drawHaloText(ctx, fmtScore(sel.score), cx, cy - 4, '#fff', 'center', '700 20px ui-monospace, monospace');
+    drawHaloText(ctx, fmtScore(selScore?.score), cx, cy - 4, '#fff', 'center', '700 20px ui-monospace, monospace');
     drawHaloText(ctx, 'SCORE', cx, cy + 13, '#b4b2c0', 'center', '700 8.5px ui-monospace, monospace');
     drawHaloText(ctx, 'of 100', cx, cy + 24, '#88869a', 'center', '8px ui-monospace, monospace');
   }
@@ -2540,13 +2564,7 @@ function renderRadialAndSankeyControls() {
     b.addEventListener('click', () => { selectNc(b.dataset.rnk); renderRadialAndSankeyControls(); renderWaveforms(); markRankSelection(); });
   });
 
-  const sel = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.radialFocus) || GLOBAL_OVERVIEW.rows[0];
-  document.getElementById('radial-summary').innerHTML = `
-    <span>Score: <b style="color:#fff">${fmtScore(sel.score)} · ${sel.complete ? `tier ${sel.tier}` : 'not ranked'}</b></span>
-    <span>Dmg Lost: <b style="color:#fff">${sel.stats.dmg ? fmt(sel.stats.dmg.v)+'%' : '–'}</b></span>
-    <span>Dropped Headshots: <b style="color:#fff">${fmt(sel.head)}%</b></span>
-    <span>Ghost: <b style="color:#fff">${sel.stats.ghost ? fmt(sel.stats.ghost.v)+'%' : '–'}</b></span>
-  `;
+  renderRadialSummary();
 
   const sankeyList = GLOBAL_OVERVIEW.rows.map(r => r.nk);
   document.getElementById('sankey-nc-btns').innerHTML = sankeyList.map(nk => {
@@ -3783,6 +3801,7 @@ function renderResults() {
                     net, trust: tr, netAll: net, trAll: tr }];
   }));
   const scored = scoreRows([...mets.entries()], rw);
+  renderRadialSummary();   // the fingerprint's centre score and strip follow these weights
   const base = new Map(baseRows.map(r => [r.nk, r]));
   const rows = scored.map(x => ({ ...base.get(x.nk), tr: mets.get(x.nk).trAll, net: mets.get(x.nk).netAll, complete: x.complete, missing: x.missing, pending: x.pending,
                                   dispScore: x.score, dispRange: x.score_range95, dispPlace: x.place, dispTier: x.tier }));
