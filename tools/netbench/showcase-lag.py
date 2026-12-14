@@ -43,6 +43,14 @@ def tuple_of(r: dict, raw: dict) -> list:
 def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw = json.loads(RAW_RE.search(html).group(1))
     suite, lineup = S.load_suite(suite_name), S.load_lineup()
+    # Keep the ranked scenario set independent of lineup visibility and optional studies.
+    manifest = {}
+    for r in suite["rows"]:
+        if r["part"] != "lag" or r["netem_in"] or r["target_in"]:
+            continue
+        key = (r["aim"], r["netem"], int(bool(r["move"])), r["target"], r["tick"])
+        manifest[key] = manifest.get(key, 0) + 1
+    raw["ranked_lag"] = [[*key, repeats] for key, repeats in manifest.items()]
     idx = S.index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]

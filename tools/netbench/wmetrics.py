@@ -889,7 +889,7 @@ def miss_gap_shots(d):
     Returns (shots, why): shots = [{"gap": uu, "ghost": 0|1}] for every client shot the client saw miss (NBSHOT
     miss=1 and p <= 0.01, the hit.ghost_pct population of extend()) that pairs with a server shot; gap = NBSHOT gap=
     (NBClient ShotGap: uu past the collision cylinder, logged as int); ghost = the server registered damage on the
-    target for the paired shot (attribute(), as in extend()). Needs the per-shot server log of bench t21+ (NBSSHOT,
+    target for the paired shot (LG main arc only, 50+ damage). Needs the per-shot server log of bench t21+ (NBSSHOT,
     NBDMG); older runs (the Lightning Gun lag test runs on t19) give ([], reason). Changes no published metric."""
     d = Path(d)
     srv = read(d / "server.log", SERVER_TAGS)
@@ -904,7 +904,7 @@ def miss_gap_shots(d):
     sshots = [s for s in srv["NBSSHOT"] if int(s.get("mode", -1)) == wm]
     pairs, _res, _w = align([f(s["t"]) for s in cshots], [f(s["t"]) for s in sshots])
     sshot_t = {int(s["n"]): f(s["t"]) for s in sshots}
-    dmg = [e for e in srv["NBDMG"] if e.get("who") == "t" and e.get("by") == "1" and eff_dmg(e) > 0]
+    dmg = [e for e in srv["NBDMG"] if e.get("who") == "t" and e.get("by") == "1" and eff_dmg(e) >= (50 if wid == "lg" else 1)]
     reg = defaultdict(list)
     for e, n in zip(dmg, attribute(dmg, sshot_t, {}, False)):
         if n is not None:

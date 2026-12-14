@@ -32,70 +32,10 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, c - h), min(1.0, c + h))
 
 
-def parse_run_txt(p: Path) -> dict:
-    txt = p.read_text(errors="replace")
-    out = {}
-    for k in ("label", "mode", "aim", "secs", "seed", "tick", "pu", "pb", "weapon", "date"):
-        m = re.search(rf"\b{k}=(\S+)", txt)
-        if m:
-            out[k] = m.group(1)
-    m = re.search(r"\bnetem=(.*?)\s+seed=", txt)
-    out["netem"] = m.group(1).strip() if m else ""
-    m = re.search(r"\bnetem_in=(.*?)(?:\s+target_in=|\n|$)", txt)
-    out["netem_in"] = m.group(1).strip() if m else ""
-    return out
-
-
-def netcode_key(info: dict) -> str:
-    if info.get("mode") == "stock" or not info.get("pu"):
-        return "stock"
-    pu = info["pu"]
-    if "." in pu:
-        pkg, rest = pu.split(".", 1)
-        suf = ("__" + rest.split("__", 1)[1]) if "__" in rest else ""
-        return pkg + suf
-    return pu
-
-
-def match_profile(label: str) -> str | None:
-    for p in PROFILES:
-        if label.endswith("-" + p):
-            return p
-    return None
-
-
 def scan(dirs: list[Path], since: str, lineup: list[dict]) -> dict:
-    latest = {}  # (key, profile, seed) -> (dir_name, info, res)
-    for root in dirs:
-        if not root.exists():
-            continue
-        for rp in sorted(root.rglob("result.json")):
-            d = rp.parent
-            if since and d.name[:len(since)] < since:
-                continue
-            rt = d / "run.txt"
-            if not rt.exists():
-                continue
-            info = parse_run_txt(rt)
-            if not info.get("netem_in"):
-                continue
-            prof = match_profile(info.get("label", ""))
-            if not prof:
-                continue
-            try:
-                res = json.loads(rp.read_text())
-            except Exception:
-                continue
-            if not res.get("shots"):
-                continue
-            k = netcode_key(info)
-            slot = (k, prof, info.get("seed", "1"))
-            prev = latest.get(slot)
-            if prev is None or d.name > prev[0]:
-                latest[slot] = (d.name, info, res)
-
+    latest = S.selected_runs(dirs, PROFILES, since, lineup)
     agg = defaultdict(lambda: {"runs": 0, "shots": 0, "unreg": 0, "head_shots": 0, "head_lost": 0, "pings": []})
-    for (k, prof, _seed), (_dn, _info, res) in latest.items():
+    for (k, prof), (_dn, _info, res) in latest.items():
         a = agg[(k, prof)]
         shots = int(res.get("shots") or 0)
         hits = min(int(res.get("hits") or 0), shots)
@@ -149,7 +89,7 @@ def scan(dirs: list[Path], since: str, lineup: list[dict]) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default=str(Path.home() / "netbench-results"))
+    ap.add_argument("--results", default=str(S.RESULTS))
     ap.add_argument("--html", default=str(HTML))
     ap.add_argument("--since", default="")
     ap.add_argument("--dry", action="store_true")
@@ -176,6 +116,8 @@ def main():
     if args.dry:
         return
 
+    if not data["total_runs"]:
+        sys.exit("No eligible std1 ingress data. Refusing to publish.")
     hp = Path(args.html)
     html = hp.read_text()
     block = (

@@ -58,7 +58,7 @@ def lie_pending_label(aim_lie: str, excluded: list[int]) -> str:
 
 def bench_version(pb: str | None) -> int:
     """TRUNetBench_t23 -> 23; unknown / missing -> 0 (older than any test)."""
-    m = re.search(r"_t(\d+)", pb or "")
+    m = re.fullmatch(r"TRUNetBench_t(\d+)", pb or "")
     return int(m.group(1)) if m else 0
 
 
@@ -178,8 +178,8 @@ def run_key(r: dict) -> str:
 
 def run_bench(r: dict) -> str:
     """Bench package of a status-feed run: r["bench"] (status.py, from run.txt pb=), else pb= of <dir>/run.txt."""
-    if r.get("bench"):
-        return str(r["bench"])
+    if r.get("bench") or r.get("pb"):
+        return str(r.get("bench") or r["pb"])
     d = r.get("dir")
     if d:
         try:
@@ -191,10 +191,10 @@ def run_bench(r: dict) -> str:
     return ""
 
 
-def matches(r: dict, row: dict, secs: int) -> bool:
+def matches(r: dict, row: dict, secs: int, *, check_bench=True) -> bool:
     label = str(r.get("label", "")).split(" ")[0]
     # trust rows: only runs of a bench whose lie test means what today's does (LIE_MIN_BENCH)
-    if row["aim"].startswith("lie-") and not lie_bench_ok(row["aim"][4:], run_bench(r)):
+    if check_bench and row["aim"].startswith("lie-") and not lie_bench_ok(row["aim"][4:], run_bench(r)):
         return False
     return (label.endswith("-" + row["id"]) and r.get("aim") == row["aim"] and (r.get("netem") or "") == row["netem"]
             and (r.get("target") or "bot") == row["target"] and int(r.get("tick") or 90) == row["tick"]
@@ -204,21 +204,12 @@ def matches(r: dict, row: dict, secs: int) -> bool:
             and int(r.get("secs") or 0) == secs and ("seed" not in r or int(r["seed"]) == row["seed"]))
 
 
-def _parse_run_txt(p: Path) -> dict:
-    txt = p.read_text(errors="replace")
-    out = {}
-    for k in ("label", "mode", "aim", "secs", "seed", "tick", "pu", "pb", "weapon"):
-        m = re.search(rf"\b{k}=(\S+)", txt)
-        if m:
-            out[k] = m.group(1)
-    m = re.search(r"\bnetem=(.*?)\s+seed=", txt)
-    out["netem"] = m.group(1).strip() if m else ""
-    m = re.search(r"\bnetem_in=(.*?)(?:\s+target_in=|\n|$)", txt)
-    out["netem_in"] = m.group(1).strip() if m else ""
-    return out
+def parse_run_txt(p: Path) -> dict:
+    """run.sh writes space-separated key=value fields. Network profiles contain spaces."""
+    return dict(re.findall(r"(?:^|[ \t])(\w+)=(.*?)(?=[ \t]+\w+=|$)", p.read_text(errors="replace"), re.M))
 
 
-def _key_from_info(info: dict) -> str:
+def key_from_info(info: dict) -> str:
     if info.get("mode") == "stock" or not info.get("pu"):
         return "stock"
     pu = info["pu"]
@@ -229,57 +220,112 @@ def _key_from_info(info: dict) -> str:
     return pu
 
 
-def _scan_direct(suite: dict, results: Path, out: dict) -> None:
-    """Include direct disk runs (run.txt + result.json) for trust (lie-*) and inbound (in-*),
-    matching the exact rules of showcase-lie.py and showcase-ingress.py so ut-admin and /netcode/ agree.
-    Trust rows count Lightning Gun runs of a bench at least LIE_MIN_BENCH only (an older lie-high run is "missing")."""
-    by_id = {row["id"]: row for row in suite["rows"]}
-    lie_map = {k: f"lie-{k}-jit" for k in ("head", "high", "body", "wall") if f"lie-{k}-jit" in by_id}
-    in_ids = [rid for rid, row in by_id.items() if row["part"] == "inbound"]
-    if not (lie_map or in_ids) or not results.exists():
+def direct_runs(suite, dirs, ids, since=""):
+    """Read only manifest-matching disk runs. Yield obsolete benches too, for pending notices."""
+    rows = {r["id"]: r for r in suite["rows"] if r["id"] in ids}
+    if not rows:
         return
-    seen = {(k, rid, r["_when"]) for (k, rid), rs in out.items() for r in rs}
-    for d in sorted(results.iterdir()):
-        if not d.is_dir() or d.name == "sets":
+    for root in dirs:
+        excluded = set()
+        for status in (root / "sets").glob("*/status.json"):
+            try:
+                st = json.loads(status.read_text())
+            except (OSError, ValueError):
+                continue
+            if st.get("no_feed"):
+                excluded.update(Path(r["dir"]).name for r in st.get("runs", []) if r.get("dir"))
+        for rp in sorted(root.rglob("result.json")):
+            d = rp.parent
+            if d.name < since or d.name in excluded:
+                continue
+            try:
+                info = parse_run_txt(d / "run.txt")
+                # scen-lie-weapons uses a weapon-specific suffix for the same std1 LG seed.
+                # Only this alias is equivalent. Seed 2 remains a separate experiment.
+                label = re.sub(r"-lie-(body|high|head)-lg-s1$", r"-lie-\1-jit", info.get("label", ""))
+                info["label"] = label
+                rid = next((i for i in rows if label.endswith("-" + i)), None)
+                if not rid or info.get("mode") not in ("stock", "newnet"):
+                    continue
+                if info["mode"] == "newnet" and not info.get("pu"):
+                    continue
+                if not all(info.get(k) for k in ("seed", "tick", "weapon", "target", "map", "fps", "netspeed")):
+                    continue
+                if (info["map"], info["fps"], info["netspeed"]) != ("DM-Rankin", "120", "25000"):
+                    continue
+                if not matches(info, rows[rid], suite["secs"], check_bench=False):
+                    continue
+                res = json.loads(rp.read_text())
+            except (OSError, ValueError):
+                continue
+            if not isinstance(res, dict):
+                continue
+            if info["aim"].startswith("lie-") and res.get("aim_lie") != info["aim"][4:]:
+                continue
+            if info["aim"] == "move":
+                if not (res.get("smooth") or {}).get("secs"):
+                    continue
+            elif not res.get("shots"):
+                continue
+            if info["aim"] in ("body", "head") and res.get("hits") is None:
+                continue
+            if info["aim"] == "head" and (not res.get("head_shots") or res.get("head_lost_pct") is None):
+                continue
+            if info["aim"] == "miss" and res.get("ghost_pct") is None:
+                continue
+            yield key_from_info(info), rid, d, info, res
+
+
+def paired_lie(res):
+    """Only paired outcomes have a common denominator for the table and gap curve."""
+    bins = (res.get("w") or {}).get("lie_bins") or {}
+    if not isinstance(bins, dict) or not bins:
+        return False
+    for gap, b in bins.items():
+        if not gap.isdecimal() or not isinstance(b, dict):
+            return False
+        if not all(isinstance(b.get(k), int) for k in ("heads", "hits", "shots")):
+            return False
+        if not 0 <= b["heads"] <= b["hits"] <= b["shots"]:
+            return False
+    return 0 < sum(b["shots"] for b in bins.values()) <= res["shots"]
+
+
+def selected_runs(dirs, ids, since, lineup, old=None):
+    """Newest eligible std1 result per netcode and row, respecting the version cutoff."""
+    cutoffs = {n["key"]: n.get("since", "") for n in lineup}
+    latest = {}
+    for key, rid, d, info, res in direct_runs(load_suite(), dirs, ids, since):
+        if key not in cutoffs or d.name < cutoffs[key]:
             continue
-        rp, rt = d / "result.json", d / "run.txt"
-        if not (rp.is_file() and rt.is_file()):
-            continue
+        if info["aim"].startswith("lie-"):
+            test = res["aim_lie"]
+            if not lie_bench_ok(test, info.get("pb")):
+                if old is not None and info["weapon"] == "lg":
+                    old.setdefault((key, test), []).append(bench_version(info.get("pb")))
+                continue
+            if not paired_lie(res):
+                continue
+        slot = (key, rid)
+        if slot not in latest or d.name > latest[slot][0]:
+            latest[slot] = (d.name, info, res)
+    return latest
+
+
+def _scan_direct(suite: dict, results: Path, out: dict) -> None:
+    ids = {r["id"] for r in suite["rows"] if r["part"] in ("trust", "inbound")}
+    for key, rid, d, info, res in direct_runs(suite, [results], ids):
         when = d.name[:15]
-        # Fast-path filename filter before reading JSON
-        name = d.name
-        is_lie_cand = "-lie-" in name
-        in_rid = next((rid for rid in in_ids if name.endswith("-" + rid)), None)
-        if not (is_lie_cand or in_rid):
+        if info["aim"].startswith("lie-") and (not lie_bench_ok(res["aim_lie"], info.get("pb")) or not paired_lie(res)):
             continue
-        try:
-            res = json.loads(rp.read_text())
-        except (OSError, ValueError):
-            continue
-        info = _parse_run_txt(rt)
-        nk = _key_from_info(info)
-        rid = None
-        if in_rid and info.get("netem_in") and res.get("shots"):
-            rid = in_rid
-        elif (is_lie_cand and res.get("aim_lie") in lie_map and (info.get("weapon") or "lg") == "lg"
-              and lie_bench_ok(res["aim_lie"], info.get("pb"))):
-            rid = lie_map[res["aim_lie"]]
-        if rid and (nk, rid, when) not in seen:
-            seen.add((nk, rid, when))
-            out.setdefault((nk, rid), []).append({
-                "label": info.get("label", d.name),
-                "mode": info.get("mode", ""),
-                "aim": info.get("aim", ""),
-                "package": nk if nk != "stock" else "",
-                "dir": str(d),
-                "result": res,
-                "set_id": None,
-                "_when": when,
-            })
+        out.setdefault((key, rid), []).append({
+            **info, "package": key if key != "stock" else "", "dir": str(d), "result": res,
+            "set_id": None, "_when": when,
+        })
 
 
 def index(suite: dict, results: Path = RESULTS) -> dict:
-    """{(netcode key, row id): done runs of that row, oldest first} over every stored set + direct trust/inbound runs."""
+    """Lag and weapon rows from sets, trust and ingress from validated disk records, oldest first."""
     by_id = {row["id"]: row for row in suite["rows"]}
     out = {}
     for f in sorted((results / "sets").glob("*/status.json")):
@@ -287,11 +333,16 @@ def index(suite: dict, results: Path = RESULTS) -> dict:
             st = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
+        if st.get("no_feed"):
+            continue
         for r in st.get("runs", []):
             if not (isinstance(r, dict) and r.get("state") == "done" and isinstance(r.get("result"), dict)):
                 continue
             label = str(r.get("label", "")).split(" ")[0]
             rid = next((label[i + 1:] for i in range(len(label)) if label[i] == "-" and label[i + 1:] in by_id), None)
+            # Trust and ingress coverage must use the same validated disk records as the page.
+            if rid and by_id[rid]["part"] in ("trust", "inbound"):
+                continue
             if rid and matches(r, by_id[rid], suite["secs"]):
                 out.setdefault((run_key(r), rid), []).append({**r, "set_id": st.get("set_id"), "_when": Path(r.get("dir") or "").name[:15]})
     _scan_direct(suite, results, out)
