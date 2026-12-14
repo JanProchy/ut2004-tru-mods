@@ -1071,7 +1071,7 @@
               <th title="0–100 score (see formula below)">Score</th>
               <th id="rk-th-dmg" title="Damage lost: unregs plus headshots that only counted as body hits under outbound netem">Dmg lost</th>
               <th id="rk-th-net" title="Network resilience: combined damage lost under inbound/asymmetric jitter (~41–62 ms) and high ping (~100 &amp; ~150 ms)">Network</th>
-              <th id="rk-th-ghost" title="Ghost hits: honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span></th>
+              <th id="rk-th-ghost" title="Synthetic misses 2–30 UU outside the target counted as hits. The rate depends on this gap distribution.">Ghost <span class="nm-long">hits</span></th>
               <th id="rk-th-snaps" hidden title="Smoothness: server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span></th>
               <th id="rk-th-trust" title="Client trust 0–100: lying-client fake hits (headshot, beside, above, wallbang) accepted above Stock's rate, combined as a severity-weighted product; 100 = no excess over the fixed Stock references">Client trust</th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests with a winner in which this netcode has enough data and a 95% range (so the denominator differs per netcode). Preliminary, not in the score yet.">Tests won</th>
@@ -1107,8 +1107,8 @@
       <!-- Right Card: Animated Sankey Shot Flow -->
       <div class="card">
         <div class="card-head">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6"/><path d="M8.5 8.5 15.5 15.5"/></svg>Where 10,000 LG shots go</div>
-          <div class="card-sub">4,500 aimed at the head, 4,500 at the body, 1,000 just past the target.</div>
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6"/><path d="M8.5 8.5 15.5 15.5"/></svg>Projection for 10,000 LG shots</div>
+          <div class="card-sub">Illustrative mix using core rates. 4,500 head attempts, 4,500 body attempts and 1,000 synthetic misses 2–30 UU past the target.</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -1260,7 +1260,7 @@
       </div>
     </div>
 
-    <h3 class="section-h">Per scenario <small>the filters don't apply here</small></h3>
+    <h3 class="section-h">Per scenario <small>selected tick rate, all profiles</small></h3>
     <div class="card" style="margin-bottom: 16px;">
       <div class="card-head">
         <div class="card-title" id="dot-title">Behind the Best: Dropped Headshots</div>
@@ -1361,7 +1361,7 @@
         </table>
       </div>
       <div class="table-wrap" id="trust-wpn-wrap" hidden>
-        <div class="card-sub" style="margin:14px 0 6px"><b>Other weapons</b> (Shock Rifle, Sniper Rifle): same lies, same network. Shown for comparison only; the score and the columns above use the Lightning Gun.</div>
+        <div class="card-sub" style="margin:14px 0 6px"><b>Other weapons</b> use the same network. Shock and Classic Sniper test above and beside the target. Classic Sniper also tests headshots. Shown for comparison only; the score and the columns above use the Lightning Gun.</div>
         <table class="lb" id="trust-wpn-table">
           <thead>
             <tr>
@@ -1400,7 +1400,7 @@
             <div class="card-title-row">
               <div class="card-title">Trade-off: honest vs. fake headshots</div>
             </div>
-            <div class="card-sub">X: honest headshots dropped (lower = better). Y: fake headshots accepted (lower = safer). Bottom-left (0%, 0%) is ideal.</div>
+            <div class="card-sub">X: honest headshots dropped, pooled by shot over the 90 Hz core only (lower = better). Y: fake headshots accepted (lower = safer). Bottom-left (0%, 0%) is ideal.</div>
           </div>
           <div class="svg-wrap" id="trust-scatter-wrap" style="margin-top:auto"></div>
         </div>
@@ -1435,7 +1435,7 @@
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Why the server bound matters</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>Server-pose headshots</b> (WSUTComp, UTComp 1.8b, UTComp v20, NetcodePlus): the server checks the head position. A client-assisted time search can still affect body registration. UTComp v20 2.1.1 uses that search on the Lightning Gun and Shock primary.</li>
+            <li><b>Server-pose headshots</b> (WSUTComp, UTComp 1.8c, UTComp v20, NetcodePlus): the server checks the head position. A client-assisted time search can still affect body registration. UTComp v20 2.1.1 uses that search on the Lightning Gun and Shock primary.</li>
             <li><b>Bounded tolerance</b> (TRUnet): caps gains to a tight radius + server-side outlier flagging.</li>
             <li><b>Client hitreg</b> (F51): see the current fake headshot rate and sample size in the table above.</li>
           </ul>
@@ -1481,7 +1481,7 @@
           <tbody id="ing-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same netem profile), 240 s per run, added on top of the real ~17 ms symmetric path (~8.5 ms each way). Hover <b>ⓘ</b> in the header for the UP/DOWN network diagram, or any cell for 95% Wilson CI and measured ping.</div>
+      <div class="footnote">Lightning Gun, 90 Hz, scripted target on a second client (both shooter and target shaped with the same netem profile), 240 s per run, added on top of the real ~17 ms symmetric path (~8.5 ms each way). Hover <b>ⓘ</b> in the header for the UP/DOWN network diagram, or any cell for 95% Wilson CI and measured ping.</div>
     </div>
     </div>
 
@@ -1522,15 +1522,15 @@
           <tbody id="hp-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Lightning Gun, 90 Hz, live human target (both shooter and target shaped with the same symmetric netem profile), 240 s per run, added on top of the real ~17 ms path (~8.5 ms each way). 8 runs per netcode. Hover <b>ⓘ</b> in the header for the UP/DOWN diagram, or any cell for 95% CI and measured ping.</div>
+      <div class="footnote">Lightning Gun, 90 Hz, scripted target on a second client (both shooter and target shaped with the same symmetric netem profile), 240 s per run, added on top of the real ~17 ms path (~8.5 ms each way). 8 runs per netcode. Hover <b>ⓘ</b> in the header for the UP/DOWN diagram, or any cell for 95% CI and measured ping.</div>
     </div>
 
     <div class="card block">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title">Damage lost across ping tiers (~17 ms → ~150 ms)</div>
+          <div class="card-title">Body hits missed by the server across network profiles</div>
         </div>
-        <div class="card-sub">How hit registration degrades as RTT grows from clean link (~17 ms) to ~42 ms, ~100 ms, and ~150 ms.</div>
+        <div class="card-sub">Stationary shooter, live target, 90 Hz. Labels show nominal RTT. Legend values show the last measured profile.</div>
       </div>
       <div class="hp-curve-grid">
         <div>
@@ -1538,11 +1538,11 @@
           <div id="hp-curve-legend" style="display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:10px;margin-top:6px;border-top:1px solid var(--border);font-size:11.5px;color:#cbd5e1"></div>
         </div>
         <aside class="hp-explain">
-          <h4>Why the curves split into 3 bands</h4>
+          <h4>Reading the curves</h4>
           <ul>
-            <li><b>65–78% jump (UTComp 1.8b, UTComp v20, Stock):</b> classic UTComp works at ~42 ms outbound-only, but breaks down once <b>inbound</b> replication is also delayed and jittered (same drop appears at ~41 ms in Inbound &amp; Asym above). Stock has no lag compensation at all.</li>
-            <li><b>Flat 6–11% band (modern server-rewind forks):</b> WSUTComp, HexedNET, MiAHexedNET, NetcodePlus, and TUS keep <b>body unregs at 0–1.3%</b> even at 150 ms because their rewind history (200+ ms) covers the full RTT. Almost all remaining loss is <b>headshot drops</b> caused by bidirectional jitter on the small animated head bone.</li>
-            <li><b>Near 0% (F51 HitReg):</b> client-side hit registration trusts the shooter's screen regardless of ping — immune to latency, with the anti-cheat trade-off shown in <b>Client trust</b>.</li>
+            <li>Each point shows the percentage of body shots the server missed. Headshot loss contributes separately to the Network score.</li>
+            <li>The 42 ms profile adds outbound delay. The 100 and 150 ms profiles shape both directions. Jitter and packet loss also change, so the curve cannot isolate ping.</li>
+            <li>Each high-ping point comes from one connection. Shot intervals cannot show how much results vary between connections.</li>
           </ul>
           <div class="hp-gh">
             <span>Full netem setup, scripts &amp; raw methodology:</span>
@@ -1578,14 +1578,35 @@
           <div class="card-title">Studies</div>
           <div class="ctrl-group"><span class="pill gold" id="open-pill"></span></div>
         </div>
-        <div class="card-sub">Measured outside the standard suite and not part of the ranking. Until one is complete, the published numbers do not cover what it measures.</div>
+        <div class="card-sub">Studies are excluded from the ranking. The bars show data collection only. A complete study can still be inconclusive.</div>
       </div>
       <div class="table-wrap">
         <table class="lb ncl">
-          <thead><tr><th>Study</th><th>Why we measure it</th><th class="ncl-c-cov">Runs done</th><th class="ncl-c-st">Missing</th></tr></thead>
+          <thead><tr><th>Study</th><th>Scope and limitations</th><th class="ncl-c-cov">Runs done</th><th class="ncl-c-st">Collection</th></tr></thead>
           <tbody id="open-body"></tbody>
         </table>
       </div>
+    </div>
+
+    <div class="card block" id="tick-study" hidden>
+      <div class="card-head">
+        <div class="card-title-row">
+          <div class="card-title">90 Hz and 120 Hz on matched runs</div>
+          <select class="ctrl-select" id="tick-sample" aria-label="Tick study sample">
+            <option value="pilot">Pilot · 8 pairs</option>
+            <option value="core">Full core · 76 pairs</option>
+          </select>
+        </div>
+        <div class="card-sub" id="tick-summary"></div>
+        <div class="card-sub">Each cell reads 90 Hz → 120 Hz. Lower is better. The same package, game seeds and network profiles ran at both rates. Packet timing can differ. These observations do not establish a tick-rate effect.</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lb">
+          <thead><tr><th>Netcode</th><th>Pairs</th><th>Measured Hz</th><th>Damage lost</th><th>Ghost hits</th><th>Snaps/min</th></tr></thead>
+          <tbody id="tick-body"></tbody>
+        </table>
+      </div>
+      <div class="footnote">Counts below the rates show shots or observed minutes. Each scenario has equal weight. The separate 62 weapon tests count toward study coverage only.</div>
     </div>
 
     <div class="card block">
@@ -1604,13 +1625,13 @@
         <div class="spec-col" style="--sc:#34d399">
           <div class="spec-title">Strict server rewind</div>
           <div class="spec-games">Closest to: CS2 · Valorant</div>
-          <div class="spec-ncs"><span>Stock</span><span>TUS modes</span><span>MiA NewNet</span><span>UTComp v20 (except LG and Shock primary)</span></div>
+          <div class="spec-ncs"><span>Stock</span><span>TUS modes</span><span>UTComp v20 (except LG and Shock primary)</span></div>
           <p class="spec-desc">One check against the server’s own history, no client-broadened search (or no rewind on Stock). Client hit claims cannot widen the check, so fake hits stay tightly bounded even with AntiTCC off, but UE2.5’s simplified server pose drops ~25–35% of honest headshots under jitter. UTComp v20 does this on every hitscan weapon except the Lightning Gun and Shock primary.</p>
         </div>
         <div class="spec-col" style="--sc:#38bdf8">
           <div class="spec-title">Rewind + ±time search</div>
           <div class="spec-games">Closest to: Apex · Fortnite</div>
-          <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8b</span><span>NetcodePlus</span><span>HexedNET</span><span>UTComp v20 (LG + Shock primary)</span></div>
+          <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8c</span><span>MiAHexedNET</span><span>NetcodePlus</span><span>HexedNET</span><span>UTComp v20 (LG + Shock primary)</span></div>
           <p class="spec-desc">Searches nearby snapshots when the client and server disagree. The server still checks headshots against its own animation pose. On UTComp v20 2.1.1, the Lightning Gun and Shock primary retain the 1.8b-K4 search. Both ignore MaxHitscanRewind and rely on 350 ms of pawn history.</p>
         </div>
         <div class="spec-col" style="--sc:#fbbf24">
@@ -1725,17 +1746,17 @@ Only call a difference real when 95% confidence intervals do not overlap.</pre>
         <tr class="grp"><th colspan="2">What is measured</th></tr>
         <tr><th>Method</th><td>A scripted shooter fires at a moving target. The <b>client</b> logs every hit it saw on screen (<code>NBSHOT</code>), the <b>server</b> logs every hit and damage it actually counted (<code>NBHIT</code>). Comparing the two directly measures <b>unregs</b>, <b>dropped headshots</b> and <b>ghost hits</b>.</td></tr>
         <tr><th>Tests</th><td><b>Hitreg &amp; Move</b>: Lightning Gun hit registration and movement smoothness under ping, jitter, packet loss and dodging.<br><b>Client trust</b>: lying-client attacks (fake headshots, fake hits above/beside target, wallbangs).<br><b>Weapons</b>: all 22 fire modes: hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
-        <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
-        <tr><th>Score</th><td><b>0–100</b> from damage lost, network, ghost hits, smoothness and client trust on fixed scales (<b>0 = lower anchor</b>), weighted by an editorial preset (<b>Editorial v1 (opinion)</b> or <b>Equal</b>, see Results; rules in <code>tools/netbench/scoring.json</code>). Netcodes whose score ranges (95 %) overlap share a tier (<b>=N</b>); a netcode missing a weighted metric is listed as unranked.</td></tr>
+        <tr><th>Runs</th><td id="how-suite">Matched game scenarios and seeds. Network jitter and loss vary independently.</td></tr>
+        <tr><th>Score</th><td><b>0–100</b> from damage lost, network, ghost hits, smoothness and client trust on fixed scales (<b>0 = lower anchor</b>), weighted by an editorial preset (<b>Editorial v1 (opinion)</b> or <b>Equal</b>, see Results; rules in <code>tools/netbench/scoring.json</code>). Consecutive scores whose sensitivity ranges overlap the tier leader share a tier (<b>=N</b>); a netcode missing a weighted metric is listed as unranked.</td></tr>
         <tr class="grp"><th colspan="2">Test suite</th></tr>
         <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>165 four-minute scenarios</b> (~3.1 hours across 4 bench servers) with matched movement seeds and network profiles. Actual packet delays and target paths can vary.</td></tr>
-        <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links; measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag; measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
+        <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links; measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter samples gaps uniformly from 2–30 UU past the hitbox under lag; measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
         <tr><th>Weapons (62)</th><td><b>Hitscan</b> (Sniper, Shock, Minigun, Assault, Link beam, Shield): unreg %, dropped headshots, ghost hits, hit ratio.<br><b>Projectiles &amp; splash</b> (Shock ball, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer): projectile unreg %, combo registration %, feet/splash hits.<br><b>Mechanics</b>: self-knockback delay (Rocket/Flak/Shield jumps), knockback sync, Shield Gun blocking angle and Translocator teleport delay.</td></tr>
-        <tr><th>Confidence</th><td>Every percentage uses a <b>95 % Wilson interval</b> and every rate a <b>95 % Poisson interval</b>. A netcode only wins a test when its interval does not overlap the runner-up; overlapping intervals are marked as ties.</td></tr>
+        <tr><th>Uncertainty</th><td>Individual proportions use approximate Wilson ranges and snaps/min use Poisson ranges. Network averages component bounds. Score and trust ranges show sensitivity without guaranteed 95% coverage. Descriptive cells may lack intervals.</td></tr>
         <tr class="grp"><th colspan="2">Bench setup</th></tr>
         <tr><th>Version</th><td><b>OldUnreal 3374 Preview 23</b> on server and clients (includes the high-fps rubberbanding fix)</td></tr>
         <tr><th>Server</th><td><b>90 tick</b> (and <b>120 tick</b> suite) Deathmatch, only the netcode mutator (no 3SPN/TAM)</td></tr>
-        <tr><th>Clients</th><td>Unmodified Linux clients, <b>~250 fps</b> (measured; the online frame-rate cap stays at its 250 fps default), <b>netspeed 25000</b>, <b>~20 ms</b> base ping</td></tr>
+        <tr><th>Clients</th><td>Unmodified Linux clients, <b>~250 fps</b> (measured; the harness requests 120 fps), <b>netspeed 25000</b>, <b>~20 ms</b> base ping</td></tr>
         <tr><th>Network</th><td><b>clean</b> · <b>25 ± 8 ms</b> normal, 0.5 % loss · <b>30 ± 15 ms</b> Pareto, 1 % loss</td></tr>
         <tr><th>Settings</th><td>Netcode defaults. UTComp-based: <b>NetMoveDelta 0.011</b>, <b>new eye height on</b></td></tr>
         <tr><th>Conditions</th><td><b>Empty 1v1 DM server</b> (one shooter, one target), each netcode's own rewind cap (UTComp v20: <b>MaxHitscanRewind 0.125 s</b> for strict checks only, excluding Lightning Gun and Shock primary). Servers with other tick, rewind or player-count settings can differ.</td></tr>
@@ -1924,7 +1945,7 @@ const MOVES_LIKE = { TRUUTComp_t30: 'WSUTComp_V30', TRUUTComp_t32: 'WSUTComp_V30
 const ALL_RUNS = RAW.runs.map(r => ({
   nk: r[0], aim: r[1], netem: RAW.netems[r[2]], move: r[3], target: RAW.targets[r[4]],
   tick: r[5], set_id: r[6], shots: r[7], unreg_pct: r[8], head_shots: r[9],
-  head_lost_pct: r[10], ghost_pct: r[11], snaps: r[12], secs: r[13]
+  head_lost_pct: r[10], ghost_pct: r[11], snaps: r[12], secs: r[13], scenarioId: r[14], seed: r[15]
 }));
 
 const r2 = x => Math.round(x * 100) / 100;
@@ -1983,7 +2004,7 @@ const isHighPingRun = r => r.netem.includes('40ms') || r.netem.includes('65ms');
 
 const state = {
   tab: 'results',
-  fMove: 'all', fTarget: 'all', fNetem: 'all', fTick: 'all',
+  fMove: 'all', fTarget: 'all', fNetem: 'all', fTick: '90',
   weights: null,   // the Hitreg & Move tab's score weights: lagTabWeights() (scoring.json), set below SCORE-LIB
   barMetric: 'dmg', scenMetric: 'head', waveMetric: 'head',
   selectedNc: null, radialFocus: null, sankeyNc: null,
@@ -1993,11 +2014,24 @@ const ncHidden = new Set();
 
 const rankedLag = new Map((RAW.ranked_lag || []).map(([aim, netem, move, target, tick, count]) =>
   [scenKey({aim, netem, move, target, tick}), {aim, count}]));
+function selectedTickRuns() {
+  const runs = ALL_RUNS.filter(r => String(r.tick) === state.fTick && !ncHidden.has(r.nk));
+  if (state.fTick !== '120') return runs;
+  // A partial backfill must not add extra seeds to one package's interactive average.
+  const packages = new Set(runs.map(r => r.nk));
+  const byRow = new Map();
+  const id = r => r.scenarioId + '|' + r.seed;
+  for (const r of runs) {
+    if (!r.scenarioId || r.seed == null) continue;
+    if (!byRow.has(id(r))) byRow.set(id(r), new Set());
+    byRow.get(id(r)).add(r.nk);
+  }
+  return runs.filter(r => byRow.get(id(r))?.size === packages.size);
+}
 function getFilteredRuns(ignoreFilters = false) {
   // Exclude symmetric high-ping runs from GLOBAL_OVERVIEW (they have their own High ping column & weight in Results)
   if (ignoreFilters) return ALL_RUNS.filter(r => rankedLag.size ? rankedLag.has(scenKey(r)) : r.tick === 90 && !isHighPingRun(r));
-  return ALL_RUNS.filter(r => {
-    if (ncHidden.size && ncHidden.has(r.nk)) return false;
+  return selectedTickRuns().filter(r => {
     if (state.fMove !== 'all' && String(r.move) !== state.fMove) return false;
     if (state.fTarget === 'bot' && r.target !== 'bot') return false;
     if (state.fTarget === 'client' && r.target === 'bot') return false;
@@ -2006,7 +2040,6 @@ function getFilteredRuns(ignoreFilters = false) {
     if (state.fNetem === '40ms' && !r.netem.includes('40ms')) return false;
     if (state.fNetem === '65ms' && !r.netem.includes('65ms')) return false;
     if (state.fNetem === 'clean' && r.netem !== '') return false;
-    if (state.fTick !== 'all' && String(r.tick) !== state.fTick) return false;
     return true;
   });
 }
@@ -2420,11 +2453,13 @@ function drawSankeyFlow(dt) {
   ctx.clearRect(0, 0, W, H);
 
   const row = GLOBAL_OVERVIEW.rows.find(r => r.nk === state.sankeyNc) || GLOBAL_OVERVIEW.rows[0];
-  // Strictly disjoint accounting from body-only & head-only runs!
-  const bodyUnregPct = row.bodyUnreg ?? row.unreg ?? 0.09;
-  const headUnregPct = row.headUnreg ?? row.unreg ?? 0.09;
-  const headLostPct = row.head ?? 3.71;
-  const ghostPct = row.stats.ghost?.v ?? 0.76;
+  if (!row?.stats.dmg || row.bodyUnreg == null || row.headUnreg == null ||
+      row.head == null || row.stats.ghost?.v == null) {
+    document.getElementById('sankey-summary').textContent = 'Projection unavailable. Core measurements are incomplete.';
+    return;
+  }
+  const bodyUnregPct = row.bodyUnreg, headUnregPct = row.headUnreg;
+  const headLostPct = row.head, ghostPct = row.stats.ghost.v;
 
   // Body aim (4,500 shots)
   const bodyUnreg = Math.round(4500 * bodyUnregPct / 100);
@@ -2578,11 +2613,15 @@ function renderRadialAndSankeyControls() {
 
 function renderWaveforms() {
   const m = state.waveMetric;
-  const byScen = byScenario(ALL_RUNS, m);
+  const runs = selectedTickRuns();
+  const byScen = byScenario(runs, m);
   for (const o of byScen.values()) for (const [nk, a] of o.map) o.map.set(nk, (100 * a.k) / a.n);
-  const allNks = Object.keys(NETCODE_META);
+  const allNks = [...new Set(runs.map(r => r.nk))];
   const scens = [...byScen.entries()].filter(([, obj]) => allNks.every(nk => obj.map.has(nk)));
-  if (!scens.length) return;
+  if (!scens.length) {
+    document.getElementById('wave-wrap').textContent = 'No common scenarios at this tick rate.';
+    return;
+  }
 
   const W = 1240, H = 340, ml = 54, mr = 165, mt = 24, mb = 56;
   const pw = W - ml - mr, ph = H - mt - mb;
@@ -2739,6 +2778,10 @@ function flipTableRows(tbody, keyAttr, updateFn) {
 // ==================== RENDER OVERVIEW ====================
 function renderOverview() {
   const { rows, pooled } = computeOverview();
+  const shots = getFilteredRuns().reduce((sum, r) => sum + r.shots, 0);
+  document.getElementById('lg-intro').textContent = `${state.fTick} Hz · ${rows.length} netcodes · ${shots.toLocaleString('en-US')} shots with these filters. ` +
+    (state.fTick === '120' ? 'Exploratory study using rows and seeds shared by the measured packages. See Netcodes → Studies for matched pairs.' : 'The public ranking uses the fixed 90 Hz core.');
+  if (!rows.length) document.getElementById('nc-detail').textContent = 'No measurements for these filters.';
   document.getElementById('th-dmg').innerHTML = `Damage lost <small>×${state.weights.dmg} · ${pooled.dmg.common} scenarios</small>`;
   document.getElementById('th-ghost').innerHTML = `Ghost hits <small>×${state.weights.ghost} · ${pooled.ghost.common} scenarios</small>`;
   document.getElementById('th-snaps').innerHTML = `Smoothness <small>×${state.weights.snaps} · ${pooled.snaps.common} scenarios</small>`;
@@ -2753,6 +2796,7 @@ function renderOverview() {
         const s = r.stats[m];
         if (!s) return `<td class="met-cell"><span style="color:var(--text-faint);font-family:var(--mono);font-size:11px;">not measured</span></td>`;
         const low = s.n < (SPEC_M[m].min_n || 0) ? ` title="${esc(`Only n=${fmt(s.n)} ${SPEC_M[m].min_n_unit} with these filters, below min_n ${SPEC_M[m].min_n}: not scored`)}"` : '';
+        if (low) return `<td class="met-cell"${low}>${fmt(s.v)}${unit}<small>Below scoring minimum</small></td>`;
         const cls = s.win ? 'met-cell win' : (s.tie ? 'met-cell tie' : 'met-cell');
         const icon = s.win ? TROPHY_SVG : (s.tie ? '≈ ' : '');
         const from = s.from ? ` <span style="color:var(--cyan);font-size:9.5px;margin-left:4px;">(=${s.from})</span>` : '';
@@ -2782,7 +2826,7 @@ function renderOverview() {
         <span class="pill">Dmg lost: <b style="color:#fff">${sel.stats.dmg ? fmt(sel.stats.dmg.v) + '%' : '–'}</b></span>
         <span class="pill">Ghost: <b style="color:#fff">${sel.stats.ghost ? fmt(sel.stats.ghost.v) + '%' : '–'}</b></span>
         <span class="pill">Smooth: <b style="color:#fff">${sel.stats.snaps ? fmt(sel.stats.snaps.v) + '/min' : '–'}</b></span>
-        ${SRC[sel.nk] ? `<span class="pill">Data: ${esc(srcText(sel.nk))}</span>` : ''}
+        ${state.fTick === '120' ? '<span class="pill">120 Hz study · std1-120</span>' : SRC[sel.nk] ? `<span class="pill">Data: ${esc(srcText(sel.nk))}</span>` : ''}
       </div>
     `;
   }
@@ -2975,12 +3019,18 @@ function renderBars(rows) {
 function renderScenarios() {
   const m = state.scenMetric;
   document.getElementById('dot-title').textContent = `Behind the Best: ${{ head: 'Dropped Headshots', dmg: 'Damage Lost', unreg: 'Unreg', ghost: 'Ghost Hits' }[m]}`;
-  const byScen = byScenario(ALL_RUNS, m);
+  const runs = selectedTickRuns();
+  const byScen = byScenario(runs, m);
   for (const o of byScen.values()) for (const [nk, a] of o.map) o.map.set(nk, { v: (100 * a.k) / a.n, ci: wilson(a.k, a.n), n: a.n });
-  const allNks = Object.keys(NETCODE_META);
+  const allNks = [...new Set(runs.map(r => r.nk))];
   const scens = [...byScen.entries()].filter(([, obj]) => allNks.every(nk => obj.map.has(nk)));
   document.getElementById('scen-count-pill').textContent = `${scens.length} compared scenarios`;
 
+  if (!scens.length) {
+    document.getElementById('dotplot-wrap').textContent = 'No common scenarios at this tick rate.';
+    document.getElementById('scen-grid').innerHTML = '';
+    return;
+  }
   const ncStats = allNks.map(nk => {
     const diffs = []; let withinCI = 0, wins = 0, losses = 0;
     for (const [sk, obj] of scens) {
@@ -3579,7 +3629,7 @@ function renderWeapons() {
   document.getElementById('wp-runs').textContent = `${WEAPONS.runs} runs`;
   const pre = document.getElementById('wp-pre');
   pre.textContent = WEAPONS.suite ? 'standard benchmark' : 'preliminary';
-  pre.title = WEAPONS.suite ? 'The same tests and random seeds for every netcode' : 'Partial data: the standard benchmark is still being measured';
+  pre.title = WEAPONS.suite ? 'Same tests and game seeds. Network jitter and loss draws vary.' : 'Partial data: the standard benchmark is still being measured';
   document.getElementById('wp-gen').textContent = WEAPONS.generated ? `updated ${WEAPONS.generated}` : 'no data yet';
   document.getElementById('wp-weapon').innerHTML = `<button class="btn-chip${g ? '' : ' active'}" data-wpg="all" aria-pressed="${!g}">All weapons</button>`
     + groups.map(x => `<button class="btn-chip${x === g ? ' active' : ''}" data-wpg="${x.id}" aria-pressed="${x === g}">${esc(x.name)}</button>`).join('');
@@ -3814,7 +3864,7 @@ function renderResults() {
   }
   const T = wpTally(), wt = w && T.by[w.nk], lead = T.list[0];
   const stock = rows.find(r => r.nk === 'stock');
-  const shots = RAW.totalShots.toLocaleString('en-US');
+  const shots = getFilteredRuns(true).reduce((sum, r) => sum + r.shots, 0).toLocaleString('en-US');
 
   const heroEl = document.getElementById('winner-hero');
   heroEl.hidden = !w;
@@ -3836,7 +3886,7 @@ function renderResults() {
       </div>
       <div class="wh-stats">
         ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, `${modeTag}${w.dispRange ? ` · sensitivity range ${fmtScore(w.dispRange[0])}–${fmtScore(w.dispRange[1])}` : ''}`, '#34d399')}
-        ${tile('lg', 'Dmg lost', fmtPct(w.stats.dmg?.v), 'Lightning Gun damage lost to unregs')}
+        ${tile('lg', 'Dmg lost', fmtPct(w.stats.dmg?.v), 'Lightning Gun damage lost to misses and downgraded headshots')}
         ${tile('network', 'Network', w.net.complete ? fmtPct(w.net.value) : '–', 'Combined inbound & high-ping damage lost')}
         ${tile('trust', 'Client trust', w.tr.complete ? `${Math.round(w.tr.points)}<small>/100</small>` : '–', 'Lying-client tests: 100 = no excess over the historical Stock references', trColor(w.tr.complete ? w.tr.points : null))}
         ${wt && wt.tests
@@ -3844,7 +3894,7 @@ function renderResults() {
           : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', 'Weapon runs done')}
       </div>
       <div class="wh-foot">
-        <span>${shots} LG shots · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots · ${(typeof HIGHPING !== 'undefined' && HIGHPING.total_shots) || 0} high-ping shots</span>
+        <span>${shots} core LG shots · ${WEAPONS.runs} weapon runs · ${(typeof LIE !== 'undefined' && LIE.total_shots) || 0} lying-client shots · ${(typeof HIGHPING !== 'undefined' && HIGHPING.total_shots) || 0} high-ping shots</span>
         <span>Updated ${esc(pageUpdated())}</span>
       </div>`;
   }
@@ -4079,18 +4129,42 @@ function openShown() {
     return { m, done, total, missing, count: per.length };
   }).filter(x => x.total);
 }
+function renderTickStudy() {
+  const study = OPEN.find(m => m.name === 'std1-120');
+  const scope = document.getElementById('tick-sample').value;
+  const rows = NC_LIST.map(n => [n, study?.netcodes?.[n.key]?.paired?.[scope]]);
+  const card = document.getElementById('tick-study');
+  card.hidden = !rows.some(([, p]) => p);
+  if (card.hidden) return;
+  const ready = rows.filter(([, p]) => p?.['90'] && p['120']).length;
+  document.getElementById('tick-summary').textContent = `${ready} of ${rows.length} netcodes complete. ` +
+    (scope === 'pilot' ? 'One game seed per scenario. The pilot is exploratory and has less than ten minutes of movement per tick rate.' :
+      'Four game seeds per shot scenario and eight per movement scenario. Partial sets have no summary.');
+  document.getElementById('tick-body').innerHTML = rows.map(([n, p]) => {
+    const label = `<td>${esc(n.name)}<br><small>${esc(n.version || '')}</small></td><td>${p ? p.matched + '/' + p.required : '–'}</td>`;
+    if (!p?.['90'] || !p['120']) return `<tr>${label}<td colspan="4">Awaiting matched runs</td></tr>`;
+    const a = p['90'], b = p['120'];
+    const cell = m => {
+      const unit = m === 'snaps' ? '' : '%';
+      return `<td>${a[m].value.toFixed(2)}${unit} → ${b[m].value.toFixed(2)}${unit}<br><small>${a[m].n} → ${b[m].n} ${unit ? 'shots' : 'min'}</small></td>`;
+    };
+    return `<tr>${label}<td>${a.tick} → ${b.tick}</td>${cell('dmg')}${cell('ghost')}${cell('snaps')}</tr>`;
+  }).join('');
+}
+document.getElementById('tick-sample').addEventListener('change', renderTickStudy);
 function renderOpenNotes() {
+  renderTickStudy();
   const shown = openShown();
   const card = document.getElementById('open-card');
   if (card) {
     const open = shown.filter(x => x.done < x.total);
     card.hidden = !shown.length;
-    document.getElementById('open-pill').textContent = open.length ? `${open.length} in progress` : 'all complete';
+    document.getElementById('open-pill').textContent = open.length ? `${open.length} in progress` : 'collection complete';
     document.getElementById('open-body').innerHTML = shown.map(({ m, done, total, missing, count }) => `<tr>
       <td><b>${esc(m.title)}</b></td>
       <td><small>${esc(m.why || '')}</small></td>
       <td><div class="ncl-cov open"><div class="track"><div class="fill" style="width:${Math.round(100 * done / total)}%;background:#fbbf24"></div></div>${done}/${total}</div></td>
-      <td>${done >= total ? '<span class="pill live">complete</span>'
+      <td>${done >= total ? '<span class="pill">collected</span>'
         : missing.length > 4 ? `<small title="${esc(missing.join(', '))}">${missing.length} of ${count} netcodes</small>`
         : `<small>${missing.map(esc).join(', ')}</small>`}</td></tr>`).join('');
   }
@@ -4287,14 +4361,17 @@ function renderTrustScatter(ncs, keys) {
   const wrap = document.getElementById('trust-scatter-wrap');
   const leg = document.getElementById('trust-legend');
   const pts = [];
+  const core = getFilteredRuns(true);
   for (const k of keys) {
-    if (!ncs[k].head) continue;
-    const hRuns = (RAW.runs || []).filter(r => r[0] === k && r[1] === 'head' && r[10] != null);
-    if (!hRuns.length) continue;
-    const tot = hRuns.reduce((s, r) => s + (r[9] || 0), 0);
-    const lost = hRuns.reduce((s, r) => s + ((r[9] || 0) * (r[10] || 0) / 100), 0);
+    const test = ncs[k].head;
+    if (test?.rate == null || test.shots < SPEC_M.trust.min_n) continue;
+    const heads = core.filter(r => r.nk === k && r.aim === 'head' && r.head_lost_pct != null && r.head_shots > 0);
+    if ([...rankedLag].some(([key, spec]) => spec.aim === 'head' &&
+        heads.filter(r => scenKey(r) === key).length !== spec.count)) continue;
+    const tot = heads.reduce((sum, r) => sum + r.head_shots, 0);
     if (!tot) continue;
-    pts.push({ k, m: trustMeta(k), x: 100 * lost / tot, y: ncs[k].head.rate });
+    const lost = heads.reduce((sum, r) => sum + r.head_shots * r.head_lost_pct, 0);
+    pts.push({ k, m: trustMeta(k), x: lost / tot, y: test.rate, honest: tot, attempts: test.shots });
   }
   if (!pts.length) {
     wrap.innerHTML = '<div style="opacity:.6;padding:18px;text-align:center">Run lie-head on netcodes with Hitreg &amp; Move headshot data to populate this chart.</div>';
@@ -4328,7 +4405,7 @@ function renderTrustScatter(ncs, keys) {
   const placed = [];
   pts.forEach(p => {
     const px = xPos(p.x), py = yPos(p.y);
-    svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${p.m.color}" stroke="#0b0f17" stroke-width="1.5"><title>${p.m.name}: ${p.x.toFixed(1)}% honest headshots dropped, ${p.y.toFixed(1)}% fake headshots accepted</title></circle>`;
+    svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${p.m.color}" stroke="#0b0f17" stroke-width="1.5"><title>${p.m.name}: ${p.x.toFixed(1)}% honest headshots dropped (n=${p.honest}), ${p.y.toFixed(1)}% fake headshots accepted (n=${p.attempts})</title></circle>`;
     const crowded = pts.some(o => o !== p && Math.abs(xPos(o.x) - px) < 55 && Math.abs(yPos(o.y) - py) < 20)
       || placed.some(([ox, oy]) => Math.abs(ox - px) < 70 && Math.abs(oy - py) < 16);
     if (!crowded) {
@@ -4363,11 +4440,14 @@ function ingTone(v, isHead) {
   if (v <= 10) return 'color:#fbbf24;font-weight:600';
   return 'color:#f87171;font-weight:700';
 }
+function visibleShots(keys, rows) {
+  return keys.reduce((sum, k) => sum + Object.values(rows[k]).reduce((n, cell) => n + (cell.shots || 0), 0), 0);
+}
 function renderIngress() {
   const ncs = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes : {};
   const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
   const pill = document.getElementById('ing-summary-pill');
-  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${INGRESS.total_shots || 0} shots` : 'runs in progress';
+  if (pill) pill.textContent = keys.length ? `${keys.length} netcode${keys.length === 1 ? '' : 's'} · ${visibleShots(keys, ncs)} shots` : 'runs in progress';
 
   const tb = document.getElementById('ing-body');
   if (!keys.length) {
@@ -4375,13 +4455,7 @@ function renderIngress() {
     return;
   }
 
-  const egBase = k => {
-    const rs = (RAW.runs || []).filter(r => r[0] === k && r[1] === 'body' && r[2] === 1 && r[3] === 0 && r[4] === 1 && r[5] === 90 && r[8] != null);
-    if (!rs.length) return null;
-    const shots = rs.reduce((a, r) => a + r[7], 0);
-    const unreg = rs.reduce((a, r) => a + r[7] * r[8] / 100, 0);
-    return shots ? 100 * unreg / shots : null;
-  };
+  const egBase = k => baseBody(k, 1);
   const cell = (row, pid, head, grp, start) => {
     const cls = `grp-${grp}${start ? ' grp-start' : ''}`;
     const e = row[pid];
@@ -4415,21 +4489,19 @@ function renderIngress() {
   }).join('');
 }
 
-// one ping tier's damage lost for the ping-tier chart: mean of body unreg % and head (unreg % + headshots lost %) / 2
-// (the score uses networkOf, which also requires min_n shots per entry)
-function highpingTierDmg(row, tier) {
-  if (!row) return null;
-  const vals = [];
-  const b = row['body' + tier], h = row['head' + tier];
-  if (b && b.unreg != null) vals.push(b.unreg);
-  if (h && h.unreg != null && h.hl != null) vals.push(0.5 * (h.unreg + h.hl));
-  return vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : null;
+// Match the live-target, stationary body trials at the two higher tiers.
+function baseBody(k, netemIdx) {
+  const rs = getFilteredRuns(true).filter(r => r.nk === k && r.aim === 'body' && !r.move &&
+    r.tick === 90 && r.target === (netemIdx ? RAW.netems[netemIdx] : 'none') &&
+    r.netem === RAW.netems[netemIdx] && r.unreg_pct != null);
+  const shots = rs.reduce((a, r) => a + r.shots, 0);
+  return shots ? rs.reduce((a, r) => a + r.shots * r.unreg_pct, 0) / shots : null;
 }
 function renderHighPing() {
   const ncs = (typeof HIGHPING !== 'undefined' && HIGHPING && HIGHPING.netcodes) ? HIGHPING.netcodes : {};
   const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
   const pill = document.getElementById('hp-summary-pill');
-  if (pill) pill.textContent = keys.length ? `${keys.length} netcodes · ${(HIGHPING.total_shots || 0).toLocaleString('en-US')} shots` : 'runs in progress';
+  if (pill) pill.textContent = keys.length ? `${keys.length} netcode${keys.length === 1 ? '' : 's'} · ${visibleShots(keys, ncs).toLocaleString('en-US')} shots` : 'runs in progress';
 
   const tb = document.getElementById('hp-body');
   const curveEl = document.getElementById('hp-curve-wrap');
@@ -4439,13 +4511,6 @@ function renderHighPing() {
     return;
   }
 
-  const baseBody = (k, netemIdx) => {
-    const rs = (RAW.runs || []).filter(r => r[0] === k && r[1] === 'body' && r[2] === netemIdx && r[3] === 0 && r[5] === 90 && r[8] != null);
-    if (!rs.length) return null;
-    const shots = rs.reduce((a, r) => a + r[7], 0);
-    const unreg = rs.reduce((a, r) => a + r[7] * r[8] / 100, 0);
-    return shots ? 100 * unreg / shots : null;
-  };
   const cellPct = (e, field, ciField, head, grp, start) => {
     const cls = `grp-${grp}${start ? ' grp-start' : ''}`;
     if (!e || e[field] == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
@@ -4500,8 +4565,8 @@ function renderHighPing() {
       const pts = [
         [17, baseBody(k, 0)],
         [42, baseBody(k, 1)],
-        [100, highpingTierDmg(row, '100')],
-        [150, highpingTierDmg(row, '150')],
+        [100, row.body100?.unreg],
+        [150, row.body150?.unreg],
       ].filter(([, y]) => y != null);
       return { k, name: m.short || m.name, color: m.color, pts };
     }).filter(s => s.pts.length >= 2);
@@ -4523,7 +4588,7 @@ function renderHighPing() {
       const d = s.pts.map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
       svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-opacity=".9"/>`;
       for (const [x, y] of s.pts) {
-        svg += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="3.6" fill="${s.color}"><title>${esc(s.name)} @ ~${x} ms: ${y.toFixed(1)}% dmg lost</title></circle>`;
+        svg += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="3.6" fill="${s.color}"><title>${esc(s.name)} @ ~${x} ms: ${y.toFixed(1)}% body unregistered</title></circle>`;
       }
     }
     svg += '</svg>';
@@ -4532,7 +4597,7 @@ function renderHighPing() {
       const sorted = [...series].sort((a, b) => a.pts[a.pts.length - 1][1] - b.pts[b.pts.length - 1][1]);
       legEl.innerHTML = sorted.map(s => {
         const last = s.pts[s.pts.length - 1];
-        return `<span style="display:inline-flex;align-items:center;gap:5px"><span class="nc-dot" style="background:${s.color};width:8px;height:8px"></span>${esc(s.name)} <span style="color:#64748b;font-family:var(--mono);font-size:10.5px">(${last[1].toFixed(1)}%)</span></span>`;
+        return `<span style="display:inline-flex;align-items:center;gap:5px"><span class="nc-dot" style="background:${s.color};width:8px;height:8px"></span>${esc(s.name)} <span style="color:#64748b;font-family:var(--mono);font-size:10.5px">(${last[1].toFixed(1)}% at ~${last[0]} ms)</span></span>`;
       }).join('');
     }
   }
@@ -4680,7 +4745,7 @@ for (const secId of ['sec-inbound', 'sec-highping']) {
   };
   const rerenderActive = () => {
     syncButtons();
-    if (state.tab === 'lg') { renderOverview(); renderScenarios(); }
+    if (state.tab === 'lg') { renderOverview(); renderScenarios(); renderWaveforms(); }
     else if (state.tab === 'weapons') renderWeapons();
     else if (state.tab === 'trust') renderTrust();
     else if (state.tab === 'network') { renderIngress(); renderHighPing(); }
@@ -4764,12 +4829,12 @@ const PAGE_DOCS = {
         '<b>Repeatability:</b> every netcode runs the exact same 165 scenarios (240 seconds each, identical random movement seeds and weapon profiles) so results compare run-for-run.'
       ]},
       { h: 'How the 0–100 score is calculated', ul: [
-        '<b>Each metric → 0–100 pts on a fixed scale:</b> <code>100</code> = ideal (nothing lost, no ghost hits, no fake hits accepted above Stock), <code>0</code> = the Stock UT2004 value, written into <code>scoring.json</code> as numbers, so adding or hiding a netcode never moves another one\'s points. Smoothness uses an absolute snaps/min scale (0/min = 100, 100/min = 0).',
+        '<b>Fixed scales:</b> Damage, network and ghost hits use historical Stock references for zero points. Trust starts at 100 and penalizes excess over four Stock rates. Smoothness uses 0 snaps/min for 100 points and 100/min for zero.',
         `<b>${SCORING.presets[SCORING.default_preset].label}:</b> ${Object.entries(SCORING.presets[SCORING.default_preset].weights).map(([m, w]) => `${SPEC_M[m].label} ×${w}`).join(', ')}. The weights are an opinion, not a measurement; switch to <b>${SCORING.presets.equal.label}</b> or <b>Custom</b> at the top of the table.`,
         '<b>Exploit penalty mode:</b> toggle between <i>Incl. exploit penalty</i> (competitive default) and <i>Honest clients only</i> (sets the Client trust weight to 0).',
         '<b>Ties and gaps:</b> netcodes whose score ranges overlap the tier leader\'s share its tier (<b>=N</b>); a netcode missing a weighted metric is unranked, never scored on fewer metrics.'
       ]},
-      { h: 'Statistical rigor', p: 'Every percentage uses 95% Wilson confidence intervals (and Poisson intervals for snaps/min), widened by measured run-to-run overdispersion (<code>φ</code>) so random burst noise is never mistaken for a real netcode difference.' }
+      { h: 'Uncertainty', p: 'Core rates use approximate 95% ranges widened for observed run variation. Composite and trust ranges show sensitivity. A single connection cannot measure between-join variation.' }
     ]
   },
   lg: {
@@ -4779,11 +4844,11 @@ const PAGE_DOCS = {
         '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; every server hit and rewind decision is logged.',
         '<b>Shooter client (Docker, home):</b> connects over the real ~17 ms path with <code>tc netem</code> shaping, tracks the target\'s body or animated head bone each frame, and fires only when its own local client trace hits.',
         '<b>Target:</b> either a <b>live second UT2004 client</b> (<code>BenchTarget</code> in its own Docker container with the same netem profile) or a scripted server-side bot (<code>NBTarget</code>), both executing deterministic seeded strafe/dodge/jump patterns.',
-        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per hit scenario and 8 seeds per movement scenario.'
+        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. High-ping profiles each use one connection.'
       ]},
       { h: 'What each metric measures', ul: [
         '<b>Damage lost (%):</b> honest client-seen hits that the server failed to register, plus headshots that the server downgraded to body hits.',
-        '<b>Ghost hits (%):</b> shots deliberately aimed just beside the target (a clean miss on the shooter\'s screen) that the server wrongly counted as hits.',
+        '<b>Ghost hits (%):</b> shots deliberately aimed 2–30 UU past the target (a clean miss on the shooter\'s screen) that the server wrongly counted as hits.',
         '<b>Smoothness (snaps/min):</b> in movement runs, a second client runs scripted TAM dodge/strafe combos while an observer client counts visible position corrections ≥ 10 UU per minute.',
         '<b>Shooter movement:</b> in moving-shooter scenarios, <code>NBMoveInteraction</code> drives continuous strafing and dodging through real client prediction and <code>ServerMove</code> RPCs.'
       ]},
@@ -4826,7 +4891,7 @@ const PAGE_DOCS = {
       { h: 'Why outbound-only shaping isn\'t enough', p: 'On a real internet connection, packets experience latency, jitter, and loss in <b>both</b> directions. Outbound-only shaping delays your shots to the server while enemy positions arrive cleanly. Here we shape <b>both directions</b> inside each client Docker container: <b>UP</b> (shots &amp; movement) via <code>eth0</code> egress netem, and <b>DOWN</b> (enemy position replication) via <code>ifb0</code> ingress netem, on top of the real ~17 ms home-to-netcup path (~8.5 ms each way).' },
       { h: 'Setup', ul: [
         '<b>Server:</b> netcup VPS at 90 Hz (Lightning Gun, 240 s per run).',
-        '<b>Both players shaped:</b> shooter (<code>Bench</code>) and live human target (<code>BenchTarget</code>) run in separate Docker containers, both shaped with the exact same UP/DOWN netem profile.'
+        '<b>Both players shaped:</b> shooter (<code>Bench</code>) and scripted target on a second client (<code>BenchTarget</code>) run in separate Docker containers, both shaped with the exact same UP/DOWN netem profile.'
       ]},
       { h: 'Inbound &amp; Asymmetric profiles (~41–62 ms RTT)', ul: [
         '<b>1. Egress (baseline):</b> +25±8 ms, 0.5% loss UP / clean DOWN (~42 ms RTT).',
@@ -4835,7 +4900,7 @@ const PAGE_DOCS = {
       ]},
       { h: 'High Ping profiles (~100 ms &amp; ~150 ms RTT)', ul: [
         '<b>~100 ms sym:</b> +40±6 ms, 0.25% loss UP &amp; DOWN (~97 ms RTT) — distant EU / cross-region links.',
-        '<b>~150 ms sym:</b> +65±8 ms, 0.25% loss UP &amp; DOWN (~147 ms RTT) — transatlantic play, exposing server history-buffer limits and rewind caps (typically 120–200 ms).',
+        '<b>~150 ms sym:</b> +65±8 ms, 0.25% loss UP &amp; DOWN (~147 ms RTT) — transatlantic play, results can depend on connection state as well as history length.',
         '<b>Measured at both tiers:</b> body unreg, headshot drop, ghost hits on near misses, and movement snaps/min. Hover any <b>ⓘ</b> header badge for its UP/DOWN packet diagram.'
       ]}
     ]
@@ -4850,7 +4915,7 @@ const PAGE_DOCS = {
       { h: 'What each coverage bar counts', ul: [
         '<b>Hitreg (76):</b> core Lightning Gun hitreg (body, head, near miss, still &amp; moving shooter, bot &amp; live client) and movement smoothness at 90 Hz.',
         '<b>Weapons (62):</b> all 15 weapons / 22 fire modes under jitter and bursty-loss links.',
-        '<b>Trust (14):</b> the 4 lying-client server-validation scenarios with the Lightning Gun, plus the same lies with the Shock Rifle and Sniper Rifle (2 seeds each; shown in the Other weapons table, not in the score).',
+        '<b>Trust (14):</b> four Lightning Gun tests plus two seeds each for Shock (above, beside) and Classic Sniper (above, beside, head). Only Lightning Gun affects the score.',
         '<b>Network (13):</b> Inbound &amp; asym (5: symmetric &amp; asymmetric bidirectional jitter and constant asymmetry) and High ping (8: symmetric ~100 ms and ~150 ms RTT, body, head, miss, move), the two halves of the Network tab.',
         '<b>Studies:</b> extra measurements outside the standard suite (e.g. the suite at 120 Hz, a netcode under other server settings). Not part of the ranking; listed under Studies with what is still missing.'
       ]},
@@ -5064,6 +5129,7 @@ document.getElementById('btn-fw').addEventListener('click', e => {
   document.getElementById(id).addEventListener('change', e => {
     state[{ 'f-move': 'fMove', 'f-target': 'fTarget', 'f-netem': 'fNetem', 'f-tick': 'fTick' }[id]] = e.target.value;
     renderOverview();
+    if (id === 'f-tick') { renderScenarios(); renderWaveforms(); }
   });
 });
 ['dmg', 'ghost', 'snaps'].forEach(k => {
@@ -5102,14 +5168,13 @@ document.getElementById('sl-tick').addEventListener('input', e => { unregSim.tic
 
 // Init
 {
-  const shots = RAW.totalShots.toLocaleString('en-US'), nLg = GLOBAL_OVERVIEW.rows.length;
   const ticks = [...new Set(ALL_RUNS.map(r => r.tick))].sort((a, b) => a - b);
   const ft = document.getElementById('f-tick');
-  ft.innerHTML = [`<option value="all">Tickrate: all (${ticks.join('+')} Hz)</option>`].concat(ticks.map(t => `<option value="${t}">${t} Hz</option>`)).join('');
+  ft.innerHTML = ticks.map(t => `<option value="${t}">${t} Hz${t === 120 ? ' study' : ''}</option>`).join('');
+  state.fTick = ft.value || '90';
   ft.hidden = ticks.length < 2;
   document.getElementById('meta-runs').textContent = `Which UT2004 netcode registers your hits best? · updated ${pageUpdated()}`;
-  document.getElementById('lg-intro').textContent = `Lightning Gun with ping, jitter, packet loss and dodging, at ${ticks.join(' and ')} Hz: ${shots} shots, ${nLg} netcodes.`;
-  if (SUITE) document.getElementById('how-suite').innerHTML = `<b>${+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)} runs × ${+SUITE.secs / 60} min</b> per netcode, same seeds for every netcode`;
+  if (SUITE) document.getElementById('how-suite').innerHTML = `<b>${+SUITE.lag + +SUITE.weapons + (+SUITE.trust || 4) + (+SUITE.inbound || 5)} runs × ${+SUITE.secs / 60} min</b> per netcode, matched game seeds, independent network randomness`;
 }
 renderScoreDocs();
 syncRkWeightInputs();

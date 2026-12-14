@@ -141,12 +141,32 @@ def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
     return [(args, env)]
 
 
+def review_plan(job: dict, parts: list, root: Path) -> tuple[Path, str] | None:
+    """Keep dated review batches in the admin feed and outside the publisher's archive."""
+    m = re.fullmatch(r"review-(fleet|network)-[0-9]{8}", job.get("set") or "")
+    if job["kind"] != "set" or not m:
+        return None
+    if not re.fullmatch(r"[a-f0-9]{8}", job["id"]) or job["secs"] != 240:
+        raise ValueError("review batches need a queue job ID and 240-second runs")
+    batch = m[1]
+    plan = root / job["id"]
+    out = plan / f"results-{batch}"
+    out.mkdir(parents=True, exist_ok=False)
+    for i, (args, env) in enumerate(parts, 1):
+        (plan / f"{batch}-{i}.txt").write_bytes(Path(args[-1]).read_bytes())
+        env.pop("NB_NO_FEED", None)
+        env.update(OUT=str(out), FPS="120", NETSPEED="25000")
+    return plan, batch
+
+
 def run_job(job: dict) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="netbench-job-") as tmp:
         procs = []
         # each part writes to its own file: with pipes read one after the other, the parts not read yet
         # filled their pipe and stopped (26. 10. 2026: parts 3 and 4 of "final" hung for hours)
-        for i, (args, env) in enumerate(commands(job, Path(tmp))):
+        parts = commands(job, Path(tmp))
+        review = review_plan(job, parts, Path.home() / "netbench-reviews")
+        for i, (args, env) in enumerate(parts):
             if i:
                 time.sleep(STAGGER)
             log = open(Path(tmp) / f"part-{i + 1}.log", "w+")
@@ -154,16 +174,29 @@ def run_job(job: dict) -> tuple[bool, str]:
         ok, details = True, []
         deadline = time.time() + 48 * 3600   # a whole set ("final" ~ 1 day with 4 parts)
         for k, (p, log) in enumerate(procs, 1):
-            try:
-                p.wait(timeout=max(1, deadline - time.time()))
-            except subprocess.TimeoutExpired:
-                p.kill()
-                p.wait()
+            while p.poll() is None:
+                try:
+                    p.wait(timeout=min(60, max(1, deadline - time.time())))
+                except subprocess.TimeoutExpired:
+                    if time.time() >= deadline:
+                        p.kill()
+                        p.wait()
+                        break
+                    try:
+                        call("/api/runner/ping", {"busy": []})
+                    except Exception as e:
+                        print(f"runner: heartbeat failed: {e}", file=sys.stderr, flush=True)
             log.seek(0)
             out = log.read()
             log.close()
             ok = ok and p.returncode == 0
             details.append((f"[{k}] " if len(procs) > 1 else "") + out.strip()[-300 // len(procs):])
+        if review:
+            plan, batch = review
+            result = subprocess.run([sys.executable, "-I", str(HERE / "check-staged.py"), str(plan), batch],
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(result.stdout, flush=True)
+            return ok and result.returncode == 0, result.stdout[:300]
         return ok, "\n".join(details)
 
 

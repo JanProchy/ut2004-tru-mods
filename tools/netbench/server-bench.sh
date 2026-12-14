@@ -114,6 +114,11 @@ chown ut2004:ut2004 "$T/System/BenchServer.ini"
 # the package's own config file: the variant's; one an earlier variant installed is removed (marker line)
 grep -qs "^; netbench variant" "$T/System/$PKG.ini" && rm -f "$T/System/$PKG.ini"
 [[ -n "$VINI" ]] && install -o ut2004 -g ut2004 -m 644 "$VINI" "$T/System/$PKG.ini"
+if [[ "$PKG" == UTCompv20 && -n "$VINI" ]]; then
+  # Capture the installed variant for each individual join.
+  grep '^MaxHitscanRewind=' "$T/System/$PKG.ini"
+  sha256sum "$T/System/$PKG.ini" "$T/System/$PKG.u"
+fi
 grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPackages not added (no AssaultBP line?)" >&2; exit 1; }
 
 MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"

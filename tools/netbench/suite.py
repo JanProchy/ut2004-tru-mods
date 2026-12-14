@@ -9,8 +9,8 @@
 
 NETCODE = lineup key or slug. Runs come from <results>/sets/*/status.json (default ~/netbench-results). A run counts for
 a row when it is done with a result, its label ends with -<row id>, its netcode is the lineup key (package as status.py
-stores it; mode stock = "stock") and aim, netem, target, tick, weapon and seconds equal the row's (seed too when the
-feed has it). The newest such run of each row is the one the page uses; a netcode's part is complete when every row
+stores it; mode stock = "stock") and aim, netem, target, tick, weapon, seconds and game seed match the row.
+Older feeds recover the seed from run.txt. The newest such run of each row is the one the page uses; a netcode's part is complete when every row
 of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a new version under the same key) leaves
 older runs out; until the new runs are complete the page keeps the previous complete set (part_runs).
 
@@ -214,7 +214,7 @@ def matches(r: dict, row: dict, secs: int, *, check_bench=True) -> bool:
             and (r.get("weapon") or "lg") == row["weapon"] and str(r.get("move") or "") == row["move"]
             and (r.get("netem_in") or "") == (row.get("netem_in") or "")
             and (r.get("target_in") or "") == (row.get("target_in") or "")
-            and int(r.get("secs") or 0) == secs and ("seed" not in r or int(r["seed"]) == row["seed"]))
+            and int(r.get("secs") or 0) == secs and str(r.get("seed")) == str(row["seed"]))
 
 
 def parse_run_txt(p: Path) -> dict:
@@ -340,22 +340,26 @@ def selected_runs(dirs, ids, since, lineup, old=None):
     return latest
 
 
-def _scan_direct(suite: dict, results: Path, out: dict) -> None:
-    ids = {r["id"] for r in suite["rows"] if r["part"] in ("trust", "inbound")}
+def direct_row(row):
+    return row["part"] in ("trust", "inbound") or (row["part"] == "lag" and bool(row.get("netem_in")))
+
+
+def _scan_direct(suite: dict, results: Path, out: dict, set_ids: dict) -> None:
+    ids = {r["id"] for r in suite["rows"] if direct_row(r)}
     for key, rid, d, info, res in direct_runs(suite, [results], ids):
         when = d.name[:15]
         if info["aim"].startswith("lie-") and (not lie_bench_ok(res["aim_lie"], info.get("pb")) or not paired_lie(res)):
             continue
         out.setdefault((key, rid), []).append({
             **info, "package": key if key != "stock" else "", "dir": str(d), "result": res,
-            "set_id": None, "_when": when,
+            "set_id": set_ids.get(d.name) or when, "_when": when, "scenario_id": rid, "seed": int(info["seed"]),
         })
 
 
 def index(suite: dict, results: Path = RESULTS) -> dict:
-    """Lag and weapon rows from sets, trust and ingress from validated disk records, oldest first."""
+    """Core lag and weapons from sets, trust and network from validated disk records, oldest first."""
     by_id = {row["id"]: row for row in suite["rows"]}
-    out = {}
+    out, set_ids = {}, {}
     for f in sorted((results / "sets").glob("*/status.json")):
         try:
             st = json.loads(f.read_text())
@@ -368,12 +372,20 @@ def index(suite: dict, results: Path = RESULTS) -> dict:
                 continue
             label = str(r.get("label", "")).split(" ")[0]
             rid = next((label[i + 1:] for i in range(len(label)) if label[i] == "-" and label[i + 1:] in by_id), None)
-            # Trust and ingress coverage must use the same validated disk records as the page.
-            if rid and by_id[rid]["part"] in ("trust", "inbound"):
+            # Match the raw records selected by the network and trust publishers.
+            if rid and direct_row(by_id[rid]):
+                set_ids[Path(r.get("dir") or "").name] = st.get("set_id")
                 continue
+            if rid and "seed" not in r:
+                # Old status feeds omitted the game seed. Recover it from the actual run.
+                try:
+                    seed = int(parse_run_txt(Path(r["dir"]) / "run.txt")["seed"])
+                except (KeyError, OSError, TypeError, ValueError):
+                    continue
+                r = {**r, "seed": seed}
             if rid and matches(r, by_id[rid], suite["secs"]):
-                out.setdefault((run_key(r), rid), []).append({**r, "set_id": st.get("set_id"), "_when": Path(r.get("dir") or "").name[:15]})
-    _scan_direct(suite, results, out)
+                out.setdefault((run_key(r), rid), []).append({**r, "scenario_id": rid, "set_id": st.get("set_id"), "_when": Path(r.get("dir") or "").name[:15]})
+    _scan_direct(suite, results, out, set_ids)
     for runs in out.values():
         runs.sort(key=lambda r: r["_when"])
     return out

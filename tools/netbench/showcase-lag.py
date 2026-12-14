@@ -10,7 +10,7 @@ outdated, until the new one is complete); the
 others keep the runs the page has (older data, RAW.src says which). Lineup netcodes without any runs are left out. RAW.lineup carries the names, colours
 and descriptions of lineup.json; RAW.netcodes lists every lineup netcode (author, version, suite coverage) for the
 Netcodes tab. Run tuple: [netcode, aim, netem index, shooter moves, target index, tick, set id,
-shots, unreg %, head shots, dropped head %, ghost %, snaps, measured seconds]."""
+shots, unreg %, head shots, dropped head %, ghost %, snaps, measured seconds, scenario id, game seed, shooter and target ingress, ping ms, observed fps]."""
 import json
 import re
 import sys
@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import suite as S  # noqa: E402
+import tick_study  # noqa: E402
 
 HTML = Path(__file__).resolve().parents[2] / "docs/netbench-showcase.html"
 RAW_RE = re.compile(r"^const RAW = (\{.*\});$", re.M)
@@ -37,7 +38,9 @@ def tuple_of(r: dict, raw: dict) -> list:
     return [S.run_key(r), r["aim"], ensure_idx(raw["netems"], r.get("netem") or ""), 1 if r.get("move") else 0,
             ensure_idx(raw["targets"], r.get("target") or "bot"), int(r.get("tick") or 90), r["set_id"],
             res.get("shots") or 0, None if move else res.get("unreg_pct"), res.get("head_shots") or 0, res.get("head_lost_pct"),
-            res.get("ghost_pct"), sm.get("snaps") if move else None, sm.get("secs") if move else None]
+            res.get("ghost_pct"), sm.get("snaps") if move else None, sm.get("secs") if move else None,
+            r.get("scenario_id"), r.get("seed"), r.get("netem_in") or "", r.get("target_in") or "",
+            res.get("ping_ms"), res.get("client_fps")]
 
 
 def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
@@ -56,7 +59,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]
     suite120 = S.load_suite("std1-120") if suite_name == "std1" and (S.HERE / "suite-std1-120.txt").exists() else None
     idx120 = S.index(suite120, results) if suite120 else {}
-    lag120 = [row["id"] for row in suite120["rows"] if row["part"] == "lag"] if suite120 else []
+    lag120 = {row["id"]: row for row in suite120["rows"] if row["part"] == "lag"} if suite120 else {}
     runs, src, log, tel_runs = [], {}, [], None
     for n in lineup:
         k = n["key"]
@@ -72,13 +75,14 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
                        f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
         else:
-            old = [[k, *t[1:]] for t in raw["runs"] if t[0] in (k, n.get("was"))]
+            old = [[k, *t[1:]] for t in raw["runs"] if t[0] in (k, n.get("was")) and t[5] == 90]
             runs += old
             sets = sorted({t[6] for t in old})
             src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
             log.append(f"{n['name']}: kept {len(old)} older runs ({cov[k]['lag']['done']}/{cov[k]['lag']['total']} of {suite['name']})")
-        if suite120:
-            rows120 = [r for rid in lag120 if (r := S.pick(idx120, n, rid))]
+        if suite120 and mine and which == "current":
+            rows120 = [S.pick(idx120, n, rid) for rid, row in lag120.items()
+                       if tick_study.matched_pair(row, idx, idx120, n)]
             if rows120:
                 runs += [[k, *tuple_of(r, raw)[1:]] for r in rows120]
                 log.append(f"  + {n['name']}: {len(rows120)} runs at 120 Hz (std1-120)")
@@ -104,6 +108,10 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw.pop("open", None)   # their name in pages of 2026-12-13
     raw["studies"] = S.studies(lineup, results) if suite_name == S.DEFAULT else []
     for m in raw["studies"]:
+        if m["name"] == "std1-120" and suite120:
+            for n in lineup:
+                if n["key"] in m["netcodes"] and not src[n["key"]].get("previous"):
+                    m["netcodes"][n["key"]]["paired"] = tick_study.compare(lag120, idx, idx120, n)
         log.append(f"study: {m['name']} {m['done']}/{m['runs']}")
     return raw, log
 

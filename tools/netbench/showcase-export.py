@@ -21,10 +21,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scoring  # noqa: E402
+from lag_metrics import counts_of  # noqa: E402
 
 PAGE_URL = "https://therealunreal.net/netcode/"
 RUN_COLS = ["netcode", "aim", "netem", "move", "target", "tick", "set_id", "shots", "unreg_pct", "head_shots",
-            "head_lost_pct", "ghost_pct", "snaps", "secs"]
+            "head_lost_pct", "ghost_pct", "snaps", "secs", "scenario_id", "seed", "netem_in", "target_in", "ping_ms", "client_fps"]
 MOVES_LIKE = {"TRUUTComp_t30": "WSUTComp_V30", "TRUUTComp_t32": "WSUTComp_V30", "TRUUTComp_t91": "WSUTComp_V30", "TRUUTComp_t92": "WSUTComp_V30"}
 SCHEMA_VERSION = 2
 LAG_KEYS = ("dmg", "ghost", "snaps")
@@ -32,7 +33,7 @@ TRUST_FIELDS = ("rate", "ci", "shots", "count", "runs", "ver", "bins", "attempts
 LAG_METRICS = {
     "dmg": ("Damage lost", "%", "share of the damage the shooter's client showed (hits, headshots) that the server didn't deal: "
             "unregistered hits plus headshots the server scored as body hits; body and head scenarios"),
-    "ghost": ("Ghost hits", "%", "shots beside the target (a miss on the shooter's screen) that the server counted as hits; near-miss scenarios"),
+    "ghost": ("Ghost hits", "%", "synthetic misses 2–30 UU past the target counted as hits; the rate depends on this gap distribution"),
     "snaps": ("Snaps per minute", "/min", "position corrections of the dodging target in the shooter's view (smoothness); move scenarios"),
 }
 WP_NETS = {"clean": "Clean link", "d25j8l0.5": "25±8 ms · 0.5% loss", "d30j15l1": "30±15 ms pareto · 1% loss"}
@@ -92,25 +93,6 @@ def lag_runs(raw: dict) -> list[dict]:
     for r in runs:
         r["netem"], r["target"] = raw["netems"][r["netem"]], raw["targets"][r["target"]]
     return runs
-
-
-def counts_of(r: dict, m: str):
-    if m == "snaps":
-        return (r["snaps"], r["secs"] / 60) if r["aim"] == "move" and r["secs"] else None
-    if m == "ghost":
-        return (r["ghost_pct"] * r["shots"] / 100, r["shots"]) if r["aim"] == "miss" and r["ghost_pct"] is not None and r["shots"] else None
-    if m == "dmg":
-        if r["aim"] not in ("body", "head") or r["unreg_pct"] is None or not r["shots"]:
-            return None
-        if r["aim"] == "head" and (r["head_shots"] != r["shots"] or r["head_lost_pct"] is None):
-            return None
-        h = r["head_shots"] if r["aim"] == "head" else 0
-        lost = (r["head_lost_pct"] or 0) * h / 100 if h else 0
-        # A dropped headshot loses half the intended damage, a total miss loses all.
-        # Express the loss in shot equivalents so one trial contributes one observation.
-        loss = r["unreg_pct"] * r["shots"] / 100 + lost
-        return loss * r["shots"] / (r["shots"] + h), r["shots"]
-    return None
 
 
 def scen_key(r: dict) -> tuple:
@@ -446,6 +428,7 @@ def provenance() -> dict:
     files = {"page": "../../docs/netbench-showcase.html", "scoring": "scoring.json", "exporter": "showcase-export.py",
              "lineup": "lineup.json", "suite": "suite-std1.txt", "lag_test": "showcase-lag.py", "weapons": "showcase-weapons.py",
              "weapon_metrics": "wmetrics.py", "client_trust": "showcase-lie.py", "inbound": "showcase-ingress.py",
+             "lag_metrics": "lag_metrics.py", "tick_study": "tick_study.py", "suite_120": "suite-std1-120.txt",
              "high_ping": "showcase-highping.py", "run": "run.sh", "server": "server-bench.sh"}
     return {"repo": "JanProchy/ut2004-tru-mods", "git_rev": git("rev-parse", "HEAD"),
             "dirty": None if git("rev-parse", "HEAD") is None else bool(git("status", "--porcelain", "--", ".", "../../docs/netbench-showcase.html")),
@@ -467,12 +450,14 @@ def bench_conditions(raw: dict, lineup: dict) -> dict:
     pkgs = {}
     try:
         txt = run_sh.read_text()
-        for aim, pat in (("lie", r"lie-eye\)\$ \]\]; then PBDEF=(\w+)"), ("weapons", r"knock\)\$ \]\]; then PBDEF=(\w+)"),
+        for aim, pat in (("lie-body", r"== lie-body \]\]; then PBDEF=(\w+)"),
+                         ("lie", r"lie-eye\)\$ \]\]; then PBDEF=(\w+)"), ("weapons", r"knock\)\$ \]\]; then PBDEF=(\w+)"),
                          ("move", r"== move \]\]; then PBDEF=(\w+)"), ("lg", r"else PBDEF=(\w+)")):
             m = re.search(pat, txt)
             pkgs[aim] = m.group(1) if m else None
     except OSError:
         pass
+    fps = [r[19] for r in raw.get("runs", []) if len(r) > 19 and r[19] is not None]
     ticks = Counter((r[1], r[5]) for r in raw.get("runs", []))
     rewind = {}
     for nk in lineup:
@@ -483,6 +468,8 @@ def bench_conditions(raw: dict, lineup: dict) -> dict:
         "map": grab("run.sh", r'MAP="\$\{8:-([^}]+)\}"'),
         "mode": grab("server-bench.sh", r"game=([\w.]+)"),
         "players": "1 shooter client vs 1 target (scripted bot or a second live client); smoothness runs: an observing client and a moving client; no other players, no bots",
+        "client_fps_cap_doc": "Requested setting only. See lag_test.runs[].client_fps for measured rates.",
+        "lag_client_fps_observed": {"min": min(fps), "max": max(fps), "runs": len(fps)} if fps else None,
         "client_fps_cap": int(grab("run.sh", r'FPS="\$\{FPS:-(\d+)\}"') or 0) or None,
         "client_netspeed": int(grab("run.sh", r'NETSPEED="\$\{NETSPEED:-(\d+)\}"') or 0) or None,
         "server_tick_hz": sorted({r[5] for r in raw.get("runs", [])}),
@@ -491,7 +478,7 @@ def bench_conditions(raw: dict, lineup: dict) -> dict:
         "max_hitscan_rewind": rewind,
         "max_hitscan_rewind_doc": "seconds, from the netcode's bench ini variant (tools/netbench/netcodes/<key>.ini); null = not set by the bench, the package's own default applies",
         "bench_packages": pkgs,
-        "bench_packages_doc": "run.sh defaults: TRUNetBench package per test kind (lg = Lightning Gun lag test, move = smoothness, weapons = other weapons and aims, lie = lying-client tests)",
+        "bench_packages_doc": "run.sh defaults: TRUNetBench package per test kind (lg = Lightning Gun lag test, move = smoothness, weapons = other weapons and aims, lie-body = lateral trials, lie = other lying-client tests)",
         "network": "Linux tc netem in the client container on top of a real ~17 ms route: outbound (eth0) for the lag test and weapons; outbound plus inbound (eth0 + ifb0) for the inbound/asymmetric and high-ping tests",
     }
 
@@ -614,9 +601,11 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
           "## How the benchmark works",
           "",
           "- Scripted players shoot scripted targets on a real UT2004 server (dedicated server + real game clients, bots move the pawns), the same way on every netcode.",
+          "- Ghost hits use scripted misses 2–30 UU past the target. Their frequency depends on this synthetic distribution.",
+          "- Each high-ping body or head profile uses one connection per netcode. Shot intervals omit between-connection variability.",
           "- The shooter's client logs what it saw (hits, damage, headshots), the server logs what it dealt. The difference: unregs, dropped headshots, ghost hits.",
           "- Network conditions are emulated with Linux netem on the shooter's (and sometimes the target's) link: clean (~17 ms), 25±8 ms with 0.5 % loss, 30±15 ms pareto with 1 % loss.",
-          f"- Same test for everyone: every netcode gets the same runs with the same random seeds (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
+          f"- Same test for everyone: game scenarios and game seeds match across netcodes. Network profiles match but jitter and loss draws vary independently (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
           "- Lag test: Lightning Gun with ping, jitter, packet loss and dodging. Ranked by a score (below).",
           "- Weapons: every weapon and fire mode, plus knockback, shield angle, combos and translocator. Per test: best / behind by the 95 % ranges, no score.",
           "- The lag test and the weapons use unmodified, honest clients. A lying client is tested separately (Client trust: fake headshot, fake hit beside / above the target, wallbang through a wall; see \"Client trust\" below) and is part of the score.",
@@ -734,6 +723,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.5": "std1-120 netcodes[key].paired.pilot and .core include matched/required counts. Complete samples have 90 and 120 metrics. n is shots or observed minutes for snaps.",
+                             "2.4": "Adds network_inputs, measured lag FPS, scenario IDs, game seeds, ingress, ping and lateral bench version.",
                              "2.3": "Scoring 1.5.0 adds client_trust.tests[t].stock_reference with stamp, seed, count and shots for the fixed Stock rate.",
                              "2.2": "Scoring 1.4.0: lag_test.ranked_lag rows [aim, netem, move, target, tick, repeats]. Damage n counts attempts. "
                                     "Trust cells include attempts, paired shots, sources and bins[gap] = [shots, count, rate, lo, hi]. "
@@ -748,13 +739,15 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                     "spec": spec},
         "rankings": {k: ranking_json(k) for k in spec["presets"]},
         "metrics_by_netcode": per,
+        "network_inputs": {name: {k: row for k, row in ((extra.get(block) or {}).get("netcodes") or {}).items() if k in lineup}
+                           for name, block in (("inbound", "INGRESS"), ("highping", "HIGHPING"))},
         "client_trust": {"tests": spec["metrics"]["trust"]["tests"], "formula": spec["metrics"]["trust"]["formula"],
                          "total_shots": (extra.get("LIE") or {}).get("total_shots"), "total_runs": (extra.get("LIE") or {}).get("total_runs"),
                          "netcodes": {nk: {**{t: {f: row[t].get(f) for f in TRUST_FIELDS}
                                               for t in spec["metrics"]["trust"]["tests"] if isinstance(row.get(t), dict)},
                                            **({"pending": row["pending"]} if row.get("pending") else {})}
                                       for nk, row in lie.items()},
-                         "other_weapons_doc": "the same lies with shock primary and the classic sniper (std1 rows lie-*-shock-s*, "
+                         "other_weapons_doc": "above and beside on Shock primary and Classic Sniper, plus head on Classic Sniper (std1 rows lie-*-shock-s*, "
                                               "lie-*-sniper-s*): {key: {weapon: {test: cell}}}; not part of the trust score",
                          "other_weapons": {nk: {w: {t: {f: c.get(f) for f in TRUST_FIELDS}
                                                     for t, c in tests.items() if isinstance(c, dict)}
@@ -780,7 +773,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                         for r in sorted(rows, key=lambda r: [x["netcode"] for x in ranks[ed_key]].index(r["nk"]))],
             "runs_fields": "one lag test run (Lightning Gun, suite run length) each: aim body / head / miss (shots beside the target) / move (smoothness); "
                            "netem = the shooter's emulated network ('' = clean, ~17 ms); move 1 = the shooter moves; target 'bot' = scripted bot, "
-                           "else a live client with that network ('none' = clean); tick = server Hz; shots; unreg_pct = % of the shooter's hits the server didn't register; "
+                           "else a live client with that network ('none' = clean); seed = game seed; netem_in / target_in = shooter / target ingress; "
+                           "ping_ms and client_fps are measured in game; tick = server Hz; shots; unreg_pct = % of the shooter's hits the server didn't register; "
                            "head_shots, head_lost_pct = headshots on the shooter's screen and the % the server didn't score as headshots; "
                            "ghost_pct = % of the miss shots the server counted as hits; snaps = target position corrections in the shooter's view over secs (move runs)",
             "runs": runs,
@@ -806,6 +800,29 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                       for g, keys in W.groups() for s in W.tests(keys)],
             "lag_test_marks": lag_test_marks(rows, W.nc, spec),
         }
+    for study in data["studies"]:
+        if study["name"] != "std1-120":
+            continue
+        md += ["## Matched 90 Hz and 120 Hz observations", "",
+               "Same package, scenarios and game seeds. Network draws and timing can differ. The pilot has one seed per scenario. "
+               "The core has four shot seeds and eight movement seeds. Each scenario weighs equally. "
+               "The 62 weapon tests are outside this comparison. These descriptive results do not affect the ranking.", ""]
+        for scope in ("pilot", "core"):
+            table = []
+            for key, study_row in study["netcodes"].items():
+                pair = study_row.get("paired", {}).get(scope)
+                if not pair:
+                    continue
+                count = f"{pair['matched']}/{pair['required']}"
+                for hz in ("90", "120"):
+                    if hz not in pair:
+                        table.append([nm(key), count, "pending", "-", "-", "-"])
+                        break
+                    obs = pair[hz]
+                    table.append([nm(key), count, obs["tick"], *[f"{obs[m]['value']:.2f} (n={obs[m]['n']})"
+                                  for m in ("dmg", "ghost", "snaps")]])
+            if table:
+                md += [f"### {scope.title()}", "", md_table(["Netcode", "Pairs", "Measured Hz", "Damage lost %", "Ghost %", "Snaps/min (n in minutes)"], table), ""]
     return "\n".join(md).rstrip() + "\n", data
 
 

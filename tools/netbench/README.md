@@ -15,7 +15,7 @@ Game version: server (`/opt/ut2004-bench*`) and clients (`~/ut2004-client*`) run
 - **Metrics**: `unreg` = client-seen hits minus server-registered hits; `head_lost` = client-seen headshots minus server headshots (95% Wilson CI). With NewNet, fork telemetry (`TRUNET`) logs the exact reason for every shot.
 - **Shooter movement (`MOVE=<seed>`)**: `NBMoveInteraction` drives `aStrafe` with dodges through normal client prediction and `ServerMove`.
 - **Movement smoothness (`aim=move`, bench t20+)**: a second client (`BenchTarget`) runs through all TAM movement maneuvers while an observer (`Bench`) measures position snaps (`>= 10 uu`, `NBSmooth` → `snaps_min`).
-- **Lying client (`aim=lie-*`, bench t22+)**: a run counts for a test only when its bench (`run.txt` `pb=`) is at least `LIE_MIN_BENCH` in `suite.py` (lie-body t24+ holds aim until server acknowledgement and shuffles both sides of each gap in blocks of 12, lie-high t23+: under t22 the target could jump). Older runs are never pooled or shown; the page marks such a cell "re-run pending" (`showcase-lie.py`, `pending` field). The Client trust table and the trust score pool Lightning Gun runs only; the shock and classic-sniper lies (std1 rows `lie-*-shock-s*`, `lie-*-sniper-s*`; `scen-lie-weapons.txt` for ad-hoc runs) go to `LIE.weapons` (the tab's Other weapons table) and `showcase-lie.py --dry` / `--weapons-json`. `scen-lie-rerun.txt` re-runs the t22 lie-high cells.
+- **Lying client (`aim=lie-*`, bench t22+)**: a run counts for a test only when its bench (`run.txt` `pb=`) is at least `LIE_MIN_BENCH` in `suite.py` (lie-body t24+ holds aim until server acknowledgement and shuffles both sides of each gap in blocks of 12, lie-high t23+: under t22 the target could jump). Older runs are never pooled or shown; the page marks such a cell "re-run pending" (`showcase-lie.py`, `pending` field). The Client trust table and the trust score pool Lightning Gun runs only; the shock and classic-sniper lies (std1 rows `lie-*-shock-s*`, `lie-*-sniper-s*`) go to `LIE.weapons` (the tab's Other weapons table) and `showcase-lie.py --dry` / `--weapons-json`. `scen-lie-rerun.txt` re-runs the t22 lie-high cells.
 
 ## Usage
 
@@ -58,7 +58,7 @@ python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/n
 
 ## Standard suite (published results)
 
-The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 LG lag runs + 62 weapon runs, 240 s each, the same seeds for every netcode) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
+The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 core LG runs + 62 weapon runs + 14 trust runs + 13 network runs, 240 s each, matched game seeds and independent network draws) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
 
 `lineup.json` prose (`tag`, `desc`, `pros`, `cons`) describes each netcode's mechanism only; the numbers come from the measured data. Check it after editing the lineup (exit 1 lists every hardcoded percentage):
 
@@ -82,9 +82,7 @@ passes the claim and rewind time through to `NewNet_ShockBeamFire`. The similarl
 clears the claim and clamps the rewind. Treat Shock primary as a control for run variation when comparing caps.
 Use Classic Sniper to measure sensitivity to the cap. The fleet's `MaxSavedMoves=1500` is left out: it is a
 client-side move-buffer setting (`ModernPlayer`, read in `GetFreeMoveEx`/`ReplicateMove`, never replicated) that a
-server ini cannot set and that does not affect hit registration. `scen-v20-fleet.txt` (52 runs, tick 100, seeds s1/s2)
-compares the profiles on shock and classic sniper under jit and the ~100/150 ms high-ping conditions, and runs the LG
-core scenarios once (`__nn`) for the 90 -> 100 Hz tick delta (`bash matrix.sh 240 scen-v20-fleet.txt`).
+server ini cannot set and that does not affect hit registration. The historical 52-row file omitted the second profile's 16 LG runs. The completed 68-row study is inconclusive. The two profiles ran on different instances for every cap comparison and even the Shock control diverged. Use the paired plan below.
 
 Profiles never pool: every result is keyed by netcode = package plus variant (`UTCompv20__nn` vs `UTCompv20__fleet`,
 `export.py` netcode column, `suite.py`, `showcase-*.py`). `wmetrics.conditions()` / `cond_fp` deliberately leaves the
@@ -125,3 +123,20 @@ One server log line per NewNet LG shot:
 | `dly`, `dlyms` | Refire-timer delay wait in ms |
 | `rep`, `err` | Server used client eye/aim; distance between client and server eye in uu (`-1` if delayed) |
 | `ping`, `sv`, `sph`, `vv`, `vph`, `dist` | Shooter ping, shooter/victim speed and physics, distance |
+
+## Isolated verification batches
+
+Run `python3 -I tools/netbench/reruns.py ~/netbench-staged` on the runner to write a new plan from current coverage. The destination must be new and outside the results and scripts directories. Generation never starts a match. Review the counts and manifest before starting. The batches are independent.
+
+- `fleet` schedules all 34 profiles under both caps on each of four instances, 272 joins. Each scenario gets two AB and two BA pairs. Compare paired differences by instance and game seed. Examine Shock primary and Lightning Gun controls before interpreting Classic Sniper. Treat divergent controls as inconclusive.
+- `network` repeats the eight scored network entries for each current package on every instance. Show per-join results and spread. Keep the existing standard ranking until a scoring revision specifies how to aggregate repeats.
+- `pilot` fills the eight original 120 Hz scenarios on the current lineup. `core` fills the rest of the 76 hitreg and movement rows. `weapons` covers the separate 62 weapon rows. These three batches are disjoint. Regenerate after lineup changes. The study excludes trust and network.
+- The Netcodes tab and both exports summarize 90 and 120 Hz separately. Within each sample, require every pair on the current package with matching game seeds, conditions and bench version. Each nominal tick must be within 5% of its measured rate. Shot cells require 30 attempts and movement cells a minute of exposure per run. Pilot observations have no ranking or significance verdict.
+
+The first two batches match the requested netem seed across packages within each instance and scenario. Each direction has its own seed. Actual packet timings can still differ. The plan makes no loaded-server prediction.
+
+For Fleet and Network reruns, use ut-admin scenario sets named `review-fleet-YYYYMMDD` or `review-network-YYYYMMDD`. Import the four generated parts in order and queue at 240 seconds. The normal runner keeps Live, Sessions and the queue updated. It saves the exact plan and results in `~/netbench-reviews/<job-id>/` and runs the same checks before reporting success. This keeps the public archive separate. Never also launch the same batch manually.
+
+For a deliberately offline test without admin visibility, first ensure the normal queue runner is inactive and no bench jobs are running. From the same checkout use `bash tools/netbench/run-staged.sh ~/netbench-staged fleet` (or `network`, `pilot`, `core`, `weapons`). The launcher checks plan hashes, reserves a separate output directory, sets `NB_NO_FEED=1` and runs the four parts. Never run two batches concurrently. Keep the normal runner inactive until the batch finishes.
+
+`check-staged.py` checks planned joins, recorded network seeds and the installed v20 cap. It flags average server tick drift above 5% for review, then writes per-join `results-<batch>/joins.csv`. A partial CSV can accompany a nonzero exit. Inspect failures before interpreting results. Recheck with `python3 -I tools/netbench/check-staged.py ~/netbench-staged fleet`. Publication and promotion are separate decisions. No staged run replaces a public row.
