@@ -9,6 +9,33 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status
 import suite
+import wmetrics
+from lag_metrics import valid_movement
+
+
+def verify_observations(row, res):
+    aim, weapon = row["aim"], row["weapon"]
+    if aim == "move":
+        if not valid_movement(res):
+            raise ValueError("need a snap count and at least 60 seconds of movement")
+        return
+    if weapon != "lg" or aim == "block":
+        w = res.get("w") or {}
+        metrics = w.get("metrics") or {}
+        if res.get("weapon") != weapon or w.get("aim") != aim:
+            raise ValueError("wrong or missing weapon profile")
+        # A low-rate profile can legitimately have fewer than 30 shots.
+        if (res.get("shots") or 0) <= 0 or any(metrics.get(k, {}).get("v", 0) <= 0 for k in ("shot.client", "shot.server")):
+            raise ValueError("missing weapon shots")
+        if not any(metrics.get(k, {}).get("v") is not None for k in wmetrics.headline(weapon, aim)):
+            raise ValueError("missing weapon outcome")
+    if (weapon == "lg" and aim != "block") or re.search(r"-check[1-4]$", row["label"]):
+        if res.get("shots", 0) < 30 or (aim in ("body", "head") and res.get("unreg_pct") is None):
+            raise ValueError("insufficient hit data")
+        if aim == "head" and res.get("head_lost_pct") is None:
+            raise ValueError("missing head data")
+        if aim == "miss" and res.get("ghost_pct") is None:
+            raise ValueError("missing ghost data")
 
 
 def verify(row, path, instance):
@@ -41,16 +68,7 @@ def verify(row, path, instance):
         raise ValueError("missing telemetry or incorrect weapon")
     if abs(res["tick"] - row["tick"]) > 0.05 * row["tick"]:
         raise ValueError("measured tick rate differs by more than 5%")
-    if row["aim"] == "move":
-        if not (res.get("smooth") or {}).get("secs"):
-            raise ValueError("missing movement")
-    elif row["weapon"] == "lg" or row["label"].endswith(f"-check{instance}"):
-        if res.get("shots", 0) < 30 or (row["aim"] in ("body", "head") and res.get("unreg_pct") is None):
-            raise ValueError("insufficient hit data")
-        if row["aim"] == "head" and res.get("head_lost_pct") is None:
-            raise ValueError("missing head data")
-        if row["aim"] == "miss" and res.get("ghost_pct") is None:
-            raise ValueError("missing ghost data")
+    verify_observations(row, res)
     return dict(instance=instance, label=row["label"], package=row["package"] or "stock", stamp=path.name[:15],
                 **{k: res.get(k) for k in ("shots", "hits", "unreg_pct", "head_lost_pct", "ghost_pct", "snaps_min", "tick", "ping_ms", "client_fps")})
 

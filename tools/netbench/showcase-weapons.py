@@ -122,24 +122,7 @@ META = {
 SKIP = {"base.unreg_pct", "base.ghost_pct", "base.snaps_min", "base.ping_ms", "base.tick", "base.client_fps"}
 
 
-def headline(weapon, aim):
-    if aim == "block":
-        return ["block.edge_deg", "block.leak_pct", "block.false_pct"]
-    if aim == "miss":
-        return ["hit.ghost_pct", "proj.server_only_pct"]
-    if aim == "self":
-        return ["kb.self_ms", "kb.self_shot_ms", "kb.self_rate_pct", "kb.self_snaps_min"]
-    if aim == "knock":
-        return ["kb.other_pre_pct", "kb.other_after_ms", "kb.view_snaps_min"]
-    if weapon == "combo":
-        return ["combo.reg_pct", "combo.vis_ms", "combo.seen_pct"]
-    if weapon == "trans":
-        return ["tele.ms", "tele.ok_pct", "tele.parity"]
-    if weapon in wmetrics.INSTANT_ONE:
-        return (["base.head_lost_pct"] if aim == "head" else []) + ["hit.unreg_pct", "hit.ghost_pct", "hit.dmg_ratio"]
-    if weapon in wmetrics.INSTANT_MANY or weapon in wmetrics.MELEE:
-        return ["hit.reg_ratio", "hit.dmg_ratio", "hit.brier"]
-    return ["proj.unreg_pct", "proj.server_only_pct", "proj.spawn_ms", "proj.end_div_uu"]
+headline = wmetrics.headline
 
 
 def num(x):

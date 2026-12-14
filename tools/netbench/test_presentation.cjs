@@ -62,3 +62,13 @@ for (const scope of ['pilot', 'core']) {
     assert(nodes['tick-body'].innerHTML.includes(p['90'].dmg.value.toFixed(2) + '% → ' + p['120'].dmg.value.toFixed(2) + '%'));
   }
 }
+
+// Returning from Network must apply the current selection to all three LG views.
+const refreshed = [];
+new Function('document', 'refreshed', [
+  'const state = {}, TAB_HASH = {lg: "lg"}, renderOverview = () => {}, renderScenarios = () => {};',
+  'const renderWaveforms = () => refreshed.push(state.tab);',
+  section('function showTab(tab, push)', "\ndocument.querySelectorAll('.tab-btn')"),
+  'showTab("lg", false);'
+].join('\n'))({querySelector: () => ({}), querySelectorAll: () => []}, refreshed);
+assert.deepEqual(refreshed, ['lg']);

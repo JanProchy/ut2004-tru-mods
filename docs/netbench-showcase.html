@@ -5041,7 +5041,7 @@ function showTab(tab, push) {
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
   // a render error must not stop the tab switch (URL, scroll) or the tab's other renders
   const run = f => { try { f(); } catch (e) { console.error(e); } };
-  if (tab === 'lg') { run(renderOverview); run(renderScenarios); }
+  if (tab === 'lg') { run(renderOverview); run(renderScenarios); run(renderWaveforms); }
   if (tab === 'weapons') run(renderWeapons);
   if (tab === 'trust') run(renderTrust);
   if (tab === 'network') { run(renderIngress); run(renderHighPing); }

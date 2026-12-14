@@ -395,6 +395,26 @@ def net_bytes(d, who="client"):
 
 # ---------------------------------------------------------------- the metrics
 
+def headline(weapon, aim):
+    if aim == "block":
+        return ["block.edge_deg", "block.leak_pct", "block.false_pct"]
+    if aim == "miss":
+        return ["hit.ghost_pct", "proj.server_only_pct"]
+    if aim == "self":
+        return ["kb.self_ms", "kb.self_shot_ms", "kb.self_rate_pct", "kb.self_snaps_min"]
+    if aim == "knock":
+        return ["kb.other_pre_pct", "kb.other_after_ms", "kb.view_snaps_min"]
+    if weapon == "combo":
+        return ["combo.reg_pct", "combo.vis_ms", "combo.seen_pct"]
+    if weapon == "trans":
+        return ["tele.ms", "tele.ok_pct", "tele.parity"]
+    if weapon in INSTANT_ONE:
+        return (["base.head_lost_pct"] if aim == "head" else []) + ["hit.unreg_pct", "hit.ghost_pct", "hit.dmg_ratio"]
+    if weapon in INSTANT_MANY or weapon in MELEE:
+        return ["hit.reg_ratio", "hit.dmg_ratio", "hit.brier"]
+    return ["proj.unreg_pct", "proj.server_only_pct", "proj.spawn_ms", "proj.end_div_uu"]
+
+
 def extend(d, base):
     """Weapon metrics of one run; base = analyze.result() of the same run. Returns the keys to add."""
     d = Path(d)

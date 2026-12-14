@@ -1,5 +1,11 @@
 """Common per-attempt accounting for the ranking and matched tick comparisons."""
 
+def valid_movement(result: dict) -> bool:
+    smooth = result.get("smooth") or {}
+    return (isinstance(smooth, dict) and isinstance(smooth.get("secs"), (int, float))
+            and smooth["secs"] >= 60 and type(smooth.get("snaps")) is int and smooth["snaps"] >= 0)
+
+
 def counts_of(r: dict, m: str):
     if m == "snaps":
         return (r["snaps"], r["secs"] / 60) if r["aim"] == "move" and r["secs"] else None

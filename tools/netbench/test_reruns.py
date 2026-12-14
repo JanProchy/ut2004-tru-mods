@@ -98,6 +98,24 @@ class Reruns(unittest.TestCase):
                 draws.update(seeds)
         self.assertEqual(len(draws), 4 * 8 * 4)
 
+    def test_checker_requires_usable_observations(self):
+        check = runpy.run_path(str(HERE / "check-staged.py"))["verify_observations"]
+        movement = dict(aim="move", weapon="lg")
+        for smooth in ({"secs": 5, "snaps": 1}, {"secs": 240}, {"secs": 90, "snaps": -1}):
+            with self.assertRaisesRegex(ValueError, "snap count"):
+                check(movement, {"smooth": smooth})
+        check(movement, {"smooth": {"secs": 60, "snaps": 0}})
+        row = dict(aim="body", weapon="redeemer", label="stock-w-redeemer")
+        metrics = {"shot.client": {"v": 1}, "shot.server": {"v": 1}}
+        result = dict(weapon="redeemer", w=dict(aim="body", metrics=metrics), shots=0)
+        with self.assertRaisesRegex(ValueError, "weapon shots"):
+            check(row, result)
+        result["shots"] = 1
+        with self.assertRaisesRegex(ValueError, "weapon outcome"):
+            check(row, result)
+        metrics["proj.unreg_pct"] = {"v": 0}
+        check(row, result)
+
     def test_checker_rejects_mismatched_network_seed(self):
         verify = runpy.run_path(str(HERE / "check-staged.py"))["verify"]
         r = reruns.paired("fleet")[0][0]
@@ -107,7 +125,7 @@ class Reruns(unittest.TestCase):
             row = status.scenarios(d / "part.txt")[0]
             info = dict(r, pu=r["package"], bench_instance=1, secs=240, map="DM-Rankin", netspeed=25000, fps=120)
             (d / "run.txt").write_text(" ".join(f"{k}={v}" for k, v in info.items()))
-            (d / "result.json").write_text(json.dumps(dict(client_fps=250, tick=100, smooth={"secs": 240},
+            (d / "result.json").write_text(json.dumps(dict(client_fps=250, tick=100, smooth={"secs": 240, "snaps": 0},
                 shots=160, unreg_pct=0, head_lost_pct=0, ghost_pct=0)))
             cap = "0.200" if r["package"].endswith("__fleet") else "0.125"
             (d / "server-start.txt").write_text("MaxHitscanRewind=" + cap)

@@ -4,7 +4,7 @@ from pathlib import Path
 from statistics import mean
 
 import suite
-from lag_metrics import counts_of
+from lag_metrics import counts_of, valid_movement
 
 PILOT = tuple(f"lag-{aim}-{profile}-s1" for aim in ("body", "head", "miss", "move")
               for profile in ("jit", "bad" if aim == "move" else "bad-move"))
@@ -26,8 +26,10 @@ def matched_run(run, row, key):
         if not tick or abs(tick - row["tick"]) > row["tick"] * .05 or v.get("weapon_state_wrong"):
             return None
         metric = {"body": "dmg", "head": "dmg", "move": "snaps", "miss": "ghost"}[row["aim"]]
+        if metric == "snaps" and not valid_movement(v):
+            return None
         counts = counts_of({**v, **(v.get("smooth") or {}), "aim": row["aim"]}, metric)
-        if not counts or counts[0] is None or counts[1] < (1 if metric == "snaps" else 30):
+        if not counts or counts[0] is None or (metric != "snaps" and counts[1] < 30):
             return None
         return info["pb"], tick, counts
     except (OSError, KeyError, TypeError, ValueError):
