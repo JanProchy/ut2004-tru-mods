@@ -522,7 +522,10 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
            f"- **Range**: {spec['ci']['composite']}",
            f"- **Tiers**: {spec['tiers']['method']}", ""]
 
-    def mcell(x, unit="%"):
+    def mcell(m, x):
+        if m == "trust":
+            return "–" if not x.get("complete") else f"{x['points']:.1f}{rng(x['points_range'])}"
+        unit = "/min" if m == "snaps" else "%"
         if not x or x.get("points") is None:
             return "–" if not x or not x.get("missing") else "missing: " + ", ".join(x["missing"])
         return f"{x['value']:.2f}{unit} ({x['points']:.0f} pts)"
@@ -530,13 +533,13 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
     for key, p in spec["presets"].items():
         out += [f"### Ranking: {p['label']}", ""]
         body = []
+        active = [m for m, weight in p["weights"].items() if weight > 0]
         for r in ranks[key]:
             ms = per[r["netcode"]]
             body.append([r["tier"], nm(r["netcode"]), "–" if r["score"] is None else f"{r['score']:.1f}{rng(r['score_range95'])}",
-                         mcell(ms["dmg"]), mcell(ms["net"]), mcell(ms["ghost"]), mcell(ms["snaps"], "/min"),
-                         "–" if not ms["trust"].get("complete") else f"{ms['trust']['points']:.1f}{rng(ms['trust']['points_range'])}",
+                         *(mcell(m, ms[m]) for m in active),
                          ", ".join(M[m]["label"] + (" (" + "; ".join(f"{t}: {x.get('label', 'pending')}" for t, x in r["pending"][m].items()) + ")" if m in r.get("pending", {}) else "") for m in r["missing"]) or ""])
-        out += [md_table(["Tier", "Netcode", "Score [sensitivity range]", "Damage lost", "Network", "Ghost hits", "Smoothness", "Client trust pts", "Missing (unranked)"], body), ""]
+        out += [md_table(["Tier", "Netcode", "Score [sensitivity range]", *("Client trust pts" if m == "trust" else M[m]["label"] for m in active), "Missing (unranked)"], body), ""]
 
     T = M["trust"]["tests"]
     out += ["### Client trust (lying client)", "",
@@ -731,6 +734,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.3": "Scoring 1.5.0 adds client_trust.tests[t].stock_reference with stamp, seed, count and shots for the fixed Stock rate.",
                              "2.2": "Scoring 1.4.0: lag_test.ranked_lag rows [aim, netem, move, target, tick, repeats]. Damage n counts attempts. "
                                     "Trust cells include attempts, paired shots, sources and bins[gap] = [shots, count, rate, lo, hi]. "
                                     "ver is local trace success over attempts, null if unavailable. score_range95 retains its legacy name for sensitivity ranges.",

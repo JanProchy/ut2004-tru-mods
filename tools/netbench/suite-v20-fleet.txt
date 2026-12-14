@@ -1,5 +1,5 @@
 # Study: UTComp v20 under the settings of the reviewed UTComp v20 2.1.1 servers (scen-v20-fleet.txt as a
-# suite). Both keys run every row: cap-* = shock primary and classic sniper (Strict weapons that read MaxHitscanRewind)
+# suite). Both keys run every row: cap-* = classic sniper (reads MaxHitscanRewind) and shock primary (control)
 # under jit and ~100 / ~150 ms RTT, 0.125 s (UTCompv20__nn) vs 0.200 s (UTCompv20__fleet, lineup.json variants);
 # lag-*-t100 = the 8 core Lightning Gun scenarios at 100 Hz, s1 and s2. The Lightning Gun never reads the cap, so its
 # __nn and __fleet rows should agree: a check of that claim. MaxSavedMoves (fleet 1500) is client-side, not a hitreg setting.
@@ -7,7 +7,7 @@
 # secs: 240
 # short: Fleet cfg
 # title: UTComp v20 at fleet settings (100 Hz, 0.200 s rewind cap)
-# why: Published UTComp v20 numbers use the bench settings (90 Hz, MaxHitscanRewind 0.125). Reviewed v20 servers run 100 Hz with a 0.200 s cap; this measures what that changes.
+# why: At 100 Hz, compare 0.125 s and 0.200 s rewind caps on Classic Sniper. Shock primary and Lightning Gun ignore the cap in 2.1.1 and serve as controls. Compare Lightning Gun with the 90 Hz baseline for tick rate.
 # netcodes: UTCompv20__nn UTCompv20__fleet
 # id  aim  netem  seed  move  target  tick  weapon  netem_in  target_in
 cap-shock-body-jit-s1-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  ""  bot  100  shock  ""  ""
