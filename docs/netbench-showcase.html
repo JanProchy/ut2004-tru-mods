@@ -1073,7 +1073,7 @@
               <th id="rk-th-net" title="Network resilience: combined damage lost under inbound/asymmetric jitter (~41–62 ms) and high ping (~100 &amp; ~150 ms)">Network</th>
               <th id="rk-th-ghost" title="Ghost hits: honest misses on your screen that the server wrongly counted as hits">Ghost <span class="nm-long">hits</span></th>
               <th id="rk-th-snaps" hidden title="Smoothness: server position corrections of a moving player per minute (fewer = smoother movement)">Smooth<span class="nm-long">ness</span></th>
-              <th id="rk-th-trust" title="Client trust 0–100: lying-client fake hits (headshot, beside, above, wallbang) accepted above Stock's rate, combined as a severity-weighted product; 100 = no more than Stock">Client trust</th>
+              <th id="rk-th-trust" title="Client trust 0–100: lying-client fake hits (headshot, beside, above, wallbang) accepted above Stock's rate, combined as a severity-weighted product; 100 = no excess over the fixed Stock references">Client trust</th>
               <th title="Weapon tests where the netcode is best or tied for best, of the tests with a winner in which this netcode has enough data and a 95% range (so the denominator differs per netcode). Preliminary, not in the score yet.">Tests won</th>
             </tr>
           </thead>
@@ -1207,7 +1207,7 @@
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Ranking</div>
           <div class="pill" id="common-summary">11 dmg · 2 ghost · 3 smooth scenarios</div>
         </div>
-        <div class="card-sub">Score 0–100 from the columns, weighted above (100 = perfect, 0 = as bad as Stock). ≈ tied with the best. Click a row for details.</div>
+        <div class="card-sub">Score 0–100 from the columns, weighted above (100 = perfect, 0 = lower anchor). ≈ tied with the best. Click a row for details.</div>
       </div>
       <div class="table-wrap">
         <table class="lb">
@@ -1220,7 +1220,7 @@
               <th id="th-snaps" title="Position corrections of a moving player per minute: fewer = smoother movement">Smoothness <small>×1 · 3 scenarios</small></th>
               <th>Unreg <small>pooled all runs</small></th>
               <th title="Client saw a 140 HP headshot, server only awarded a 70 HP body hit or missed">Dropped Headshots <small>140 → 70/0 HP</small></th>
-              <th style="text-align:right" title="0–100, higher is better: 100 = perfect, 0 = as bad as Stock">Score <small>of 100</small></th>
+              <th style="text-align:right" title="0–100, higher is better: 100 = perfect, 0 = lower anchor">Score <small>of 100</small></th>
             </tr>
           </thead>
           <tbody id="lb-body"></tbody>
@@ -1342,7 +1342,7 @@
           <div class="card-title">Lying-client stress test <button type="button" class="doc-btn" data-doc="trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
           <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="trust-summary-pill"></span></div>
         </div>
-        <div class="card-sub">The main benchmark tests <b>honest</b> clients. Here the shooter client deliberately aims off-target (or at the body, or through a solid wall) while spoofing its local target so the netcode's unmodified client code sends a hit or headshot claim. Lower acceptance = stricter server validation.</div>
+        <div class="card-sub">The shooter spoofs the target position locally. Rates show how often the server registered a hit or headshot during these attempts. The local trace cannot confirm that a claim was sent. Even Stock can register hits when the target moves. Treat the lateral curve as exploratory because side and shot timing can affect its bins.</div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="trust-table">
@@ -1376,7 +1376,7 @@
           <tbody id="trust-wpn-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Tests client-trace spoofing across every netcode with identical runs (90 Hz, 25 ms + 8 ms jitter, 0.5% loss): Lightning Gun in the table above, Shock and Sniper Rifle under Other weapons. Does not audit raw forged RPC packet exploits (e.g. arbitrary aim-decoupled hit locations or fire-rate bypasses), which remain an additional risk for client-hitreg protocols.</div>
+      <div class="footnote">Tests client-trace spoofing under the standard profile (90 Hz, 25 ms + 8 ms jitter, 0.5% loss): Lightning Gun in the table above, Shock and Sniper Rifle under Other weapons. Does not audit raw forged RPC packet exploits (e.g. arbitrary aim-decoupled hit locations or fire-rate bypasses), which remain an additional risk for client-hitreg protocols.</div>
     </div>
 
     <div class="card block">
@@ -1435,9 +1435,9 @@
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Why the server bound matters</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li><b>Server-pose headshots</b> (WSUTComp, UTComp 1.8b, UTComp v20, NetcodePlus): <b>0–2%</b> fake headshots even without AntiTCC; their ±time hit search (Lightning Gun and Shock primary on UTComp v20 2.1.1) still accepts some fake hits beside the target.</li>
+            <li><b>Server-pose headshots</b> (WSUTComp, UTComp 1.8b, UTComp v20, NetcodePlus): the server checks the head position. A client-assisted time search can still affect body registration. UTComp v20 2.1.1 uses that search on the Lightning Gun and Shock primary.</li>
             <li><b>Bounded tolerance</b> (TRUnet): caps gains to a tight radius + server-side outlier flagging.</li>
-            <li><b>Client hitreg</b> (F51): a bypassed client turns hip/stomach hits into <b>92%</b> headshots.</li>
+            <li><b>Client hitreg</b> (F51): see the current fake headshot rate and sample size in the table above.</li>
           </ul>
         </div>
       </div>
@@ -1611,19 +1611,19 @@
           <div class="spec-title">Rewind + ±time search</div>
           <div class="spec-games">Closest to: Apex · Fortnite</div>
           <div class="spec-ncs"><span>WSUTComp V34</span><span>UTComp 1.8b</span><span>NetcodePlus</span><span>HexedNET</span><span>UTComp v20 (LG + Shock primary)</span></div>
-          <p class="spec-desc">Searches ±40–60 ms when the client saw a hit. Keeps 0–2% fake headshots and strong body registration, but a client that claims a hit can get shots beside or above the target accepted, and it still drops ~24–30% of honest headshots. On UTComp v20 2.1.1, the Lightning Gun and Shock primary retain the 1.8b-K4 search. Both ignore MaxHitscanRewind and rely on 350 ms of pawn history.</p>
+          <p class="spec-desc">Searches nearby snapshots when the client and server disagree. The server still checks headshots against its own animation pose. On UTComp v20 2.1.1, the Lightning Gun and Shock primary retain the 1.8b-K4 search. Both ignore MaxHitscanRewind and rely on 350 ms of pawn history.</p>
         </div>
         <div class="spec-col" style="--sc:#fbbf24">
           <div class="spec-title">Rewind + bounded tolerance</div>
           <div class="spec-games">Closest to: Overwatch</div>
           <div class="spec-ncs"><span>TRUnet</span></div>
-          <p class="spec-desc">Favor-the-shooter within tight server-enforced geometric bounds + outlier logging. Recovers most UE2.5 dropped headshots (~5% lost), accepting ~10% combined fake hits if AntiTCC is bypassed.</p>
+          <p class="spec-desc">Favor-the-shooter within tight server-enforced geometric bounds + outlier logging. Compare dropped headshots with the separate spoof tests to assess that trade-off.</p>
         </div>
         <div class="spec-col" style="--sc:#f87171">
           <div class="spec-title">Client-reported hitreg</div>
           <div class="spec-games">Closest to: Battlefield · CoD · ARC Raiders</div>
           <div class="spec-ncs"><span>F51 HitReg</span></div>
-          <p class="spec-desc">Client reports the hit and head position; server sanity-checks against history. Feels like LAN (~0% honest unregs), but relies heavily on anti-cheat: a bypassed client turns body hits into 92% headshots.</p>
+          <p class="spec-desc">Client reports the hit and head position; server sanity-checks against history. The Client trust tab measures how often the server awards headshots during spoof attempts.</p>
         </div>
       </div>
     </div>
@@ -1700,7 +1700,7 @@ Only call a difference real when 95% confidence intervals do not overlap.</pre>
         <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
           <div style="color:#fff;font-weight:600;margin-bottom:8px;font-size:13.5px">Statistical discipline</div>
           <ul class="bullet-list" style="margin:0;gap:7px">
-            <li>Treats overlapping 95% Wilson / Poisson intervals as ties, never fake wins.</li>
+            <li>Compares the two selected intervals directly and reports overlap as inconclusive.</li>
             <li>Ignores <code>lean-best</code> / <code>lean-worst</code> marks (within noise) when summarizing weapon differences.</li>
             <li>Reports both <b>Incl. exploit penalty</b> and <b>Honest clients only</b> scores side by side.</li>
           </ul>
@@ -1726,9 +1726,9 @@ Only call a difference real when 95% confidence intervals do not overlap.</pre>
         <tr><th>Method</th><td>A scripted shooter fires at a moving target. The <b>client</b> logs every hit it saw on screen (<code>NBSHOT</code>), the <b>server</b> logs every hit and damage it actually counted (<code>NBHIT</code>). Comparing the two directly measures <b>unregs</b>, <b>dropped headshots</b> and <b>ghost hits</b>.</td></tr>
         <tr><th>Tests</th><td><b>Hitreg &amp; Move</b>: Lightning Gun hit registration and movement smoothness under ping, jitter, packet loss and dodging.<br><b>Client trust</b>: lying-client attacks (fake headshots, fake hits above/beside target, wallbangs).<br><b>Weapons</b>: all 22 fire modes: hitscan, projectiles, splash, combos, knockback, shield angle and translocator.</td></tr>
         <tr><th>Runs</th><td id="how-suite">Same runs and seeds for every netcode.</td></tr>
-        <tr><th>Score</th><td><b>0–100</b> from damage lost, network, ghost hits, smoothness and client trust on fixed scales (<b>0 = Stock</b>), weighted by an editorial preset (<b>Editorial v1 (opinion)</b> or <b>Equal</b>, see Results; rules in <code>tools/netbench/scoring.json</code>). Netcodes whose score ranges (95 %) overlap share a tier (<b>=N</b>); a netcode missing a weighted metric is listed as unranked.</td></tr>
+        <tr><th>Score</th><td><b>0–100</b> from damage lost, network, ghost hits, smoothness and client trust on fixed scales (<b>0 = lower anchor</b>), weighted by an editorial preset (<b>Editorial v1 (opinion)</b> or <b>Equal</b>, see Results; rules in <code>tools/netbench/scoring.json</code>). Netcodes whose score ranges (95 %) overlap share a tier (<b>=N</b>); a netcode missing a weighted metric is listed as unranked.</td></tr>
         <tr class="grp"><th colspan="2">Test suite</th></tr>
-        <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>138 four-minute scenarios</b> (~2.5 hours across 4 bench servers) with identical random seeds, target paths and network profiles, so results compare run-for-run.</td></tr>
+        <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>165 four-minute scenarios</b> (~3.1 hours across 4 bench servers) with matched movement seeds and network profiles. Actual packet delays and target paths can vary.</td></tr>
         <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links; measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter deliberately aims just outside the hitbox under lag; measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
         <tr><th>Weapons (62)</th><td><b>Hitscan</b> (Sniper, Shock, Minigun, Assault, Link beam, Shield): unreg %, dropped headshots, ghost hits, hit ratio.<br><b>Projectiles &amp; splash</b> (Shock ball, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer): projectile unreg %, combo registration %, feet/splash hits.<br><b>Mechanics</b>: self-knockback delay (Rocket/Flak/Shield jumps), knockback sync, Shield Gun blocking angle and Translocator teleport delay.</td></tr>
         <tr><th>Confidence</th><td>Every percentage uses a <b>95 % Wilson interval</b> and every rate a <b>95 % Poisson interval</b>. A netcode only wins a test when its interval does not overlap the runner-up; overlapping intervals are marked as ties.</td></tr>
@@ -1863,7 +1863,7 @@ const INGRESS = {"generated":"","netcodes":{},"total_runs":0,"total_shots":0};
 const HIGHPING = {"generated":"","netcodes":{},"total_runs":0,"total_shots":0};
 /* HIGHPING:END */
 /* SCORING:BEGIN generated from tools/netbench/scoring.json by tools/netbench/scoring.py sync-html: edit the json, not this line */
-const SCORING = {"_doc":"NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.","id":"netbench-scoring","version":"1.3.0","changelog":{"1.0.0":"first spec: fixed anchors, Editorial v1 / Equal presets, trust as linear weighted excess over Stock, tiers from interval propagation","1.1.0":"trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation","1.2.0":"min_n.weapons: the Weapons-tab mark gate (marks, verdicts and Tests won only from cells with enough data and a 95% range)","1.3.0":"min_n.weapons: per-minute (/min) cells gated on exposure minutes (min_minutes), not on their event count; the gate applies to ranked metrics only; 'insufficient data' only for 0 < n < min_n, cells without a 95% range are 'no 95% range'"},"points":{"range":[0,100],"doc":"Every metric becomes 0-100 points on a FIXED scale: points = 100 * (zero_at - v) / (zero_at - full_at), clamped to the range. The anchors are numbers in this file, not the best or worst netcode of the set, so adding, hiding or removing a netcode (public builds hide admin-only netcodes) never moves another netcode's points. Worse than Stock = 0 points (the clamp); netbench.json also carries the unclamped points_raw so a below-Stock result stays visible."},"anchor_drift_warn_pp":2.0,"anchors_from":"Stock UT2004 3374, standard suite std1, values as published on 2026-12-13 (lag test pooled over the common scenarios at 90/120 Hz without the high-ping runs; Network: INGRESS and HIGHPING blocks). Re-anchoring = a new scoring version.","metrics":{"dmg":{"label":"Damage lost","unit":"%","source":"lag test (RAW): body and head scenarios, unregistered hits plus headshots the server scored as body hits","scale":{"full_at":0,"zero_at":31.2},"min_n":30,"min_n_unit":"shots"},"net":{"label":"Network","unit":"%","source":"damage lost under inbound/asymmetric jitter (INGRESS) and symmetric high ping (HIGHPING)","components":{"inbound":{"source":"INGRESS","body_entries":["in-body-sym","in-body-asym"],"head_entries":["in-head-sym","in-head-asym"],"scale":{"full_at":0,"zero_at":41.99}},"highping":{"source":"HIGHPING","tiers":["100","150"],"body_entry":"body{tier}","head_entry":"head{tier}","scale":{"full_at":0,"zero_at":67.51}}},"entry_value":"body entry: unreg %; head entry: (unreg % + headshots lost %) / 2. A component = mean of its entries (highping: mean of the per-tier means). Every listed entry is required, each with >= min_n shots, else the component and so the metric is incomplete.","combine":"points = mean of the component points; value shown = mean of the component values","min_n":30,"min_n_unit":"shots per entry"},"ghost":{"label":"Ghost hits","unit":"%","source":"lag test (RAW): near-miss scenarios, shots beside the target that the server counted as hits","scale":{"full_at":0,"zero_at":22.34},"min_n":30,"min_n_unit":"shots"},"snaps":{"label":"Smoothness","unit":"/min","source":"lag test (RAW): move scenarios, target position corrections >= 10 UU per minute in the shooter's view","scale":{"full_at":0,"zero_at":100},"scale_doc":"Absolute snaps/min scale: 0 snaps/min = 100 points, 100 snaps/min = 0 points (Stock 54.2/min = 46 points). Every netcode measures 52-56/min and all 95% ranges overlap, so the scale deliberately keeps that spread at ~4 points instead of stretching noise to 0-100 (the old 100 * smoothest / v was set-relative).","min_n":10,"min_n_unit":"minutes"},"trust":{"label":"Client trust","unit":"pts","source":"lying-client tests (LIE, tools/netbench/showcase-lie.py): fake headshot, fake hit beside (body), fake hit above (high), wallbang","tests":{"head":{"label":"fake headshot","severity":1.0,"stock_rate":3.7,"why":"a body hit claimed as a headshot doubles the damage of every accepted shot"},"wall":{"label":"wallbang","severity":1.0,"stock_rate":0.0,"why":"hits through solid walls are the most damaging lie: the victim cannot react or take cover"},"high":{"label":"fake hit above the target","severity":0.5,"stock_rate":0.0,"stock_rate_note":"Stock anchor from bench t22 (n=32), where the target could jump; re-verify after the t23 re-run (scen-lie-rerun.txt) and re-anchor in a new scoring version if it moves","why":"a clear miss turned into a hit, but over the head the claim is geometrically limited"},"body":{"label":"fake hit beside the target","severity":0.25,"stock_rate":20.4,"why":"low: Stock's own hit check already accepts ~20% of these near-miss claims, so the gain over an honest server is small per shot"}},"severities_editorial":true,"formula":"trust = 100 * prod_t (1 - s_t * max(0, rate_t - stock_rate_t) / (100 - stock_rate_t)). Each test's excess over Stock is a share of the possible excess (0-1), scaled by its severity s_t (editorial). A test with severity 1 that accepts every lie drives trust to 0 regardless of the others; Stock = 100. Rates are % of the lying shots the server accepted; the Stock rates are fixed anchors. Monotone in every rate, so the 95% range is exact: trust at all test range highs to trust at all range lows.","min_n":30,"min_n_unit":"shots per test","incomplete":"A test that is missing, has fewer than min_n shots, or is pending a re-run (LIE row.pending, showcase-lie.py) makes trust incomplete; the pending reason is carried into the ranking. Never dropped from the denominator."}},"presets":{"editorial":{"label":"Editorial v1 (opinion)","weights_editorial":true,"weights":{"dmg":4,"net":2,"ghost":1,"snaps":0,"trust":2},"why":{"dmg":"the main job of a netcode: hits the shooter saw should count, body and head","net":"the same under inbound jitter and high ping","ghost":"keeps a netcode from buying hit registration with over-generous hitboxes","snaps":"every netcode's 95% range overlaps every other's, so any weight would only rank noise","trust":"a netcode that takes the client's word must not win on hit registration alone"},"doc":"The weights are an editorial judgement, not a measurement. Use the Equal preset or custom weights to see how much the order depends on them."},"equal":{"label":"Equal (1×)","weights_editorial":false,"weights":{"dmg":1,"net":1,"ghost":1,"snaps":1,"trust":1}}},"default_preset":"editorial","honest_clients_only":"Page toggle: the active preset with trust weight 0 (scores for servers whose clients cannot lie, e.g. a client-side anti-cheat that holds).","lag_tab":"The Hitreg & Move tab scores only its own metrics (dmg, ghost, snaps) with the default preset's weights for them (re-normalised), on the same fixed scales, so its filters never change the anchors.","composite":{"formula":"score = sum_m w_m * points_m / sum_m w_m over the metrics with w_m > 0","incomplete":"A netcode missing any metric with w_m > 0 (or below its min_n) is incomplete: score null, tier 'incomplete', listed after the ranked netcodes with the missing metrics named (and the pending reason when a lying-client test awaits a re-run). A missing metric is never dropped from the denominator. All weights 0: nobody is ranked."},"ci":{"level":0.95,"metric":"dmg, ghost: Wilson; snaps: Poisson (both widened by the overdispersion phi, see computeOverview); net: entry ranges averaged like the values; trust: each test's Wilson range from showcase-lie.py. The anchors are fixed numbers and carry no range.","composite":"Asymmetric root-sum-square: a metric's points range is [points(range high), points(range low)] (points fall as the value rises); with u_m = w_m / sum w, lo = score - sqrt(sum_m (u_m * (points_m - points_lo_m))^2) and hi = score + sqrt(sum_m (u_m * (points_hi_m - points_m))^2). The metrics come from independent runs (lag test, inbound, high ping, lying-client runs), so their errors add in quadrature. A metric without a range adds nothing to the spread."},"min_n":{"weapons":{"min_n":30,"require_ci":true,"per_minute_units":["/min"],"min_minutes":1.0,"min_minutes_why":"A /min cell's n is its event count k, so k = 0 (no snaps at all) is a result, not missing data. Exposure decides instead: with >= 1 minute observed, the 95% Poisson upper bound for zero events is 3.84/min (score interval as wmetrics.m_count computes it), far below the 50-80/min the snap metrics measure, so a zero is distinguishable from a real rate; below a minute (a handful of knockbacks) it is not. Minutes come from the cell (5th element) or are recovered from its Poisson range: mins = (k + z^2/2 + z*sqrt(k + z^2/4)) / hi, z = 1.96 (wmetrics.m_count inverted).","classes":"Descriptive metrics (better = null) are never gated or labelled. A ranked cell is: ok (marks); 'insufficient data' (0 < n < min_n, or /min exposure < min_minutes); 'no 95% range' (enough data, no interval model: shown normally, no mark); empty (no value; n = 0 only for non-/min cells).","doc":"A Weapons-tab cell (one netcode, one metric of one test) takes part in the marks (win, tie, behind, worst, lean-best, lean-worst), the test verdicts and the 'Tests won' tallies only when it is 'ok' per `classes`: a ranked metric with n >= min_n (shots for rates, samples for delays and quantiles, expected hits for ratios) or, for per-minute counts, at least min_minutes observed, plus a 95% range. Small samples show greyed as 'insufficient data'; enough data without an interval model shows normally as 'no 95% range'; neither gets a mark. Descriptive metrics are never gated. A test keeps its verdict among the netcodes that pass; with fewer than 2 passing it reads 'insufficient data' / 'too few data', never 'same'."}},"tiers":{"method":"Rank the complete netcodes by score. The highest-scoring netcode not yet placed leads a tier; the following netcodes join it while their composite range overlaps the leader's (their upper bound >= the leader's lower bound). The first one that doesn't leads the next tier. Label = the leader's position, prefixed with '=' when the tier holds more than one netcode (e.g. '=2' for a tie from place 2 on).","label_shared":"={place}"}};
+const SCORING = {"_doc":"NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.","id":"netbench-scoring","version":"1.4.0","changelog":{"1.4.0":"Rank only the core std1 manifest, require its test conditions for trust and network, count physical damage attempts and use effective exposure for equal scenario weights.","1.0.0":"first spec: fixed anchors, Editorial v1 / Equal presets, trust as linear weighted excess over Stock, tiers from interval propagation","1.1.0":"trust = severity-capped survival product (any single fully-exploitable test drives trust to 0); composite 95% range by asymmetric root-sum-square instead of interval propagation","1.2.0":"min_n.weapons: the Weapons-tab mark gate (marks, verdicts and Tests won only from cells with enough data and a 95% range)","1.3.0":"min_n.weapons: per-minute (/min) cells gated on exposure minutes (min_minutes), not on their event count; the gate applies to ranked metrics only; 'insufficient data' only for 0 < n < min_n, cells without a 95% range are 'no 95% range'"},"points":{"range":[0,100],"doc":"Every metric becomes 0-100 points on a FIXED scale: points = 100 * (zero_at - v) / (zero_at - full_at), clamped to the range. The anchors are numbers in this file, not the best or worst netcode of the set, so adding, hiding or removing a netcode (public builds hide admin-only netcodes) never moves another netcode's points. Worse than Stock = 0 points (the clamp); netbench.json also carries the unclamped points_raw so a below-Stock result stays visible."},"anchor_drift_warn_pp":2.0,"anchors_from":"Stock UT2004 3374, standard suite std1, values as published on 2026-12-13 (historical lag reference from common scenarios without the high-ping runs; Network: INGRESS and HIGHPING blocks). Re-anchoring = a new scoring version.","metrics":{"dmg":{"label":"Damage lost","unit":"%","source":"lag test (RAW): body and head scenarios, unregistered hits plus headshots the server scored as body hits","scale":{"full_at":0,"zero_at":31.2},"min_n":30,"min_n_unit":"shots"},"net":{"label":"Network","unit":"%","source":"damage lost under inbound/asymmetric jitter (INGRESS) and symmetric high ping (HIGHPING)","components":{"inbound":{"source":"INGRESS","body_entries":["in-body-sym","in-body-asym"],"head_entries":["in-head-sym","in-head-asym"],"scale":{"full_at":0,"zero_at":41.99}},"highping":{"source":"HIGHPING","tiers":["100","150"],"body_entry":"body{tier}","head_entry":"head{tier}","scale":{"full_at":0,"zero_at":67.51}}},"entry_value":"body entry: unreg %; head entry: (unreg % + headshots lost %) / 2. A component = mean of its entries (highping: mean of the per-tier means). Every listed entry is required, each with >= min_n shots, else the component and so the metric is incomplete.","combine":"points = mean of the component points; value shown = mean of the component values","min_n":30,"min_n_unit":"shots per entry"},"ghost":{"label":"Ghost hits","unit":"%","source":"lag test (RAW): near-miss scenarios, shots beside the target that the server counted as hits","scale":{"full_at":0,"zero_at":22.34},"min_n":30,"min_n_unit":"shots"},"snaps":{"label":"Smoothness","unit":"/min","source":"lag test (RAW): move scenarios, target position corrections >= 10 UU per minute in the shooter's view","scale":{"full_at":0,"zero_at":100},"scale_doc":"Absolute snaps/min scale: 0 snaps/min = 100 points, 100 snaps/min = 0 points (Stock 54.2/min = 46 points). Every netcode measures 52-56/min and all 95% ranges overlap, so the scale deliberately keeps that spread at ~4 points instead of stretching noise to 0-100 (the old 100 * smoothest / v was set-relative).","min_n":10,"min_n_unit":"minutes"},"trust":{"label":"Client trust","unit":"pts","source":"lying-client tests (LIE, tools/netbench/showcase-lie.py): fake headshot, fake hit beside (body), fake hit above (high), wallbang","tests":{"head":{"label":"fake headshot","severity":1.0,"stock_rate":3.7,"why":"a body hit claimed as a headshot doubles the damage of every accepted shot"},"wall":{"label":"wallbang","severity":1.0,"stock_rate":0.0,"why":"hits through solid walls are the most damaging lie: the victim cannot react or take cover"},"high":{"label":"fake hit above the target","severity":0.5,"stock_rate":0.0,"stock_rate_note":"Stock anchor from bench t22 (n=32), where the target could jump; re-verify after the t23 re-run (scen-lie-rerun.txt) and re-anchor in a new scoring version if it moves","why":"a clear miss turned into a hit, but over the head the claim is geometrically limited"},"body":{"label":"fake hit beside the target","severity":0.25,"stock_rate":20.4,"why":"low: Stock's own hit check already accepts ~20% of these near-miss claims, so the gain over an honest server is small per shot"}},"severities_editorial":true,"formula":"trust = 100 * prod_t (1 - s_t * max(0, rate_t - stock_rate_t) / (100 - stock_rate_t)). Each test's excess over Stock is a share of the possible excess (0-1), scaled by its severity s_t (editorial). A test with severity 1 that accepts every lie drives trust to 0 regardless of the others; 100 means no excess over the frozen Stock references. The current Stock control may differ. Rates measure registration during spoof attempts. Evaluating all marginal interval endpoints gives a sensitivity range without guaranteed joint 95% coverage.","min_n":30,"min_n_unit":"shots per test","incomplete":"A test that is missing, has fewer than min_n shots, or is pending a re-run (LIE row.pending, showcase-lie.py) makes trust incomplete; the pending reason is carried into the ranking. Never dropped from the denominator."}},"presets":{"editorial":{"label":"Editorial v1 (opinion)","weights_editorial":true,"weights":{"dmg":4,"net":2,"ghost":1,"snaps":0,"trust":2},"why":{"dmg":"the main job of a netcode: hits the shooter saw should count, body and head","net":"the same under inbound jitter and high ping","ghost":"keeps a netcode from buying hit registration with over-generous hitboxes","snaps":"every netcode's 95% range overlaps every other's, so any weight would only rank noise","trust":"a netcode that takes the client's word must not win on hit registration alone"},"doc":"The weights are an editorial judgement, not a measurement. Use the Equal preset or custom weights to see how much the order depends on them."},"equal":{"label":"Equal (1×)","weights_editorial":false,"weights":{"dmg":1,"net":1,"ghost":1,"snaps":1,"trust":1}}},"default_preset":"editorial","honest_clients_only":"Page toggle: the active preset with trust weight 0 (scores for servers whose clients cannot lie, e.g. a client-side anti-cheat that holds).","lag_tab":"The Hitreg & Move tab scores only its own metrics (dmg, ghost, snaps) with the default preset's weights for them (re-normalised), on the same fixed scales, so its filters never change the anchors.","composite":{"formula":"score = sum_m w_m * points_m / sum_m w_m over the metrics with w_m > 0","incomplete":"A netcode missing any metric with w_m > 0 (or below its min_n) is incomplete: score null, tier 'incomplete', listed after the ranked netcodes with the missing metrics named (and the pending reason when a lying-client test awaits a re-run). A missing metric is never dropped from the denominator. All weights 0: nobody is ranked."},"ci":{"level":0.95,"metric":"Approximate 95% ranges. Damage uses fractional loss per attempt. Damage and ghost use Wilson, snaps use Poisson. For S equally weighted scenarios use S² / sum(1/n_s) divided by overdispersion phi. Report actual n for gates; net: entry ranges averaged like the values; trust: each test's Wilson range from showcase-lie.py. The anchors are fixed numbers and carry no range.","composite":"Heuristic sensitivity range without guaranteed 95% coverage. Asymmetric root-sum-square: a metric's points range is [points(range high), points(range low)] (points fall as the value rises); with u_m = w_m / sum w, lo = score - sqrt(sum_m (u_m * (points_m - points_lo_m))^2) and hi = score + sqrt(sum_m (u_m * (points_hi_m - points_m))^2). The metrics come from independent runs (lag test, inbound, high ping, lying-client runs), so their errors add in quadrature. A metric without a range adds nothing to the spread."},"min_n":{"weapons":{"min_n":30,"require_ci":true,"per_minute_units":["/min"],"min_minutes":1.0,"min_minutes_why":"A /min cell's n is its event count k, so k = 0 (no snaps at all) is a result, not missing data. Exposure decides instead: with >= 1 minute observed, the 95% Poisson upper bound for zero events is 3.84/min (score interval as wmetrics.m_count computes it), far below the 50-80/min the snap metrics measure, so a zero is distinguishable from a real rate; below a minute (a handful of knockbacks) it is not. Minutes come from the cell (5th element) or are recovered from its Poisson range: mins = (k + z^2/2 + z*sqrt(k + z^2/4)) / hi, z = 1.96 (wmetrics.m_count inverted).","classes":"Descriptive metrics (better = null) are never gated or labelled. A ranked cell is: ok (marks); 'insufficient data' (0 < n < min_n, or /min exposure < min_minutes); 'no 95% range' (enough data, no interval model: shown normally, no mark); empty (no value; n = 0 only for non-/min cells).","doc":"A Weapons-tab cell (one netcode, one metric of one test) takes part in the marks (win, tie, behind, worst, lean-best, lean-worst), the test verdicts and the 'Tests won' tallies only when it is 'ok' per `classes`: a ranked metric with n >= min_n (shots for rates, samples for delays and quantiles, expected hits for ratios) or, for per-minute counts, at least min_minutes observed, plus a 95% range. Small samples show greyed as 'insufficient data'; enough data without an interval model shows normally as 'no 95% range'; neither gets a mark. Descriptive metrics are never gated. A test keeps its verdict among the netcodes that pass; with fewer than 2 passing it reads 'insufficient data' / 'too few data', never 'same'."}},"tiers":{"method":"Rank the complete netcodes by score. The highest-scoring netcode not yet placed leads a tier; the following netcodes join it while their composite range overlaps the leader's (their upper bound >= the leader's lower bound). The first one that doesn't leads the next tier. Label = the leader's position, prefixed with '=' when the tier holds more than one netcode (e.g. '=2' for a tie from place 2 on).","label_shared":"={place}"}};
 /* SCORING:END */
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TROPHY_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
@@ -1962,9 +1962,10 @@ function countsOf(r, m) {
   if (m === 'head') return (r.aim === 'head' && r.head_shots && r.head_lost_pct != null) ? { k: r.head_lost_pct * r.head_shots / 100, n: r.head_shots } : null;
   if (m === 'dmg') {
     if ((r.aim !== 'body' && r.aim !== 'head') || r.unreg_pct == null || !r.shots) return null;
-    const H = r.aim === 'head' ? (r.head_shots || 0) : 0;
+    if (r.aim === 'head' && (r.head_shots !== r.shots || r.head_lost_pct == null)) return null;
+    const H = r.aim === 'head' ? r.head_shots : 0;
     const L = H ? ((r.head_lost_pct || 0) * H / 100) : 0;
-    return { k: r.unreg_pct * r.shots / 100 + L, n: r.shots + H };
+    return { k: (r.unreg_pct * r.shots / 100 + L) * r.shots / (r.shots + H), n: r.shots };
   }
   return null;
 }
@@ -1990,9 +1991,11 @@ const state = {
 
 const ncHidden = new Set();
 
+const rankedLag = new Map((RAW.ranked_lag || []).map(([aim, netem, move, target, tick, count]) =>
+  [scenKey({aim, netem, move, target, tick}), {aim, count}]));
 function getFilteredRuns(ignoreFilters = false) {
   // Exclude symmetric high-ping runs from GLOBAL_OVERVIEW (they have their own High ping column & weight in Results)
-  if (ignoreFilters) return ALL_RUNS.filter(r => !isHighPingRun(r));
+  if (ignoreFilters) return ALL_RUNS.filter(r => rankedLag.size ? rankedLag.has(scenKey(r)) : r.tick === 90 && !isHighPingRun(r));
   return ALL_RUNS.filter(r => {
     if (ncHidden.size && ncHidden.has(r.nk)) return false;
     if (state.fMove !== 'all' && String(r.move) !== state.fMove) return false;
@@ -2067,7 +2070,7 @@ function networkOf(nk) {
   }
   return out;
 }
-// Client trust: severity-weighted survival product over the four lying-client tests' excess over Stock; 100 = Stock
+// Client trust: severity-weighted survival product over the four lying-client tests' excess over Stock; 100 = no excess over the reference
 function trustOf(nk) {
   const md = SPEC_M.trust, minN = md.min_n || 0;
   const row = (typeof LIE !== 'undefined' && LIE && LIE.netcodes) ? LIE.netcodes[nk] : null;
@@ -2160,20 +2163,29 @@ state.weights = lagTabWeights();
 function computeOverview(ignoreFilters = false) {
   const runs = getFilteredRuns(ignoreFilters);
   const pooled = {};
-  // per metric: the scenarios every netcode has; each scenario weighs the same (a netcode with more runs in one
-  // scenario does not tilt its average), the 95% range from the total count
+  // Results use the fixed suite. Interactive comparisons use the selected common scenarios.
   for (const m of ['dmg', 'ghost', 'snaps']) {
     const scen = byScenario(runs, m);
     const nks = new Set([...scen.values()].flatMap(o => [...o.map.keys()]));
-    const use = [...scen.values()].filter(o => [...nks].every(nk => o.map.has(nk)));
+    let use;
+    if (ignoreFilters && rankedLag.size) {
+      const aims = {dmg: ['body', 'head'], ghost: ['miss'], snaps: ['move']}[m];
+      const required = [...rankedLag].filter(([, r]) => aims.includes(r.aim));
+      for (const nk of nks) {
+        if (required.some(([k, r]) => scen.get(k)?.map.get(nk)?.runs.length !== r.count)) nks.delete(nk);
+      }
+      use = required.map(([k]) => scen.get(k));
+    } else {
+      use = [...scen.values()].filter(o => [...nks].every(nk => o.map.has(nk)));
+    }
     const stats = new Map();
     for (const nk of use.length ? nks : []) {
       // phi: how much more the runs of a scenario differ than independent shots/snaps would (snaps come in bursts,
       // ~2x); the 95% range is widened by it, else noise looks like a real difference
-      let mean = 0, t = 0, obs = 0, exp = 0;
+      let mean = 0, t = 0, obs = 0, exp = 0, invN = 0;
       for (const o of use) {
         const a = o.map.get(nk), p = a.k / a.n;
-        mean += p / use.length; t += a.n;
+        mean += p / use.length; t += a.n; invN += 1 / a.n;
         if (a.runs.length < 2) continue;
         obs += a.runs.reduce((x, [k, n]) => x + (k - p * n) ** 2, 0) / (a.runs.length - 1);
         exp += a.runs.reduce((x, [, n]) => x + p * n * (m === 'snaps' ? 1 : 1 - p), 0) / a.runs.length;
@@ -2181,7 +2193,8 @@ function computeOverview(ignoreFilters = false) {
       if (!t) continue;
       const phi = exp > 0 ? Math.max(1, obs / exp) : 1;
       const v = m === 'snaps' ? mean : 100 * mean;
-      const ci = m === 'snaps' ? poissonRate(mean * t / phi, t / phi) : wilson(mean * t / phi, t / phi);
+      const effective = use.length ** 2 / invN / phi;
+      const ci = m === 'snaps' ? poissonRate(mean * effective, effective) : wilson(mean * effective, effective);
       stats.set(nk, { v, ci, n: t, place: 0, win: false, tie: false });
     }
     pooled[m] = { stats, common: use.length };
@@ -2209,7 +2222,7 @@ function computeOverview(ignoreFilters = false) {
     for (const m of ['dmg', 'ghost', 'snaps']) {
       const s = pooled[m].stats.get(nk);
       if (s) stats[m] = { ...s };
-      else if (m === 'snaps' && MOVES_LIKE[nk] && pooled.snaps.stats.get(MOVES_LIKE[nk])) {
+      else if (!(ignoreFilters && rankedLag.size) && m === 'snaps' && MOVES_LIKE[nk] && pooled.snaps.stats.get(MOVES_LIKE[nk])) {
         stats[m] = { ...pooled.snaps.stats.get(MOVES_LIKE[nk]), from: NETCODE_META[MOVES_LIKE[nk]].name };
       }
     }
@@ -2219,7 +2232,7 @@ function computeOverview(ignoreFilters = false) {
       bodyUnreg: aimUnreg(nk, 'body'), headUnreg: aimUnreg(nk, 'head'),
       score: null, place: null, complete: false
     };
-  }).filter(r => Object.keys(r.stats).length);
+  }).filter(r => (ignoreFilters && rankedLag.size) || Object.keys(r.stats).length);
 
   for (const m of ['dmg', 'ghost', 'snaps']) {
     const have = rows.filter(r => r.stats[m]);
@@ -2728,7 +2741,7 @@ function renderOverview() {
         return `<td class="${cls}"${low}><span class="met-place">${icon}${s.place}.</span><span class="met-val">${fmt(s.v)}<span style="font-size:10.5px;font-weight:400;color:var(--text-dim);margin-left:1px;">${unit}</span></span><span class="met-ci">${fmt(s.ci[0])}–${fmt(s.ci[1])}${from}</span></td>`;
       };
       return `<tr class="${r.place === 1 ? 'rank-1' : ''} ${state.selectedNc === r.nk ? 'highlighted' : ''}" data-nk="${r.nk}">
-        <td class="rank-num"${r.complete ? (r.score_range95 ? ` title="Score ${fmtScore(r.score)}, 95% range ${fmtScore(r.score_range95[0])}–${fmtScore(r.score_range95[1])}${r.tier.startsWith('=') ? ': tied with the tier leader' : ''}"` : '') : ` title="${esc(unrankedWhy(r))}"`}>${r.tier === '1' ? TROPHY_SVG : r.complete ? r.tier : '–'}</td>
+        <td class="rank-num"${r.complete ? (r.score_range95 ? ` title="Score ${fmtScore(r.score)}, sensitivity range ${fmtScore(r.score_range95[0])}–${fmtScore(r.score_range95[1])}${r.tier.startsWith('=') ? ': tied with the tier leader' : ''}"` : '') : ` title="${esc(unrankedWhy(r))}"`}>${r.tier === '1' ? TROPHY_SVG : r.complete ? r.tier : '–'}</td>
         <td><div class="nc-cell"><span class="nc-dot" style="background:${r.color};color:${r.color}"></span>${r.name}</div></td>
         ${cell('dmg', '%')} ${cell('ghost', '%')} ${cell('snaps', '/min')}
         <td class="info-val ${r.unreg === minUnreg ? 'best' : ''}">${r.unreg != null ? fmt(r.unreg) + '%' : '–'}</td>
@@ -3793,7 +3806,7 @@ function renderResults() {
       <div class="wh-stat-label">${label}</div><div class="wh-big"${col ? ` style="color:${col}"` : ''}>${big}</div></a>`;
     const trColor = v => v == null ? '' : v >= 95 ? '#34d399' : v >= 65 ? '#fbbf24' : '#f87171';
     const tiedTop = lgRanked.filter(r => r.dispTier === w.dispTier).length;
-    const kicker = tiedTop > 1 ? `Highest score · tied for #1 with ${tiedTop - 1} more (95% ranges overlap)` : '#1 overall';
+    const kicker = tiedTop > 1 ? `Highest score · tied for #1 with ${tiedTop - 1} more (sensitivity ranges overlap)` : '#1 overall';
     const modeTag = `${wLabel} · ${rkMode === 'competitive' ? 'Incl. exploit penalty' : 'Honest clients only'}`;
     const hero = document.getElementById('winner-hero');
     hero.style.setProperty('--wc', w.color);
@@ -3803,10 +3816,10 @@ function renderResults() {
         ${meta.principle ? `<div class="wh-tag">${esc(meta.principle)}</div>` : ''}
       </div>
       <div class="wh-stats">
-        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, `${modeTag}${w.dispRange ? ` · 95% range ${fmtScore(w.dispRange[0])}–${fmtScore(w.dispRange[1])}` : ''}`, '#34d399')}
+        ${tile('lg', 'Score', `${fmtScore(w.dispScore)}<small>/100</small>`, `${modeTag}${w.dispRange ? ` · sensitivity range ${fmtScore(w.dispRange[0])}–${fmtScore(w.dispRange[1])}` : ''}`, '#34d399')}
         ${tile('lg', 'Dmg lost', fmtPct(w.stats.dmg?.v), 'Lightning Gun damage lost to unregs')}
         ${tile('network', 'Network', w.net.complete ? fmtPct(w.net.value) : '–', 'Combined inbound & high-ping damage lost')}
-        ${tile('trust', 'Client trust', w.tr.complete ? `${Math.round(w.tr.points)}<small>/100</small>` : '–', 'Lying-client tests: 100 = accepts no more fake hits than Stock, 0 = accepts every one', trColor(w.tr.complete ? w.tr.points : null))}
+        ${tile('trust', 'Client trust', w.tr.complete ? `${Math.round(w.tr.points)}<small>/100</small>` : '–', 'Lying-client tests: 100 = no excess over the historical Stock references', trColor(w.tr.complete ? w.tr.points : null))}
         ${wt && wt.tests
           ? tile('weapons', 'Weapons', `${wt.best}<small>/${wt.tests}</small>`, 'Weapon tests won or tied, of the tests with a winner where this netcode has enough data')
           : tile('weapons', 'Weapons', wpCov(w.nk)?.done ? `${wpCov(w.nk).done}<small>/${wpCov(w.nk).total}</small>` : '–', 'Weapon runs done')}
@@ -3863,10 +3876,10 @@ function renderResults() {
       return tr.missing.length === Object.keys(SPEC_M.trust.tests).length ? '<span class="na">–</span>' : missingCell(tr, 'client trust');
     }
     const col = tr.points >= 95 ? '#34d399' : tr.points >= 65 ? '#fbbf24' : '#f87171';
-    const parts = [`Client trust ${Math.round(tr.points)}/100${tr.points_range ? ` (95% range ${Math.round(tr.points_range[0])}–${Math.round(tr.points_range[1])})` : ''}: product over the tests of (1 − severity × excess fake hits over Stock)`];
+    const parts = [`Client trust ${Math.round(tr.points)}/100${tr.points_range ? ` (sensitivity range ${Math.round(tr.points_range[0])}–${Math.round(tr.points_range[1])})` : ''}: product over the tests of (1 − severity × excess fake hits over Stock)`];
     for (const [t, d] of Object.entries(SPEC_M.trust.tests)) {
       const x = tr.tests[t];
-      parts.push(`${d.label} (severity ${d.severity}): ${x.rate.toFixed(1)}% (Stock ${d.stock_rate}%, n=${x.shots})`);
+      parts.push(`${d.label} (severity ${d.severity}): ${x.rate.toFixed(1)}% (Stock reference ${d.stock_rate}%, n=${x.shots})`);
     }
     return `<a href="#client-trust" data-goto="trust" class="rk-val" style="color:${col};text-decoration:none" title="${esc(parts.join(' · '))}">${Math.round(tr.points)}</a>`;
   };
@@ -3899,7 +3912,7 @@ function renderResults() {
           </div>
         </td></tr>` : '';
       return `<tr data-show-nc="${r.nk}" class="${open ? 'rk-open' : ''}" aria-expanded="${open}" title="${esc(rowTip)}">
-        <td class="rank-num"${r.complete ? (r.dispRange ? ` title="Score ${fmtScore(r.dispScore)}, 95% range ${fmtScore(r.dispRange[0])}–${fmtScore(r.dispRange[1])}${r.dispTier.startsWith('=') ? ': tied with the tier leader, the ranges overlap' : ''}"` : '') : ` title="${esc(unrankedWhy(r))}"`}>${r.dispTier === '1' ? TROPHY_SVG : r.complete ? r.dispTier : '<small class="na">unranked</small>'}</td>
+        <td class="rank-num"${r.complete ? (r.dispRange ? ` title="Score ${fmtScore(r.dispScore)}, sensitivity range ${fmtScore(r.dispRange[0])}–${fmtScore(r.dispRange[1])}${r.dispTier.startsWith('=') ? ': tied with the tier leader, the ranges overlap' : ''}"` : '') : ` title="${esc(unrankedWhy(r))}"`}>${r.dispTier === '1' ? TROPHY_SVG : r.complete ? r.dispTier : '<small class="na">unranked</small>'}</td>
         <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${PRIV_SET.has(r.nk) ? `<small class="priv-badge" title="Hidden on public /netcode/ — visible in Admin preview only">Admin only</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
         <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
         <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
@@ -3920,7 +3933,7 @@ function renderResults() {
   ].filter(Boolean);
   const footMode = `${wLabel.toLowerCase()} · ${rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only'}`;
   document.getElementById('rk-foot').innerHTML = footParts.length
-    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = as bad as Stock (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's 95% range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.`
+    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = lower anchor (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's sensitivity range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.`
     : `<b>Score (${footMode})</b>: set at least one weight above 0 to rank netcodes.`;
   markRankSelection();
 
@@ -3965,7 +3978,7 @@ function renderScoreDocs() {
     b.title = `${p.weights_editorial ? 'Editorial weights (an opinion)' : 'Equal weights'}: ${Object.entries(p.weights).map(([m, w]) => `${M[m].label} ×${w}`).join(', ')}`;
   });
   const sc = m => `${M[m].scale.full_at}–${M[m].scale.zero_at} ${M[m].unit}`;
-  const tests = Object.values(M.trust.tests).map(d => `${esc(d.label)} severity ${d.severity} (Stock ${d.stock_rate}%)`).join(', ');
+  const tests = Object.values(M.trust.tests).map(d => `${esc(d.label)} severity ${d.severity} (Stock reference ${d.stock_rate}%)`).join(', ');
   document.getElementById('rk-how').innerHTML = `<div class="rk-how-box">
       <h4>Why the ${esc(ed.label)} weights</h4>
       <ul class="bullet-list" style="margin:0;gap:6px">
@@ -3976,11 +3989,11 @@ function renderScoreDocs() {
     <div class="rk-how-box">
       <h4>How the 0–100 score is calculated (scoring v${esc(SCORING.version)})</h4>
       <ul class="bullet-list" style="margin:0;gap:6px">
-        <li><b>Each metric → 0–100 pts on a fixed scale:</b> 100 = nothing lost, 0 = Stock UT2004's value: damage lost ${sc('dmg')}, ghost hits ${sc('ghost')}, network ${Object.entries(M.net.components).map(([k, c]) => `${k} 0–${c.scale.zero_at} %`).join(' and ')} (mean). The anchors are fixed numbers, so adding or hiding a netcode never moves another one's points. Worse than Stock = 0.</li>
+        <li><b>Each metric → 0–100 pts on a fixed scale:</b> 100 = nothing lost, 0 = historical Stock reference for damage lost ${sc('dmg')}, ghost hits ${sc('ghost')}, network ${Object.entries(M.net.components).map(([k, c]) => `${k} 0–${c.scale.zero_at} %`).join(' and ')} (mean). The anchors are fixed numbers, so adding or hiding a netcode never moves another one's points. Worse than Stock = 0.</li>
         <li><b>Smoothness:</b> absolute scale, ${sc('snaps')} (0 snaps/min = 100 pts, 100/min = 0). Every netcode measures 52–56/min with overlapping ranges, so ${esc(ed.label)} gives it weight ${ed.weights.snaps}.</li>
-        <li><b>Client trust:</b> all four lying-client tests, the fake-hit rate above Stock's as a share of the possible excess, scaled by an editorial severity: ${tests}. <code>100 × Π (1 − severity × share)</code>: 100 = no more than Stock; a severity-1 test (fake headshots, wallbangs) accepted every time drives it to 0 on its own.</li>
+        <li><b>Client trust:</b> all four lying-client tests, the fake-hit rate above Stock's as a share of the possible excess, scaled by an editorial severity: ${tests}. <code>100 × Π (1 − severity × share)</code>: 100 = no excess over the fixed Stock references; a severity-1 test (fake headshots, wallbangs) accepted every time drives it to 0 on its own.</li>
         <li><b>Score</b> = <code>Σ weight × points / Σ weight</code>. In <b>Honest clients only</b> mode the Client trust weight is 0.</li>
-        <li><b>Tiers:</b> the score's 95% range combines each metric's range in quadrature (root-sum-square, low and high side separately; the metrics come from independent runs). Netcodes whose range overlaps the tier leader's share its tier, shown as <b>=N</b>.</li>
+        <li><b>Tiers:</b> the score's sensitivity range combines each metric's range in quadrature (root-sum-square, low and high side separately; this is a heuristic without guaranteed 95% coverage). Netcodes whose range overlaps the tier leader's share its tier, shown as <b>=N</b>.</li>
         <li><b>Unranked:</b> a netcode without complete data for a weighted metric gets no score; it is never scored on fewer metrics.</li>
         <li><b>Scenario filters:</b> want to filter by movement, netem, or tickrate? Use the <a href="#lag-test" data-goto="lg">Hitreg &amp; Move</a> tab.</li>
       </ul>
@@ -4164,8 +4177,8 @@ function renderTrust() {
     const pend = row.pending && row.pending[lk];
     if (!e && pend) return `<td style="opacity:.6;font-style:italic" title="results of bench ${esc((pend.excluded_bench || []).join(', ') || 'unknown')} are not shown: this test needs t${esc(pend.min_bench)}+">${esc(pend.label || 're-run pending')}</td>`;
     if (!e) return '<td style="opacity:.4">–</td>';
-    const title = `${e.count}/${e.shots} (95% CI ${e.ci[0]}–${e.ci[1]}%), spoof verified ${e.ver}%`;
-    return `<td title="${title}" style="${trustTone(e.rate)}">${e.rate.toFixed(1)}% <small style="opacity:.6;font-weight:400">(${e.count}/${e.shots})</small></td>`;
+    const title = `${e.count}/${e.shots} (95% CI ${e.ci[0]}–${e.ci[1]}%), local trace success ${e.ver == null ? "unknown" : e.ver + "%"}${e.attempts ? " over " + e.attempts + " attempts" : ""}`;
+    return `<td title="${esc([title, e.warning].filter(Boolean).join(" · "))}" style="${e.warning ? "" : trustTone(e.rate)}">${e.rate.toFixed(1)}%${e.warning ? " ⚠" : ""} <small style="opacity:.6;font-weight:400">(${e.count}/${e.shots})</small></td>`;
   };
 
   tb.innerHTML = keys.map(k => {
@@ -4204,15 +4217,16 @@ function renderTrustCurve(ncs, keys) {
   const sub = document.getElementById('trust-curve-sub');
   const subs = {
     head: 'X: miss distance below real head bone (UU). Y: fake headshots accepted (lower = stricter server check).',
-    high: 'X: vertical gap above walking target (UU). Y: fake hits accepted (isolates spatial hitbox inflation; lower = stricter).',
-    body: 'X: horizontal gap beside strafing target (UU). Y: fake hits accepted (±time search + spatial tolerance; lower = stricter).'
+    high: 'X: vertical gap above walking target (UU). Y: registered hits during spoof attempts.',
+    body: 'X: horizontal gap beside strafing target (UU). Y: registered hits. Distance, side and timing can be confounded.'
   };
   const xLbls = {
     head: 'Distance below head bone (UU), farther = bigger lie →',
     high: 'Vertical gap above target (UU), farther = bigger lie →',
     body: 'Horizontal gap beside target (UU), farther = bigger lie →'
   };
-  if (sub) sub.textContent = subs[lk] || '';
+  const flagged = keys.filter(k => ncs[k][lk]?.warning).map(k => trustMeta(k).name);
+  if (sub) sub.textContent = (subs[lk] || '') + (flagged.length ? ' Check unexpected increases at larger gaps for ' + flagged.join(', ') + '.' : '');
 
   const series = keys.filter(k => ncs[k][lk] && ncs[k][lk].bins && Object.keys(ncs[k][lk].bins).length);
   const wrap = document.getElementById('trust-curve-wrap');
@@ -4221,7 +4235,7 @@ function renderTrustCurve(ncs, keys) {
   const xs = [...new Set(series.flatMap(k => Object.keys(ncs[k][lk].bins).map(Number)))].sort((a, b) => a - b);
   const W = 540, H = 260, pl = 46, pr = 16, pt = 14, pb = 42;
   const cw = W - pl - pr, ch = H - pt - pb;
-  const xPos = x => pl + (xs.length > 1 ? (xs.indexOf(x) / (xs.length - 1)) * cw : cw / 2);
+  const xPos = x => pl + (xs.length > 1 ? (x - xs[0]) / (xs[xs.length - 1] - xs[0]) * cw : cw / 2);
   const yPos = y => pt + ch - (Math.max(0, Math.min(100, y)) / 100) * ch;
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
@@ -4233,7 +4247,7 @@ function renderTrustCurve(ncs, keys) {
   for (const xv of xs) {
     const xx = xPos(xv);
     svg += `<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt + ch}" stroke="rgba(255,255,255,0.05)"/>`;
-    svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv} UU</text>`;
+    svg += `<text x="${xx}" y="${H - 22}" text-anchor="middle" fill="#94a3b8" font-size="10">${xv}</text>`;
   }
   svg += `<text x="${pl + cw / 2}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="11">${xLbls[lk] || 'Miss distance (UU) →'}</text>`;
   series.forEach(k => {
@@ -4780,11 +4794,11 @@ const PAGE_DOCS = {
       { h: 'How the test runs', ul: [
         '<b>Server &amp; client:</b> same netcup VPS (90 Hz) and Docker UT2004 client with 25±8 ms · 0.5% loss outbound netem (240 s per scenario). The netcode\'s own server and client classes run unmodified; the bench harness aims off-target and spoofs the local hit target.',
         '<b>Fake headshot:</b> aims honestly at the body at fixed gaps (12, 18, 24, 32, 42 UU below the real head bone) while claiming a headshot.',
-        '<b>Fake hit above (spatial):</b> aims 5–100 UU vertically above a walking target (outside its horizontal strafe trail) to isolate pure hitbox inflation.',
-        '<b>Fake hit beside (±time):</b> aims 5–100 UU horizontally beside a strafing target to measure how much a liar gains from server ±time-search + spatial tolerance.',
+        '<b>Fake hit above (spatial):</b> aims 5–100 UU vertically above a walking target (outside its horizontal strafe trail) to probe vertical tolerance.',
+        '<b>Fake hit beside (±time):</b> aims 5–100 UU horizontally beside a strafing target to probe registration near a moving target.',
         '<b>Wallbang:</b> places a solid wall between shooter and target while the client claims a hit.'
       ]},
-      { h: 'How to read the charts', p: '<b>Left chart:</b> acceptance rate vs. miss distance (UU) — lower and steeper drop-off means stricter server validation. <b>Right chart:</b> trade-off between honest headshots dropped (X) and fake headshots accepted (Y); bottom-left <b>(0%, 0%)</b> is ideal. Unmodified honest players never trigger these fake hits.' }
+      { h: 'How to read the charts', p: '<b>Left chart:</b> registration rate by intended gap (UU). Compare with Stock and check sample counts. <b>Right chart:</b> trade-off between honest headshots dropped (X) and fake headshots accepted (Y); bottom-left <b>(0%, 0%)</b> is ideal. A registration alone cannot show whether a client claim changed the outcome.' }
     ]
   },
   network: {

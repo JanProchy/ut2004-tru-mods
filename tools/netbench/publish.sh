@@ -66,9 +66,9 @@ EOF
 export NETCODE_META_FILE="$META_FILE"
 python3 -I "$HERE/showcase-lag.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
-python3 -I "$HERE/showcase-lie.py" --html "$NEW" || true
-python3 -I "$HERE/showcase-ingress.py" --html "$NEW" || true
-python3 -I "$HERE/showcase-highping.py" --html "$NEW" || true
+python3 -I "$HERE/showcase-lie.py" --html "$NEW"
+python3 -I "$HERE/showcase-ingress.py" --html "$NEW"
+python3 -I "$HERE/showcase-highping.py" --html "$NEW"
 python3 -I "$HERE/suite.py" sync || true
 # Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
 PRIV_FILE="$STATE/private.txt"

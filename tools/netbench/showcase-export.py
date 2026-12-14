@@ -28,6 +28,7 @@ RUN_COLS = ["netcode", "aim", "netem", "move", "target", "tick", "set_id", "shot
 MOVES_LIKE = {"TRUUTComp_t30": "WSUTComp_V30", "TRUUTComp_t32": "WSUTComp_V30", "TRUUTComp_t91": "WSUTComp_V30", "TRUUTComp_t92": "WSUTComp_V30"}
 SCHEMA_VERSION = 2
 LAG_KEYS = ("dmg", "ghost", "snaps")
+TRUST_FIELDS = ("rate", "ci", "shots", "count", "runs", "ver", "bins", "attempts", "sources", "warning")
 LAG_METRICS = {
     "dmg": ("Damage lost", "%", "share of the damage the shooter's client showed (hits, headshots) that the server didn't deal: "
             "unregistered hits plus headshots the server scored as body hits; body and head scenarios"),
@@ -101,9 +102,14 @@ def counts_of(r: dict, m: str):
     if m == "dmg":
         if r["aim"] not in ("body", "head") or r["unreg_pct"] is None or not r["shots"]:
             return None
-        h = (r["head_shots"] or 0) if r["aim"] == "head" else 0
+        if r["aim"] == "head" and (r["head_shots"] != r["shots"] or r["head_lost_pct"] is None):
+            return None
+        h = r["head_shots"] if r["aim"] == "head" else 0
         lost = (r["head_lost_pct"] or 0) * h / 100 if h else 0
-        return r["unreg_pct"] * r["shots"] / 100 + lost, r["shots"] + h
+        # A dropped headshot loses half the intended damage, a total miss loses all.
+        # Express the loss in shot equivalents so one trial contributes one observation.
+        loss = r["unreg_pct"] * r["shots"] / 100 + lost
+        return loss * r["shots"] / (r["shots"] + h), r["shots"]
     return None
 
 
@@ -131,21 +137,32 @@ def is_high_ping_run(r: dict) -> bool:
     return "40ms" in netem or "65ms" in netem
 
 
-def lag_overview(runs: list[dict], lineup: dict, spec: dict) -> tuple[list[dict], dict]:
-    runs = [r for r in runs if not is_high_ping_run(r)]
+def lag_overview(runs: list[dict], lineup: dict, spec: dict, manifest=None) -> tuple[list[dict], dict]:
+    required = {tuple(row[:-1]): row[-1] for row in manifest or []}
+    if required:
+        runs = [r for r in runs if scen_key(r) in required]
+    else:  # Archived pages predate ranked_lag.
+        runs = [r for r in runs if r["tick"] == 90 and not is_high_ping_run(r)]
     pooled = {}
     for m in LAG_KEYS:
         scen = by_scenario(runs, m)
         nks = list(dict.fromkeys(nk for o in scen.values() for nk in o))
-        use = [o for o in scen.values() if all(nk in o for nk in nks)]
+        if required:
+            aims = {"dmg": ("body", "head"), "ghost": ("miss",), "snaps": ("move",)}[m]
+            keys = [k for k in required if k[0] in aims]
+            use = [scen.get(k, {}) for k in keys]
+            nks = [nk for nk in nks if all(len(scen.get(k, {}).get(nk, {}).get("runs", [])) == required[k] for k in keys)]
+        else:
+            use = [o for o in scen.values() if all(nk in o for nk in nks)]
         stats = {}
         for nk in nks if use else []:
-            mean = t = obs = exp = 0
+            mean = t = obs = exp = inv_n = 0
             for o in use:
                 a = o[nk]
                 p = a["k"] / a["n"]
                 mean += p / len(use)
                 t += a["n"]
+                inv_n += 1 / a["n"]
                 if len(a["runs"]) < 2:
                     continue
                 obs += sum((k - p * n) ** 2 for k, n in a["runs"]) / (len(a["runs"]) - 1)
@@ -153,8 +170,9 @@ def lag_overview(runs: list[dict], lineup: dict, spec: dict) -> tuple[list[dict]
             if not t:
                 continue
             phi = max(1, obs / exp) if exp > 0 else 1
+            effective = len(use) ** 2 / inv_n / phi
             stats[nk] = {"v": mean if m == "snaps" else 100 * mean,
-                         "ci": poisson_rate(mean * t / phi, t / phi) if m == "snaps" else wilson(mean * t / phi, t / phi), "n": t}
+                         "ci": poisson_rate(mean * effective, effective) if m == "snaps" else wilson(mean * effective, effective), "n": t}
         pooled[m] = {"stats": stats, "common": len(use)}
 
     rows = []
@@ -163,9 +181,9 @@ def lag_overview(runs: list[dict], lineup: dict, spec: dict) -> tuple[list[dict]
         for m in LAG_KEYS:
             if nk in pooled[m]["stats"]:
                 stats[m] = dict(pooled[m]["stats"][nk])
-            elif m == "snaps" and MOVES_LIKE.get(nk) in pooled["snaps"]["stats"]:
+            elif not required and m == "snaps" and MOVES_LIKE.get(nk) in pooled["snaps"]["stats"]:
                 stats[m] = dict(pooled["snaps"]["stats"][MOVES_LIKE[nk]], borrowed_from=lineup.get(MOVES_LIKE[nk], {}).get("name", MOVES_LIKE[nk]))
-        if stats:
+        if stats or required:
             rows.append({"nk": nk, "stats": stats})
     for m in LAG_KEYS:
         have = [r for r in rows if m in r["stats"]]
@@ -178,7 +196,7 @@ def lag_overview(runs: list[dict], lineup: dict, spec: dict) -> tuple[list[dict]
             s["win"] = s["place"] == 1
             s["tie"] = not s["win"] and s["ci"][0] <= best_hi
             s["pts"] = scoring.points(s["v"], spec["metrics"][m]["scale"])
-    measured = [m for m in LAG_KEYS if any(m in r["stats"] for r in rows)]
+    measured = LAG_KEYS if required else [m for m in LAG_KEYS if any(m in r["stats"] for r in rows)]
     for r in rows:
         r["complete"] = all(m in r["stats"] for m in measured)   # all lag test metrics (the Lightning Gun weapon test)
     rows.sort(key=lambda r: (not r["complete"], r["stats"].get("dmg", {}).get("v", 999)))
@@ -492,7 +510,7 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
     ed = spec["presets"][spec["default_preset"]]
     wtxt = lambda p: " + ".join(f"{w}·{M[m]['label'].lower()}" for m, w in p["weights"].items() if w > 0)  # noqa: E731
     out = [f"## Score (scoring spec `{spec['id']}` {spec['version']}, tools/netbench/scoring.json)", "",
-           f"- Every metric → 0–100 points on a fixed scale: 100 at `full_at`, 0 at `zero_at` = Stock UT2004's value (except smoothness, an absolute scale; anchors: {spec['anchors_from']}) "
+           f"- Damage, ghost and network use fixed historical Stock references for zero points. Smoothness uses an absolute scale (anchors: {spec['anchors_from']}) "
            "The anchors are fixed numbers, so adding or hiding a netcode never moves another one's points. Worse than Stock = 0 points.",
            "- Scales: " + "; ".join(f"{M[m]['label']} {M[m]['scale']['full_at']}–{M[m]['scale']['zero_at']} {M[m]['unit']}" for m in ("dmg", "ghost", "snaps"))
            + "; Network = mean of " + ", ".join(f"{k} 0–{c['scale']['zero_at']} %" for k, c in M["net"]["components"].items()) + ".",
@@ -521,12 +539,12 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
             body.append([r["tier"], nm(r["netcode"]), "–" if r["score"] is None else f"{r['score']:.1f}{rng(r['score_range95'])}",
                          *(mcell(m, ms[m]) for m in active),
                          ", ".join(M[m]["label"] + (" (" + "; ".join(f"{t}: {x.get('label', 'pending')}" for t, x in r["pending"][m].items()) + ")" if m in r.get("pending", {}) else "") for m in r["missing"]) or ""])
-        out += [md_table(["Tier", "Netcode", "Score [95 % range]", *("Client trust pts" if m == "trust" else M[m]["label"] for m in active), "Missing (unranked)"], body), ""]
+        out += [md_table(["Tier", "Netcode", "Score [sensitivity range]", *("Client trust pts" if m == "trust" else M[m]["label"] for m in active), "Missing (unranked)"], body), ""]
 
     T = M["trust"]["tests"]
     out += ["### Client trust (lying client)", "",
-            "A modified client claims hits it did not make; the rate is the % of those claims the server accepted (95 % range, n = lying shots). "
-            "Excess = the rate above Stock's, which the trust points use.", ""]
+            "Rates count server registrations during spoof attempts (n = paired shots). The local trace cannot confirm claim transmission or establish causality. "
+            "Trust uses fixed historical Stock references. Lateral gap bins are exploratory because timing and side can confound distance.", ""]
     body = []
     for nk in per:
         row = lie.get(nk) or {}
@@ -534,6 +552,8 @@ def score_md(spec: dict, per: dict, ranks: dict, nm, lie: dict) -> list[str]:
         for t in T:
             e = row.get(t)
             cells.append("–" if not e else f"{e['rate']:.1f}{rng(e.get('ci'))} n={e.get('shots')}")
+        if row.get("body", {}).get("warning"):
+            cells[list(T).index("body")] += " (check gap curve)"
         tr = per[nk]["trust"]
         body.append([nm(nk), *cells, f"{tr['points']:.1f}{rng(tr['points_range'])}" if tr.get("complete") else "incomplete (" + ", ".join(
             f"{t}: {tr['pending'][t].get('label', 'pending')}" if t in tr.get("pending", {}) else t for t in tr["missing"]) + ")"])
@@ -556,7 +576,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     lineup = {n["key"]: n for n in raw.get("lineup", [])}
     nm = lambda nk: lineup.get(nk, {}).get("name") or (w.get("netcodes") or {}).get(nk) or nk  # noqa: E731
     runs = lag_runs(raw)
-    rows, pooled = lag_overview(runs, lineup, spec)
+    rows, pooled = lag_overview(runs, lineup, spec, raw.get("ranked_lag"))
     per, ranks = rankings(rows, extra, spec)
     lie = (extra.get("LIE") or {}).get("netcodes") or {}
     src, suite = raw.get("src", {}), raw.get("suite") or {}
@@ -587,9 +607,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
           "",
           f"Source: {PAGE_URL} · this file: {PAGE_URL}netbench.md · structured data: {PAGE_URL}netbench.json · exported {now}",
           "",
-          "Every number of the page as text, for people and AI assistants. Values are pooled over the runs; `[lo, hi]` is the 95 % range "
-          "(in the value's unit); `n` = sample size (mostly shots; lag test snaps: minutes). Two netcodes differ measurably only when their 95 % ranges don't overlap; "
-          "\"within noise\" = they overlap, so the data can't tell them apart.",
+          "Values are pooled over runs. Brackets indicate approximate 95 % ranges for individual rates and sensitivity ranges for scores and trust "
+          "(in the value's unit); `n` = sample size (mostly shots; lag test snaps: minutes). Compare the two intervals directly. "
+          "\"within noise\" = the ranges overlap. This does not establish equivalence.",
           "",
           "## How the benchmark works",
           "",
@@ -629,7 +649,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     md += score_md(spec, per, ranks, nm, lie)
     md += ["## Lag test (Lightning Gun)", "",
            "Scenarios: aim (body, head, near miss, move = the target dodges and the shooter tracks it) × network × shooter still/moving × target (scripted bot or live client with its own network) × server tickrate. "
-           "Each metric is pooled over the scenarios every netcode has; each scenario weighs the same. The 95 % range is Wilson (rates) or Poisson (snaps per minute), "
+           "The standard ranking weights core scenarios equally. Damage n counts attempts. Approximate ranges use Wilson (rates) or Poisson (snaps per minute) with effective exposure for equal scenario weights, "
            "widened by the overdispersion φ = max(1, between-run variance / variance of the count model).", ""]
     md += [f"- **{lbl}** ({unit}, lower is better, {pooled[m]['common']} scenarios): {desc}." for m, (lbl, unit, desc) in LAG_METRICS.items()]
     md += ["- Best / tied = the 95 % range overlaps the best one's (per metric; the score's tiers are above).", "",
@@ -638,7 +658,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                                                      + (f" (from {s['borrowed_from']})" if s.get("borrowed_from") else ""))
     md += [md_table(["Netcode", "Damage lost %", "Ghost hits %", "Snaps/min", "Data"],
                     [[nm(r["nk"]), lag_cell(r["stats"].get("dmg"), "%"), lag_cell(r["stats"].get("ghost"), "%"), lag_cell(r["stats"].get("snaps"), "/min"), src_text(r["nk"])] for r in rows]), ""]
-    md += ["### Per scenario", "", "Pooled k/n of each netcode in each scenario (no range); `runs` = repeats.", ""]
+    md += ["### Per scenario", "", "Damage lost is the mean fraction lost per attempt. Values by scenario (no range), `runs` = repeats.", ""]
     order = [r["nk"] for r in rows]
     for m, (lbl, unit, _) in LAG_METRICS.items():
         scen = by_scenario(runs, m)
@@ -706,14 +726,17 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     data = {
         "schema_version": SCHEMA_VERSION,
         "about": "UT2004 Netcode Benchmark results, the data of " + PAGE_URL + " (netbench.md: the same as text). "
-                 "Ranges are 95 %; marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
+                 "Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
                  "lean-best / lean-worst = best / worst value within noise. The score is editorial (scoring.weights_editorial): "
-                 "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, 95 % ranges overlap); "
+                 "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, sensitivity ranges overlap); "
                  "'incomplete' = a weighted metric is missing, so the netcode is not ranked in that preset: its score, score_range95 and place are null, "
                  "missing names the metrics and pending the lying-client tests awaiting a re-run (with the reason).",
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.2": "Scoring 1.4.0: lag_test.ranked_lag rows [aim, netem, move, target, tick, repeats]. Damage n counts attempts. "
+                                    "Trust cells include attempts, paired shots, sources and bins[gap] = [shots, count, rate, lo, hi]. "
+                                    "ver is local trace success over attempts, null if unavailable. score_range95 retains its legacy name for sensitivity ranges.",
                              "2.1": "adds studies (additive, schema_version stays 2; called open_measurements in exports of "
                                     "2026-12-13 only): suites outside the standard one, {name, title, why, secs, netcodes: {key: "
                                     "{done, total, last}}}; not part of any ranking. client_trust.other_weapons: the lies with shock "
@@ -726,13 +749,13 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "metrics_by_netcode": per,
         "client_trust": {"tests": spec["metrics"]["trust"]["tests"], "formula": spec["metrics"]["trust"]["formula"],
                          "total_shots": (extra.get("LIE") or {}).get("total_shots"), "total_runs": (extra.get("LIE") or {}).get("total_runs"),
-                         "netcodes": {nk: {**{t: {f: row[t].get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")}
+                         "netcodes": {nk: {**{t: {f: row[t].get(f) for f in TRUST_FIELDS}
                                               for t in spec["metrics"]["trust"]["tests"] if isinstance(row.get(t), dict)},
                                            **({"pending": row["pending"]} if row.get("pending") else {})}
                                       for nk, row in lie.items()},
                          "other_weapons_doc": "the same lies with shock primary and the classic sniper (std1 rows lie-*-shock-s*, "
                                               "lie-*-sniper-s*): {key: {weapon: {test: cell}}}; not part of the trust score",
-                         "other_weapons": {nk: {w: {t: {f: c.get(f) for f in ("rate", "ci", "shots", "count", "runs", "ver")}
+                         "other_weapons": {nk: {w: {t: {f: c.get(f) for f in TRUST_FIELDS}
                                                     for t, c in tests.items() if isinstance(c, dict)}
                                                 for w, tests in ws.items() if isinstance(tests, dict)}
                                            for nk, ws in ((extra.get("LIE") or {}).get("weapons") or {}).items()
@@ -744,7 +767,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "provenance": provenance(),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {
-            "suite": suite, "sources": src, "weights": spec["presets"][ed_key]["weights"],
+            "suite": suite, "ranked_lag": raw.get("ranked_lag"), "sources": src, "weights": spec["presets"][ed_key]["weights"],
             "weights_doc": "the default preset's weights (scoring.json); kept from schema 1, where it was the lag-only {dmg, ghost, snaps}",
             "metrics": {m: {"label": a, "unit": u, "definition": d, "common_scenarios": pooled[m]["common"]} for m, (a, u, d) in LAG_METRICS.items()},
             "ranking_doc": "the lag test values per netcode; place / tier / score = the default preset's composite (rankings), "

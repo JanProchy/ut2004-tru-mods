@@ -1,0 +1,160 @@
+"""Offline publication regressions. Run python3 -I tools/netbench/test_showcase.py."""
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import suite
+import scoring
+import wmetrics
+
+
+def script(name):
+    return runpy.run_path(str(HERE / (name + ".py")))
+
+
+EXPORT = script("showcase-export")
+SUITE = suite.load_suite()
+ROWS = {r["id"]: r for r in SUITE["rows"]}
+STOCK = [{"key": "stock"}]
+
+
+class RunSelection(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def write(self, stamp, rid, hits=1, **overrides):
+        row = ROWS[rid]
+        fields = dict(label="stock-" + rid, mode="stock", aim=row["aim"], secs=240,
+                      netem=row["netem"], seed=row["seed"], tick=row["tick"], map="DM-Rankin",
+                      fps=120, netspeed=25000, move=row["move"], target=row["target"], bench_instance=1,
+                      pu="TRUUTComp_t23", pb="TRUNetBench_t23", weapon=row["weapon"], date="today",
+                      netem_in=row["netem_in"], target_in=row["target_in"])
+        fields.update(overrides)
+        d = self.root / (stamp + "-" + fields["label"])
+        d.mkdir()
+        (d / "run.txt").write_text(" ".join(f"{k}={v}" for k, v in fields.items()).replace(" pu=", "\npu="))
+        res = dict(shots=50, hits=hits)
+        if row["aim"].startswith("lie-"):
+            res.update(aim_lie=row["aim"][4:], lie_verified_pct=92,
+                       w={"lie_bins": {"5": dict(shots=40, hits=hits, heads=0)}})
+        (d / "result.json").write_text(json.dumps(res))
+        return d
+
+    def test_trust_selection_and_coverage(self):
+        rid = "lie-high-jit"
+        self.write("20261201-010000", rid)
+        self.write("20261202-010000", rid, 4)
+        for i, bad in enumerate([dict(tick=120), dict(secs=60), dict(seed=2), dict(target="none"),
+                                 dict(netem_in="delay 8ms"), dict(target_in="delay 8ms"), dict(weapon="shock"),
+                                 dict(pb="TRUNetBench_t22"), dict(move=123), dict(map="DM-Other"),
+                                 dict(label="stock-unrelated"), dict(netspeed=5000), dict(fps=40)]):
+            self.write(f"20261203-0100{i:02}", rid, 37, **bad)
+        scan = script("showcase-lie")["scan"]
+        cell = scan([self.root], "", STOCK)["netcodes"]["stock"]["high"]
+        self.assertEqual((cell["count"], cell["shots"], cell["attempts"], cell["ver"]), (4, 40, 50, 92))
+        self.assertEqual(cell["sources"][0]["stamp"], "20261202-010000")
+        idx = suite.index(SUITE, self.root)
+        self.assertEqual(suite.pick(idx, STOCK[0], rid)["_when"], "20261202-010000")
+        newer = scan([self.root], "", [dict(key="stock", since="20261203")])
+        self.assertIn("high", newer["netcodes"]["stock"]["pending"])
+
+    def test_lateral_reversal_is_flagged_without_dropping_data(self):
+        d = self.write("20261201-010000", "lie-body-jit")
+        bins = {"50": dict(shots=26, hits=0, heads=0), "100": dict(shots=26, hits=16, heads=0)}
+        (d / "result.json").write_text(json.dumps(dict(aim_lie="body", shots=52, w={"lie_bins": bins})))
+        cell = script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"]["stock"]["body"]
+        self.assertIn("50 to 100", cell["warning"])
+        self.assertEqual((cell["count"], cell["shots"], cell["ver"]), (16, 52, None))
+
+    def test_weapon_batch_lg_alias_still_requires_standard_seed(self):
+        rid = "lie-body-jit"
+        self.write("20261201-010000", rid, 4, label="stock-lie-body-lg-s1")
+        self.write("20261202-010000", rid, 32, label="stock-lie-body-lg-s2", seed=2)
+        self.write("20261203-010000", rid, 35, label="stock-lie-body-lg-s1", seed=2)
+        cell = script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"]["stock"]["body"]
+        self.assertEqual(cell["count"], 4)
+        self.assertEqual(len(suite.index(SUITE, self.root)[("stock", rid)]), 1)
+
+    def test_local_test_set_never_replaces_public_run(self):
+        rid = "lie-high-jit"
+        self.write("20261201-010000", rid)
+        local = self.write("20261202-010000", rid, 39)
+        status = self.root / "sets/test/status.json"
+        status.parent.mkdir(parents=True)
+        status.write_text(json.dumps(dict(no_feed=True, runs=[dict(dir=str(local))])))
+        cell = script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"]["stock"]["high"]
+        self.assertEqual(cell["count"], 1)
+
+    def test_no_unpaired_fallback(self):
+        d = self.write("20261201-010000", "lie-high-jit")
+        (d / "result.json").write_text(json.dumps(dict(aim_lie="high", hits=30, shots=40)))
+        self.assertFalse(script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"])
+        self.assertFalse(suite.index(SUITE, self.root))
+
+    def test_network_profiles(self):
+        for name, rid, key in [("ingress", "in-body-asym", "in-body-asym"), ("highping", "lag-body-100-s1", "body100")]:
+            self.write("20261201-010000", rid, 45)
+            self.write("20261202-010000", rid, 0, target_in="delay 3ms")
+            self.write("20261203-010000", rid, 0, seed=2)
+            scan = script("showcase-" + name)["scan"]
+            self.assertEqual(scan([self.root], "", STOCK)["netcodes"]["stock"][key]["unreg"], 10)
+            self.assertFalse(scan([self.root], "", [dict(key="stock", since="20261202")])["netcodes"])
+
+    def test_empty_builders_preserve_previous_artifact_and_fail(self):
+        target = self.root / "page.html"
+        target.write_text((HERE.parents[1] / "docs/netbench-showcase.html").read_text())
+        previous = target.read_bytes()
+        for name in ("lie", "highping", "ingress"):
+            result = subprocess.run([sys.executable, "-I", HERE / f"showcase-{name}.py",
+                                     "--results", self.root, "--html", target], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"No eligible", result.stderr)
+            self.assertEqual(target.read_bytes(), previous)
+
+    def test_lg_secondary_arc(self):
+        (self.root / "client.log").write_text("NBSHOT t=1 n=1 mode=0 miss=1 p=0 gap=10\n")
+        for damage, expected in [(35, 0), (70, 1)]:
+            (self.root / "server.log").write_text("NBSSHOT t=2 n=1 mode=0\n"
+                                                  f"NBDMG t=2 who=t by=1 dmg={damage} odmg={damage}\n")
+            self.assertEqual(wmetrics.miss_gap_shots(self.root)[0][0]["ghost"], expected)
+
+    def test_network_conditions_keep_distribution_and_target_ingress(self):
+        condition = script("ghost-curve")["condition"]
+        conditions = {condition(dict(netem="delay 25ms 8ms distribution " + dist, target="none", target_in=ingress))
+                      for dist in ("normal", "pareto") for ingress in ("", "delay 30ms")}
+        self.assertEqual(len(conditions), 4)
+
+
+class Scores(unittest.TestCase):
+    def test_shot_gate_and_study_isolation(self):
+        spec = scoring.load()
+        head = dict(netcode="stock", aim="head", netem="", target="none", move=0, tick=90,
+                    shots=15, head_shots=15, unreg_pct=20, head_lost_pct=60)
+        manifest = [["head", "", 0, "none", 90, 1]]
+        study = dict(head, tick=120, unreg_pct=100, head_lost_pct=100)
+        partial = dict(head, netcode="partial", head_lost_pct=None)
+        for runs in ([head], [head, study], [head, study, partial]):
+            _, pool = EXPORT["lag_overview"](runs, {}, spec, manifest)
+            stat = pool["dmg"]["stats"]["stock"]
+            self.assertEqual((stat["n"], stat["v"]), (15, 40))
+            self.assertIsNone(scoring.lag_metric(stat, "dmg", spec))
+            self.assertNotIn("partial", pool["dmg"]["stats"])
+
+    def test_missing_repeat_is_incomplete(self):
+        body = dict(netcode="A", aim="body", netem="", target="none", move=0, tick=90,
+                    shots=100, head_shots=0, unreg_pct=10)
+        _, pool = EXPORT["lag_overview"]([body, body, dict(body, netcode="B")], {}, scoring.load(),
+                                        [["body", "", 0, "none", 90, 2]])
+        self.assertEqual(list(pool["dmg"]["stats"]), ["A"])
+
+
+if __name__ == "__main__":
+    unittest.main()

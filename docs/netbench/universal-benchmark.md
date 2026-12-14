@@ -131,7 +131,7 @@ Scenario files (`matrix.sh`) gain a 10th column, `weapon` (empty = `lg`). Rows w
 utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
 ```
 
-`run.sh` picks the bench package. Weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, and everything else uses t19. Set `PB=` to override.
+`run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
 
 Ready-made sets:
 
@@ -398,7 +398,7 @@ The ranking of the lag test (Results tab, computed in the page from `RAW`):
 
 - **Pooling.** Each metric (damage lost, ghost hits, smoothness) is pooled over the scenarios every netcode has, and each scenario weighs the same.
 - **95 % range.** The range is Wilson (rates) or Poisson (snaps per minute), widened by the overdispersion `φ = max(1, between-run variance / variance of the count model)`. Snaps come in bursts (`φ ≈ 2`), so without it noise looked like a real difference. "Tied" = the range overlaps the best one's.
-- **Score.** `tools/netbench/scoring.json` is the one definition of the score: the weight presets (Editorial v1, an opinion, and Equal), the fixed per-metric anchors (Stock's value = 0 points, nothing lost = 100; smoothness on an absolute snaps/min scale), client trust from all four lying-client tests as the excess over Stock, the min-n rules, the score's 95 % range and the tiers (`=2` = the range overlaps the tier leader's). A netcode missing a weighted metric is unranked, never scored on fewer metrics. `scoring.py` implements it for `showcase-export.py`; the page embeds a copy (`scoring.py sync-html docs/netbench-showcase.html`; `--check` fails when the copy is stale) and repeats the functions in its SCORE-LIB block. The Hitreg & Move tab scores its own three metrics with the default preset's weights on the same scales.
+- **Score.** `tools/netbench/scoring.json` is the one definition of the score: the weight presets (Editorial v1, an opinion, and Equal), the fixed per-metric anchors (Stock's value = 0 points, nothing lost = 100; smoothness on an absolute snaps/min scale), client trust from all four lying-client tests as the excess over Stock, the min-n rules, the score's heuristic sensitivity range and the tiers (`=2` = the range overlaps the tier leader's). A netcode missing a weighted metric is unranked, never scored on fewer metrics. `scoring.py` implements it for `showcase-export.py`; the page embeds a copy (`scoring.py sync-html docs/netbench-showcase.html`; `--check` fails when the copy is stale) and repeats the functions in its SCORE-LIB block. The Hitreg & Move tab scores its own three metrics with the default preset's weights on the same scales.
 
 The Fingerprint radar's damage, ghost and smoothness axes are the score's points (edge = 100, centre = 0).
 
@@ -420,14 +420,16 @@ Files in `tools/netbench`:
 | `scoring.json`, `scoring.py` | The score's spec (weights, anchors, trust, min-n, ranges, tiers) and its Python implementation. `scoring.py sync-html PAGE [--check]` copies the spec into the page's `SCORING` block. |
 | `showcase-export.py` | `/netcode/netbench.md` and `netbench.json`: every number of the page as text and JSON (for AI assistants and scripts), written by the site build. Scores with `scoring.py`; `netbench.json` (`schema_version` 2) carries both preset rankings with tiers, the client trust (LIE) data, the bench conditions and the git revisions. It repeats the page's pooling and best / behind rules: change both together. |
 
-### std1: 138 runs of 4 min per netcode
+### std1: 165 runs of 4 min per netcode
 
 | Part | Rows | What it measures |
 |---|---:|---|
-| `lag` | 76 | LG hit registration: 13 scenarios × 4 seeds (body, head, near miss; clean, jitter, bad network; standing and dodging shooter; human and bot target). Smoothness: clean, jitter and bad network × 8 seeds. |
+| `lag` | 84 | Eight symmetric high-ping tests plus LG hit registration: 13 scenarios × 4 seeds (body, head, near miss; clean, jitter, bad network; standing and dodging shooter; human and bot target). Smoothness: clean, jitter and bad network × 8 seeds. |
 | `weapons` | 62 | Every weapon profile and test (aim) on jitter and bad networks, mostly with a bot target. LG body, head and miss are in the lag part. |
+| `trust` | 14 | Four Lightning Gun tests plus ten Shock and classic sniper runs. |
+| `inbound` | 5 | Inbound jitter and asymmetric delay. |
 
-All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so the 138 runs take about 2.6 h on 4 bench instances (lag 1.4 h, weapons 1.2 h).
+All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so 165 runs take about 3.1 hours on four instances.
 
 Why many short runs instead of a few long ones:
 
@@ -446,7 +448,9 @@ A run counts for a row when all of these hold:
 
 The newest run of each row wins, so a rerun replaces the earlier run. A netcode's part (`lag`, `weapons`) is complete when every row has a run. The page swaps a netcode to the suite's numbers per part, only once that part is complete. Until then it keeps what it showed before and marks the row "older data".
 
-The page scores each metric on the scenarios that every shown netcode has. It pools the runs of a scenario (all seeds) and weighs each scenario the same.
+Scoring 1.4.0 fixes the Results cohort to the core std1 manifest. Each scenario weighs the same. High ping contributes to Network and 120 Hz stays available for exploration. Damage counts one trial per shot, with half loss for a headshot downgraded to a body hit. The range uses effective exposure for equal scenario weights and run dispersion. Score and trust ranges are sensitivity estimates.
+
+Trust and network builders require matching disk records including seed, duration, target and both inbound profiles. A trust cell uses paired outcomes only. Local trace verification is measured over client attempts and cannot verify claim delivery. Lateral bins follow a fixed alternating sequence and can be affected by pairing and side. Check coverage before deploying. An empty or failed required builder stops publication.
 
 ### A new netcode version
 
