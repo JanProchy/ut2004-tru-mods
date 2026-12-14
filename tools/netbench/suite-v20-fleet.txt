@@ -7,7 +7,7 @@
 # secs: 240
 # short: Fleet cfg
 # title: UTComp v20 at fleet settings (100 Hz, 0.200 s rewind cap)
-# why: At 100 Hz, compare 0.125 s and 0.200 s rewind caps on Classic Sniper. Shock primary and Lightning Gun ignore the cap in 2.1.1 and serve as controls. Compare Lightning Gun with the 90 Hz baseline for tick rate.
+# why: Inconclusive. Each cap used separate instances in the cap trials. At nominal 150 ms, Shock primary missed 34/723 shots at 0.125 s and 467/721 at 0.200 s despite ignoring the cap. Repeat both profiles on each instance before attributing Classic Sniper differences to the cap.
 # netcodes: UTCompv20__nn UTCompv20__fleet
 # id  aim  netem  seed  move  target  tick  weapon  netem_in  target_in
 cap-shock-body-jit-s1-t100  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  ""  bot  100  shock  ""  ""

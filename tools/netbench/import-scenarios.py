@@ -53,6 +53,8 @@ def main() -> None:
             parts.append(rows)
             if not notes:
                 notes = n
+        if name in ("lie-weapons", "v20-fleet", "120hz"):
+            continue  # retain their label history below for archived sessions
         sets.append({"name": name, "notes": "\n".join(notes) + f"\n(imported from {', '.join(files[k].name for k in sorted(files))})",
                      "parts": parts})
     history = []

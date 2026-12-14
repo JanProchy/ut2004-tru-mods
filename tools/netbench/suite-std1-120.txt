@@ -1,4 +1,4 @@
-# NetBench standard suite std1-120: same scenarios and seeds as std1, with server tickrate 120 Hz.
+# NetBench standard suite std1-120: core hitreg, movement and weapons from std1, with server tickrate 120 Hz.
 # Rows without a netcode: ut-admin (Netcode benchmark → Start → Standard suite) and suite.py add it (label <slug>-<id>,
 # mode and package from lineup.json). Same rows and seeds for every netcode, so netcodes compare run by run.
 # lag-*  Lightning Gun lag test: 13 hit scenarios x 4 seeds (s1-s4) + 3 movement scenarios x 8 seeds (s1-s8)
@@ -6,7 +6,7 @@
 # name: std1-120
 # secs: 240
 # short: 120 Hz
-# title: 120 Hz server tick (the standard suite at 120 Hz)
+# title: 120 Hz core and weapons (138 rows, excludes network and trust)
 # why: Published numbers are from a 90 Hz server. The ±time search window and rewind steps scale with the tick, so a 120 Hz server can give different results.
 # id  aim  netem  seed  move  target  tick  weapon
 lag-body-0-s1  body  ""  120  ""  none  120  lg

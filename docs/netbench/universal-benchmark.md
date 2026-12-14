@@ -406,7 +406,7 @@ To compare with another benchmark, map its numbers into the long format, using t
 
 ## Standard suite
 
-The public page (/netcode/) compares netcodes on the **standard suite**: the same runs, with the same random seeds, for every netcode. When a netcode releases a new version, the suite is run again for it and its new numbers replace the old ones.
+The public page (/netcode/) compares netcodes on the **standard suite**: matched scenarios and game seeds for every netcode. When a netcode releases a new version, the suite is run again for it and its new numbers replace the old ones.
 
 Files in `tools/netbench`:
 
@@ -434,7 +434,7 @@ All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so 165 runs
 Why many short runs instead of a few long ones:
 
 - Runs differ more from each other (seed, spawn spot, timing) than the counting error within one run. 4 runs × 4 min give a better estimate than 1 run × 16 min.
-- Every netcode gets the same seeds, so the netcodes see the same situations (a paired comparison).
+- Movement seeds match across netcodes. Standard runs draw network jitter and loss independently. Timing and actual target paths can differ.
 - Smoothness counts are noisier than hit counts, so its scenarios get 8 seeds.
 
 ### Which runs count
@@ -444,13 +444,13 @@ A run counts for a row when all of these hold:
 - It is done and has a result.
 - Its label ends with `-<row id>`.
 - Its netcode equals the lineup `key`.
-- Its aim, netem, target, tick, weapon, move seed and seconds equal the row's. The seed must match too, when the feed has it.
+- Its aim, netem, target, tick, weapon, move seed and seconds equal the row's. The game seed must match. Older sets recover it from the run record.
 
 The newest run of each row wins, so a rerun replaces the earlier run. A netcode's part (`lag`, `weapons`) is complete when every row has a run. The page swaps a netcode to the suite's numbers per part, only once that part is complete. Until then it keeps what it showed before and marks the row "older data".
 
 Scoring 1.4.0 fixes the Results cohort to the core std1 manifest. Each scenario weighs the same. High ping contributes to Network and 120 Hz stays available for exploration. Damage counts one trial per shot, with half loss for a headshot downgraded to a body hit. The range uses effective exposure for equal scenario weights and run dispersion. Score and trust ranges are sensitivity estimates.
 
-Trust and network builders require matching disk records including seed, duration, target and both inbound profiles. A trust cell uses paired outcomes only. Local trace verification is measured over client attempts and cannot verify claim delivery. Lateral bins follow a fixed alternating sequence and can be affected by pairing and side. Check coverage before deploying. An empty or failed required builder stops publication.
+Trust and network builders require matching disk records including seed, duration, target and both inbound profiles. A trust cell uses paired outcomes only. Local trace verification is measured over client attempts and cannot verify claim delivery. Lateral trials use t24 or newer. Each complete shuffled block covers both sides at all six gaps. The client waits for server confirmation before changing aim. Check coverage before deploying. An empty or failed required builder stops publication.
 
 ### A new netcode version
 
@@ -491,7 +491,7 @@ tools/netbench/publish.sh                                                # page,
 
 ### Studies
 
-Every `suite-<name>.txt` other than `std1` is a **study**: extra runs outside the standard suite (the suite at 120 Hz,
+Every `suite-<name>.txt` other than `std1` is a **study**: extra runs outside the standard suite (the 138 core and weapon rows at 120 Hz,
 UTComp v20 under the settings of the reviewed v20 servers). They never feed the ranking. The page's Netcodes tab shows
 each one as an amber bar under **Studies** per netcode, a "studies in progress" line in the status column, and a
 **Studies** card with what is still missing. `netbench.json` carries them as `studies` (`open_measurements` in exports
@@ -508,7 +508,7 @@ towards its `base` netcode on the page and never published as a netcode of its o
 
 ```bash
 python3 tools/netbench/suite.py studies                                  # coverage of every study
-python3 tools/netbench/suite.py files utc20fleet --suite v20-fleet --only missing --out /tmp
+python3 -I tools/netbench/reruns.py ~/netbench-staged
 ```
 
 ### Publishing safety
