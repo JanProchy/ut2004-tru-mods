@@ -150,15 +150,21 @@ Same player (dmg.normal, ping 128), Duel against Lethargy on DM-Rankin-NE2, serv
 - t=12139.77: his last reported shot (`rep=1 new=1`).
 - t=12141.36 – 12163.76: 15 server shots at the 1.6 s refire, all `rep=0 first=N new=0`, about 22 s.
 - t=12166.92: reported shots again. The log does not show what ended the loop.
-- t=12131.98, ten seconds earlier: one lone `rep=0` shot 1.61 s after a reported one, then reported shots again.
+- t=12131.98, ten seconds earlier: one `rep=0` shot, but with `new=1 err=91`: the client did report it, the server
+  only rejected its eye position (`rep` is "client eye position used", `new` is "own client report"). Not stuck fire.
 - **No `TRUNET stopfix` line anywhere in the log.** The v12 stop resend did not end the loop.
 
 On the bench (bench instance 5, 3 min of hold-heavy fire through a v12-based build) the resends do reach the server:
 211 resent stops arrived while the server was not firing, about two per shot, as designed. So in the live case
-either the client never resent (it believed it was still firing: `WeaponTick` cancels the resends while
-`FireMode[0].bIsFiring`), or the resend arrived while the server's primary fire was in the engine-delayed start
-(`bServerDelayStartFire`), where `TRUServerStopFire` does not count it as stuck and `ServerStopFire` only sets the
-delayed stop again. The log cannot tell these apart.
+one of these happened, and the log cannot tell them apart:
+
+- No resend reached the server before the loop: the client cancelled it (`WeaponTick` cancels the resends while
+  `FireMode[0].bIsFiring`, so the client believed it was still firing), never scheduled it (no `ClientStopFire`,
+  e.g. a switch away first), or it was delayed.
+- The resend arrived while the server's primary fire was in the engine-delayed start (`bServerDelayStartFire`),
+  where `TRUServerStopFire` does not count it as stuck and `ServerStopFire` only sets the delayed stop again.
+- The resend arrived in the same frame as a start (`ServerStartFireTime == Level.TimeSeconds`), which v12 also
+  does not count as stuck.
 
 Reproduction attempts on the bench, all on v11 (`TRUUTComp_v15`) and none reproduced it (server shots never exceeded
 client shots): tap, tap-and-hold and death-respawn-switch fire patterns; DM-Rankin and DM-Rankin-NE2; random spawns
@@ -166,8 +172,11 @@ and forced spawns at MyPlayerStart15 (the spawn he named, by the link gun above 
 UTComp warmup with all weapons; ping 120–140 ms with jitter, 1 % and 5 % loss, Pareto spikes and slotted delivery;
 client at 250 and 360 fps, netspeed 64000. About 30 runs and over 400 death-respawn-LG cycles.
 
-Next: `0010-trunet-v13-fire-diagnostics.patch` (logging only). Every shot the client did not report gets
-`lrep= lstop= lres= nr= rst= st= cs= pw=` appended (ms since the last report, stop and resend, resends since the
-report, the fire state when the last resend arrived and now: firing/delayed start/delayed stop/ms to next shot/ms
-since last start). Rare events get their own `TRUNET firediag ev=` line: `mismatch` (start for a weapon the server
+Next: `0010-trunet-v13-fire-diagnostics.patch` (logging only). Every shot without its own client report (`new=0`)
+gets `lrep= lstop= ns= sst= lres= nr= rs1= rs2= st= cs= pw=` appended: ms since the last report, the last original
+stop and the last resent stop; since the report, the original stops (`ns`) with the state the last one found
+(`sst`) and the resends (`nr`) with the state the first and the last one found (`rs1`, `rs2`); and the state now.
+A state is firing/delayed start/delayed stop/ms to the next allowed shot (signed; about zero or negative on a shot
+line, sampled before the refire timer advances)/ms since the last start. `nr=0` means no resend arrived since the
+report, not necessarily that the client never sent one. Rare events get their own `TRUNET firediag ev=` line: `mismatch` (start for a weapon the server
 does not hold), `reject`, `sstart-wait` (an engine-delayed start that keeps waiting) and `bringup` while firing.
