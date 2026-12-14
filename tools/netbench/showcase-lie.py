@@ -169,7 +169,7 @@ def main(argv: list[str]) -> int:
             return 2
 
     dirs = extra if extra else [Path(opt["--results"])]
-    lineup = S.load_lineup()
+    lineup = S.publication_lineup(Path(opt["--html"]))
     data = scan(dirs, opt["--since"], lineup)
     print(f"showcase-lie: {len(data['netcodes'])} netcodes, {data['total_runs']} runs, {data['total_shots']} shots")
     for k, row in data["netcodes"].items():

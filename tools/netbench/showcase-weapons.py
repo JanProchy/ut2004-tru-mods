@@ -202,9 +202,9 @@ def build(paths, since="", bench="", latest=False, alias=None):
             "scen": scen}
 
 
-def suite_runs(name, results):
+def suite_runs(name, results, html):
     """Run dirs of the suite's weapon part for the netcodes that have all of it, and a line per netcode."""
-    suite, lineup = S.load_suite(name), S.load_lineup()
+    suite, lineup = S.load_suite(name), S.publication_lineup(html)
     idx = S.index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     dirs, log, shown, alias, previous = [], [], 0, {}, {}
@@ -244,7 +244,7 @@ def main(argv):
         else:
             paths.append(a)
     if opt.get("--suite"):
-        paths, complete, log, alias, previous = suite_runs(opt["--suite"], Path(opt.get("--results", S.RESULTS)))
+        paths, complete, log, alias, previous = suite_runs(opt["--suite"], Path(opt.get("--results", S.RESULTS)), Path(opt.get("--html", HTML)))
         print("\n".join(log), file=sys.stderr)
         if complete < 2:
             print("fewer than two netcodes have the whole weapon part: page left as it is", file=sys.stderr)

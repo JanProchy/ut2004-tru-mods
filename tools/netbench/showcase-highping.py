@@ -166,7 +166,7 @@ def main():
     ap.add_argument("extra", nargs="*")
     args = ap.parse_args()
 
-    lineup = S.load_lineup()
+    lineup = S.publication_lineup(Path(args.html))
     dirs = [Path(args.results)] + [Path(x) for x in args.extra]
     data = scan(dirs, args.since, lineup)
 

@@ -119,6 +119,19 @@ def load_lineup() -> list[dict]:
     return items
 
 
+def publication_lineup(html: Path) -> list[dict]:
+    """Follow the lag stage's package snapshot even if a run finishes mid-build."""
+    lineup = load_lineup()
+    raw = re.search(r"^const RAW = (\{.*\});$", html.read_text(), re.M)
+    if not raw:
+        raise ValueError("Missing RAW data in the benchmark page")
+    sources = json.loads(raw[1]).get("src", {})
+    for n in lineup:
+        if n.get("was") and sources.get(n["key"], {}).get("previous"):
+            n["display_key"] = n["was"]
+    return lineup
+
+
 def load_variants() -> list[dict]:
     """lineup.json "variants": a lineup netcode's package under other server settings (netcodes/<key>.ini), run by
     study suites only and never published as a netcode of its own. Fields as a lineup entry, plus "base"."""
@@ -293,9 +306,11 @@ def paired_lie(res):
 
 def selected_runs(dirs, ids, since, lineup, old=None):
     """Newest eligible std1 result per netcode and row, respecting the version cutoff."""
-    cutoffs = {n["key"]: n.get("since", "") for n in lineup}
+    aliases = {n.get("display_key", n["key"]): n["key"] for n in lineup}
+    cutoffs = {n["key"]: "" if n.get("display_key") else n.get("since", "") for n in lineup}
     latest = {}
     for key, rid, d, info, res in direct_runs(load_suite(), dirs, ids, since):
+        key = aliases.get(key)
         if key not in cutoffs or d.name < cutoffs[key]:
             continue
         if info["aim"].startswith("lie-"):
@@ -363,6 +378,13 @@ def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | 
     """The runs the page shows for a part: the current ones when complete, else the previous version's complete set
     (n["since"]: older runs of the same key; n["was"]: the old package's runs), else None."""
     rows = [row["id"] for row in suite["rows"] if row["part"] == part]
+    # A composite must never mix packages. Lag chooses once, the later
+    # stages use its snapshot while coverage keeps tracking the new key.
+    if n.get("display_key") or (part == "lag" and n.get("was") and
+                               not all(pick(idx, n, r["id"]) for r in suite["rows"])):
+        prev = [pick(idx, {"key": n["was"]}, rid) for rid in rows]
+        if all(prev):
+            return prev, "previous"
     cur = [pick(idx, n, rid) for rid in rows]
     if all(cur):
         return cur, "current"

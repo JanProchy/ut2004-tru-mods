@@ -461,7 +461,7 @@ Trust and network builders require matching disk records including seed, duratio
 - **New package, same netcode** (e.g. `WSUTComp_V30` → `WSUTComp_V34`):
   1. Change the entry's `key`, `package` and `version`, and set `"was": "<old key>"` and `"was_version": "<old version>"`. Keep the `slug`.
   2. Queue the whole suite for it. Remove queued jobs of the old package, since the runner would still measure it.
-  3. Until the new runs are complete, the page shows the old package's complete set under the new entry, marked "outdated: <was_version>". This holds for both the lag and weapons tables.
+  3. Until the new runs are complete, the page shows the old package's complete set under the new entry, marked "outdated: <was_version>". Lag selects the previous package until every standard row has arrived. Weapons, trust, inbound and high ping use that same package snapshot. Coverage counts the incoming version.
   4. Give the old key an "(old)" name in ut-admin (`netcodes.ts` `KNOWN`, `status.py`), so its runs don't merge with the new ones.
 - **New netcode**:
   1. Add a new lineup entry and queue the whole suite for it. The page shows the entry once it has runs.
