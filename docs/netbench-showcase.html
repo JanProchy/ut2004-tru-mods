@@ -1092,7 +1092,7 @@
       <div class="card">
         <div class="card-head">
           <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5 12 2"/><circle cx="12" cy="12" r="2.5"/></svg>Fingerprint</div>
-          <div class="card-sub">The score's own points, one axis per metric. Bigger shape = better: edge = 100 points (perfect), centre = 0 (as bad as Stock). Follows the weights picked in the ranking above: a metric with weight 0 gets no axis.</div>
+          <div class="card-sub">The score's points, Network split into inbound jitter and high ping. Bigger shape = better: edge = 100 points, centre = 0 (as bad as Stock). Follows the ranking's weights; smoothness shows only when weighted.</div>
         </div>
         <div class="ctrl-strip">
           <span class="ctrl-strip-label">Netcode:</span>
@@ -2274,12 +2274,16 @@ function showTip(ev, html) {
 function hideTip() { tt.classList.remove('show'); }
 
 // ==================== TAB 3: RADIAL POLYGON + DISJOINT SANKEY + WAVEFORMS ====================
-// Fingerprint: the five score metrics with the Results ranking's active weights (cached per weight set; the
-// animation redraws it every frame)
-const FP_AXES = ['dmg', 'net', 'trust', 'ghost', 'snaps'];
-const FP_LABEL = { dmg: 'Damage', net: 'Network', trust: 'Client trust', ghost: 'Anti-ghost', snaps: 'Smoothness' };
-const fpAxes = w => { const on = FP_AXES.filter(m => (w[m] || 0) > 0); return on.length >= 3 ? on : FP_AXES; };
-const FP_WHAT = { dmg: 'lost', net: 'lost', trust: 'lost', ghost: 'ghost', snaps: '' };
+// Fingerprint: the score's metrics with the Results ranking's active weights (cached per weight set; the animation
+// redraws it every frame). Network shows its two scored components (inbound jitter, high ping) as separate axes;
+// smoothness gets an axis only while it is weighted (Editorial: 0, every netcode's range overlaps).
+const FP_AXES = ['dmg', 'inbound', 'highping', 'trust', 'ghost', 'snaps'];
+const FP_METRIC = { dmg: 'dmg', inbound: 'net', highping: 'net', trust: 'trust', ghost: 'ghost', snaps: 'snaps' };
+const FP_LABEL = { dmg: 'Damage', inbound: 'Inbound jitter', highping: 'High ping', trust: 'Client trust', ghost: 'Anti-ghost', snaps: 'Smoothness' };
+const FP_WHAT = { dmg: 'lost', inbound: 'lost', highping: 'lost', trust: 'lost', ghost: 'ghost', snaps: '' };
+const fpAxes = w => FP_AXES.filter(a => a !== 'snaps' || (w.snaps || 0) > 0);
+// an axis' metric object ({value, points}) of one netcode: Network's components live in net.components
+const fpMetric = (ms, a) => !ms ? null : a === 'inbound' || a === 'highping' ? ms.net?.components?.[a] ?? null : ms[a];
 let fpCache = null;
 function fingerprintData() {
   const w = activeRkWeights(), key = JSON.stringify(w);
@@ -2294,9 +2298,10 @@ function renderRadialSummary() {
   if (!sel) return;
   const fp = fingerprintData(), ms = fp.mets.get(sel.nk), sc = fp.scored.get(sel.nk);
   const pts = m => ms?.[m]?.points == null ? '–' : fmtScore(ms[m].points);
+  const label = { ...FP_LABEL, net: 'Network' };
   document.getElementById('radial-summary').innerHTML = `
     <span>Score: <b style="color:#fff">${fmtScore(sc?.score)} · ${sc?.complete ? `tier ${sc.tier}` : 'not ranked'}</b></span>
-    ${FP_AXES.filter(m => (fp.w[m] || 0) > 0).map(m => `<span>${FP_LABEL[m]}: <b style="color:#fff">${pts(m)}</b> pts</span>`).join('')}
+    ${SCORE_METRICS.filter(m => (fp.w[m] || 0) > 0).map(m => `<span>${label[m]}: <b style="color:#fff">${pts(m)}</b> pts</span>`).join('')}
   `;
 }
 function drawRadialConstellation(t) {
@@ -2306,16 +2311,17 @@ function drawRadialConstellation(t) {
   const cx = W * 0.5, cy = H * 0.52, R = isMob ? 124 : 160;
   const rows = GLOBAL_OVERVIEW.rows;
 
-  // One axis per weighted score metric, each on the score's own fixed scale (SCORE-LIB, scoring.json): edge = 100
-  // points, centre = 0 (as bad as Stock), so the shape is what the Results ranking adds up. A metric the ranking's
-  // current weights leave out has no axis (all five stay when fewer than three are weighted).
+  // Each axis on the score's own fixed scale (SCORE-LIB, scoring.json): edge = 100 points, centre = 0 (as bad as
+  // Stock), so the shape is what the Results ranking adds up. An axis whose metric the ranking's current weights
+  // leave out (client trust in Honest clients only) stays in the shape, dimmed and marked "not scored".
   const fp = fingerprintData();
-  const axes = fpAxes(fp.w).map(m => {
-    const vals = rows.map(r => fp.mets.get(r.nk)?.[m]?.value).filter(v => v != null);
+  const axes = fpAxes(fp.w).map(a => {
+    const m = FP_METRIC[a], scored = (fp.w[m] || 0) > 0;
+    const vals = rows.map(r => fpMetric(fp.mets.get(r.nk), a)?.value).filter(v => v != null);
     const unit = SPEC_M[m].unit;
     const span = vals.length ? `${fmt(Math.min(...vals))}${unit === '%' ? '%' : ''} – ${fmt(Math.max(...vals))}${unit === '%' ? '%' : ' ' + unit}` : 'no data';
-    return { m, label: FP_LABEL[m].toUpperCase(), scored: (fp.w[m] || 0) > 0, sub: (fp.w[m] || 0) > 0 ? `${span} ${FP_WHAT[m]}`.trim() : 'not scored',
-             val: r => (fp.mets.get(r.nk)?.[m]?.points ?? 0) / 100 };
+    return { label: FP_LABEL[a].toUpperCase(), scored, sub: scored ? `${span} ${FP_WHAT[a]}`.trim() : 'not scored',
+             val: r => (fpMetric(fp.mets.get(r.nk), a)?.points ?? 0) / 100 };
   });
 
   // Concentric reference rings (0% = inner base ring, 100% = outer ring)
