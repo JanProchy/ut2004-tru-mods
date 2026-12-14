@@ -1,0 +1,154 @@
+diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
+index a70df84..1f4ef79 100644
+--- a/Classes/NewNet_SniperFire.uc
++++ b/Classes/NewNet_SniperFire.uc
+@@ -37,6 +37,8 @@ var float TRUBodyTolerance;   // TRUnet v11: grounded body near-miss tolerance (
+ var float TRUBodyToleranceAir; // TRUnet v11: airborne/dodge body near-miss tolerance (uu)
+ var float TelMissDist;        // TRUnet v6: closest distance (uu) of the beam to the claimed target in the search window, -1 = not checked
+ var bool TelBodyTol;          // TRUnet v6: the hit was accepted by the body tolerance
++var bool bFreshReport;        // TRUnet v12: this shot has its own report from the client (NewNet_ServerStartFire), not a held/refire shot
++var bool TelHeadGate;         // TRUnet v12: the stock head check said headshot, but the client reported a body hit, so it counts as body
+ //var vector BelievedHLDelta;
+ 
+ function PlayFiring()
+@@ -298,6 +300,7 @@ function DoTrace(Vector Start, Rotator Dir)
+     TelHeadDist = -1;
+     TelMissDist = -1;
+     TelBodyTol = false;
++    TelHeadGate = false;
+ 
+     TimeTravel(pingDT);
+ 
+@@ -549,6 +552,12 @@ function DoTrace(Vector Start, Rotator Dir)
+         }
+     }
+     UnTimeTravel();
++    // Real Unreal (TRUnet v12): the client's claim belongs to this one shot. A refire the server makes on its own
++    // (held or stuck fire) has no report, so it must not be judged, or logged, with the previous shot's claim.
++    bBelievesHit = false;
++    bBelievesHead = false;
++    BelievedHitActor = None;
++    bFreshReport = false;
+ }
+ 
+ // Real Unreal (TRUnet v3): WSUTComp searches +-time around the rewind only when the client saw a hit
+@@ -565,7 +574,17 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
+     local bool bFound;
+ 
+     if (P.IsHeadShot(Loc, Ray, 1.0))
++    {
++        // Real Unreal (TRUnet v12): the shooter's client reported this very shot as a body hit on this pawn. The server's
++        // head estimate uses the pawn's current animation pose, which at high ping (a jump or dodge) can put the head
++        // where the client never drew it. A client can only lower its own damage with this, so the claim is trusted.
++        if (bFreshReport && bBelievesHit && !bBelievesHead && P == BelievedHitActor)
++        {
++            TelHeadGate = true;
++            return false;
++        }
+         return true;
++    }
+     if (!bBelievesHead)
+         return false;
+     // IsHeadShot just put the pawn into the server's pose estimate (cached for this tick)
+@@ -773,7 +792,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+         $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
+         $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" md="$int(TelMissDist)$" vid="$VID
+         $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
+-        $" vv="$VV$" vph="$VPh$" name="$PRI.PlayerName);
++        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$" name="$PRI.PlayerName);
+ }
+ 
+ // Lag-compensated trace, see MutUTComp.TimeTravelTrace
+diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
+index e0cb261..eae71c0 100644
+--- a/Classes/NewNet_SniperRifle.uc
++++ b/Classes/NewNet_SniperRifle.uc
+@@ -24,11 +24,17 @@ var float lastDT;
+ var bool bNewNetDelayed;
+ var byte DelayedMode;
+ var float DelayStamp;
++// Real Unreal (TRUnet v12): stuck fire. After the client lets go of fire it sends the stop again a little later, in case
++// the server's fire loop missed the first one (seen at ~130 ms ping: the server kept firing the LG at its refire rate
++// with no client reports until the player switched weapons). The server logs when a resend actually stopped a loop.
++var int TRUStopResends;       // client: resends left
++var float TRUStopResendAt;    // client: when the next resend is due
++var float TRULastReport;      // server: Level.TimeSeconds of the last client shot report
+ 
+ replication
+ {
+     reliable if(Role < Role_Authority)
+-        NewNet_ServerStartFire;
++        NewNet_ServerStartFire, TRUServerStopFire;
+     unreliable if(bDemoRecording)
+         SpawnLGEffect;
+ }
+@@ -46,6 +52,7 @@ function ClearClientAim()
+     bNewNetDelayed = false;
+     NewNet_SniperFire(FireMode[0]).bUseReplicatedInfo = false;
+     NewNet_SniperFire(FireMode[0]).bUseReplicatedRot = false;
++    NewNet_SniperFire(FireMode[0]).bFreshReport = false;
+ }
+ 
+ // A weapon that changes hands must not fire its new owner's first shot from what
+@@ -83,6 +90,7 @@ simulated function SpawnLGEffect(class<Actor> tmpHitEmitClass, vector ArcEnd, ve
+ 
+ simulated function ClientStartFire(int mode)
+ {
++    TRUStopResends = 0;
+     if(Level.NetMode!=NM_Client)
+     {
+         Super.ClientStartFire(mode);
+@@ -250,6 +258,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
+     NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
+     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
++    NewNet_SniperFire(FireMode[Mode]).bFreshReport = true;
++    TRULastReport = Level.TimeSeconds;
+ 
+     // Saved before the refire test, so a shot the server holds back keeps them too.
+     // The aim is always the client's; its eye position only when it is believable.
+@@ -305,6 +315,44 @@ function float ShotEyeErr(vector V)
+ simulated function Weapontick(float deltatime)
+ {
+    lastDT = deltatime;
++
++   // Real Unreal: resend the stop while this client is not firing (see TRUStopResends)
++   if (Role < ROLE_Authority && TRUStopResends > 0 && Level.TimeSeconds >= TRUStopResendAt)
++   {
++       if (FireMode[0].bIsFiring)
++           TRUStopResends = 0;
++       else
++       {
++           TRUStopResends--;
++           TRUStopResendAt = Level.TimeSeconds + 0.7;
++           TRUServerStopFire(0);
++       }
++   }
++}
++
++simulated event ClientStopFire(int Mode)
++{
++    Super.ClientStopFire(Mode);
++    if (Role < ROLE_Authority && Mode == 0)
++    {
++        TRUStopResends = 2;
++        TRUStopResendAt = Level.TimeSeconds + 0.3;
++    }
++}
++
++// The client's resent stop. Sent only while the client is not firing, and before any later start (reliable, in order),
++// so a fire loop still running here is a stuck one.
++function TRUServerStopFire(byte Mode)
++{
++    local bool bStuck;
++
++    if (Mode != 0)
++        return;
++    bStuck = FireMode[0].bIsFiring && !FireMode[0].bServerDelayStartFire && FireMode[0].ServerStartFireTime != Level.TimeSeconds;
++    ServerStopFire(0);
++    if (bStuck && Instigator != None && Instigator.PlayerReplicationInfo != None)
++        Log("TRUNET stopfix pid="$Instigator.PlayerReplicationInfo.PlayerID$" held="$int(1000 * (Level.TimeSeconds - TRULastReport))
++            $" name="$Instigator.PlayerReplicationInfo.PlayerName);
+ }
+ 
+ //// client & server ////
