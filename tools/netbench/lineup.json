@@ -24,8 +24,8 @@
       ]
     },
     {
-      "key": "TRUUTComp_t57",
-      "package": "TRUUTComp_t57",
+      "key": "TRUUTComp_v16",
+      "package": "TRUUTComp_v16",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -33,14 +33,14 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "v11 (TRUUTComp_t57, on WSUTComp V34)",
+      "version": "v12 (TRUUTComp_v16, on WSUTComp V34)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, adaptive head tolerance & tight body tolerance",
-      "desc": "Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
-      "was": "TRUUTComp_t56",
-      "was_version": "v10",
+      "desc": "v12 resends Lightning Gun stop-fire, clears each hit claim after the trace and gates headshots on fresh client reports. Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
+      "was": "TRUUTComp_t57",
+      "was_version": "v11",
       "pros": [
-        "Head and body tolerances recover hits and headshots that server-pose netcodes drop, for the lowest honest damage lost among server-rewind netcodes",
+        "Head and body tolerances recover hits and headshots that server-pose netcodes drop, subject to server checks",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
       ],
       "cons": [
@@ -97,8 +97,8 @@
       ]
     },
     {
-      "key": "UTCompv18b",
-      "package": "UTCompv18b",
+      "key": "UTCompv18c",
+      "package": "UTCompv18c",
       "mode": "newnet",
       "slug": "utc18b",
       "name": "UTComp",
@@ -106,10 +106,12 @@
       "principle": "Server rewind",
       "color": "#ec4899",
       "author": "Deaod",
-      "version": "1.8b (5. 7. 2020)",
-      "tag": "UTComp 1.8b by Deaod: the original UTComp line with classic NewNet",
-      "desc": "UTComp 1.8b, Deaod's continuation of the original UTComp (Lotus et al.); WSUTComp forked from this line. Enhanced Netcode on, other settings default. Classic NewNet: hitscan rewind = the shot's timestamped delay + half a tick, with a ±(40 ms + 2 ticks) search when the server misses a hit the client saw; 350 ms of pawn history, projectiles rewound by at most 75 ms.",
-      "source": "https://github.com/Deaod/UTComp/releases/tag/1.8b",
+      "version": "1.8c (source build 8c4a5de)",
+      "tag": "UTComp 1.8c by Deaod: the original UTComp line with classic NewNet",
+      "desc": "UTComp 1.8c built from master at 8c4a5de, Deaod's continuation of the original UTComp (Lotus et al.); WSUTComp forked from this line. Enhanced Netcode on, other settings default. Classic NewNet: hitscan rewind = the shot's timestamped delay + half a tick, with a ±(40 ms + 2 ticks) search when the server misses a hit the client saw; 350 ms of pawn history, projectiles rewound by at most 75 ms.",
+      "source": "https://github.com/Deaod/UTComp/tree/8c4a5dea8cd0273d26838ddecf6a2ca7013636ed",
+      "was": "UTCompv18b",
+      "was_version": "1.8b",
       "pros": [
         "Server-side headshot validation: the server's own pose decides headshots",
         "Well-known Deaod baseline that most modern UTComp forks descend from"

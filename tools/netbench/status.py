@@ -34,6 +34,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t53": "TRUnet v8",    # v7 (wsutcomp patches 0002-0006) ported to WSUTComp V34
            "TRUUTComp_t55": "TRUnet v9",    # v8 + 2.0x head tolerance in +-time search, Classic Sniper head/body tol, Shock body tol, proj immediate touch
            "TRUUTComp_t56": "TRUnet v10",   # v9 + direct ray-to-rewound-head distance in +-time search + simulated TRUClientHeadShot on Classic Sniper
+           "TRUUTComp_t57": "TRUnet v11 (old)", "TRUUTComp_v16": "TRUnet v12",
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
@@ -43,7 +44,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "UTCompv51.UTCompv20_MutUTComp__hr5": "F51 HitReg",   # Antowka's UTCompv51, HRFixLevel=5 (netcodes/)
            "UTCompv20.UTCompv20_MutUTComp__nn": "UTComp v20",   # viperozza's UTComp v20, recommended defaults (netcodes/)
            "UTCompv20.UTCompv20_MutUTComp__fleet": "UTComp v20 (fleet)",   # MaxHitscanRewind 0.200 (netcodes/)
-           "UTCompv18b": "UTComp 1.8b",   # Deaod's UTComp 1.8b release (github.com/Deaod/UTComp)
+           "UTCompv18c": "UTComp 1.8c", "UTCompv18b": "UTComp 1.8b (old)",   # Deaod's UTComp 1.8b release (github.com/Deaod/UTComp)
            "TRUUTComp_t30": "TUS Legacy (1.75 * DT)", "TRUUTComp_t31": "TUS Legacy (1.75 * DT) + search",
            "TRUUTComp_t32": "TUS Clamp Mode", "TRUUTComp_t33": "TUS Clamp Mode + search",
            "TRUUTComp_t91": "TUS Clamp Mode Ultra", "TRUUTComp_t92": "TUS Softmax Buffer"}

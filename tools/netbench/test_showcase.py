@@ -48,6 +48,20 @@ class RunSelection(unittest.TestCase):
         (d / "result.json").write_text(json.dumps(res))
         return d
 
+    def test_replacement_waits_for_all_parts_and_pins_direct_results(self):
+        n = dict(key="new", was="old")
+        sd = {"rows": [dict(id="a", part="lag"), dict(id="b", part="trust")]}
+        run = {"_when": "20261201"}
+        idx = {("old", "a"): [run], ("new", "a"): [run]}
+        self.assertEqual(suite.part_runs(sd, idx, n, "lag")[1], "previous")
+        idx["new", "b"] = [run]
+        self.assertEqual(suite.part_runs(sd, idx, n, "lag")[1], "current")
+        self.write("20261201-010000", "lie-high-jit", 4, mode="newnet", pu="old")
+        self.write("20261202-010000", "lie-high-jit", 8, mode="newnet", pu="new")
+        for entry, expected in [(dict(n, display_key="old"), 4), (n, 8)]:
+            data = script("showcase-lie")["scan"]([self.root], "", [entry])
+            self.assertEqual(data["netcodes"]["new"]["high"]["count"], expected)
+
     def test_trust_selection_and_coverage(self):
         rid = "lie-high-jit"
         self.write("20261201-010000", rid)
