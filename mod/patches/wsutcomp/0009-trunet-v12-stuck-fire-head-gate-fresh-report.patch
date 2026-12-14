@@ -1,5 +1,5 @@
 diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
-index a70df84..1f4ef79 100644
+index a70df84..bf44708 100644
 --- a/Classes/NewNet_SniperFire.uc
 +++ b/Classes/NewNet_SniperFire.uc
 @@ -37,6 +37,8 @@ var float TRUBodyTolerance;   // TRUnet v11: grounded body near-miss tolerance (
@@ -19,12 +19,37 @@ index a70df84..1f4ef79 100644
  
      TimeTravel(pingDT);
  
-@@ -549,6 +552,12 @@ function DoTrace(Vector Start, Rotator Dir)
+@@ -504,7 +507,10 @@ function DoTrace(Vector Start, Rotator Dir)
+             HitNormal = Normal(Start - End);
+         }
+         if ( Weapon == None )
++        {
++            TRUEndShot();
+ 			return;
++        }
+         hitEmitter = xEmitter(Weapon.Spawn(tmpHitEmitClass,,, arcEnd, Rotator(HitNormal)));
+         if ( hitEmitter != None )
+ 			hitEmitter.mSpawnVecA = HitLocation;
+@@ -516,6 +522,7 @@ function DoTrace(Vector Start, Rotator Dir)
+ 		if ( HitScanBlockingVolume(Other) != None )
+ 		{
+         	UnTimeTravel();
++            TRUEndShot();
+             return;
+         }
+ 
+@@ -549,6 +556,18 @@ function DoTrace(Vector Start, Rotator Dir)
          }
      }
      UnTimeTravel();
-+    // Real Unreal (TRUnet v12): the client's claim belongs to this one shot. A refire the server makes on its own
-+    // (held or stuck fire) has no report, so it must not be judged, or logged, with the previous shot's claim.
++    TRUEndShot();
++}
++
++// Real Unreal (TRUnet v12): the client's claim belongs to this one shot. A refire the server makes on its own
++// (held or stuck fire) has no report, so it must not be judged, or logged, with the previous shot's claim.
++// Called on every exit of an enhanced-netcode DoTrace, and when the weapon drops a report (ClearClientAim).
++function TRUEndShot()
++{
 +    bBelievesHit = false;
 +    bBelievesHead = false;
 +    BelievedHitActor = None;
@@ -32,7 +57,7 @@ index a70df84..1f4ef79 100644
  }
  
  // Real Unreal (TRUnet v3): WSUTComp searches +-time around the rewind only when the client saw a hit
-@@ -565,7 +574,17 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
+@@ -565,7 +584,17 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
      local bool bFound;
  
      if (P.IsHeadShot(Loc, Ray, 1.0))
@@ -50,7 +75,7 @@ index a70df84..1f4ef79 100644
      if (!bBelievesHead)
          return false;
      // IsHeadShot just put the pawn into the server's pose estimate (cached for this tick)
-@@ -773,7 +792,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
+@@ -773,7 +802,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
          $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
          $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" md="$int(TelMissDist)$" vid="$VID
          $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
@@ -60,7 +85,7 @@ index a70df84..1f4ef79 100644
  
  // Lag-compensated trace, see MutUTComp.TimeTravelTrace
 diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
-index e0cb261..eae71c0 100644
+index e0cb261..59ae963 100644
 --- a/Classes/NewNet_SniperRifle.uc
 +++ b/Classes/NewNet_SniperRifle.uc
 @@ -24,11 +24,17 @@ var float lastDT;
@@ -86,19 +111,11 @@ index e0cb261..eae71c0 100644
      bNewNetDelayed = false;
      NewNet_SniperFire(FireMode[0]).bUseReplicatedInfo = false;
      NewNet_SniperFire(FireMode[0]).bUseReplicatedRot = false;
-+    NewNet_SniperFire(FireMode[0]).bFreshReport = false;
++    NewNet_SniperFire(FireMode[0]).TRUEndShot();
  }
  
  // A weapon that changes hands must not fire its new owner's first shot from what
-@@ -83,6 +90,7 @@ simulated function SpawnLGEffect(class<Actor> tmpHitEmitClass, vector ArcEnd, ve
- 
- simulated function ClientStartFire(int mode)
- {
-+    TRUStopResends = 0;
-     if(Level.NetMode!=NM_Client)
-     {
-         Super.ClientStartFire(mode);
-@@ -250,6 +258,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+@@ -250,6 +257,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
      NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
      NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
      NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
@@ -107,7 +124,7 @@ index e0cb261..eae71c0 100644
  
      // Saved before the refire test, so a shot the server holds back keeps them too.
      // The aim is always the client's; its eye position only when it is believable.
-@@ -305,6 +315,44 @@ function float ShotEyeErr(vector V)
+@@ -305,6 +314,45 @@ function float ShotEyeErr(vector V)
  simulated function Weapontick(float deltatime)
  {
     lastDT = deltatime;
@@ -136,7 +153,8 @@ index e0cb261..eae71c0 100644
 +    }
 +}
 +
-+// The client's resent stop. Sent only while the client is not firing, and before any later start (reliable, in order),
++// The client's resent stop. Sent only while the client is not primary-firing (WeaponTick cancels the resends the
++// moment it is, so a zoom or a rejected click leaves them running), and before any later start (reliable, in order),
 +// so a fire loop still running here is a stuck one.
 +function TRUServerStopFire(byte Mode)
 +{
