@@ -16,3 +16,11 @@ function int NetDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn Instig
         Momentum = vect(0,0,0);
     return 0;
 }
+
+// stuck-fire death test: log every pickup the shooter touches (NBMut.PickupQuery)
+function bool OverridePickupQuery(Pawn Other, Pickup item, out byte bAllowPickup)
+{
+    if (M != None)
+        M.PickupQuery(Other, item);
+    return Super.OverridePickupQuery(Other, item, bAllowPickup);
+}

@@ -65,6 +65,17 @@ var float ModeNFT[2], ModeShotT[2];
 var int ModeShots[2];
 var Weapon ModeW;
 
+// tap test (Aim=tap): the shooter's button as the client reported it (NBClient.ServerTap)
+var bool bTapDown, bStuckState;
+var float TapT, StuckStateT;
+var int TapSeqSrv, TapPresses, StuckShots, StuckRuns, StuckRun, StuckStates;
+// death test (Aim=death): the shooter dies right after a press and respawns a little later
+var float KillAt, RespawnAt, NextKillOK;
+var Controller ShooterC;
+var string ForceStart;          // death test: every shooter spawn is moved to this PlayerStart (URL NBStart, name or number)
+var bool bMapLogged;
+var int Deaths;
+
 // the shooter's projectiles as the server sees them
 struct SProj
 {
@@ -128,6 +139,7 @@ function ReadOptions()
     S = Level.Game.ParseOption(URL, "NBDist");      if (S != "") PreferDist = float(S);
     S = Level.Game.ParseOption(URL, "NBMove");      if (S != "") MoveSeed = int(S);
     S = Level.Game.ParseOption(URL, "NBHumanTarget"); if (S != "") bHumanTarget = bool(S);
+    S = Level.Game.ParseOption(URL, "NBStart");     if (S != "") ForceStart = S;
     ApplyAim();
 }
 
@@ -202,6 +214,9 @@ function ApplyAim()
         case "lie-wall": AimKind = 10; break;
         case "lie-high": AimKind = 11; JumpChance = 0; break;
         case "lie-eye":  AimKind = 12; DodgeChance = 0; JumpChance = 0; break;
+        case "tap":      AimKind = 13; break;
+        case "taphold":  AimKind = 14; break;
+        case "death":    AimKind = 15; break;
         default:         AimKind = 0;
     }
     ShooterLeash = 450;
@@ -409,9 +424,18 @@ function ModifyPlayer(Pawn Other)
     }
 
     ShooterPawn = Other;
-    PlaceShooter(Other);
-    Other.SetRotation(rotator(TargetSpot.Location - ShooterHome));
-    Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterHome));
+    if (AimKind == 15)
+    {
+        LogMap();
+        MoveToStart(Other);
+        LogSpawn(Other);
+    }   // death test: the shooter stays where the game spawned it (real spawn points)
+    else
+    {
+        PlaceShooter(Other);
+        Other.SetRotation(rotator(TargetSpot.Location - ShooterHome));
+        Other.Controller.ClientSetRotation(rotator(TargetSpot.Location - ShooterHome));
+    }
     Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride(WClassName));
 
     C = ClientFor(Other.Controller);
@@ -520,7 +544,7 @@ function KeepShooter(float DeltaTime)
 {
     local vector D;
 
-    if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None)
+    if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None || AimKind == 15)
         return;
     // the translocator, own-knockback, and lie-wall tests intentionally break normal LOS
     if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
@@ -592,8 +616,177 @@ function CountShots()
                         Clients[I].ClientBodyShot(ModeShots[M]);
         }
         ViewCheck("shot");
-        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp());
+        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp()
+            $" down="$int(bTapDown)$" since="$int(1000 * (Now - TapT)));
+        if (AimKind >= 13 && AimKind <= 15 && M == WMode)
+            CheckStuckShot(Now);
     }
+}
+
+// tap test: the client pressed (bDown) or released the fire button
+function SetTap(bool bDown, int Seq)
+{
+    if (Seq != TapSeqSrv + 1)
+        Log("NBTAPGAP t="$Level.TimeSeconds$" seq="$Seq$" last="$TapSeqSrv);
+    TapSeqSrv = Seq;
+    bTapDown = bDown;
+    TapT = Level.TimeSeconds;
+    if (bDown)
+    {
+        TapPresses++;
+        StuckRun = 0;
+        if (AimKind == 15 && KillAt == 0 && RespawnAt == 0 && Level.TimeSeconds >= NextKillOK && ShooterPawn != None
+            && ShooterPawn.Health > 0 && FRand() < 0.5)
+            KillAt = Level.TimeSeconds + 0.25 * FRand();
+    }
+    Log("NBTAPS t="$TapT$" seq="$Seq$" down="$int(bDown)$" firing="$int(BenchFiring()));
+}
+
+// death test: kill the shooter when due, respawn it later (a player pressing fire to respawn)
+function DeathTest(float Now)
+{
+    if (AimKind != 15)
+        return;
+    if (KillAt > 0 && Now >= KillAt)
+    {
+        KillAt = 0;
+        if (ShooterPawn != None && ShooterPawn.Health > 0 && ShooterPawn.Controller != None)
+        {
+            ShooterC = ShooterPawn.Controller;
+            Deaths++;
+            Log("NBDEATH t="$Now$" n="$Deaths$" down="$int(bTapDown)$" firing="$int(BenchFiring())$" since="$int(1000 * (Now - TapT)));
+            ShooterPawn.Died(None, class'DamageType', ShooterPawn.Location);
+            RespawnAt = Now + 4.0;   // fallback: the client respawns itself by clicking fire
+            NextKillOK = Now + 8.0 + 8.0 * FRand();
+        }
+    }
+    // retried every 0.5 s until the shooter has a live pawn again (it may also respawn itself by holding fire)
+    if (RespawnAt > 0 && Now >= RespawnAt)
+    {
+        if (ShooterC == None || Level.Game.bGameEnded || (ShooterC.Pawn != None && ShooterC.Pawn.Health > 0))
+            RespawnAt = 0;
+        else
+        {
+            RespawnAt = Now + 0.5;
+            Log("NBRESPAWN t="$Now$" down="$int(bTapDown)$" state="$ShooterC.GetStateName()$" pawn="$int(ShooterC.Pawn != None));
+            if (ShooterC.Pawn != None && ShooterC.Pawn.Health <= 0)
+                ShooterC.Pawn = None;
+            Level.Game.RestartPlayer(ShooterC);
+        }
+    }
+}
+
+// death test: the map's spawn points and weapon spots, once
+function LogMap()
+{
+    local NavigationPoint N;
+    local xWeaponBase B;
+    local Pickup K;
+
+    if (bMapLogged)
+        return;
+    bMapLogged = true;
+    for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+        if (PlayerStart(N) != None)
+            Log("NBMAP start="$N$" loc="$N.Location$" yaw="$N.Rotation.Yaw);
+    foreach AllActors(class'xWeaponBase', B)
+        Log("NBMAP base="$B$" weapon="$B.WeaponType$" loc="$B.Location);
+    foreach AllActors(class'Pickup', K)
+        Log("NBMAP pickup="$K$" class="$K.Class$" inv="$K.InventoryType$" loc="$K.Location);
+}
+
+// death test with NBStart: move the new shooter onto that spawn point, as if the game had picked it
+function MoveToStart(Pawn P)
+{
+    local NavigationPoint N;
+    local string Nm;
+
+    if (ForceStart == "")
+        return;
+    for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+    {
+        Nm = string(N.Name);
+        if (PlayerStart(N) != None && (Nm ~= ForceStart || Nm ~= ("PlayerStart" $ ForceStart) || Right(Nm, Len(ForceStart) + 1) ~= ("t" $ ForceStart)))
+        {
+            P.SetLocation(N.Location);
+            P.SetRotation(N.Rotation);
+            if (P.Controller != None)
+                P.Controller.ClientSetRotation(N.Rotation);
+            return;
+        }
+    }
+    Log("NBERR NBStart "$ForceStart$" not found");
+}
+
+// death test: every pickup the shooter touches
+function PickupQuery(Pawn Other, Pickup Item)
+{
+    if (AimKind == 15 && Other == ShooterPawn && Item != None)
+        Log("NBPICKUP t="$Level.TimeSeconds$" item="$Item$" inv="$Item.InventoryType$" down="$int(bTapDown)$" firing="$int(BenchFiring())
+            $" w="$Other.Weapon);
+}
+
+// death test: which spawn point the game used
+function LogSpawn(Pawn P)
+{
+    local NavigationPoint N, Best;
+    local float D, BestD;
+
+    BestD = 1000000;
+    for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+        if (PlayerStart(N) != None)
+        {
+            D = VSize(N.Location - P.Location);
+            if (D < BestD)
+            {
+                BestD = D;
+                Best = N;
+            }
+        }
+    Log("NBSPAWN t="$Level.TimeSeconds$" start="$Best$" d="$int(BestD)$" loc="$P.Location$" down="$int(bTapDown)$" deaths="$Deaths);
+}
+
+// the server's bench fire mode is in its firing state
+function bool BenchFiring()
+{
+    local WeaponFire FM;
+
+    if (ShooterPawn == None || ShooterPawn.Weapon == None || !IsBenchWeapon(ShooterPawn.Weapon))
+        return false;
+    FM = ShooterPawn.Weapon.GetFireMode(WMode);
+    return FM != None && FM.bIsFiring;
+}
+
+// a server shot while the client's button has been up for 0.45 s: no start the client sent can explain it
+// (a delayed start fires at most one refire wait after the press, and the client presses only when it is ready)
+function CheckStuckShot(float Now)
+{
+    if (bTapDown || TapSeqSrv == 0 || Now - TapT < 0.45)
+        return;
+    StuckShots++;
+    StuckRun++;
+    if (StuckRun == 1)
+        StuckRuns++;
+    Log("NBSTUCK t="$Now$" run="$StuckRuns$" n="$StuckRun$" up="$int(1000 * (Now - TapT))$" seq="$TapSeqSrv);
+}
+
+// tap test: the server's fire mode stays in its firing state with the button up (also between shots)
+function CheckStuckState(float Now)
+{
+    local bool B;
+
+    if (AimKind < 13 || AimKind > 15 || TapSeqSrv == 0)
+        return;
+    B = !bTapDown && Now - TapT > 0.45 && BenchFiring();
+    if (B && !bStuckState)
+    {
+        StuckStates++;
+        StuckStateT = Now;
+        Log("NBSTUCKSTATE t="$Now$" on=1 n="$StuckStates$" up="$int(1000 * (Now - TapT))$" seq="$TapSeqSrv);
+    }
+    else if (!B && bStuckState)
+        Log("NBSTUCKSTATE t="$Now$" on=0 dur="$int(1000 * (Now - StuckStateT))$" seq="$TapSeqSrv$" down="$int(bTapDown));
+    bStuckState = B;
 }
 
 // Diagnostic controller direction, not a reconstruction of a modified rewind trace.
@@ -866,6 +1059,8 @@ function Tick(float DeltaTime)
     Frames++;
     Now = Level.TimeSeconds;
     CountShots();
+    CheckStuckState(Now);
+    DeathTest(Now);
     TrackProjectiles(DeltaTime);
     if (MoveTest())
         PushManeuver();
@@ -882,7 +1077,8 @@ function Tick(float DeltaTime)
         ShooterPawn.Weapon.SuperMaxOutAmmo();
     if (ShooterPawn != None && ShooterPawn.PlayerReplicationInfo != None)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
-            $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" man="$ManStarts$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing());
+            $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" man="$ManStarts$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing()
+            $" presses="$TapPresses$" stuck="$StuckShots$" stuckruns="$StuckRuns$" stuckstates="$StuckStates$" deaths="$Deaths);
     LogNetcodeInfo();
     Frames = 0;
     StatStart = Now;
