@@ -120,6 +120,9 @@ def hit_events(d, shots):
             excluded[kind] += 1
         else:
             raise InvalidObservation(f"unrecognized LG damage type: {kind}")
+    if accepted and not shots:
+        # server telemetry counts reported shots, not the shots these hits belong to: no rate without the client log
+        raise InvalidObservation(f"{len(accepted)} LG hits without recorded client shots (client log lost?)")
     if len(accepted) > len(shots):
         raise InvalidObservation(f"{len(accepted)} LG hits exceed {len(shots)} recorded client shots")
     return accepted, dict(excluded)
@@ -137,7 +140,7 @@ def result(d):
     # the client fires only when its trace is on the target (and the head), so every logged shot is a
     # believed hit; body/head in NBSHOT are re-checked a frame later and miss when the shooter moves
     body = len(shots)
-    if not shots and tel:   # client log lost: fall back to the shots the client reported to the server
+    if not shots and tel:   # client log lost: the shots the client reported to the server (attributed LG hits: hit_events refuses)
         body = sum(1 for t in tel if t.get("bel") == "1")
     n_hits = len(hits)
     out = {"shots": body, "hits": n_hits, "unreg_pct": None, "unreg_ci": None,

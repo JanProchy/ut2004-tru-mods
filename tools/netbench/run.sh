@@ -27,22 +27,22 @@ CAL=0
 if [[ ${PB:-} == TRUNetBench_cal7 ]]; then
   [[ ${NB_TIMING:-} == 1 && ${NB_NO_FEED:-} == 1 && ${NB_WIDE:-} == 1 && -z ${UTC_EXTRA:-} &&
      ${NB_URL:-} == 'NBProbe=3?NBPeriod=2' && "$SECS" == 240 && "$TICK" == 90 && "$MAP" == DM-Rankin &&
-     "$WEAPON" == lg && -n ${TARGET:-} && "$AIM" =~ ^(body|head)$ ]] || exit 1
+     "$WEAPON" == lg && -n ${TARGET:-} && "$AIM" =~ ^(body|head)$ ]] || { echo "cal7 needs the wide-study settings (NB_TIMING, NB_NO_FEED, NB_WIDE, NBProbe=3?NBPeriod=2, 240 s, tick 90, DM-Rankin, lg, live target, body or head)" >&2; exit 1; }
   python3 -I "$HERE/wide.py" --check-launch "$LABEL" "$MODE" "$AIM" "$NETEM" "$SEED" "$PU"
   CAL=1
 elif [[ ${PB:-} =~ ^TRUNetBench_cal[1-6]$ ]]; then
   if [[ "$PB" == TRUNetBench_cal6 && ${NB_REPEAT:-} == 1 ]]; then
     case "$MODE/$PU" in
       newnet/TRUUTComp_v16|newnet/TRUUTComp_v17|newnet/UTCompv20.UTCompv20_MutUTComp__nn|stock/TRUUTComp_t23) ;;
-      *) exit 1 ;;
+      *) echo "cal6 repeatability does not cover $MODE $PU" >&2; exit 1 ;;
     esac
-    [[ ${NB_URL:-} == 'NBProbe=3?NBPeriod=2' && "$SECS" == 240 && "$TICK" == 90 && "$MAP" == DM-Rankin ]] || exit 1
+    [[ ${NB_URL:-} == 'NBProbe=3?NBPeriod=2' && "$SECS" == 240 && "$TICK" == 90 && "$MAP" == DM-Rankin ]] || { echo "cal6 repeatability needs NBProbe=3?NBPeriod=2, 240 s, tick 90 and DM-Rankin" >&2; exit 1; }
   else
-    [[ "$PU" == TRUUTComp_v16 && "$MODE" == newnet ]] || exit 1
+    [[ "$PU" == TRUUTComp_v16 && "$MODE" == newnet ]] || { echo "calibration builds run with newnet TRUUTComp_v16 only (cal6 with NB_REPEAT=1: the four repeatability packages)" >&2; exit 1; }
   fi
   [[ ${NB_TIMING:-} == 1 && ${NB_NO_FEED:-} == 1 && -n ${TARGET:-} && "$AIM" == body && ${WEAPON:-lg} == lg &&
      -z ${UTC_EXTRA:-} && ${NB_URL:-} =~ ^NBProbe=[123]\?NBPeriod=[02]$ ]] || { echo "Invalid isolated calibration" >&2; exit 1; }
-  [[ "$PB" != TRUNetBench_cal1 || "$NB_URL" != NBProbe=3* ]] || exit 1
+  [[ "$PB" != TRUNetBench_cal1 || "$NB_URL" != NBProbe=3* ]] || { echo "TRUNetBench_cal1 has no NBProbe=3" >&2; exit 1; }
   CAL=1
 fi
 if [[ $CAL == 0 && -z "$STUCK" && -n "${NB_URL:-}${UTC_EXTRA:-}" ]]; then echo "NB_URL / UTC_EXTRA are only for the aims tap, taphold, death" >&2; exit 1; fi
@@ -59,9 +59,9 @@ UT="${UTDIR:-$HOME/ut2004-client-b${BENCH_INSTANCE:-1}}"; [[ -d "$UT/System" ]] 
 DIR="${RUN_DIR:-${OUT:-$HOME/netbench-results}/$(date +%Y%m%d-%H%M%S)-$LABEL}"
 TIMING=0
 if [[ ${NB_TIMING:-0} == 1 ]]; then
-  [[ "$BI" =~ ^[1-4]$ && ("$PB" == TRUNetBench_t19 || $CAL == 1) && "$UT" == "$HOME/ut2004-client-b$BI" ]] || exit 1
-  [[ ${NB_NO_FEED:-} == 1 || ${NB_SCENARIO:-} =~ ^review-timing-[0-9]{8}$ ]] || exit 1
-  [[ "$(realpath -m "$DIR")" == "$HOME/netbench-reviews/"* && ! -e "$DIR" ]] || exit 1
+  [[ "$BI" =~ ^[1-4]$ && ("$PB" == TRUNetBench_t19 || $CAL == 1) && "$UT" == "$HOME/ut2004-client-b$BI" ]] || { echo "NB_TIMING needs bench instance 1-4, its own client copy and TRUNetBench_t19 or a calibration build" >&2; exit 1; }
+  [[ ${NB_NO_FEED:-} == 1 || ${NB_SCENARIO:-} =~ ^review-timing-[0-9]{8}$ ]] || { echo "NB_TIMING needs NB_NO_FEED=1 or a dated review-timing scenario" >&2; exit 1; }
+  [[ "$(realpath -m "$DIR")" == "$HOME/netbench-reviews/"* && ! -e "$DIR" ]] || { echo "NB_TIMING writes only to a new directory under ~/netbench-reviews" >&2; exit 1; }
   TIMING=1
 fi
 mkdir -p "$DIR"
@@ -71,7 +71,8 @@ if (( CAL )); then
     echo "Cannot confirm idle benchmark instance $BI" >&2; exit 1;
   }
   NB=$(ssh "$HOST" 'mktemp -d /tmp/nb-cal.XXXXXXXX')
-  [[ "$NB" =~ ^/tmp/nb-cal\.[[:alnum:]]{8}$ ]] || exit 1
+  [[ "$NB" =~ ^/tmp/nb-cal\.[[:alnum:]]{8}$ ]] || { echo "unexpected temporary directory on the bench host" >&2; exit 1; }
+  trap 'ssh "$HOST" "rm -rf -- $NB" || true' EXIT   # until stop_review takes over: a failed upload leaves nothing behind
 else
   ssh "$HOST" "rm -rf $NB && mkdir $NB"
 fi

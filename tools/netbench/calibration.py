@@ -186,8 +186,9 @@ def inspect(path, *, package="TRUUTComp_v16", aim="body"):
         raise ValueError("unexpected calibration build")
     receipt_timing = package in ("TRUUTComp_v16", "TRUUTComp_v17")
     files = [package.split(".")[0] + ".u", info["pb"] + ".u"]
-    if package == "NetcodePlus_WS34.MutNetcodePlus":
-        files.append("WSUTComp_V34.u")
+    companions = Path(__file__).parent / "netcodes" / (package.split(".")[0] + ".with")
+    if companions.exists():   # the packages run.sh copies with this one (same rule as its sed)
+        files += [m[1] + ".u" for m in re.finditer(r"^([A-Za-z0-9_]+)\.[A-Za-z0-9_]+$", companions.read_text(), re.M)]
     extra = [package.split(".")[0] + ".ini"] if "__" in package else []
     timing.verify_pins((path / "client-pins.txt").read_text(), files)
     timing.verify_pins((path / "server-start.txt").read_text(), files + ["ucc-bin"] + extra)
