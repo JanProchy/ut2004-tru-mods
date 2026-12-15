@@ -20,11 +20,32 @@ elif [[ "$AIM" =~ ^(lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBe
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21
 elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi
 # the stuck-fire aims (tap, taphold, death) exist only in the TRUNetBench builds that have them: PB is required, and
-# the extra URL options (NB_URL) and MutUTComp settings (UTC_EXTRA) are only for them, so they never alter a
-# standard benchmark run; their result is stuck-analyze.py, not analyze.py
+# extra options are forbidden on standard runs. Calibration accepts only its two named probe settings.
 STUCK=""; [[ "$AIM" =~ ^(tap|taphold|death)$ ]] && STUCK=1
 if [[ -n "$STUCK" && -z "${PB:-}" ]]; then echo "aim $AIM needs PB=<TRUNetBench build with the stuck-fire aims>" >&2; exit 1; fi
-if [[ -z "$STUCK" && -n "${NB_URL:-}${UTC_EXTRA:-}" ]]; then echo "NB_URL / UTC_EXTRA are only for the aims tap, taphold, death" >&2; exit 1; fi
+CAL=0
+if [[ ${PB:-} == TRUNetBench_cal7 ]]; then
+  [[ ${NB_TIMING:-} == 1 && ${NB_NO_FEED:-} == 1 && ${NB_WIDE:-} == 1 && -z ${UTC_EXTRA:-} &&
+     ${NB_URL:-} == 'NBProbe=3?NBPeriod=2' && "$SECS" == 240 && "$TICK" == 90 && "$MAP" == DM-Rankin &&
+     "$WEAPON" == lg && -n ${TARGET:-} && "$AIM" =~ ^(body|head)$ ]] || exit 1
+  python3 -I "$HERE/wide.py" --check-launch "$LABEL" "$MODE" "$AIM" "$NETEM" "$SEED" "$PU"
+  CAL=1
+elif [[ ${PB:-} =~ ^TRUNetBench_cal[1-6]$ ]]; then
+  if [[ "$PB" == TRUNetBench_cal6 && ${NB_REPEAT:-} == 1 ]]; then
+    case "$MODE/$PU" in
+      newnet/TRUUTComp_v16|newnet/TRUUTComp_v17|newnet/UTCompv20.UTCompv20_MutUTComp__nn|stock/TRUUTComp_t23) ;;
+      *) exit 1 ;;
+    esac
+    [[ ${NB_URL:-} == 'NBProbe=3?NBPeriod=2' && "$SECS" == 240 && "$TICK" == 90 && "$MAP" == DM-Rankin ]] || exit 1
+  else
+    [[ "$PU" == TRUUTComp_v16 && "$MODE" == newnet ]] || exit 1
+  fi
+  [[ ${NB_TIMING:-} == 1 && ${NB_NO_FEED:-} == 1 && -n ${TARGET:-} && "$AIM" == body && ${WEAPON:-lg} == lg &&
+     -z ${UTC_EXTRA:-} && ${NB_URL:-} =~ ^NBProbe=[123]\?NBPeriod=[02]$ ]] || { echo "Invalid isolated calibration" >&2; exit 1; }
+  [[ "$PB" != TRUNetBench_cal1 || "$NB_URL" != NBProbe=3* ]] || exit 1
+  CAL=1
+fi
+if [[ $CAL == 0 && -z "$STUCK" && -n "${NB_URL:-}${UTC_EXTRA:-}" ]]; then echo "NB_URL / UTC_EXTRA are only for the aims tap, taphold, death" >&2; exit 1; fi
 [[ "${NB_URL:-}" =~ ^[A-Za-z0-9_.=?]*$ ]] || { echo "NB_URL: Key=Value?Key=Value" >&2; exit 1; }
 [[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
 PB="${PB:-$PBDEF}"
@@ -36,15 +57,43 @@ PORT=$((7797 + 10 * BI)); TB="/opt/ut2004-bench$SUF"; NB="/tmp/netbench$SUF"
 # rewrote the shared ini files and packages while another instance's client was loading (broke HexedNET)
 UT="${UTDIR:-$HOME/ut2004-client-b${BENCH_INSTANCE:-1}}"; [[ -d "$UT/System" ]] || UT="$HOME/ut2004-client"
 DIR="${RUN_DIR:-${OUT:-$HOME/netbench-results}/$(date +%Y%m%d-%H%M%S)-$LABEL}"
+TIMING=0
+if [[ ${NB_TIMING:-0} == 1 ]]; then
+  [[ "$BI" =~ ^[1-4]$ && ("$PB" == TRUNetBench_t19 || $CAL == 1) && "$UT" == "$HOME/ut2004-client-b$BI" ]] || exit 1
+  [[ ${NB_NO_FEED:-} == 1 || ${NB_SCENARIO:-} =~ ^review-timing-[0-9]{8}$ ]] || exit 1
+  [[ "$(realpath -m "$DIR")" == "$HOME/netbench-reviews/"* && ! -e "$DIR" ]] || exit 1
+  TIMING=1
+fi
 mkdir -p "$DIR"
-
-ssh "$HOST" "rm -rf $NB && mkdir $NB" && tar -C "$HERE" -czf - . | ssh "$HOST" "tar -C $NB -xzf -"
-ssh "$HOST" "sudo BENCH_INSTANCE=$BI UTC_EXTRA='${UTC_EXTRA:-}' bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)${WEAPON:+?NBWeapon=$WEAPON}${NB_URL:+?$NB_URL}'" | tee "$DIR/server-start.txt"
+if (( CAL )); then
+  # The normal server launcher stops an existing unit. Never take over a busy bench.
+  ssh "$HOST" "state=\$(systemctl is-active ut2004-bench$SUF); test \"\$state\" = inactive" || {
+    echo "Cannot confirm idle benchmark instance $BI" >&2; exit 1;
+  }
+  NB=$(ssh "$HOST" 'mktemp -d /tmp/nb-cal.XXXXXXXX')
+  [[ "$NB" =~ ^/tmp/nb-cal\.[[:alnum:]]{8}$ ]] || exit 1
+else
+  ssh "$HOST" "rm -rf $NB && mkdir $NB"
+fi
+tar -C "$HERE" -czf - . | ssh "$HOST" "tar -C $NB -xzf -"
+if (( TIMING )); then
+  stop_review() {
+    ssh "$HOST" "sudo BENCH_INSTANCE=$BI bash $NB/server-bench.sh stop" || true
+    if (( CAL )); then ssh "$HOST" "rm -rf -- $NB" || true; fi
+  }
+  trap stop_review EXIT
+fi
+ssh "$HOST" "sudo BENCH_INSTANCE=$BI NB_TIMING=$TIMING UTC_EXTRA='${UTC_EXTRA:-}' bash $NB/server-bench.sh start $MODE $PU $PB $TICK $MAP 'NBAim=$AIM?NBSeed=$SEED?NBMove=${MOVE:-0}?NBHumanTarget=$([[ -n "${TARGET:-}" ]] && echo 1 || echo 0)${WEAPON:+?NBWeapon=$WEAPON}${NB_URL:+?$NB_URL}'" | tee "$DIR/server-start.txt"
 # companion packages of netcodes/<Package>.with (see server-bench.sh) go to the client too
 WITHP=$(sed -n 's/^\([A-Za-z0-9_]*\)\.[A-Za-z0-9_]*$/\1/p' "$HERE/netcodes/${PU%%.*}.with" 2>/dev/null || true)
 for p in $WITHP "${PU%%.*}" "$PB"; do
   ssh "$HOST" "cat $TB/System/$p.u" > "$UT/System/$p.u.tmp$BI" && mv "$UT/System/$p.u.tmp$BI" "$UT/System/$p.u"
 done
+if (( TIMING )); then
+  pins=("$UT/System/${PU%%.*}.u" "$UT/System/$PB.u")
+  for p in $WITHP; do pins+=("$UT/System/$p.u"); done
+  bash "$HERE/verify-timing.sh" "${pins[@]}" > "$DIR/client-pins.txt"
+fi
 PASS=$(ssh "$HOST" "sudo grep -m1 '^GamePassword=' $TB/System/BenchServer.ini" | cut -d= -f2- | tr -d '\r')
 python3 -I "$HERE/setup-client.py" "$UT/System" "$FPS" "$NETSPEED"
 cat > "$DIR/run.txt" <<INFO

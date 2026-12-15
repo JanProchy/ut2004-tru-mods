@@ -13,6 +13,7 @@ has to wait for idle benches or a service restart; a job in progress always fini
 
   systemctl --user enable --now ut-netbench-runner     (unit: tools/netbench/ut-netbench-runner.service)
 """
+import csv
 import hashlib
 import json
 import os
@@ -26,6 +27,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
@@ -143,16 +145,36 @@ def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
 
 def review_plan(job: dict, parts: list, root: Path) -> tuple[Path, str] | None:
     """Keep dated review batches in the admin feed and outside the publisher's archive."""
-    m = re.fullmatch(r"review-(fleet|network)-[0-9]{8}", job.get("set") or "")
-    if job["kind"] != "set" or not m:
+    m = re.fullmatch(r"review-(fleet|network|timing)-[0-9]{8}", job.get("set") or "")
+    if job["kind"] != "set":
+        return None
+    if not m or m[1] != "timing":
+        if any(re.fullmatch(r"timing-i[23]-d[23]-r[12]-p[0-3]", str(r.get("label", "")))
+               for part in job.get("parts", []) for r in part):
+            raise ValueError("timing rows require a dated review-timing set")
+    if not m:
         return None
     if not re.fullmatch(r"[a-f0-9]{8}", job["id"]) or job["secs"] != 240:
         raise ValueError("review batches need a queue job ID and 240-second runs")
     batch = m[1]
+    if batch == "timing":
+        import timing
+        rows = list(timing.design())
+        expected = [[r for r in rows if r["instance"] == i] for i in (2, 3)]
+        if len(parts) != 2 or any(scenario_file(a, "") != scenario_file(b, "")
+                                  for a, b in zip(job["parts"], expected)):
+            raise ValueError("timing review requires the exact two-part crossover design")
     plan = root / job["id"]
     out = plan / f"results-{batch}"
     out.mkdir(parents=True, exist_ok=False)
-    for i, (args, env) in enumerate(parts, 1):
+    if batch == "timing":
+        with (plan / "plan.csv").open("x", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    for i, (args, env) in enumerate(parts, 2 if batch == "timing" else 1):
+        if batch == "timing":
+            env.update(BENCH_INSTANCE=str(i), NB_TIMING="1", PB="TRUNetBench_t19")
         (plan / f"{batch}-{i}.txt").write_bytes(Path(args[-1]).read_bytes())
         env.pop("NB_NO_FEED", None)
         env.update(OUT=str(out), FPS="120", NETSPEED="25000")
@@ -193,6 +215,12 @@ def run_job(job: dict) -> tuple[bool, str]:
             details.append((f"[{k}] " if len(procs) > 1 else "") + out.strip()[-300 // len(procs):])
         if review:
             plan, batch = review
+            if batch == "timing":
+                import timing
+                rows = timing.check(plan)
+                with (plan / "results-timing" / "joins.csv").open("x", newline="") as f:
+                    timing.write_csv(rows, f)
+                return ok, f"{len(rows)} verified timing joins"
             result = subprocess.run([sys.executable, "-I", str(HERE / "check-staged.py"), str(plan), batch],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             print(result.stdout, flush=True)

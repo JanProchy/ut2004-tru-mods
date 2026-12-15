@@ -72,7 +72,7 @@ for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
     [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" || true
   done
-  [[ -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
+  [[ ${NB_TIMING:-0} != 1 && -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
 
 NET=True; [[ $MODE == stock ]] && NET=False
@@ -127,7 +127,14 @@ MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"
 if [[ ${#WITH[@]} -gt 0 ]]; then MUTS="$(IFS=,; echo "${WITH[*]}"),$MUTS"; fi
 URL="$MAP?game=XGame.xDeathMatch?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
 [[ -n "$EXTRA" ]] && URL="$URL?$EXTRA"
-ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null
+if [[ ${NB_TIMING:-0} == 1 ]]; then
+  files=("$T/System/ucc-bin" "$T/System/$PKG.u" "$T/System/$PB.u")
+  for p in "${WPKGS[@]}"; do files+=("$T/System/$p.u"); done
+  [[ -z "$VINI" ]] || files+=("$T/System/$PKG.ini")
+  bash "$(dirname "$0")/verify-timing.sh" "${files[@]}"
+else
+  ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null
+fi
 systemd-run --quiet --unit="$UNIT" --collect -p User=ut2004 -p Group=ut2004 -p WorkingDirectory="$T/System" \
   -p NoNewPrivileges=true -p PrivateTmp=true \
   "$T/System/ucc-bin" server "$URL" ini=BenchServer.ini userini=TAMUser.ini -nohomedir log=bench.log
