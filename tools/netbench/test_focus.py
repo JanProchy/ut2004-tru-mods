@@ -55,10 +55,16 @@ class FocusStudy(unittest.TestCase):
     def test_draw_effect_is_named(self):
         _, stock = focus.summarize(self.rows(lambda slug, d, i, rep: 30 if d == 1 else 70))
         self.assertGreater(stock["chi2"], stock["chi2_limit"])
-        self.assertGreater(stock["chi2_draw"], 7.815)
-        self.assertEqual(stock["chi2_instance"], 0.0)
+        self.assertEqual((stock["chi2_instance"], stock["f_instance"], stock["f_draw"]), (0.0, 0.0, ""))
         self.assertEqual(stock["reading"], "more spread than sampling noise: differs by network draw")
         self.assertEqual(stock["repeat_gap_max_pp"], 0.0)
+
+    def test_spread_without_a_factor_names_none(self):
+        # alternating repeats: strong spread between connections, identical totals per draw and per instance
+        _, stock = focus.summarize(self.rows(lambda slug, d, i, rep: 30 + 40 * rep))
+        self.assertGreater(stock["chi2"], stock["chi2_limit"])
+        self.assertEqual(stock["reading"], "more spread than sampling noise, not tied to draw or instance")
+        self.assertEqual(stock["repeat_gap_max_pp"], round(4000 / 118, 2))
 
     def test_flagged_connections_are_left_out_and_too_few_is_inconclusive(self):
         rows = self.rows(lambda *_: 59)

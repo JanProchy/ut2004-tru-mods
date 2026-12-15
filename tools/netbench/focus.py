@@ -28,8 +28,10 @@ SEEDS = (
     (1764826530, 3263842280, 2295342248, 2010311321),
     (3671120722, 3651570128, 1585734315, 345669694),
 )
-# Upper 5% points of chi-square: 31 degrees of freedom (32 connections), 3 (four draws or four instances).
-CHI2_95 = {31: 44.985, 3: 7.815}
+# Upper 5% point of chi-square with 31 degrees of freedom (32 connections).
+CHI2_95 = {31: 44.985}
+# Upper 5% points of F(3, n): a factor's spread (four draws or four instances) against the spread left over.
+F3_95 = {24: 3.009, 25: 2.991, 26: 2.975, 27: 2.960, 28: 2.947}
 MIN_VALID = 28   # fewer valid connections in a cell: no reading
 
 
@@ -119,7 +121,9 @@ def summarize(rows):
         if stat <= limit:
             reading = "consistent with sampling noise at this number of events per connection"
         else:
-            factors = [name for name, s in (("network draw", by_draw), ("instance", by_instance)) if s > CHI2_95[3]]
+            # against the remaining spread, not binomial noise: an overdispersed cell inflates every grouping
+            factors = [name for name, s in (("network draw", by_draw), ("instance", by_instance))
+                       if s / 3 > F3_95[df - 3] * (stat - s) / (df - 3)]
             reading = "more spread than sampling noise" + (": differs by " + " and ".join(factors) if factors else ", not tied to draw or instance")
         out.append(dict(
             row,
@@ -130,7 +134,10 @@ def summarize(rows):
             binomial_sd_pp=round(100 * math.sqrt(p * (1 - p) / events), 2),
             observed_sd_pp=round(math.sqrt(sum((x - sum(rates) / len(rates)) ** 2 for x in rates) / (len(rates) - 1)), 2),
             chi2=round(stat, 2), df=df, chi2_limit=round(limit, 2), dispersion=round(stat / df, 2),
-            chi2_draw=round(by_draw, 2), chi2_instance=round(by_instance, 2), chi2_limit_3df=CHI2_95[3],
+            chi2_draw=round(by_draw, 2), chi2_instance=round(by_instance, 2),
+            f_draw=round(by_draw / 3 / ((stat - by_draw) / (df - 3)), 2) if stat > by_draw else "",
+            f_instance=round(by_instance / 3 / ((stat - by_instance) / (df - 3)), 2) if stat > by_instance else "",
+            f_limit=F3_95[df - 3],
             repeat_pairs=len(gaps),
             repeat_gap_max_pp=round(max(gaps), 2) if gaps else "",
             repeat_gap_rms_pp=round(math.sqrt(sum(g * g for g in gaps) / len(gaps)), 2) if gaps else "",
