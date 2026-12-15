@@ -61,7 +61,9 @@ def design():
 
 
 def check_launch(args, env):
-    (row,) = [r for r in design() if r["label"] == args[0]]
+    import focus   # the follow-up study launches through the same cal7 guard
+
+    (row,) = [r for r in (*design(), *focus.design()) if r["label"] == args[0]]
     if args != [str(row[k]) for k in ("label", "mode", "aim", "netem", "seed", "pu")]:
         raise ValueError("unexpected study command")
     for key in ("bench_instance", "move", "netem_in", "target", "target_in"):
