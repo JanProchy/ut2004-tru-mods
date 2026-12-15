@@ -455,7 +455,7 @@ Trust and network builders require matching disk records including seed, duratio
 ### A new netcode version
 
 - **Same key** (same package name, e.g. a rebuilt `.u` file):
-  1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it.
+  1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it. Remove `"was"` and `"was_version"` from the entry: with both, the page would fall back to the older package's set and not to this key's previous runs.
   2. Queue the whole suite.
   3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version".
 - **New package, same netcode** (e.g. `WSUTComp_V30` → `WSUTComp_V34`):

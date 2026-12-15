@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Compiles MariosK145/HexedNET (standalone-restoration branch) with MiA's server config
+# Compiles MariosK145/HexedNET (hit-registration-timing branch; standalone-restoration builds the same way) with MiA's server config
 # on the server as root in /srv/ut-build-mia-hexednet; does not touch /opt/ut2004.
 #
-#   bash build.sh <HexedNET standalone-restoration dir> [package]
+#   bash build.sh <HexedNET checkout dir> [package]
 #   e.g. bash build.sh /tmp/mia-hexednet-src MiAHexedNET
 #
 # Inline-expands #include Classes\Include\*.uci (Windows paths used by UMake/UCPP),

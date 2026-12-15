@@ -1,17 +1,35 @@
 # MiAHexedNET (bench-only)
 
-Standalone HexedNET from [MariosK145/HexedNET (`standalone-restoration`)](https://github.com/MariosK145/HexedNET/tree/standalone-restoration) compiled with MiA's server configuration (verified on `ut2004://37.187.146.47:5777`, where MiA runs `MiAStandaloneNet.u` + `MiA3SPNNetBridge.u`).
+Standalone HexedNET from [MariosK145/HexedNET (`hit-registration-timing`)](https://github.com/MariosK145/HexedNET/tree/hit-registration-timing) compiled with MiA's server configuration (verified on `ut2004://37.187.146.47:5777`, where MiA runs `MiAStandaloneNet.u` + `MiA3SPNNetBridge.u`).
 
 ## Build
 
 ```bash
-git clone -b standalone-restoration https://github.com/MariosK145/HexedNET.git /tmp/mia-hexednet-src
+git clone -b hit-registration-timing https://github.com/MariosK145/HexedNET.git /tmp/mia-hexednet-src
 ssh ut2004 'rm -rf /tmp/mia-hexednet-src && mkdir -p /tmp/mia-hexednet-src'
 scp -r /tmp/mia-hexednet-src/Classes mod/mia-hexednet/build.sh ut2004:/tmp/mia-hexednet-src/
 ssh ut2004 'sudo bash /tmp/mia-hexednet-src/build.sh /tmp/mia-hexednet-src MiAHexedNET'
 ```
 
 `build.sh` compiles in `/srv/ut-build-mia-hexednet` and does not touch `/opt/ut2004`. `server-bench.sh` picks up the newest `/srv/ut-build-*/System/MiAHexedNET.u` automatically. Mutator: `MiAHexedNET.MutHexedNET`, lineup key: `MiAHexedNET`.
+
+`build.sh` removes the previous build directory first: copy `MiAHexedNET.*` elsewhere to keep the old package. A rebuild keeps the package name, so set `"since"` in the lineup entry and queue the whole suite (docs/netbench/universal-benchmark.md, "A new netcode version"). `server-bench.sh` installs the new `.u` into the bench instance and its `.u.uz2` into the redirect on the next run, and `run.sh` copies the instance's `.u` to the bench client before every run, so no old copy stays in use.
+
+## Builds
+
+| Date | Branch, commit | `MiAHexedNET.u` sha256 |
+|---|---|---|
+| 2026-12-12 | `standalone-restoration` 19463415 | `c13fd45fd79860e84846805737011b82c4ee0577179412e126d176065a335f2d` |
+| 2026-12-15 | `hit-registration-timing` 97f5a435 | `d54bbfa201885d8783af21ed41190abdbf786b66b18fe1164212485d55021c7f` |
+
+`hit-registration-timing` over `standalone-restoration` (7 commits):
+
+- Rewind stays within `LagCompensationLimit` / `ProjectileCompensationLimit` after the RTT-deviation and fire-delay adjustments; the measured RTT is never negative.
+- A boosted (BAS) shot the server had to postpone until its fire timer allowed it is rewound by that wait as well.
+- With forced start-fire RPCs the server stops each boosted shot as soon as it starts, so a late client stop cannot cause an extra server shot with stale aim.
+- Out-of-order ping replies and invalid timing statistics are ignored.
+- An exact history snapshot also updates the cached crouch posture.
+- New settings, left at the branch defaults: `bNotifyRejectedHits=true` with `RejectedHitNoticeInterval=3.0` (the shooter sees "Unstable connection detected" when a boosted origin/aim or a client-reported target is rejected) and `bLogReconciliation` (off; per-shot diagnostics).
 
 ## MiA server settings baked into `MutHexedNET`
 
@@ -28,3 +46,5 @@ ssh ut2004 'sudo bash /tmp/mia-hexednet-src/build.sh /tmp/mia-hexednet-src MiAHe
 | `PingSpikeTolerance` | `45` | `48` |
 | `bRubberbandingFix` | `false` | `false` |
 | `bLinkMeshes` | `true` | `true` |
+
+The settings were verified on MiA's server for the `standalone-restoration` build; whether MiA runs `hit-registration-timing` is not verified.
