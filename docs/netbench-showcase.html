@@ -1454,7 +1454,7 @@
           <div class="card-title">Inbound jitter &amp; asymmetric path test <button type="button" class="doc-btn" data-doc="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
           <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="ing-summary-pill"></span></div>
         </div>
-        <div class="card-sub">The standard suite applies <code>tc netem</code> outbound only (client → server). Here we also shape <b>inbound</b> traffic (server → client via <code>ifb0</code>) so enemy position replication is delayed and jittered too — testing pure asymmetric delay, symmetric bidirectional jitter, and slow-download / fast-upload links. Lower = better.</div>
+        <div class="card-sub">The core damage test shapes outbound traffic. Here we also delay incoming position updates. Each body or head profile uses one connection per netcode. Lower loss is better.</div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="ing-table">
@@ -1698,7 +1698,7 @@ ln -s "$(pwd)/ut2004-tru-mods/skills/netbench-results" ~/.agents/skills/netbench
         <pre class="ai-pre" id="ai-prompt">Read the UT2004 NetBench skill at https://raw.githubusercontent.com/JanProchy/ut2004-tru-mods/main/skills/netbench-results/SKILL.md
 and fetch the latest live results from https://therealunreal.net/netcode/netbench.json (or netbench.md).
 Compare WSUTComp V34, UTComp v20, HexedNET, and TRUnet across Hitreg &amp; Move, Weapons, and Client trust.
-Only call a difference real when 95% confidence intervals do not overlap.</pre>
+Report sample sizes and ranges. Explain which tests use one connection and treat overlapping ranges as inconclusive. Score ranges show sensitivity.</pre>
       </div>
     </div>
 
@@ -4002,7 +4002,7 @@ function renderResults() {
   ].filter(Boolean);
   const footMode = `${wLabel.toLowerCase()} · ${rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only'}`;
   document.getElementById('rk-foot').innerHTML = footParts.length
-    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = lower anchor (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's sensitivity range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.`
+    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = lower anchor (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's sensitivity range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.${rw.net > 0 ? ' <b>Network</b> uses eight profiles with one connection each. The ranges cannot show how results vary between connections.' : ''}`
     : `<b>Score (${footMode})</b>: set at least one weight above 0 to rank netcodes.`;
   markRankSelection();
 
@@ -4826,7 +4826,7 @@ const PAGE_DOCS = {
         '<b>Server:</b> isolated UT2004 (OldUnreal 3374) dedicated server running on a <b>netcup VPS</b> in Germany (4 parallel bench instances, unlisted UDP ports, 90 Hz and 120 Hz tickrate).',
         '<b>Clients:</b> real UT2004 3374 Linux clients running headless (null renderer + Xvfb) inside isolated Docker containers on a home fiber connection (~17 ms real RTT, ~8.5 ms each way).',
         '<b>Network shaping:</b> Linux <code>tc netem</code> is applied inside each client container on <code>eth0</code> (outbound) and <code>ifb0</code> (inbound) on top of the real ~17 ms route.',
-        '<b>Repeatability:</b> every netcode runs the exact same 165 scenarios (240 seconds each, identical random movement seeds and weapon profiles) so results compare run-for-run.'
+        '<b>Repeatability:</b> Each netcode runs 165 scenarios with matching game seeds and weapon profiles. Jitter and packet loss are sampled independently. Actual target movement can differ, including long stationary stretches.'
       ]},
       { h: 'How the 0–100 score is calculated', ul: [
         '<b>Fixed scales:</b> Damage, network and ghost hits use historical Stock references for zero points. Trust starts at 100 and penalizes excess over four Stock rates. Smoothness uses 0 snaps/min for 100 points and 100/min for zero.',
@@ -4841,10 +4841,10 @@ const PAGE_DOCS = {
     title: 'About Hitreg & Move (Lightning Gun)',
     sections: [
       { h: 'How the server & clients run', ul: [
-        '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; every server hit and rewind decision is logged.',
+        '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; the benchmark records server hits. Detailed rewind logs are available for TRUnet.',
         '<b>Shooter client (Docker, home):</b> connects over the real ~17 ms path with <code>tc netem</code> shaping, tracks the target\'s body or animated head bone each frame, and fires only when its own local client trace hits.',
         '<b>Target:</b> either a <b>live second UT2004 client</b> (<code>BenchTarget</code> in its own Docker container with the same netem profile) or a scripted server-side bot (<code>NBTarget</code>), both executing deterministic seeded strafe/dodge/jump patterns.',
-        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. High-ping profiles each use one connection.'
+        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. Each scored Network profile uses one connection per netcode.'
       ]},
       { h: 'What each metric measures', ul: [
         '<b>Damage lost (%):</b> honest client-seen hits that the server failed to register, plus headshots that the server downgraded to body hits.',

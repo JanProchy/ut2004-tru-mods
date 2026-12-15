@@ -29,6 +29,10 @@ def verify_observations(row, res):
             raise ValueError("missing weapon shots")
         if not any(metrics.get(k, {}).get("v") is not None for k in wmetrics.headline(weapon, aim)):
             raise ValueError("missing weapon outcome")
+    if weapon == "lg" and aim in ("body", "head", "miss"):
+        hits = res.get("hits")
+        if not isinstance(hits, int) or not 0 <= hits <= res.get("shots", 0):
+            raise ValueError("invalid LG hit count")
     if (weapon == "lg" and aim != "block") or re.search(r"-check[1-4]$", row["label"]):
         if res.get("shots", 0) < 30 or (aim in ("body", "head") and res.get("unreg_pct") is None):
             raise ValueError("insufficient hit data")

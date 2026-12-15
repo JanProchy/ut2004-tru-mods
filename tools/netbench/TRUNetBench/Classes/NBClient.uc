@@ -54,6 +54,9 @@ var float MissMin, MissMax;
 var float MissGap, ShotGap;
 var int MissSide;
 var int MoveSeed;
+var int Probe, LaneYaw;
+var float ProbePeriod, NextProbePress, ProbeStop;
+var bool bProbeDrained;
 var bool bTargetRole;        // this client is the BenchTarget: it only moves and faces the shooter
 var bool bMoveTest;          // smoothness test (Aim=move): the target runs every maneuver, the shooter only watches
 var byte CurMan;             // maneuver the moving player runs now (server -> watching client)
@@ -148,7 +151,7 @@ var float DeadSince, DeadClickT, DeadUpT;  // death test: the dead shooter respa
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bHead, bMiss, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home, LieSeed;
+        bHead, bMiss, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home, LieSeed, Probe, LaneYaw, ProbePeriod;
     unreliable if (Role == ROLE_Authority)
         CurMan;
     reliable if (Role == ROLE_Authority)
@@ -1229,9 +1232,28 @@ simulated function Tick(float DeltaTime)
         if (Mover != None && bTargetRole && bMoveTest)
             Mover.InitMover(MoveSeed, 1.0, self);
         else if (Mover != None && bTargetRole)
+        {
             Mover.InitTarget(MoveSeed, 1.0);
+            Mover.Probe = Probe;
+            if (Probe == 3)
+            {
+                // Leave braking room inside the surveyed 450 uu on either side.
+                Mover.Center = 180;
+                Mover.TurnBack = 260;
+            }
+            Mover.LaneHome = Home;
+            Mover.LaneYaw = LaneYaw;
+        }
         else if (Mover != None)
+        {
             Mover.Init(MoveSeed, 3.0);
+            if (Probe == 3)
+            {
+                Mover.bShooterLane = true;
+                Mover.LaneHome = Home;
+                Mover.LaneYaw = LaneYaw;
+            }
+        }
         Log("NBCSTAT mover="$Mover$" seed="$MoveSeed$" target="$bTargetRole);
     }
 
@@ -1265,6 +1287,8 @@ simulated function Tick(float DeltaTime)
     if (bTargetRole)
     {
         TrackKnock(P, None, DeltaTime);
+        if (Probe >= 2)
+            return; // the interaction owns view direction during lane calibration
         // face the shooter, like a player fighting back
         foreach DynamicActors(class'xPawn', X)
             if (X != P && !X.bDeleteMe)
@@ -1428,6 +1452,17 @@ simulated function Tick(float DeltaTime)
         return;
     }
 
+    // A fixed input window inside the 240 wall-second calibration process.
+    // Finish pending input above, then stay connected to drain late reports.
+    if (Probe == 3 && ProbeStop > 0 && Level.TimeSeconds >= ProbeStop)
+    {
+        if (!bProbeDrained && Level.TimeSeconds >= ProbeStop + 2.0)
+        {
+            Log("NBDRAIN t="$Level.TimeSeconds$" n="$Shots);
+            bProbeDrained = true;
+        }
+        return;
+    }
     if (IsLie())
     {
         FireLie(PC, P, W, FM, T, Eye, AimAt, R, A, HL);
@@ -1451,6 +1486,21 @@ simulated function Tick(float DeltaTime)
         bWant = bOnBody && (!bHead || bOnHead);
     if (bWant && FM.NextFireTime <= Level.TimeSeconds && W.ReadyToFire(WMode))
     {
+        if (Probe == 3 && ProbeStop == 0)
+        {
+            // Gate the first press only. Keep pauses and reversals in the sample.
+            if (MoveSeed != 0 && (Mover == None || Mover.Segments == 0 || VSize(P.Velocity * vect(1,1,0)) < 100))
+                return;
+            ProbeStop = Level.TimeSeconds + 240.0;
+            Log("NBWINDOW t="$Level.TimeSeconds$" stop="$ProbeStop$" sv="$int(VSize(P.Velocity * vect(1,1,0))));
+        }
+        if (ProbePeriod > 0 && Level.TimeSeconds < NextProbePress)
+            return;
+        if (Probe != 0)
+        {
+            Log("NBPRESS t="$Level.TimeSeconds$" n="$(Shots + 1)$" period="$ProbePeriod);
+            NextProbePress = Level.TimeSeconds + ProbePeriod;
+        }
         SetFire(PC, WMode, true);
         FireHold = Level.TimeSeconds;
     }
