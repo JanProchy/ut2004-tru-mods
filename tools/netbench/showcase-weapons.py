@@ -201,6 +201,8 @@ def suite_runs(name, results, html):
                 previous[n["key"]] = n.get("was_version") or True
                 if n.get("was"):
                     alias[n["was"]] = n["key"]
+            elif n.get("outdated"):
+                previous[n["key"]] = n["outdated"]
         log.append(f"{n['name']}: {c['done']}/{c['total']}" + ("" if which == "current" else " (previous version shown)" if mine else " (not shown yet)"))
     return dirs, shown, log, alias, previous
 

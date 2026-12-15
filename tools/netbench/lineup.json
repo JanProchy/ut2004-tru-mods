@@ -1,5 +1,5 @@
 {
-  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. Descriptions explain the mechanism only, the numbers come from the data (lint-lineup.py rejects percentages in tag/desc/pros/cons).",
+  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. outdated (optional) = a short label: the page marks the entry's current results outdated with it (e.g. a re-test running under a separate entry that is not in the lineup yet). Descriptions explain the mechanism only, the numbers come from the data (lint-lineup.py rejects percentages in tag/desc/pros/cons).",
   "netcodes": [
     {
       "key": "UTCompv51__hr5",
@@ -148,6 +148,7 @@
     },
     {
       "key": "TRUUTComp_t30",
+      "outdated": "rebuild, re-test running",
       "package": "TRUUTComp_t30",
       "mode": "newnet",
       "slug": "tuslegacy",
@@ -170,6 +171,7 @@
     },
     {
       "key": "TRUUTComp_t92",
+      "outdated": "rebuild, re-test running",
       "package": "TRUUTComp_t92",
       "mode": "newnet",
       "slug": "tussoftmax",
@@ -192,6 +194,7 @@
     },
     {
       "key": "TRUUTComp_t91",
+      "outdated": "rebuild, re-test running",
       "package": "TRUUTComp_t91",
       "mode": "newnet",
       "slug": "tusultra",
@@ -214,6 +217,7 @@
     },
     {
       "key": "TRUUTComp_t32",
+      "outdated": "rebuild, re-test running",
       "package": "TRUUTComp_t32",
       "mode": "newnet",
       "slug": "tusclamp",
