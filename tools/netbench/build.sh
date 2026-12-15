@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compiles TRUNetBench (hit registration benchmark) under the chosen package name in /srv/ut-build-bench.
 # Run on the server as root:  bash build.sh <package>     e.g. bash build.sh TRUNetBench_t1
+# SRC_DIR: another source folder, e.g. SRC_DIR=$PWD/TRUNetBenchTusProbe BUILD_DIR=/srv/ut-build-tusprobe bash build.sh TRUNetBenchTusProbe
 # Output: /srv/ut-build-bench/System/<package>.u and .u.uz2 (redirect)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +14,7 @@ rm -rf "$B"; install -d "$B"
 cp -a /opt/ut2004/System "$B/System"
 for d in Textures Sounds StaticMeshes Animations Music; do [[ -e /opt/ut2004/$d ]] && ln -s /opt/ut2004/$d "$B/$d"; done
 rm -f "$B/System/$P".*
-cp -r "$HERE/TRUNetBench" "$B/$P"
+cp -r "${SRC_DIR:-$HERE/TRUNetBench}" "$B/$P"
 # rename package object refs; keep config(TRUNetBench) so ini filename stays stable
 find "$B/$P/Classes" -name '*.uc' -print0 | xargs -0 perl -pi -e "s/'TRUNetBench\./'$P./g"
 
