@@ -623,7 +623,7 @@
   .ctrl-select[hidden] { display: none; }
   .old-data { margin-left: 8px; padding: 1px 6px; border: 1px solid rgba(251,191,36,0.35); border-radius: 4px; color: #fbbf24; font-size: 10px; font-family: var(--mono); white-space: nowrap; }
   .rk .nm-short { display: none; }
-  .rk-score { font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff; min-width: 30px; text-align: right; }
+  .rk-score { font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff; min-width: 4ch; text-align: right; }
   .rk-score.best { color: #34d399; }
   .rk-mode-badge {
     display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px;
@@ -1955,7 +1955,7 @@ const ALL_RUNS = RAW.runs.map(r => ({
 
 const r2 = x => Math.round(x * 100) / 100;
 const fmt = v => v == null ? '–' : (v < 10 ? v.toFixed(2) : v.toFixed(1));
-const fmtScore = v => v == null ? '–' : String(Math.round(v));
+const fmtScore = v => v == null ? '–' : v.toFixed(1);
 function wilson(k, n, z = 1.96) {
   if (!n) return [0, 0];
   const p = k / n, d = 1 + (z * z) / n, c = (p + (z * z) / (2 * n)) / d;
