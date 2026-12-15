@@ -7,6 +7,10 @@
 # On the server as root:
 #   bash server-bench.sh start <newnet|stock> <UTComp package | Package.MutatorClass> <NetBench package> [tick] [map] [URL options]
 #     e.g. bash server-bench.sh start newnet TRUUTComp_t13 TRUNetBench_t1 90 DM-Rankin "NBAim=head?NBSeed=3"
+#   bash server-bench.sh start game <Package.GameClass[__variant]> <NetBench package> [tick] [map] [URL options]
+#     a netcode built into its own game type (TUS: TAMv45_Alpha.ReTAM): that game instead of DeathMatch, no netcode
+#     mutator, netcodes/<Package>.server.ini added to the server ini, netcodes/<Package>.system/* copied to System;
+#     the variant file holds the client's settings (run.sh), see netcodes/README.md
 #   bash server-bench.sh stop
 # Packages are taken from /srv/ut-build-*/System (newest), official ones from /opt/ut2004/System. Log: /opt/ut2004-bench/System/bench.log
 set -euo pipefail
@@ -30,7 +34,9 @@ MODE="$2"; PU="$3"; PB="$4"; TICK="${5:-90}"; MAP="${6:-DM-Rankin}"; EXTRA="${7:
 # "Package.Class__<variant>" = that mutator with netcodes/Package__<variant>.ini as the package's own config file.
 VARIANT=""; [[ "$PU" == *__* ]] && { VARIANT="${PU##*__}"; PU="${PU%__*}"; }
 PKG="${PU%%.*}"; NETMUT="$PU.MutUTComp"; [[ "$PU" == *.* ]] && NETMUT="$PU"
-[[ "$MODE" == newnet || "$MODE" == stock ]] || { echo "mode: newnet | stock" >&2; exit 1; }
+[[ "$MODE" == newnet || "$MODE" == stock || "$MODE" == game ]] || { echo "mode: newnet | stock | game" >&2; exit 1; }
+[[ "$MODE" != game || "$PU" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]] || { echo "mode game needs Package.GameClass" >&2; exit 1; }
+NDIR="$(cd "$(dirname "$0")" && pwd)/netcodes"
 [[ "$PU$PB$TICK$MAP$VARIANT" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Invalid argument." >&2; exit 1; }
 VINI=""
 if [[ -n "$VARIANT" ]]; then
@@ -72,7 +78,8 @@ for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
     [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" || true
   done
-  [[ ${NB_TIMING:-0} != 1 && -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
+  # a game-type netcode is someone else's server package: never offered on our public redirect
+  [[ ${NB_TIMING:-0} != 1 && $MODE != game && -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
 
 NET=True; [[ $MODE == stock ]] && NET=False
@@ -115,7 +122,18 @@ PY
 chown ut2004:ut2004 "$T/System/BenchServer.ini"
 # the package's own config file: the variant's; one an earlier variant installed is removed (marker line)
 grep -qs "^; netbench variant" "$T/System/$PKG.ini" && rm -f "$T/System/$PKG.ini"
-[[ -n "$VINI" ]] && install -o ut2004 -g ut2004 -m 644 "$VINI" "$T/System/$PKG.ini"
+[[ -n "$VINI" && $MODE != game ]] && install -o ut2004 -g ut2004 -m 644 "$VINI" "$T/System/$PKG.ini"
+if [[ $MODE == game ]]; then
+  # the game type's server settings, and config files it reads from System (TUS: NewNetSettings.ini)
+  if [[ -f "$NDIR/$PKG.server.ini" ]]; then
+    printf '\n' >> "$T/System/BenchServer.ini"; cat "$NDIR/$PKG.server.ini" >> "$T/System/BenchServer.ini"
+  fi
+  if [[ -d "$NDIR/$PKG.system" ]]; then
+    for f in "$NDIR/$PKG.system"/*; do
+      [[ "$(basename "$f")" =~ ^[A-Za-z0-9_.-]+\.ini$ ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" && sha256sum "$T/System/$(basename "$f")"
+    done
+  fi
+fi
 if [[ "$PKG" == UTCompv20 && -n "$VINI" ]]; then
   # Capture the installed variant for each individual join.
   grep '^MaxHitscanRewind=' "$T/System/$PKG.ini"
@@ -125,12 +143,16 @@ grep -q "^ServerPackages=$PB" "$T/System/BenchServer.ini" || { echo "ServerPacka
 
 MUTS="$PB.NBMut"; [[ $MODE == newnet ]] && MUTS="$NETMUT,$PB.NBMut"
 if [[ ${#WITH[@]} -gt 0 ]]; then MUTS="$(IFS=,; echo "${WITH[*]}"),$MUTS"; fi
-URL="$MAP?game=XGame.xDeathMatch?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
+GAME=XGame.xDeathMatch; [[ $MODE == game ]] && GAME="$PU"
+URL="$MAP?game=$GAME?mutator=$MUTS?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0"
 [[ -n "$EXTRA" ]] && URL="$URL?$EXTRA"
 if [[ ${NB_TIMING:-0} == 1 ]]; then
   files=("$T/System/ucc-bin" "$T/System/$PKG.u" "$T/System/$PB.u")
   for p in "${WPKGS[@]}"; do files+=("$T/System/$p.u"); done
-  [[ -z "$VINI" ]] || files+=("$T/System/$PKG.ini")
+  [[ -z "$VINI" || $MODE == game ]] || files+=("$T/System/$PKG.ini")
+  if [[ $MODE == game && -d "$NDIR/$PKG.system" ]]; then
+    for f in "$NDIR/$PKG.system"/*; do files+=("$T/System/${f##*/}"); done
+  fi
   bash "$(dirname "$0")/verify-timing.sh" "${files[@]}"
 else
   ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null

@@ -190,6 +190,8 @@ def inspect(path, *, package="TRUUTComp_v16", aim="body"):
     if companions.exists():   # the packages run.sh copies with this one (same rule as its sed)
         files += [m[1] + ".u" for m in re.finditer(r"^([A-Za-z0-9_]+)\.[A-Za-z0-9_]+$", companions.read_text(), re.M)]
     extra = [package.split(".")[0] + ".ini"] if "__" in package else []
+    if info["mode"] == "game":   # the variant is a client setting; the game type's own ini files are pinned instead
+        extra = sorted(p.name for p in (Path(__file__).parent / "netcodes" / (package.split(".")[0] + ".system")).glob("*"))
     timing.verify_pins((path / "client-pins.txt").read_text(), files)
     timing.verify_pins((path / "server-start.txt").read_text(), files + ["ucc-bin"] + extra)
     match = re.fullmatch(r"NBProbe=([123])\?NBPeriod=([02])", info["nb_url"])

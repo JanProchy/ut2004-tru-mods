@@ -4,6 +4,7 @@ import argparse
 import csv
 import itertools
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -126,6 +127,27 @@ def damage_check(damage, hits, marked):
     return {"below_cutoff_records": len(rows) - len(primary), "any_damage_events": len(times)}
 
 
+def game_mode_check(path, pu):
+    """The client's variant setting reached the server for the shooter's whole connection (TUS: RePRI.NetCodeMode)."""
+    package, variant = pu.split("__")
+    setting = (HERE / "netcodes" / f"{package.split('.')[0]}__{variant}.ini").read_text()
+    (mode,) = re.findall(r"^NetcodeMode=(\d+)$", setting, re.M)
+    if f"NetcodeMode={mode}" not in (path / "client-variant.txt").read_text().split():
+        raise ValueError("client variant setting missing")
+    readings = re.findall(r"NBTUSMODE t=(\S+) .*?\[Bench RePRI mode=(\d+) ", (path / "server.log").read_text(errors="replace"))
+    seen = [m for _, m in readings]
+    # the first reading may precede the client's first PlayerTick, which sends the setting
+    if mode in seen:
+        start = float(readings[seen.index(mode)][0])
+        seen = seen[seen.index(mode):]
+        # every shot the server observed came after the mode was in place
+        shots = analyze.lines(path / "server.log", "NBSSHOT")
+        if not shots or min(float(s["t"]) for s in shots) < start:
+            raise ValueError("server netcode mode set after the first shot")
+    if len(seen) < 60 or set(seen) != {mode}:
+        raise ValueError("server netcode mode differs from the variant")
+
+
 def inspect_join(path, plan, *, build="TRUNetBench_cal6"):
     info = suite.parse_run_txt(path / "run.txt")
     expected = dict(
@@ -150,8 +172,16 @@ def inspect_join(path, plan, *, build="TRUNetBench_cal6"):
     if plan["pu"] == "NetcodePlus_WS34.MutNetcodePlus":
         mut = "WSUTComp_V34.MutUTComp," + mut
     mutators = (mut + "," if mut else "") + build + ".NBMut"
-    if f"?mutator={mutators}?" not in (path / "server-start.txt").read_text():
+    started = f"?mutator={mutators}?"
+    if plan["mode"] == "game":   # a game type with its own netcode: only its companions and the bench mutator
+        package = plan["pu"].split("__")[0]
+        companions = HERE / "netcodes" / (package.split(".")[0] + ".with")
+        names = companions.read_text().split() if companions.exists() else []
+        started = f"?game={package}?mutator={','.join([*names, build + '.NBMut'])}?"
+    if started not in (path / "server-start.txt").read_text():
         raise ValueError("unexpected mutator list")
+    if plan["mode"] == "game":
+        game_mode_check(path, plan["pu"])
     result = calibration.inspect(path, package=plan["pu"], aim=expected["aim"])
     # Supplement the preregistered checks with cadence and timestamp diagnostics.
     presses = calibration.seconds(analyze.lines(path / "client.log", "NBPRESS"))
