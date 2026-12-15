@@ -1,0 +1,95 @@
+"""Plan, launch and replay the isolated four-draw cal7 Network study."""
+
+import argparse
+import hashlib
+import io
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import repeatability
+import suite
+import timing
+
+PROFILES = ("sym", "asym", "100", "150")
+BUILD = "TRUNetBench_cal7"
+
+
+def digest(key):
+    return hashlib.sha256(f"network-cal7-20261215/{key}".encode()).digest()
+
+
+def scenario(profile, aim):
+    return f"lag-{aim}-{profile}-s1" if profile.isdigit() else f"in-{aim}-{profile}"
+
+
+def design():
+    packages = suite.load_lineup()
+    scenarios = {r["id"]: r for r in suite.load_suite("std1")["rows"]}
+    if len(packages) != 13:
+        raise ValueError("unexpected lineup")
+    for draw in range(1, 5):
+        order = sorted(packages, key=lambda p: digest(f"order/{draw}/{p['slug']}"))
+        for step in range(13):
+            for half in range(2):
+                wave = 26 * (draw - 1) + 2 * step + half + 1
+                for slot, profile in enumerate(PROFILES):
+                    aim = ("body", "head")[(slot + half + draw) % 2]
+                    package = order[(step + 3 * slot + 6 * half) % 13]
+                    instance = 1 + (slot + draw - 1) % 4
+                    row = scenarios[scenario(profile, aim)]
+                    shapes = {}
+                    for key in timing.DIRECTIONS:
+                        seed = int.from_bytes(digest(f"{profile}/{draw}/{key}")[:4], "big")
+                        shapes[key] = f"{row[key]} seed {seed}"
+                    yield dict(
+                        label=f"net4-w{wave:03d}-i{instance}-{package['slug']}-{aim}",
+                        wave=wave, bench_instance=instance, slug=package["slug"],
+                        mode=package["mode"], pu=package["package"] or "TRUUTComp_t23",
+                        aim=aim, draw=draw, network=profile, seed=431, move=887, **shapes,
+                    )
+
+
+def frozen_plan():
+    plan = list(design())
+    stream = io.StringIO()
+    timing.write_csv(plan, stream)
+    if stream.getvalue().encode() != (HERE / "network-plan.csv").read_bytes():
+        raise ValueError("design differs from the committed Network plan")
+    if (HERE / "timing.sha256").read_bytes() != (HERE / "network.sha256").read_bytes():
+        raise ValueError("use the isolated study copy with Network pins")
+    return plan
+
+
+def audit(root, plan):
+    paths = {}
+    for path in repeatability.planned_paths(root, plan):
+        paths.setdefault(path.name[16:], []).append(path)
+    for r in plan:
+        base = {k: r[k] for k in ("label", "wave", "bench_instance", "slug", "network", "aim", "draw")}
+        try:
+            candidates = paths.get(r["label"], [])
+            if len(candidates) != 1:
+                raise ValueError("missing or duplicate connection")
+            row = repeatability.inspect_join(candidates[0], r, build=BUILD)
+        except (ValueError, KeyError, TypeError, IndexError, OSError, ArithmeticError) as exc:
+            row = {"review": str(exc) or type(exc).__name__}
+        yield {**base, **row}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--launch", type=Path)
+    action.add_argument("--audit", type=Path)
+    args = parser.parse_args()
+    if args.launch:
+        repeatability.run_waves(args.launch, frozen_plan(), wide=True, prefix="net4.")
+    elif args.audit:
+        rows = list(audit(args.audit, frozen_plan()))
+        timing.write_csv(rows, sys.stdout)
+        sys.exit(int(any(r["review"] for r in rows)))
+    else:
+        timing.write_csv(list(design()), sys.stdout)
