@@ -2820,7 +2820,7 @@ function renderOverview() {
     document.getElementById('nc-detail').innerHTML = `
       <div>
         <h4><span class="nc-dot" style="background:${sel.color};color:${sel.color}"></span>${sel.name} <span class="pill">${sel.complete ? `Tier ${sel.tier}` : 'Not ranked'} · Score ${fmtScore(sel.score)}</span></h4>
-        <p>${esc(sel.desc || '')}</p>
+        <p>${esc(sel.desc || '')} ${trunetLink(sel.nk)}</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <span class="pill">Dmg lost: <b style="color:#fff">${sel.stats.dmg ? fmt(sel.stats.dmg.v) + '%' : '–'}</b></span>
@@ -3807,6 +3807,9 @@ function fmtW(v) { return Number.isInteger(v) ? String(v) : String(+v.toFixed(1)
 function pcItemHtml(x) {
   return esc(x).replace(/full disclosure/i, m => `<a href="#author-note" data-jump-note="1" class="pc-link">${m}</a>`);
 }
+function trunetLink(key) {
+  return key === 'TRUUTComp_v18' ? '<a href="/trunet/">How TRUnet decides headshots →</a>' : '';
+}
 function pcHtml(meta, limit) {
   const pros = (meta && meta.pros ? meta.pros : []).slice(0, limit || 9);
   const cons = (meta && meta.cons ? meta.cons : []).slice(0, limit || 9);
@@ -3973,6 +3976,7 @@ function renderResults() {
       const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(': ');
       const exp = open ? `<tr class="rk-expand"><td colspan="${rankColumns}">
           ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
+          ${trunetLink(r.nk)}
           ${pcHtml(meta)}
           <div class="rk-exp-foot">
             <a href="#art-grid" data-jump-art="${esc(r.nk)}">Inspect ${esc(r.short || r.name)} in Fingerprint &amp; Sankey ↓</a>
@@ -4198,7 +4202,7 @@ function renderNetcodes() {
         ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
       </div>` : '';
     return `<tr>
-      <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
+      <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${trunetLink(n.key)}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
       <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(net, n.color, 'Network')}${ncOpenBars(n)}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
