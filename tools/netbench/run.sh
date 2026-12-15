@@ -88,6 +88,8 @@ ssh "$HOST" "sudo BENCH_INSTANCE=$BI NB_TIMING=$TIMING UTC_EXTRA='${UTC_EXTRA:-}
 # companion packages of netcodes/<Package>.with (see server-bench.sh) go to the client too
 WITHP=$(sed -n 's/^\([A-Za-z0-9_]*\)\.[A-Za-z0-9_]*$/\1/p' "$HERE/netcodes/${PU%%.*}.with" 2>/dev/null || true)
 for p in $WITHP "${PU%%.*}" "$PB"; do
+  # a large unchanged package (a game-type netcode, ~100 MB) is not copied again
+  if [[ -f "$UT/System/$p.u" && "$(ssh "$HOST" "sha256sum $TB/System/$p.u" | cut -d' ' -f1)" == "$(sha256sum "$UT/System/$p.u" | cut -d' ' -f1)" ]]; then continue; fi
   ssh "$HOST" "cat $TB/System/$p.u" > "$UT/System/$p.u.tmp$BI" && mv "$UT/System/$p.u.tmp$BI" "$UT/System/$p.u"
 done
 if (( TIMING )); then
@@ -97,6 +99,13 @@ if (( TIMING )); then
 fi
 PASS=$(ssh "$HOST" "sudo grep -m1 '^GamePassword=' $TB/System/BenchServer.ini" | cut -d= -f2- | tr -d '\r')
 python3 -I "$HERE/setup-client.py" "$UT/System" "$FPS" "$NETSPEED"
+if [[ "$MODE" == game && "$PU" == *__* ]]; then
+  # a game-type netcode's variant is a client setting (TUS: the player's NetcodeMode), appended to the client's user ini
+  CINI="$HERE/netcodes/${PU%%.*}__${PU##*__}.ini"
+  [[ -f "$CINI" ]] || { echo "No client settings for variant: $CINI" >&2; exit 1; }
+  { printf '\n'; grep -v '^;' "$CINI"; } >> "$UT/System/BenchUser.ini"
+  grep -A3 '^\[' "$CINI" > "$DIR/client-variant.txt"
+fi
 cat > "$DIR/run.txt" <<INFO
 label=$LABEL mode=$MODE aim=$AIM secs=$SECS netem=$NETEM seed=$SEED tick=$TICK map=$MAP fps=$FPS netspeed=$NETSPEED move=${MOVE:-} target=${TARGET:-bot} bench_instance=$BI
 pu=$PU pb=$PB weapon=${WEAPON:-lg} date=$(date -Is)${NETEM_IN:+ netem_in=$NETEM_IN}${TARGET_IN:+ target_in=$TARGET_IN}${NB_URL:+ nb_url=$NB_URL}${UTC_EXTRA:+ utc_extra=$UTC_EXTRA}
