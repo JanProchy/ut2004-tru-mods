@@ -127,8 +127,12 @@ def publication_lineup(html: Path) -> list[dict]:
         raise ValueError("Missing RAW data in the benchmark page")
     sources = json.loads(raw[1]).get("src", {})
     for n in lineup:
-        if n.get("was") and sources.get(n["key"], {}).get("previous"):
+        if not sources.get(n["key"], {}).get("previous"):
+            continue
+        if n.get("was"):
             n["display_key"] = n["was"]
+        elif n.get("since"):
+            n["display_before"] = n["since"]   # same key rebuilt: the runs older than the cutoff
     return lineup
 
 
@@ -320,11 +324,12 @@ def paired_lie(res):
 def selected_runs(dirs, ids, since, lineup, old=None):
     """Newest eligible std1 result per netcode and row, respecting the version cutoff."""
     aliases = {n.get("display_key", n["key"]): n["key"] for n in lineup}
-    cutoffs = {n["key"]: "" if n.get("display_key") else n.get("since", "") for n in lineup}
+    cutoffs = {n["key"]: "" if n.get("display_key") or n.get("display_before") else n.get("since", "") for n in lineup}
+    before = {n["key"]: n["display_before"] for n in lineup if n.get("display_before")}
     latest = {}
     for key, rid, d, info, res in direct_runs(load_suite(), dirs, ids, since):
         key = aliases.get(key)
-        if key not in cutoffs or d.name < cutoffs[key]:
+        if key not in cutoffs or d.name < cutoffs[key] or (key in before and d.name >= before[key]):
             continue
         if info["aim"].startswith("lie-"):
             test = res["aim_lie"]
@@ -408,6 +413,12 @@ def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | 
     if n.get("display_key") or (part == "lag" and n.get("was") and
                                not all(pick(idx, n, r["id"]) for r in suite["rows"])):
         prev = [pick(idx, {"key": n["was"]}, rid) for rid in rows]
+        if all(prev):
+            return prev, "previous"
+    # The same for a rebuilt package under its old key ("since" without "was").
+    if n.get("display_before") or (part == "lag" and n.get("since") and not n.get("was") and
+                                   not all(pick(idx, n, r["id"]) for r in suite["rows"])):
+        prev = [pick(idx, n, rid, before=n["since"]) for rid in rows]
         if all(prev):
             return prev, "previous"
     cur = [pick(idx, n, rid) for rid in rows]

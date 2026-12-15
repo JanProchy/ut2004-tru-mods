@@ -24,8 +24,8 @@
       ]
     },
     {
-      "key": "TRUUTComp_v16",
-      "package": "TRUUTComp_v16",
+      "key": "TRUUTComp_v18",
+      "package": "TRUUTComp_v18",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -33,12 +33,12 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "v12 (TRUUTComp_v16, on WSUTComp V34)",
+      "version": "v14 (TRUUTComp_v18, on WSUTComp V34)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
       "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, adaptive head tolerance & tight body tolerance",
-      "desc": "v12 resends Lightning Gun stop-fire, clears each hit claim after the trace and gates headshots on fresh client reports. Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
-      "was": "TRUUTComp_t57",
-      "was_version": "v11",
+      "desc": "v14 ends the Lightning Gun stuck fire: the client does not fire a weapon that is not ready and stops a fire still running after the button is up, and the server stops a fire loop that gets no client reports. From v12: stop-fire resends, per-shot hit claims, headshots gated on fresh client reports. Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
+      "was": "TRUUTComp_v16",
+      "was_version": "v12",
       "pros": [
         "Head and body tolerances recover hits and headshots that server-pose netcodes drop, subject to server checks",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
@@ -244,12 +244,11 @@
       "principle": "Client-assisted rewind",
       "color": "#eab308",
       "author": "hexengraf / MariosK145 (run by MiA)",
-      "version": "standalone-restoration 19463415 (MiA config)",
-      "source": "https://github.com/MariosK145/HexedNET/tree/standalone-restoration",
-      "tag": "MiA's standalone HexedNET (MariosK145/HexedNET standalone-restoration) with MiA's server settings",
-      "desc": "Standalone HexedNET (MariosK145/HexedNET standalone-restoration, commit 19463415) with MiA's server config: PingFrequency=2.0, LagCompensationLimit=300 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, LocationErrorTolerance=36, AngleErrorTolerance=-0.5, ForceStartFireRPCs=True, ClientSideCollisions=True, PingSpikeTolerance=45 ms, RubberbandingFix=False, LinkMeshes=True.",
-      "was": "MiA_NewNet_3e594e7",
-      "was_version": "3SPNv3225PIG 3e594e7",
+      "version": "hit-registration-timing 97f5a435 (MiA config)",
+      "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing",
+      "tag": "MiA's standalone HexedNET (MariosK145/HexedNET hit-registration-timing) with MiA's server settings",
+      "desc": "Standalone HexedNET (MariosK145/HexedNET hit-registration-timing, commit 97f5a435) with timing fixes over standalone-restoration: rewind stays within the compensation limits after RTT and fire-delay adjustments, a shot the server had to postpone is rewound by the wait as well, forced start-fire shots stop on the server at once, out-of-order ping replies and invalid timing statistics are ignored, and the shooter gets an unstable connection notice on a rejected hit. MiA's server config: PingFrequency=2.0, LagCompensationLimit=300 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, LocationErrorTolerance=36, AngleErrorTolerance=-0.5, ForceStartFireRPCs=True, ClientSideCollisions=True, PingSpikeTolerance=45 ms, RubberbandingFix=False, LinkMeshes=True.",
+      "since": "20261215-0152",
       "pros": [
         "Standalone HexedNET build (no HexedUT dependency) with 200 Hz max collision check rate",
         "Smoothed-RTT rewind + per-shot client aim/position (BAS) and client-side collision check"

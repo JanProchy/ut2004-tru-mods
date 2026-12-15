@@ -37,6 +37,8 @@ def design():
                 # Rotate instances and reverse package order for the second draw.
                 index = ((12 - step if draw else step) + 3 * cell) % 13
                 package = lineup[index]
+                if package["slug"] == "trunet":   # the study ran TRUnet v12; the lineup has moved on
+                    package = dict(package, key="TRUUTComp_v16", package="TRUUTComp_v16")
                 # A permutation of conditions in every wave.
                 instance = 1 + (cell + 2 * (step % 2) + draw) % 4
                 profiles = (OUTBOUND, INBOUND) * 2 if profile else (SYMMETRIC,) * 4

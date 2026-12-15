@@ -69,6 +69,21 @@ class RunSelection(unittest.TestCase):
             data = script("showcase-lie")["scan"]([self.root], "", [entry])
             self.assertEqual(data["netcodes"]["new"]["high"]["count"], expected)
 
+    def test_rebuilt_package_waits_for_all_parts_and_pins_direct_results(self):
+        n = dict(key="new", since="20261202")
+        sd = {"rows": [dict(id="a", part="lag"), dict(id="b", part="trust")]}
+        old, new = {"_when": "20261201-010000"}, {"_when": "20261202-010000"}
+        idx = {("new", "a"): [old, new], ("new", "b"): [old]}
+        self.assertEqual(suite.part_runs(sd, idx, n, "lag"), ([old], "previous"))
+        idx["new", "b"].append(new)
+        self.assertEqual(suite.part_runs(sd, idx, n, "lag"), ([new], "current"))
+        self.assertEqual(suite.part_runs(sd, idx, dict(n, display_before="20261202"), "trust"), ([old], "previous"))
+        self.write("20261201-010000", "lie-high-jit", 4, mode="newnet", pu="new")
+        self.write("20261202-010000", "lie-high-jit", 8, mode="newnet", pu="new")
+        for entry, expected in [(dict(n, display_before="20261202"), 4), (n, 8)]:
+            data = script("showcase-lie")["scan"]([self.root], "", [entry])
+            self.assertEqual(data["netcodes"]["new"]["high"]["count"], expected)
+
     def test_trust_selection_and_coverage(self):
         rid = "lie-high-jit"
         self.write("20261201-010000", rid)
