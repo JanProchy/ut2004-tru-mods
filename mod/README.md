@@ -21,6 +21,8 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
+| `patches/wsutcomp/0007-own-footsteps-off-by-default.patch` | `bPlayOwnFootsteps` defaults to off (stock UnrealPawn has it on: an extra own footstep every 0.35 s with weapon bob off). The F5 → Misc checkbox now saves it (`[TRUUTComp_vN.UTComp_xPawn]` in `User.ini`); before, it was lost on the next map |
+| `patches/wsutcomp/0008-first-person-after-joining-from-spectator.patch` | A spectator who watched in 3rd person and then joined the match stayed in 3rd person on servers without `bAllowBehindView` (Duel, TDM). The server now sends the client back to 1st person on every on-foot possession where 3rd person isn't allowed (admins and vehicles excepted) |
 
 ## Rules
 

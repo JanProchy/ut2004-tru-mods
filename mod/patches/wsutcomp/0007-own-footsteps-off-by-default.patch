@@ -1,0 +1,30 @@
+diff --git a/Classes/UTComp_Menu_Miscellaneous.uc b/Classes/UTComp_Menu_Miscellaneous.uc
+index 4d8dfea..395ba5f 100644
+--- a/Classes/UTComp_Menu_Miscellaneous.uc
++++ b/Classes/UTComp_Menu_Miscellaneous.uc
+@@ -81,7 +81,10 @@ function InternalOnChange( GUIComponent C )
+         case ch_WepStats:  class'UTComp_Scoreboard'.default.bDrawStats=ch_WepStats.IsChecked();
+                            BS_xPlayer(PlayerOwner()).SetBStats(class'UTComp_Scoreboard'.default.bDrawStats);break;
+         case ch_PickupStats:  class'UTComp_Scoreboard'.default.bDrawPickups=ch_PickupStats.IsChecked(); break;
+-        case ch_FootSteps: class'UTComp_xPawn'.default.bPlayOwnFootSteps=ch_FootSteps.IsChecked(); break;
++        // bPlayOwnFootsteps is a config var of the pawn class, not of Settings, so SaveSettings
++        // never stored it and the box reset on every map. Save the pawn class section itself.
++        case ch_FootSteps: class'UTComp_xPawn'.default.bPlayOwnFootSteps=ch_FootSteps.IsChecked();
++                           class'UTComp_xPawn'.static.StaticSaveConfig(); break;
+         case ch_MatchHudColor:  HUDSettings.bMatchHudColor=ch_MatchHudColor.IsChecked(); break;
+         case ch_UseEyeHeightAlgo:
+             Settings.bUseNewEyeHeightAlgorithm=ch_UseEyeHeightAlgo.IsChecked();
+diff --git a/Classes/UTComp_xPawn.uc b/Classes/UTComp_xPawn.uc
+index 447d906..f5c1662 100644
+--- a/Classes/UTComp_xPawn.uc
++++ b/Classes/UTComp_xPawn.uc
+@@ -1725,6 +1725,9 @@ function ApplySlopeClearance()
+ 
+ defaultproperties
+ {
++    // Stock UnrealPawn plays an extra own footstep every 0.35 s when weapon bob is off;
++    // competitive configs turn it off, so that is the default here (F5 -> Misc can turn it on).
++    bPlayOwnFootsteps=False
+     bAlwaysRelevant=True
+     BrightSkinColors(0)=(A=255)
+     BrightSkinColors(1)=(R=200,A=255)
