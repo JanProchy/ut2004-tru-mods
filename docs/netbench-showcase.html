@@ -1939,12 +1939,12 @@ function srcText(nk) {
   const x = SRC[nk];
   if (!x) return '';
   const span = ymd(x.from) + (x.to && x.to !== x.from ? ' – ' + ymd(x.to) : '');
-  return x.suite === 'older' ? `older runs, ${span}` : `standard benchmark${x.previous ? `, ${outdated(x.previous)}` : ''}, ${span}`;
+  return x.suite === 'older' ? `older runs, ${span}` : `standard benchmark${x.previous ? `, ${outdated(x.previous)}` : x.outdated ? `, ${outdated(x.outdated)}` : ''}, ${span}`;
 }
 // the netcode's newer version is still being tested: its numbers are the previous version's (lineup "was_version")
 const outdated = v => typeof v === 'string' ? `outdated: ${v}` : 'outdated';
 // a small mark in the ranking: numbers not (yet) from the standard suite, or from the netcode's previous version
-const srcMark = nk => SRC[nk]?.previous ? 'outdated' : SRC_MIXED && SRC[nk]?.suite === 'older' ? 'older data' : '';
+const srcMark = nk => SRC[nk]?.previous || SRC[nk]?.outdated ? 'outdated' : SRC_MIXED && SRC[nk]?.suite === 'older' ? 'older data' : '';
 const MOVES_LIKE = { TRUUTComp_t30: 'WSUTComp_V30', TRUUTComp_t32: 'WSUTComp_V30', TRUUTComp_t91: 'WSUTComp_V30', TRUUTComp_t92: 'WSUTComp_V30' };
 
 const ALL_RUNS = RAW.runs.map(r => ({
@@ -4200,7 +4200,8 @@ function ncStatusBase(n) {
     : done ? `<span class="pill gold">suite ${Math.round(100 * done / total)} % done</span>` : '<span class="pill">waiting for the bench</span>';
   const old = SRC[n.key]?.previous;
   const where = !(n.key in NETCODE_META) ? 'not in the results yet'
-    : old ? `results shown: ${typeof old === 'string' ? old : 'previous version'} (outdated)` : 'in the results';
+    : old ? `results shown: ${esc(typeof old === 'string' ? old : 'previous version')} (outdated)`
+    : SRC[n.key]?.outdated ? `results shown: outdated (${esc(SRC[n.key].outdated)})` : 'in the results';
   return `${pill}<small>${where}${last ? ' · last run ' + ncDay(last) : ''}</small>`;
 }
 function renderNetcodes() {

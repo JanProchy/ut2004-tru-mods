@@ -70,8 +70,8 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             src[k] = {"suite": suite["name"], "runs": len(mine), "from": when[0][:8], "to": when[-1][:8]}
             if which == "previous":
                 src[k]["previous"] = n.get("was_version") or True
-            elif n.get("outdated"):
-                src[k]["previous"] = n["outdated"]   # lineup "outdated": the current results are marked outdated as they are
+            if n.get("outdated"):
+                src[k]["outdated"] = n["outdated"]   # lineup "outdated": these results are marked outdated as they are
             if n.get("slug", "").startswith("trunet"):
                 tel_runs = [r["result"].get("tel") or {} for r in mine]
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
