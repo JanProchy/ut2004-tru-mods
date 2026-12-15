@@ -1,19 +1,68 @@
 diff --git a/Classes/UTComp_Menu_Miscellaneous.uc b/Classes/UTComp_Menu_Miscellaneous.uc
-index 4d8dfea..395ba5f 100644
+index 4d8dfea..3fe9c93 100644
 --- a/Classes/UTComp_Menu_Miscellaneous.uc
 +++ b/Classes/UTComp_Menu_Miscellaneous.uc
-@@ -81,7 +81,10 @@ function InternalOnChange( GUIComponent C )
+@@ -40,7 +40,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+     ch_ShowKills.Checked(Settings.bShowKillsOnScoreboard);
+     ch_WepStats.Checked(class'UTComp_Scoreboard'.default.bDrawStats);
+     ch_PickupStats.Checked(class'UTComp_Scoreboard'.default.bDrawPickups);
+-    ch_FootSteps.Checked(class'UTComp_xPawn'.default.bPlayOwnFootSteps);
++    ch_FootSteps.Checked(OwnFootstepsClass().default.bPlayOwnFootsteps);
+     ch_MatchHudColor.Checked(HUDSettings.bMatchHudColor);
+     ch_UseEyeHeightAlgo.Checked(Settings.bUseNewEyeHeightAlgorithm);
+     ch_UseNewNet.Checked(Settings.bEnableEnhancedNetCode);
+@@ -81,7 +81,7 @@ function InternalOnChange( GUIComponent C )
          case ch_WepStats:  class'UTComp_Scoreboard'.default.bDrawStats=ch_WepStats.IsChecked();
                             BS_xPlayer(PlayerOwner()).SetBStats(class'UTComp_Scoreboard'.default.bDrawStats);break;
          case ch_PickupStats:  class'UTComp_Scoreboard'.default.bDrawPickups=ch_PickupStats.IsChecked(); break;
 -        case ch_FootSteps: class'UTComp_xPawn'.default.bPlayOwnFootSteps=ch_FootSteps.IsChecked(); break;
-+        // bPlayOwnFootsteps is a config var of the pawn class, not of Settings, so SaveSettings
-+        // never stored it and the box reset on every map. Save the pawn class section itself.
-+        case ch_FootSteps: class'UTComp_xPawn'.default.bPlayOwnFootSteps=ch_FootSteps.IsChecked();
-+                           class'UTComp_xPawn'.static.StaticSaveConfig(); break;
++        case ch_FootSteps: SetOwnFootsteps(ch_FootSteps.IsChecked()); break;
          case ch_MatchHudColor:  HUDSettings.bMatchHudColor=ch_MatchHudColor.IsChecked(); break;
          case ch_UseEyeHeightAlgo:
              Settings.bUseNewEyeHeightAlgorithm=ch_UseEyeHeightAlgo.IsChecked();
+@@ -192,6 +192,42 @@ function bool InternalOnKeyEvent(out byte Key, out byte State, float delta)
+     return true;
+ }
+ 
++// bPlayOwnFootsteps is a config var of the pawn class (UnrealPawn), not of Settings, so
++// SaveSettings never stored it and the box reset on every map. Each pawn class keeps its own
++// section in User.ini (TAM's Misc_Pawn is not UTComp_xPawn), so use the class we play as.
++function class<UnrealPawn> OwnFootstepsClass()
++{
++    local PlayerController PC;
++
++    PC = PlayerOwner();
++    if (PC != None && UnrealPawn(PC.Pawn) != None)
++        return class<UnrealPawn>(PC.Pawn.Class);
++    if (PC != None && class<UTComp_xPawn>(PC.PawnClass) != None)
++        return class<UTComp_xPawn>(PC.PawnClass);
++    return class'UTComp_xPawn';
++}
++
++function SetOwnFootsteps(bool bOn)
++{
++    local class<UnrealPawn> PawnClass;
++    local UnrealPawn P;
++
++    PawnClass = OwnFootstepsClass();
++    PawnClass.default.bPlayOwnFootsteps = bOn;
++    class'UTComp_xPawn'.default.bPlayOwnFootsteps = bOn;
++
++    // Like stock's weapon bob option: save through the live pawn, whose other config values
++    // (bWeaponBob, Bob, ...) are current, and fall back to the class defaults without one.
++    P = UnrealPawn(PlayerOwner().Pawn);
++    if (P != None)
++    {
++        P.bPlayOwnFootsteps = bOn;
++        P.SaveConfig();
++    }
++    else
++        PawnClass.static.StaticSaveConfig();
++}
++
+ defaultproperties
+ {
+     ActiveMenuButton=8
 diff --git a/Classes/UTComp_xPawn.uc b/Classes/UTComp_xPawn.uc
 index 447d906..f5c1662 100644
 --- a/Classes/UTComp_xPawn.uc
