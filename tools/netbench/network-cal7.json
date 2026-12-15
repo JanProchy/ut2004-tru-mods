@@ -1,0 +1,6529 @@
+{
+  "source": "59029864d2f1ad122cfd18d1cef2669ec9cda21f0c34f505024726c8f3f11ba3",
+  "commit": "f5c941e7b80275c606f882f80f0138e49ad7f9e2",
+  "plan_sha256": "93bf89fd527b93b5bfd8d12d0d931ad0614876d1f47e342b1f5634dac4e9d859",
+  "ledger_sha256": "97e1c56bd11a3b7409054a7d991d1d0978209e6a083e5bfc61919669f20753f6",
+  "differences": {
+    "editorial": [
+      {
+        "a": "TRUUTComp_v18",
+        "b": "MiAHexedNET",
+        "difference": 5.167367375987894,
+        "network_only_range": [
+          4.9783637069619004,
+          5.355794607987832
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "WSUTComp_V34",
+        "difference": 5.851304977834829,
+        "network_only_range": [
+          5.590113616442977,
+          6.097199629981873
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "HexedNETv10",
+        "difference": 6.038962189501746,
+        "network_only_range": [
+          5.846022785682237,
+          6.238182871358617
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "NetcodePlus_WS34",
+        "difference": 6.426641074523701,
+        "network_only_range": [
+          6.245370068379486,
+          6.598748957827226
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv18c",
+        "difference": 6.962334317644178,
+        "network_only_range": [
+          6.772644735812122,
+          7.155201087233891
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t92",
+        "difference": 11.116702611542749,
+        "network_only_range": [
+          10.911063639310086,
+          11.333185854362412
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t91",
+        "difference": 13.174374568127746,
+        "network_only_range": [
+          12.94377662522551,
+          13.396067633714352
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t32",
+        "difference": 13.660551547896063,
+        "network_only_range": [
+          13.312216101687255,
+          14.002162403119627
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t30",
+        "difference": 14.99335072396525,
+        "network_only_range": [
+          14.768553608411096,
+          15.21890522362854
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv51__hr5",
+        "difference": 15.791513217970476,
+        "network_only_range": [
+          15.672260946445604,
+          15.910765489495333
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv20__nn",
+        "difference": 26.701330969109137,
+        "network_only_range": [
+          26.617124554731703,
+          26.781251324356788
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "stock",
+        "difference": 71.26117956197827,
+        "network_only_range": [
+          71.17713952712886,
+          71.34109991722592
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "WSUTComp_V34",
+        "difference": 0.6839376018469352,
+        "network_only_range": [
+          0.3817777468282202,
+          0.9835730028362519
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "HexedNETv10",
+        "difference": 0.8715948135138518,
+        "network_only_range": [
+          0.6389861130537611,
+          1.1101466168876044
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "NetcodePlus_WS34",
+        "difference": 1.2592736985358073,
+        "network_only_range": [
+          1.0329693775031359,
+          1.4913215183613744
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv18c",
+        "difference": 1.7949669416562841,
+        "network_only_range": [
+          1.5426691349784107,
+          2.0512076046055796
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t92",
+        "difference": 5.949335235554855,
+        "network_only_range": [
+          5.781512015625211,
+          6.098827867420155
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t91",
+        "difference": 8.007007192139852,
+        "network_only_range": [
+          7.720212025190719,
+          8.275265940439397
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t32",
+        "difference": 8.493184171908169,
+        "network_only_range": [
+          8.074585494809128,
+          8.880280034128873
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t30",
+        "difference": 9.825983347977356,
+        "network_only_range": [
+          9.544227395507974,
+          10.05342540756628
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv51__hr5",
+        "difference": 10.624145841982582,
+        "network_only_range": [
+          10.46553930522795,
+          10.781587170052873
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv20__nn",
+        "difference": 21.533963593121243,
+        "network_only_range": [
+          21.35633214183342,
+          21.703022804470976
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "stock",
+        "difference": 66.09381218599037,
+        "network_only_range": [
+          65.92024303345381,
+          66.2628713973401
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "HexedNETv10",
+        "difference": 0.18765721166691662,
+        "network_only_range": [
+          -0.07534082185330249,
+          0.448760832602801
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "NetcodePlus_WS34",
+        "difference": 0.5753360966888721,
+        "network_only_range": [
+          0.32136846486631043,
+          0.8277889602931339
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv18c",
+        "difference": 1.111029339809349,
+        "network_only_range": [
+          0.9629211492166121,
+          1.2556280122383896
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t92",
+        "difference": 5.26539763370792,
+        "network_only_range": [
+          4.904370389637776,
+          5.656260912158544
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t91",
+        "difference": 7.323069590292917,
+        "network_only_range": [
+          7.067512676721108,
+          7.55896922195916
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t32",
+        "difference": 7.809246570061234,
+        "network_only_range": [
+          7.319895797622593,
+          8.300703115299285
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t30",
+        "difference": 9.142045746130421,
+        "network_only_range": [
+          8.856394552653043,
+          9.432906762374742
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv51__hr5",
+        "difference": 9.940208240135647,
+        "network_only_range": [
+          9.72708729280859,
+          10.15593409884616
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv20__nn",
+        "difference": 20.850025991274308,
+        "network_only_range": [
+          20.628332925687687,
+          21.069613284061504
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "stock",
+        "difference": 65.40987458414344,
+        "network_only_range": [
+          65.19002904583115,
+          65.6319004087861
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "NetcodePlus_WS34",
+        "difference": 0.38767888502195547,
+        "network_only_range": [
+          0.19541422557013277,
+          0.5742607967398641
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv18c",
+        "difference": 0.9233721281424323,
+        "network_only_range": [
+          0.7319490477616171,
+          1.1094197349096646
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t92",
+        "difference": 5.077740422041003,
+        "network_only_range": [
+          4.812610322814834,
+          5.3666914119998665
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t91",
+        "difference": 7.135412378626,
+        "network_only_range": [
+          6.914334486400207,
+          7.338942599402216
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t32",
+        "difference": 7.621589358394317,
+        "network_only_range": [
+          7.152406794431499,
+          8.06829749710792
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t30",
+        "difference": 8.954388534463504,
+        "network_only_range": [
+          8.691759082012013,
+          9.20494221998591
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv51__hr5",
+        "difference": 9.75255102846873,
+        "network_only_range": [
+          9.597823599374308,
+          9.903833596569584
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv20__nn",
+        "difference": 20.66236877960739,
+        "network_only_range": [
+          20.49200990278449,
+          20.83220685684151
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "stock",
+        "difference": 65.22221737247652,
+        "network_only_range": [
+          65.0555095622577,
+          65.39205544971064
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv18c",
+        "difference": 0.5356932431204768,
+        "network_only_range": [
+          0.3350203398257463,
+          0.7471610230470702
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t92",
+        "difference": 4.690061537019048,
+        "network_only_range": [
+          4.432232471119818,
+          4.950329134773753
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t91",
+        "difference": 6.747733493604045,
+        "network_only_range": [
+          6.473850334350843,
+          7.025810845989952
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t32",
+        "difference": 7.233910473372362,
+        "network_only_range": [
+          6.830613642585476,
+          7.607371269778753
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t30",
+        "difference": 8.566709649441549,
+        "network_only_range": [
+          8.283663367347657,
+          8.851511592812713
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv51__hr5",
+        "difference": 9.364872143446775,
+        "network_only_range": [
+          9.214693694376251,
+          9.506644853785758
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv20__nn",
+        "difference": 20.274689894585435,
+        "network_only_range": [
+          20.1232549228217,
+          20.41814375267073
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "stock",
+        "difference": 64.83453848745457,
+        "network_only_range": [
+          64.68663219071148,
+          64.97891610917702
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t92",
+        "difference": 4.154368293898571,
+        "network_only_range": [
+          3.860584410483199,
+          4.468218682149171
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t91",
+        "difference": 6.212040250483568,
+        "network_only_range": [
+          5.995790158296927,
+          6.412196765535526
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t32",
+        "difference": 6.698217230251885,
+        "network_only_range": [
+          6.257596276801692,
+          7.118133595016715
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t30",
+        "difference": 8.031016406321072,
+        "network_only_range": [
+          7.752826709402854,
+          8.310540908064056
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "UTCompv51__hr5",
+        "difference": 8.829178900326298,
+        "network_only_range": [
+          8.696021558429862,
+          8.955653761926357
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "UTCompv20__nn",
+        "difference": 19.73899665146496,
+        "network_only_range": [
+          19.58651988308013,
+          19.87905953765184
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "stock",
+        "difference": 64.29884524433409,
+        "network_only_range": [
+          64.14924138414547,
+          64.44025206587973
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t91",
+        "difference": 2.057671956584997,
+        "network_only_range": [
+          1.7059742148835824,
+          2.394072989041618
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t32",
+        "difference": 2.5438489363533137,
+        "network_only_range": [
+          2.2027372197138106,
+          2.8694975642199836
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t30",
+        "difference": 3.876648112422501,
+        "network_only_range": [
+          3.5132742024939745,
+          4.184727878716913
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "UTCompv51__hr5",
+        "difference": 4.674810606427727,
+        "network_only_range": [
+          4.45925112724521,
+          4.883479115096961
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "UTCompv20__nn",
+        "difference": 15.584628357566388,
+        "network_only_range": [
+          15.359406616959134,
+          15.791615718489325
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "stock",
+        "difference": 60.14447695043552,
+        "network_only_range": [
+          59.92522241670436,
+          60.351464311358455
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "TRUUTComp_t32",
+        "difference": 0.48617697976831664,
+        "network_only_range": [
+          -0.018137742859082095,
+          0.9898088318175411
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "TRUUTComp_t30",
+        "difference": 1.818976155837504,
+        "network_only_range": [
+          1.557618414917627,
+          2.104868242373854
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "UTCompv51__hr5",
+        "difference": 2.6171386498427296,
+        "network_only_range": [
+          2.4288102936572358,
+          2.8210964743290816
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "UTCompv20__nn",
+        "difference": 13.52695640098139,
+        "network_only_range": [
+          13.338794424323908,
+          13.71620852080406
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "stock",
+        "difference": 58.08680499385052,
+        "network_only_range": [
+          57.90368646043197,
+          58.2762234932012
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "TRUUTComp_t30",
+        "difference": 1.3327991760691873,
+        "network_only_range": [
+          0.8605926401496902,
+          1.8122294415579745
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "UTCompv51__hr5",
+        "difference": 2.130961670074413,
+        "network_only_range": [
+          1.7590156418863074,
+          2.5229150916902228
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "UTCompv20__nn",
+        "difference": 13.040779421213074,
+        "network_only_range": [
+          12.666062102113472,
+          13.421980438238933
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "stock",
+        "difference": 57.600628014082204,
+        "network_only_range": [
+          57.23379994266399,
+          57.98182903110806
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "UTCompv51__hr5",
+        "difference": 0.7981624940052257,
+        "network_only_range": [
+          0.5560547624039174,
+          1.048675964338102
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "UTCompv20__nn",
+        "difference": 11.707980245143887,
+        "network_only_range": [
+          11.470491331728397,
+          11.938578188046122
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "stock",
+        "difference": 56.26782883801302,
+        "network_only_range": [
+          56.03630713147362,
+          56.49842678091525
+        ]
+      },
+      {
+        "a": "UTCompv51__hr5",
+        "b": "UTCompv20__nn",
+        "difference": 10.909817751138661,
+        "network_only_range": [
+          10.84964654379364,
+          10.966626662991061
+        ]
+      },
+      {
+        "a": "UTCompv51__hr5",
+        "b": "stock",
+        "difference": 55.46966634400779,
+        "network_only_range": [
+          55.41285743215539,
+          55.52647525586019
+        ]
+      },
+      {
+        "a": "UTCompv20__nn",
+        "b": "stock",
+        "difference": 44.55984859286913,
+        "network_only_range": [
+          44.55984859286913,
+          44.55984859286913
+        ]
+      }
+    ],
+    "equal": [
+      {
+        "a": "TRUUTComp_v18",
+        "b": "HexedNETv10",
+        "difference": 2.3072986393476356,
+        "network_only_range": [
+          2.1336531759100694,
+          2.4865972530188145
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "MiAHexedNET",
+        "difference": 2.371495644229924,
+        "network_only_range": [
+          2.20139234210653,
+          2.541080153029867
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "WSUTComp_V34",
+        "difference": 3.088746883713327,
+        "network_only_range": [
+          2.853674658460662,
+          3.310052070645682
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "NetcodePlus_WS34",
+        "difference": 3.383580816917089,
+        "network_only_range": [
+          3.2204369113872957,
+          3.53847791189024
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv18c",
+        "difference": 3.5576678501378183,
+        "network_only_range": [
+          3.386947226488971,
+          3.7312479427685616
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t92",
+        "difference": 7.3341330372158495,
+        "network_only_range": [
+          7.149057962206456,
+          7.528967955753558
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t32",
+        "difference": 8.924791137440678,
+        "network_only_range": [
+          8.611289235852766,
+          9.232240907141886
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t91",
+        "difference": 9.08608380118585,
+        "network_only_range": [
+          8.878545652573848,
+          9.28560756021379
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "TRUUTComp_t30",
+        "difference": 10.641724180749733,
+        "network_only_range": [
+          10.439406776750985,
+          10.844723230446704
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv51__hr5",
+        "difference": 14.656567401649653,
+        "network_only_range": [
+          14.54924035727727,
+          14.763894446022022
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "UTCompv20__nn",
+        "difference": 20.719264917101995,
+        "network_only_range": [
+          20.643479144162313,
+          20.79119323682488
+        ]
+      },
+      {
+        "a": "TRUUTComp_v18",
+        "b": "stock",
+        "difference": 55.0585408554864,
+        "network_only_range": [
+          54.98290482412193,
+          55.130469175209285
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "MiAHexedNET",
+        "difference": 0.06419700488228841,
+        "network_only_range": [
+          -0.15056065890156844,
+          0.27345929733529317
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "WSUTComp_V34",
+        "difference": 0.7814482443656914,
+        "network_only_range": [
+          0.5464525651850778,
+          1.018136865641921
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "NetcodePlus_WS34",
+        "difference": 1.0762821775694533,
+        "network_only_range": [
+          0.9032439840628115,
+          1.244205898115581
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv18c",
+        "difference": 1.2503692107901827,
+        "network_only_range": [
+          1.0780884384474518,
+          1.4178120568806776
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t92",
+        "difference": 5.026834397868214,
+        "network_only_range": [
+          4.788217308564654,
+          5.286890288831188
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t32",
+        "difference": 6.617492498093043,
+        "network_only_range": [
+          6.1952281905264925,
+          7.019529822935283
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t91",
+        "difference": 6.778785161838215,
+        "network_only_range": [
+          6.57981505883501,
+          6.961962360536816
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "TRUUTComp_t30",
+        "difference": 8.334425541402098,
+        "network_only_range": [
+          8.098059034195757,
+          8.559923858372272
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv51__hr5",
+        "difference": 12.349268762302017,
+        "network_only_range": [
+          12.210014076117034,
+          12.485423073592784
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "UTCompv20__nn",
+        "difference": 18.41196627775436,
+        "network_only_range": [
+          18.25864328861374,
+          18.564820547265057
+        ]
+      },
+      {
+        "a": "HexedNETv10",
+        "b": "stock",
+        "difference": 52.75124221613876,
+        "network_only_range": [
+          52.601205186941826,
+          52.90409648564946
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "WSUTComp_V34",
+        "difference": 0.717251239483403,
+        "network_only_range": [
+          0.4453073699665566,
+          0.9869231003737866
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "NetcodePlus_WS34",
+        "difference": 1.012085172687165,
+        "network_only_range": [
+          0.8084112837577635,
+          1.2209282105301753
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv18c",
+        "difference": 1.1861722059078943,
+        "network_only_range": [
+          0.9591041798978068,
+          1.4167888025622517
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t92",
+        "difference": 4.9626373929859255,
+        "network_only_range": [
+          4.811596495049244,
+          5.0971807616646885
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t32",
+        "difference": 6.553295493210754,
+        "network_only_range": [
+          6.176556683821616,
+          6.9016817692093895
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t91",
+        "difference": 6.7145881569559265,
+        "network_only_range": [
+          6.456472506701701,
+          6.956021030425504
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "TRUUTComp_t30",
+        "difference": 8.27022853651981,
+        "network_only_range": [
+          8.016648179297363,
+          8.474926390149832
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv51__hr5",
+        "difference": 12.285071757419729,
+        "network_only_range": [
+          12.142325874340557,
+          12.426768952682991
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "UTCompv20__nn",
+        "difference": 18.34776927287207,
+        "network_only_range": [
+          18.18790096671303,
+          18.49992256308684
+        ]
+      },
+      {
+        "a": "MiAHexedNET",
+        "b": "stock",
+        "difference": 52.687045211256475,
+        "network_only_range": [
+          52.530832973973574,
+          52.839198501471245
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "NetcodePlus_WS34",
+        "difference": 0.29483393320376194,
+        "network_only_range": [
+          0.06626306456345787,
+          0.5220415104476075
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv18c",
+        "difference": 0.4689209664244913,
+        "network_only_range": [
+          0.33562359489103244,
+          0.5990597716106265
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t92",
+        "difference": 4.245386153502523,
+        "network_only_range": [
+          3.9204616338393947,
+          4.597163104108091
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t32",
+        "difference": 5.836044253727351,
+        "network_only_range": [
+          5.395628558532579,
+          6.278355144441591
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t91",
+        "difference": 5.9973369174725235,
+        "network_only_range": [
+          5.767335695257884,
+          6.209646585972152
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "TRUUTComp_t30",
+        "difference": 7.552977297036406,
+        "network_only_range": [
+          7.295891222906775,
+          7.814752211656284
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv51__hr5",
+        "difference": 11.567820517936326,
+        "network_only_range": [
+          11.376011665341991,
+          11.761973790775798
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "UTCompv20__nn",
+        "difference": 17.630518033388668,
+        "network_only_range": [
+          17.430994274360714,
+          17.828146596897156
+        ]
+      },
+      {
+        "a": "WSUTComp_V34",
+        "b": "stock",
+        "difference": 51.96979397177307,
+        "network_only_range": [
+          51.771932987292004,
+          52.16961721395147
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv18c",
+        "difference": 0.17408703322072938,
+        "network_only_range": [
+          -0.0065185797445224125,
+          0.3644080351546677
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t92",
+        "difference": 3.9505522202987606,
+        "network_only_range": [
+          3.7185060609894407,
+          4.1847930582779895
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t32",
+        "difference": 5.541210320523589,
+        "network_only_range": [
+          5.178243172815414,
+          5.877325037289353
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t91",
+        "difference": 5.702502984268762,
+        "network_only_range": [
+          5.456008140940881,
+          5.952772601416086
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "TRUUTComp_t30",
+        "difference": 7.2581433638326445,
+        "network_only_range": [
+          7.003401709948136,
+          7.514465112866688
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv51__hr5",
+        "difference": 11.272986584732564,
+        "network_only_range": [
+          11.13782598056909,
+          11.400582024037647
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "UTCompv20__nn",
+        "difference": 17.335684100184906,
+        "network_only_range": [
+          17.199392625597554,
+          17.46479257246166
+        ]
+      },
+      {
+        "a": "NetcodePlus_WS34",
+        "b": "stock",
+        "difference": 51.67496003856931,
+        "network_only_range": [
+          51.54184437150053,
+          51.804899898119515
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t92",
+        "difference": 3.7764651870780312,
+        "network_only_range": [
+          3.5120596920042004,
+          4.058930536503567
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t32",
+        "difference": 5.36712328730286,
+        "network_only_range": [
+          4.970564429197694,
+          5.745048015591195
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t91",
+        "difference": 5.528415951048032,
+        "network_only_range": [
+          5.333790868080072,
+          5.7085568145948
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "TRUUTComp_t30",
+        "difference": 7.084056330611915,
+        "network_only_range": [
+          6.8336856033855184,
+          7.335628382180602
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "UTCompv51__hr5",
+        "difference": 11.098899551511835,
+        "network_only_range": [
+          10.979057943805046,
+          11.212726926951888
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "UTCompv20__nn",
+        "difference": 17.161597066964177,
+        "network_only_range": [
+          17.02436797541783,
+          17.28765366453237
+        ]
+      },
+      {
+        "a": "UTCompv18c",
+        "b": "stock",
+        "difference": 51.50087300534858,
+        "network_only_range": [
+          51.36622953117882,
+          51.62813914473966
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t32",
+        "difference": 1.5906581002248288,
+        "network_only_range": [
+          1.2836575552492775,
+          1.8837418653048417
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t91",
+        "difference": 1.751950763970001,
+        "network_only_range": [
+          1.435422796438715,
+          2.0547116931809484
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "TRUUTComp_t30",
+        "difference": 3.307591143533884,
+        "network_only_range": [
+          2.9805546245981986,
+          3.5848629331988633
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "UTCompv51__hr5",
+        "difference": 7.3224343644338035,
+        "network_only_range": [
+          7.128430833169546,
+          7.510236022236114
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "UTCompv20__nn",
+        "difference": 13.385131879886146,
+        "network_only_range": [
+          13.182432313339618,
+          13.571420504716784
+        ]
+      },
+      {
+        "a": "TRUUTComp_t92",
+        "b": "stock",
+        "difference": 47.72440781827055,
+        "network_only_range": [
+          47.527078737912504,
+          47.91069644310119
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "TRUUTComp_t91",
+        "difference": 0.16129266374517215,
+        "network_only_range": [
+          -0.2920586824964886,
+          0.6150932347124751
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "TRUUTComp_t30",
+        "difference": 1.716933043309055,
+        "network_only_range": [
+          1.2919471609815076,
+          2.1484202822489635
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "UTCompv51__hr5",
+        "difference": 5.731776264208975,
+        "network_only_range": [
+          5.397024838839684,
+          6.084534343663208
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "UTCompv20__nn",
+        "difference": 11.794473779661317,
+        "network_only_range": [
+          11.457228192471675,
+          12.137554694984601
+        ]
+      },
+      {
+        "a": "TRUUTComp_t32",
+        "b": "stock",
+        "difference": 46.13374971804572,
+        "network_only_range": [
+          45.803604453769324,
+          46.476830633369005
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "TRUUTComp_t30",
+        "difference": 1.555640379563883,
+        "network_only_range": [
+          1.3204184127359895,
+          1.812943257446591
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "UTCompv51__hr5",
+        "difference": 5.5704836004638025,
+        "network_only_range": [
+          5.400988079896862,
+          5.754045642501524
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "UTCompv20__nn",
+        "difference": 11.633181115916145,
+        "network_only_range": [
+          11.463835336924419,
+          11.80350802375655
+        ]
+      },
+      {
+        "a": "TRUUTComp_t91",
+        "b": "stock",
+        "difference": 45.97245705430055,
+        "network_only_range": [
+          45.807650374223854,
+          46.14293370371617
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "UTCompv51__hr5",
+        "difference": 4.01484322089992,
+        "network_only_range": [
+          3.7969462624587322,
+          4.2403053441994984
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "UTCompv20__nn",
+        "difference": 10.077540736352262,
+        "network_only_range": [
+          9.863800714278312,
+          10.285078884964278
+        ]
+      },
+      {
+        "a": "TRUUTComp_t30",
+        "b": "stock",
+        "difference": 44.416816674736666,
+        "network_only_range": [
+          44.20844713885121,
+          44.62435482334868
+        ]
+      },
+      {
+        "a": "UTCompv51__hr5",
+        "b": "UTCompv20__nn",
+        "difference": 6.062697515452342,
+        "network_only_range": [
+          6.0085434288418185,
+          6.113825536119506
+        ]
+      },
+      {
+        "a": "UTCompv51__hr5",
+        "b": "stock",
+        "difference": 40.401973453836746,
+        "network_only_range": [
+          40.35084543316958,
+          40.45310147450391
+        ]
+      },
+      {
+        "a": "UTCompv20__nn",
+        "b": "stock",
+        "difference": 34.339275938384404,
+        "network_only_range": [
+          34.339275938384404,
+          34.339275938384404
+        ]
+      }
+    ]
+  },
+  "samples": 20000,
+  "seed": 20261215,
+  "network": {
+    "stock": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 26.963906581740975,
+          "ci": [
+            23.154373802182686,
+            31.14617610751351
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 85,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 86
+            },
+            {
+              "shots": 118,
+              "hits": 86,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 118,
+              "hits": 82,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 85
+            },
+            {
+              "shots": 118,
+              "hits": 91,
+              "head_hits": 1,
+              "below_cutoff_records": 2,
+              "any_damage_events": 92
+            }
+          ],
+          "below_cutoff_records": 7,
+          "any_damage_events": 350
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 30.148619957537154,
+          "hl": 84.92569002123142,
+          "ci": [
+            26.178449448141972,
+            34.439996787402684
+          ],
+          "hl_ci": [
+            81.4124998811167,
+            87.87376315902134
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 75,
+              "head_hits": 23,
+              "below_cutoff_records": 4,
+              "any_damage_events": 79
+            },
+            {
+              "shots": 118,
+              "hits": 87,
+              "head_hits": 18,
+              "below_cutoff_records": 0,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 118,
+              "hits": 84,
+              "head_hits": 16,
+              "below_cutoff_records": 0,
+              "any_damage_events": 84
+            },
+            {
+              "shots": 118,
+              "hits": 83,
+              "head_hits": 14,
+              "below_cutoff_records": 4,
+              "any_damage_events": 86
+            }
+          ],
+          "below_cutoff_records": 8,
+          "any_damage_events": 336
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 473,
+          "unreg": 63.63636363636363,
+          "ci": [
+            59.20737847635391,
+            67.8456303215362
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 38,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 42
+            },
+            {
+              "shots": 117,
+              "hits": 40,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 44
+            },
+            {
+              "shots": 119,
+              "hits": 50,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 57
+            },
+            {
+              "shots": 119,
+              "hits": 44,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 52
+            }
+          ],
+          "below_cutoff_records": 25,
+          "any_damage_events": 195
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 59.361702127659576,
+          "hl": 91.06382978723404,
+          "ci": [
+            54.862728000730975,
+            63.70887905107707
+          ],
+          "hl_ci": [
+            88.14087464692031,
+            93.32094719396491
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 48,
+              "head_hits": 12,
+              "below_cutoff_records": 8,
+              "any_damage_events": 55
+            },
+            {
+              "shots": 118,
+              "hits": 50,
+              "head_hits": 11,
+              "below_cutoff_records": 3,
+              "any_damage_events": 53
+            },
+            {
+              "shots": 117,
+              "hits": 45,
+              "head_hits": 9,
+              "below_cutoff_records": 4,
+              "any_damage_events": 49
+            },
+            {
+              "shots": 118,
+              "hits": 48,
+              "head_hits": 10,
+              "below_cutoff_records": 6,
+              "any_damage_events": 53
+            }
+          ],
+          "below_cutoff_records": 21,
+          "any_damage_events": 210
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 76.17021276595744,
+          "ci": [
+            72.11605903862504,
+            79.80002431074742
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 24,
+              "head_hits": 0,
+              "below_cutoff_records": 11,
+              "any_damage_events": 33
+            },
+            {
+              "shots": 118,
+              "hits": 33,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 35
+            },
+            {
+              "shots": 117,
+              "hits": 25,
+              "head_hits": 0,
+              "below_cutoff_records": 7,
+              "any_damage_events": 32
+            },
+            {
+              "shots": 118,
+              "hits": 30,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 33
+            }
+          ],
+          "below_cutoff_records": 23,
+          "any_damage_events": 133
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 79.40552016985139,
+          "hl": 92.1443736730361,
+          "ci": [
+            75.52252191899905,
+            82.81272082300165
+          ],
+          "hl_ci": [
+            89.35956159746078,
+            94.24726644793374
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 30,
+              "head_hits": 15,
+              "below_cutoff_records": 4,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 117,
+              "hits": 23,
+              "head_hits": 9,
+              "below_cutoff_records": 4,
+              "any_damage_events": 27
+            },
+            {
+              "shots": 118,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 118,
+              "hits": 24,
+              "head_hits": 7,
+              "below_cutoff_records": 4,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 114
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 473,
+          "unreg": 81.18393234672304,
+          "ci": [
+            77.41564773784947,
+            84.44975997825583
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 16,
+              "head_hits": 1,
+              "below_cutoff_records": 4,
+              "any_damage_events": 20
+            },
+            {
+              "shots": 118,
+              "hits": 23,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 119,
+              "hits": 27,
+              "head_hits": 0,
+              "below_cutoff_records": 6,
+              "any_damage_events": 33
+            },
+            {
+              "shots": 118,
+              "hits": 23,
+              "head_hits": 3,
+              "below_cutoff_records": 5,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 106
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 86.59574468085107,
+          "hl": 96.38297872340425,
+          "ci": [
+            83.21706266582912,
+            89.38103762760227
+          ],
+          "hl_ci": [
+            94.28420898259921,
+            97.7296623195406
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 19,
+              "head_hits": 5,
+              "below_cutoff_records": 3,
+              "any_damage_events": 22
+            },
+            {
+              "shots": 118,
+              "hits": 16,
+              "head_hits": 3,
+              "below_cutoff_records": 7,
+              "any_damage_events": 21
+            },
+            {
+              "shots": 117,
+              "hits": 15,
+              "head_hits": 4,
+              "below_cutoff_records": 9,
+              "any_damage_events": 22
+            },
+            {
+              "shots": 118,
+              "hits": 13,
+              "head_hits": 5,
+              "below_cutoff_records": 4,
+              "any_damage_events": 17
+            }
+          ],
+          "below_cutoff_records": 23,
+          "any_damage_events": 82
+        }
+      },
+      "points": 0.0,
+      "points_range": [
+        0.0,
+        0.0
+      ],
+      "bootstrap": [
+        0.0,
+        0.0
+      ],
+      "finite_count": [
+        0.0,
+        0.0
+      ],
+      "presets": {
+        "editorial": {
+          "score": 22.22585691019383,
+          "network_only_range": [
+            22.22585691019383,
+            22.22585691019383
+          ],
+          "rank_range": [
+            13,
+            13
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 29.160379724687402,
+          "network_only_range": [
+            29.160379724687402,
+            29.160379724687402
+          ],
+          "rank_range": [
+            13,
+            13
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "NetcodePlus_WS34": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 16.875,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            13.790381527773638,
+            20.485629464253503
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 104,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 27.083333333333332,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            23.301347992143235,
+            31.229225650139696
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 28.541666666666668,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            24.68431944374488,
+            32.73976314857459
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "hl": 31.666666666666668,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "hl_ci": [
+            27.664699014754156,
+            35.95975989907218
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        }
+      },
+      "points": 87.3698125799609,
+      "points_range": [
+        84.00359316428259,
+        89.40311063480486
+      ],
+      "bootstrap": [
+        86.70423424461698,
+        88.01951187771193
+      ],
+      "finite_count": [
+        84.00359316428259,
+        89.40311063480486
+      ],
+      "presets": {
+        "editorial": {
+          "score": 87.06039539764839,
+          "network_only_range": [
+            86.9124891009053,
+            87.20477301937085
+          ],
+          "rank_range": [
+            5,
+            5
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 80.83533976325671,
+          "network_only_range": [
+            80.70222409618793,
+            80.96527962280692
+          ],
+          "rank_range": [
+            5,
+            6
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "TRUUTComp_v18": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 2.0833333333333335,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 116,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 0.8333333333333334,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 1.4583333333333333,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "hl": 3.5416666666666665,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "hl_ci": [
+            2.2227916353444326,
+            5.5982803849200495
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 114,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 115,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 474
+        }
+      },
+      "points": 98.78265611307741,
+      "points_range": [
+        96.6480562576019,
+        99.40310347870106
+      ],
+      "bootstrap": [
+        98.40447595625508,
+        99.14229771169181
+      ],
+      "finite_count": [
+        96.6480562576019,
+        99.40310347870106
+      ],
+      "presets": {
+        "editorial": {
+          "score": 93.4870364721721,
+          "network_only_range": [
+            93.40299643732268,
+            93.56695682741974
+          ],
+          "rank_range": [
+            1,
+            1
+          ],
+          "first_share": 1.0
+        },
+        "equal": {
+          "score": 84.2189205801738,
+          "network_only_range": [
+            84.14328454880933,
+            84.29084889989669
+          ],
+          "rank_range": [
+            1,
+            1
+          ],
+          "first_share": 1.0
+        }
+      }
+    },
+    "MiAHexedNET": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.21321961620469082,
+          "hl": 20.895522388059703,
+          "ci": [
+            0.0376474500834916,
+            1.1977768442256387
+          ],
+          "hl_ci": [
+            17.45977081110506,
+            24.804192427324047
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 92,
+              "below_cutoff_records": 1,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 469
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "hl": 26.11464968152866,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "hl_ci": [
+            22.35220300479966,
+            30.26357455133695
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.423728813559322,
+          "ci": [
+            0.11627630357522872,
+            1.5316670456401407
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 468,
+          "unreg": 0.21367521367521367,
+          "hl": 24.572649572649574,
+          "ci": [
+            0.0377279146070047,
+            1.2003146827392235
+          ],
+          "hl_ci": [
+            20.8895408065617,
+            28.66980283757649
+          ],
+          "connections": [
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.635593220338983,
+          "ci": [
+            0.21638574874789165,
+            1.8518655348725401
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "hl": 27.966101694915253,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "hl_ci": [
+            24.107241870114194,
+            32.1807329517593
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 80,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 119,
+              "hits": 119,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        }
+      },
+      "points": 87.8911339053341,
+      "points_range": [
+        84.57824416231696,
+        89.83774520912594
+      ],
+      "bootstrap": [
+        87.11007271891961,
+        88.65190035640792
+      ],
+      "finite_count": [
+        84.57824416231696,
+        89.83774520912594
+      ],
+      "presets": {
+        "editorial": {
+          "score": 88.3196690961842,
+          "network_only_range": [
+            88.14609994364764,
+            88.48872830753393
+          ],
+          "rank_range": [
+            2,
+            2
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 81.84742493594388,
+          "network_only_range": [
+            81.69121269866098,
+            81.99957822615865
+          ],
+          "rank_range": [
+            2,
+            3
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "TRUUTComp_t32": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.375,
+          "hl": 20.416666666666668,
+          "ci": [
+            2.879051542958262,
+            6.595454163041387
+          ],
+          "hl_ci": [
+            17.05211474310927,
+            24.250989413292324
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 89,
+              "below_cutoff_records": 1,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 90,
+              "below_cutoff_records": 1,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 99,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 104,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 4,
+          "any_damage_events": 462
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.125,
+          "hl": 26.041666666666668,
+          "ci": [
+            1.9027613680897237,
+            5.091593809307176
+          ],
+          "hl_ci": [
+            22.316765713533,
+            30.14701582158097
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 86,
+              "below_cutoff_records": 1,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 87,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 86,
+              "below_cutoff_records": 1,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 468
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.0833333333333335,
+          "ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 473
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.166666666666667,
+          "hl": 29.375,
+          "ci": [
+            2.7132046735791353,
+            6.347942610986721
+          ],
+          "hl_ci": [
+            25.47688954096683,
+            33.600626737087815
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 84,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 81,
+              "below_cutoff_records": 1,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 462
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.0833333333333335,
+          "ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.791666666666667,
+          "hl": 30.833333333333332,
+          "ci": [
+            3.2138549261634495,
+            7.087367622703783
+          ],
+          "hl_ci": [
+            26.867763182166097,
+            35.103262045925085
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 94,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 458
+        }
+      },
+      "points": 84.23554227195777,
+      "points_range": [
+        79.8040524526221,
+        87.38388161752303
+      ],
+      "bootstrap": [
+        82.58481595057579,
+        85.95094684857416
+      ],
+      "finite_count": [
+        79.8040524526221,
+        87.38388161752303
+      ],
+      "presets": {
+        "editorial": {
+          "score": 79.82648492427603,
+          "network_only_range": [
+            79.45965685285782,
+            80.20768594130189
+          ],
+          "rank_range": [
+            8,
+            9
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 75.29412944273312,
+          "network_only_range": [
+            74.96398417845673,
+            75.63721035805641
+          ],
+          "rank_range": [
+            8,
+            9
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "UTCompv18c": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8107350642071106
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 22.388059701492537,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            18.84844616990446,
+            26.376339466553933
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.21321961620469082,
+          "hl": 24.946695095948826,
+          "ci": [
+            0.0376474500834916,
+            1.1977768442256387
+          ],
+          "hl_ci": [
+            21.244707955357924,
+            29.05577322057922
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 115,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 468
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 0.2127659574468085,
+          "ci": [
+            0.03756732805231247,
+            1.1952497146049808
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.42462845010615713,
+          "hl": 26.326963906581742,
+          "ci": [
+            0.11652333878870011,
+            1.5348905221704068
+          ],
+          "hl_ci": [
+            22.552570652094914,
+            30.484399992431587
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.42643923240938164,
+          "hl": 31.982942430703623,
+          "ci": [
+            0.11702057169184167,
+            1.541378350907185
+          ],
+          "hl_ci": [
+            27.922738982338508,
+            36.33590492716524
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        }
+      },
+      "points": 87.40627168765903,
+      "points_range": [
+        84.12575626512628,
+        89.32520771332818
+      ],
+      "bootstrap": [
+        86.73305431681021,
+        88.04260238461444
+      ],
+      "finite_count": [
+        84.12575626512628,
+        89.32520771332818
+      ],
+      "presets": {
+        "editorial": {
+          "score": 86.52470215452792,
+          "network_only_range": [
+            86.3750982943393,
+            86.66610897607356
+          ],
+          "rank_range": [
+            6,
+            6
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 80.66125273003598,
+          "network_only_range": [
+            80.52660925586622,
+            80.78851886942707
+          ],
+          "rank_range": [
+            5,
+            6
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "TRUUTComp_t30": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.4583333333333333,
+          "hl": 42.5,
+          "ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "hl_ci": [
+            38.15427835386114,
+            46.96481847452236
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 73,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 70,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 473
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.2916666666666665,
+          "hl": 47.5,
+          "ci": [
+            1.2843430891358076,
+            4.056578402525926
+          ],
+          "hl_ci": [
+            43.07010321792703,
+            51.96959572486747
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 73,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 62,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 53,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 475
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "hl": 43.333333333333336,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "hl_ci": [
+            38.97045347503179,
+            47.80207703908689
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 65,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 474
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.75,
+          "hl": 48.75,
+          "ci": [
+            2.3849870455207984,
+            5.8494433961774766
+          ],
+          "hl_ci": [
+            44.30603160967886,
+            53.21381786171838
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 63,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 60,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 59,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 463
+        }
+      },
+      "points": 76.15257931439731,
+      "points_range": [
+        71.89536338486323,
+        79.25499880378595
+      ],
+      "bootstrap": [
+        75.11073163497005,
+        77.19027005745737
+      ],
+      "finite_count": [
+        71.89536338486323,
+        79.25499880378595
+      ],
+      "presets": {
+        "editorial": {
+          "score": 78.49368574820684,
+          "network_only_range": [
+            78.26216404166745,
+            78.72428369110908
+          ],
+          "rank_range": [
+            10,
+            10
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 73.57719639942407,
+          "network_only_range": [
+            73.36882686353862,
+            73.78473454803608
+          ],
+          "rank_range": [
+            10,
+            10
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "TRUUTComp_t92": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.4583333333333333,
+          "hl": 18.333333333333332,
+          "ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "hl_ci": [
+            15.127760806398499,
+            22.041759135665178
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 100,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 99,
+              "below_cutoff_records": 2,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 475
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.7083333333333335,
+          "hl": 27.916666666666668,
+          "ci": [
+            1.5894597351338924,
+            4.578178599395424
+          ],
+          "hl_ci": [
+            24.09098015721605,
+            32.093027170802046
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 80,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "hl": 34.166666666666664,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "hl_ci": [
+            30.064518309206377,
+            38.52024166182546
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 71,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 475
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.5,
+          "hl": 37.916666666666664,
+          "ci": [
+            1.4357663033763206,
+            4.318513609719205
+          ],
+          "hl_ci": [
+            33.688324168326325,
+            42.33688738851376
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 75,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 76,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 73,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 469
+        }
+      },
+      "points": 84.65944872881977,
+      "points_range": [
+        80.62828327696104,
+        87.40073225163565
+      ],
+      "bootstrap": [
+        83.67280332702953,
+        85.59089185297296
+      ],
+      "finite_count": [
+        80.62828327696104,
+        87.40073225163565
+      ],
+      "presets": {
+        "editorial": {
+          "score": 82.37033386062934,
+          "network_only_range": [
+            82.15107932689818,
+            82.57732122155228
+          ],
+          "rank_range": [
+            7,
+            7
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 76.88478754295795,
+          "network_only_range": [
+            76.6874584625999,
+            77.07107616778859
+          ],
+          "rank_range": [
+            7,
+            7
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "UTCompv20__nn": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 83.125,
+          "ci": [
+            79.51437053574651,
+            86.20961847222637
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 14,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 18
+            },
+            {
+              "shots": 120,
+              "hits": 18,
+              "head_hits": 0,
+              "below_cutoff_records": 9,
+              "any_damage_events": 26
+            },
+            {
+              "shots": 120,
+              "hits": 24,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 25,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 26
+            }
+          ],
+          "below_cutoff_records": 15,
+          "any_damage_events": 95
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 84.16666666666667,
+          "hl": 95.0,
+          "ci": [
+            80.63127326027417,
+            87.15950785486764
+          ],
+          "hl_ci": [
+            92.66810675574659,
+            96.61731227395236
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 7,
+              "below_cutoff_records": 5,
+              "any_damage_events": 23
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 4,
+              "any_damage_events": 24
+            },
+            {
+              "shots": 120,
+              "hits": 17,
+              "head_hits": 3,
+              "below_cutoff_records": 4,
+              "any_damage_events": 21
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 8,
+              "below_cutoff_records": 2,
+              "any_damage_events": 22
+            }
+          ],
+          "below_cutoff_records": 15,
+          "any_damage_events": 90
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 81.04166666666667,
+          "ci": [
+            77.29383775947093,
+            84.296567034164
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 1,
+              "below_cutoff_records": 3,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 21,
+              "head_hits": 0,
+              "below_cutoff_records": 7,
+              "any_damage_events": 27
+            },
+            {
+              "shots": 120,
+              "hits": 26,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 31
+            },
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 27
+            }
+          ],
+          "below_cutoff_records": 20,
+          "any_damage_events": 110
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 81.875,
+          "hl": 95.20833333333333,
+          "ci": [
+            78.18003428613804,
+            85.06380419323206
+          ],
+          "hl_ci": [
+            92.9126323772962,
+            96.78614507383654
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 11,
+              "below_cutoff_records": 4,
+              "any_damage_events": 24
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 3,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 28,
+              "head_hits": 3,
+              "below_cutoff_records": 1,
+              "any_damage_events": 29
+            },
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 6,
+              "below_cutoff_records": 2,
+              "any_damage_events": 21
+            }
+          ],
+          "below_cutoff_records": 12,
+          "any_damage_events": 99
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 80.83333333333333,
+          "ci": [
+            77.07268892771627,
+            84.10435744448489
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 27,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 30
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 0,
+              "below_cutoff_records": 6,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 108
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 80.83333333333333,
+          "hl": 94.79166666666667,
+          "ci": [
+            77.07268892771627,
+            84.10435744448489
+          ],
+          "hl_ci": [
+            92.42446295143593,
+            96.44759765682926
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 4,
+              "below_cutoff_records": 6,
+              "any_damage_events": 29
+            },
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 8,
+              "below_cutoff_records": 2,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 8,
+              "below_cutoff_records": 1,
+              "any_damage_events": 23
+            },
+            {
+              "shots": 120,
+              "hits": 24,
+              "head_hits": 5,
+              "below_cutoff_records": 8,
+              "any_damage_events": 30
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 107
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 79.58333333333333,
+          "ci": [
+            75.74901058670767,
+            82.94788525689071
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 26
+            },
+            {
+              "shots": 120,
+              "hits": 29,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 28,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 22
+            }
+          ],
+          "below_cutoff_records": 20,
+          "any_damage_events": 116
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 58.541666666666664,
+          "hl": 78.95833333333333,
+          "ci": [
+            54.08354203578385,
+            62.86415324300161
+          ],
+          "hl_ci": [
+            75.08915928659468,
+            82.36766129270234
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 29,
+              "head_hits": 8,
+              "below_cutoff_records": 3,
+              "any_damage_events": 32
+            },
+            {
+              "shots": 120,
+              "hits": 31,
+              "head_hits": 6,
+              "below_cutoff_records": 3,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            }
+          ],
+          "below_cutoff_records": 11,
+          "any_damage_events": 210
+        }
+      },
+      "points": 0.0,
+      "points_range": [
+        0.0,
+        0.0
+      ],
+      "bootstrap": [
+        0.0,
+        0.0
+      ],
+      "finite_count": [
+        0.0,
+        0.0
+      ],
+      "presets": {
+        "editorial": {
+          "score": 66.78570550306296,
+          "network_only_range": [
+            66.78570550306296,
+            66.78570550306296
+          ],
+          "rank_range": [
+            12,
+            12
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 63.499655663071806,
+          "network_only_range": [
+            63.499655663071806,
+            63.499655663071806
+          ],
+          "rank_range": [
+            12,
+            12
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "WSUTComp_V34": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 17.5,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            14.362508415058667,
+            21.153577841269843
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 99,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 24.791666666666668,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            21.139009724991464,
+            28.84462128151976
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "hl": 27.083333333333332,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "hl_ci": [
+            23.301347992143235,
+            31.229225650139696
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 32.291666666666664,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            28.26340144845945,
+            36.601132729668265
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 77,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 76,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        }
+      },
+      "points": 87.80660324291145,
+      "points_range": [
+        84.4511077997006,
+        89.82224127427128
+      ],
+      "bootstrap": [
+        86.81729832050614,
+        88.80571945380342
+      ],
+      "finite_count": [
+        84.4511077997006,
+        89.82224127427128
+      ],
+      "presets": {
+        "editorial": {
+          "score": 87.63573149433726,
+          "network_only_range": [
+            87.41588595602498,
+            87.85775731897992
+          ],
+          "rank_range": [
+            3,
+            4
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 81.13017369646047,
+          "network_only_range": [
+            80.9323127119794,
+            81.32999693863887
+          ],
+          "rank_range": [
+            4,
+            4
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "UTCompv51__hr5": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 2,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 476
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 1.25,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 476
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 2,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "hl": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "hl_ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "hl": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "hl_ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        }
+      },
+      "points": 98.42833355569314,
+      "points_range": [
+        95.97048344675412,
+        99.37765766715486
+      ],
+      "bootstrap": [
+        98.17269345235732,
+        98.68397365902896
+      ],
+      "finite_count": [
+        95.97048344675412,
+        99.37765766715486
+      ],
+      "presets": {
+        "editorial": {
+          "score": 77.69552325420162,
+          "network_only_range": [
+            77.63871434234922,
+            77.75233216605402
+          ],
+          "rank_range": [
+            11,
+            11
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 69.56235317852415,
+          "network_only_range": [
+            69.51122515785698,
+            69.61348119919131
+          ],
+          "rank_range": [
+            11,
+            11
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "HexedNETv10": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.21231422505307856,
+          "ci": [
+            0.03748754633141434,
+            1.1927332262377959
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "hl": 17.62208067940552,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "hl_ci": [
+            14.447018017313201,
+            21.321036003227544
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 102,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 22.601279317697227,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            19.04739827379334,
+            26.600361990954944
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 21.535181236673775,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            18.054047604020774,
+            25.47883951927803
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 100,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 1.0615711252653928,
+          "hl": 28.450106157112526,
+          "ci": [
+            0.45426170553882256,
+            2.460731420589975
+          ],
+          "hl_ci": [
+            24.562557071436146,
+            32.68634445698933
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 466
+        }
+      },
+      "points": 89.22389081358332,
+      "points_range": [
+        86.04271294320066,
+        91.015912728919
+      ],
+      "bootstrap": [
+        88.47370566759861,
+        89.98816216113684
+      ],
+      "finite_count": [
+        86.04271294320066,
+        91.015912728919
+      ],
+      "presets": {
+        "editorial": {
+          "score": 87.44807428267035,
+          "network_only_range": [
+            87.28136647245152,
+            87.61791235990447
+          ],
+          "rank_range": [
+            3,
+            4
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 81.91162194082617,
+          "network_only_range": [
+            81.76158491162923,
+            82.06447621033686
+          ],
+          "rank_range": [
+            2,
+            3
+          ],
+          "first_share": 0.0
+        }
+      }
+    },
+    "TRUUTComp_t91": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.9583333333333335,
+          "hl": 19.791666666666668,
+          "ci": [
+            2.548489102447859,
+            6.099299760684207
+          ],
+          "hl_ci": [
+            16.473200704170267,
+            23.58982818792995
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 100,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 111
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 462
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.375,
+          "hl": 24.583333333333332,
+          "ci": [
+            2.879051542958262,
+            6.595454163041387
+          ],
+          "hl_ci": [
+            20.943126755183997,
+            28.62714582989343
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 84,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 111
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 460
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 6.041666666666667,
+          "hl": 31.875,
+          "ci": [
+            4.239186040939903,
+            8.542187036530075
+          ],
+          "hl_ci": [
+            27.864172033248195,
+            36.173645302011934
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 76,
+              "below_cutoff_records": 1,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 80,
+              "below_cutoff_records": 2,
+              "any_damage_events": 114
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 454
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 472
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.9583333333333335,
+          "hl": 32.083333333333336,
+          "ci": [
+            2.548489102447859,
+            6.099299760684207
+          ],
+          "hl_ci": [
+            28.063739672561443,
+            36.38743608413249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 83,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 83,
+              "below_cutoff_records": 1,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 464
+        }
+      },
+      "points": 84.57323708387304,
+      "points_range": [
+        80.35313731598066,
+        87.50482392718695
+      ],
+      "bootstrap": [
+        83.74920368348958,
+        85.42562033095112
+      ],
+      "finite_count": [
+        80.35313731598066,
+        87.50482392718695
+      ],
+      "presets": {
+        "editorial": {
+          "score": 80.31266190404435,
+          "network_only_range": [
+            80.1295433706258,
+            80.50208040339503
+          ],
+          "rank_range": [
+            8,
+            9
+          ],
+          "first_share": 0.0
+        },
+        "equal": {
+          "score": 75.13283677898795,
+          "network_only_range": [
+            74.96803009891126,
+            75.30331342840357
+          ],
+          "rank_range": [
+            8,
+            9
+          ],
+          "first_share": 0.0
+        }
+      }
+    }
+  }
+}
