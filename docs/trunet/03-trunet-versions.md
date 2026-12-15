@@ -4,7 +4,7 @@
 > **Historical snapshot (October 2026) — superseded, see live data at [therealunreal.net/netcode](https://therealunreal.net/netcode/).**
 > The netcode versions, bench version and numbers here are from October 2026 and no longer current. Kept as a record; quote current results only from the live data.
 
-Back to [overview](README.md). TRUnet is a patch set on top of WSUTComp (zenakuten): **V30** up to v7, **V34** from v8. "WSUTComp+" is our rebuild with telemetry only, same netcode. Live patch: `mod/patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch`. Each version was measured against WSUTComp+ in the same time slot.
+Back to [overview](README.md). TRUnet is a patch set on top of WSUTComp (zenakuten): **V30** up to v7, **V34** from v8. "WSUTComp+" is our rebuild with telemetry only, same netcode. See the [current V34 patch](../../mod/patches/wsutcomp/0002-trunet.patch). Each version was measured against WSUTComp+ in the same time slot.
 
 ---
 

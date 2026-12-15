@@ -9,6 +9,7 @@ Reading order
    Follow the client report through NewNet_ServerStartFire, then start with
    TRUIsHeadShot for the server decision. TRUEndShot clears the claim.
    TRUNearMiss handles body hits. The shot log records the outcome.
+   For fire state and stop retries, see WS_None and TRUServerStopFire.
 2. Classic Sniper and Shock
    Classic Sniper shares the head search and body tolerance. The body-report
    veto is specific to the Lightning Gun. Shock uses only body tolerance.
