@@ -70,6 +70,21 @@ class HitAttributionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CustomDamage"):
             analyze.result(self.path)
 
+    def test_unscorable_run_exits_cleanly_and_drops_the_stale_summary(self):
+        (self.path / "server.log").write_text("ScriptLog: NBHIT type=DamTypeSniperShot head=0\n" * 2)
+        (self.path / "result.json").write_text('{"unreg_pct": 0.0}\n')
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(analyze.cli(self.path), 2)
+        self.assertIn("invalid observation: 2 LG hits exceed 1", err.getvalue())
+        self.assertFalse((self.path / "result.json").exists())
+
+    def test_scorable_run_writes_the_summary(self):
+        (self.path / "server.log").write_text("ScriptLog: NBHIT type=DamTypeSniperShot head=0\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(analyze.cli(self.path), 0)
+        self.assertEqual(json.loads((self.path / "result.json").read_text())["hits"], 1)
+
     def test_calibration_builds_share_the_lg_attribution_check(self):
         for version in range(1, 8):
             (self.path / "run.txt").write_text(f"pb=TRUNetBench_cal{version} weapon=lg\n")

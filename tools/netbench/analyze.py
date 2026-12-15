@@ -350,6 +350,19 @@ def main(d):
         print("target physics at client shots:", dict(ph))
 
 
+def cli(d):
+    """Print the report and write result.json. A run that cannot be scored keeps no summary."""
+    out = Path(d) / "result.json"
+    try:
+        main(d)
+        summary = result(d)
+    except InvalidObservation as exc:
+        out.unlink(missing_ok=True)   # a summary from an earlier analysis would look current
+        print(f"invalid observation: {exc}", file=sys.stderr)
+        return 2
+    out.write_text(json.dumps(summary) + "\n")
+    return 0
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
-    (Path(sys.argv[1]) / "result.json").write_text(json.dumps(result(sys.argv[1])) + "\n")
+    sys.exit(cli(sys.argv[1]))
