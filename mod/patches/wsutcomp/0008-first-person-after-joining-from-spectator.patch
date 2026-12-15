@@ -1,0 +1,34 @@
+diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
+index f903b44..625b9c9 100644
+--- a/Classes/BS_xPlayer.uc
++++ b/Classes/BS_xPlayer.uc
+@@ -3995,6 +3995,29 @@ function Possess(Pawn aPawn)
+ {
+     bDodgedThisFall = false;
+     super.Possess(aPawn);
++    ForceFirstPersonIfNotAllowed();
++}
++
++// A spectator may watch in 3p (BehindView allows bOnlySpectator), and the client can keep
++// bBehindView when it joins the match: PlayerController.BecomeActivePlayer and ServerViewSelf
++// clear it only on the server, the client's ClientRestart (which would reset it from
++// Pawn.PointOfView) is ignored while the client is still in state Spectating, and
++// ClientAdjustPosition only clears it while the view target is the controller or a dead pawn.
++// When the watched pawn is gone (round / match restart) PlayerCalcView moves the view target
++// to the new own pawn with bBehindView still set. The player then plays in 3p on a server that
++// does not allow it, and BehindView refuses to switch back. So tell the client on every
++// possession of an on-foot pawn where 3p is not allowed for them.
++function ForceFirstPersonIfNotAllowed()
++{
++    if (Role < ROLE_Authority || Pawn == None || Vehicle(Pawn) != None || Level.Game == None
++        || Level.Game.bAllowBehindView || PlayerReplicationInfo == None
++        || PlayerReplicationInfo.bOnlySpectator || PlayerReplicationInfo.bAdmin || IsA('Admin'))
++        return;
++
++    bBehindView = false;
++    if (UTComp_xPawn(Pawn) != None)
++        UTComp_xPawn(Pawn).bBehindViewActive = false;
++    ClientSetBehindView(false);
+ }
+ 
+ function ClientRestart(Pawn NewPawn)
