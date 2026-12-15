@@ -47,12 +47,12 @@ def launch(root):
     run_waves(root, list(design()), wide=False)
 
 
-def run_waves(root, plan, *, wide):
+def run_waves(root, plan, *, wide, prefix=None):
     import fcntl
 
     root = root.resolve()
     if root.parent != Path.home() / "netbench-reviews" or not root.name.startswith(
-        "wide." if wide else "repeat."
+        prefix or ("wide." if wide else "repeat.")
     ):
         raise ValueError("use a dedicated review directory")
     os.umask(0o077)
