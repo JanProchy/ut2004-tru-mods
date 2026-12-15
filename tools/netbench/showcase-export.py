@@ -602,10 +602,10 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
           "",
           "- Scripted players shoot scripted targets on a real UT2004 server (dedicated server + real game clients, bots move the pawns), the same way on every netcode.",
           "- Ghost hits use scripted misses 2–30 UU past the target. Their frequency depends on this synthetic distribution.",
-          "- Each high-ping body or head profile uses one connection per netcode. Shot intervals omit between-connection variability.",
+          "- Network combines eight body and head profiles, each measured on one connection per netcode. Shot intervals omit variation between connections.",
           "- The shooter's client logs what it saw (hits, damage, headshots), the server logs what it dealt. The difference: unregs, dropped headshots, ghost hits.",
           "- Network conditions are emulated with Linux netem on the shooter's (and sometimes the target's) link: clean (~17 ms), 25±8 ms with 0.5 % loss, 30±15 ms pareto with 1 % loss.",
-          f"- Same test for everyone: game scenarios and game seeds match across netcodes. Network profiles match but jitter and loss draws vary independently (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
+          f"- Same test for everyone: game scenarios and game seeds match across netcodes. Actual target movement can differ, including long stationary stretches. Network profiles match but jitter and loss draws vary independently (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
           "- Lag test: Lightning Gun with ping, jitter, packet loss and dodging. Ranked by a score (below).",
           "- Weapons: every weapon and fire mode, plus knockback, shield angle, combos and translocator. Per test: best / behind by the 95 % ranges, no score.",
           "- The lag test and the weapons use unmodified, honest clients. A lying client is tested separately (Client trust: fake headshot, fake hit beside / above the target, wallbang through a wall; see \"Client trust\" below) and is part of the score.",
@@ -715,7 +715,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     data = {
         "schema_version": SCHEMA_VERSION,
         "about": "UT2004 Netcode Benchmark results, the data of " + PAGE_URL + " (netbench.md: the same as text). "
-                 "Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
+                 "Each scored Network profile uses one connection per netcode. Shot ranges omit variation between connections. Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
                  "lean-best / lean-worst = best / worst value within noise. The score is editorial (scoring.weights_editorial): "
                  "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, sensitivity ranges overlap); "
                  "'incomplete' = a weighted metric is missing, so the netcode is not ranked in that preset: its score, score_range95 and place are null, "

@@ -29,7 +29,8 @@ bash tools/netbench/matrix.sh 300                            # all scenarios fro
 
 - `run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock> <seconds> ["netem"] [seed] [tick] [map]`; `WEAPON=<id>` picks the weapon profile (default `lg`).
 - Output: `~/netbench-results/<ts>-<label>/` (`client.log`, `server.log`, `result.txt`, `result.json`, `run.txt`, `netem.txt`, `client-net.txt` with the client's interface byte counters).
-- Re-analyze a run: `python3 -I tools/netbench/analyze.py <dir>`.
+- Audit the current standard suite with `python3 -I tools/netbench/replay.py ~/netbench-results`. It reads logs without rewriting results, reports field paths in JSON and exits nonzero on any difference or missing row. Compare `selection_vs_disk` (the selected summary versus its saved result) separately from `disk_vs_replay` (the saved result versus current analysis). A new field can explain a difference without changing the measurement.
+- `python3 -I tools/netbench/analyze.py <dir>` **overwrites** that directory's result. Recompute on a staging copy and review the differences before promoting data.
 - `NB_NO_FEED=1 bash tools/netbench/matrix.sh …` keeps a test set local: `status.json` is written to the set dir but not pushed to netcup, so the set does not appear in ut-admin.
 - Stop bench server: `ssh ut2004 'sudo bash /tmp/netbench/server-bench.sh stop'`.
 
@@ -54,7 +55,7 @@ python3 -I tools/netbench/export.py compare --anchor stock ~/netbench-results/se
 python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/netbench-results   # --bench TRUNetBench_t21, --dry
 ```
 
-`--latest` keeps only the newest run of each label, so a re-run after a bench fix replaces the earlier run. After a `wmetrics.py` change, re-run `analyze.py` on the runs first; `result.json` holds the computed metrics.
+`--latest` keeps only the newest run of each label, so a re-run after a bench fix replaces the earlier run. After a `wmetrics.py` change, replay the archive and run `analyze.py` on staged copies first, since `result.json` holds the computed metrics.
 
 ## Standard suite (published results)
 
@@ -140,3 +141,66 @@ For Fleet and Network reruns, use ut-admin scenario sets named `review-fleet-YYY
 For a deliberately offline test without admin visibility, first ensure the normal queue runner is inactive and no bench jobs are running. From the same checkout use `bash tools/netbench/run-staged.sh ~/netbench-staged fleet` (or `network`, `pilot`, `core`, `weapons`). The launcher checks plan hashes, reserves a separate output directory, sets `NB_NO_FEED=1` and runs the four parts. Never run two batches concurrently. Keep the normal runner inactive until the batch finishes.
 
 `check-staged.py` checks planned joins, recorded network seeds and the installed v20 cap. Movement requires a nonnegative snap count and at least 60 seconds of observation. Weapon trials require client and server shots and a reported outcome for the selected weapon and aim. It flags average server tick drift above 5% for review, then writes per-join `results-<batch>/joins.csv`. A partial CSV can accompany a nonzero exit. Inspect failures before interpreting results. Recheck with `python3 -I tools/netbench/check-staged.py ~/netbench-staged fleet`. Publication and promotion are separate decisions. No staged run replaces a public row.
+
+### Timing pilot
+
+The dated `review-timing-YYYYMMDD` set uses two parts on instances 2 and 3. Both run Stock, TRUnet v12, TRUnet v13 and UTComp v20 with both original 100 ms network draws, twice per draw. Each directional seed is fixed. Packet timing can still vary. Generate the parts from `timing.design()` in order, retaining the fields in `runner.FIELDS` and converting empty movement to null for the admin API. The runner compares the serialized rows with the design before launch. The package pins in `timing.sha256` apply to this study only. Use existing bench ports and dedicated client directories. The timing path skips firewall and shared redirect updates. Deploy the admin review exclusion before using the live feed.
+
+Validate with `python3 -I tools/netbench/timing.py ~/netbench-reviews/<job-id>`. A complete design produces one CSV row per connection. The validator checks package evidence, all four shaped directions, the game seed and settings, observed rates, shot continuity and the result recomputed from logs. A missing join or unexplained mismatch stops the export. Keep the failed records for inspection.
+
+Early and late windows are the first and last 30 server shot events. Excess is the median of each event's rewind estimate minus reported ping. Elapsed shift compares the change in median server-minus-client event time between windows, pairing events in order. Absolute clocks can have different origins. This diagnostic assumes one event per shot. It cannot separate server scheduling delays from clock drift. The 350 ms columns use TRUnet's default history length as a reference. Blank timing values mean the package lacks this telemetry. Keep this study separate from scoring.
+
+### Reviewing motion and hit counts
+
+Run `python3 -I tools/netbench/movement_audit.py ~/netbench-results` to print per-connection CSV for standard t19 body, head and deliberate miss runs with a second client. The shooter logs target speed at shot time. The target samples its own horizontal speed less frequently. A value of zero means the logged integer speed is zero. A missing sample is unknown.
+
+The exploratory flag marks runs with zero target speed on at least half the shots. This threshold was chosen after observing idle targets. It does not filter the ranking or establish why motion stopped. Inspect both views before attributing differences to netcode. Keep every attempt and predefine movement criteria before collecting a replacement suite.
+
+For t19 Lightning Gun profiles the analyzer counts the two observed Lightning Gun damage classes. It reports unrelated rocket events separately. Unknown damage classes and more accepted hits than recorded client shots require investigation. Do not repair those runs by clamping the count or overwriting the original logs.
+
+### Isolated movement and timing calibration
+
+This diagnostic uses the pinned TRUUTComp_v16 package on DM-Rankin. It never feeds the scoring suite. The first experimental build (`TRUNetBench_cal1`) compared tracking the shooter (`NBProbe=1`) with fixed yaw (`2`). The first lane correction (`TRUNetBench_cal2`) used forward input and failed the depth check. The steering experiment (`TRUNetBench_cal3`) still allowed a jump during a dodge. Starting with `TRUNetBench_cal4`, the target in the third mode steers with yaw and strafe input alone, turns earlier, limits outward dodge and jump starts, and issues jumps only while walking. These changes alter the movement distribution. Keep every attempt and analyze these builds separately from t19. The binary pins identify the actual test builds. Recompiling under the same name does not guarantee byte identity.
+
+The body-only validation build is `TRUNetBench_cal6`. In mode 3, the shooter measures strafe and depth from the server spawn point along fixed map axes. Aim still tracks the target. A held forward/back input corrects depth past 40 units, releases inside 10 units or on a strafe release, and waits half a real second before re-engaging. The existing 450-unit leash stays active. The shooter avoids starting an outward dodge beyond 35 units. These changes first appeared in cal5.
+
+Cal6 opens a 240-game-second input window at the first eligible press. A moving trial must first reach 100 units/s horizontally. After opening, pauses are part of the workload. The process runs for 240 wall seconds at the current 1.10 game speed. It stays connected for at least two game seconds after the cutoff to let pending events finish. Missing or inconsistent window evidence fails verification.
+
+On the isolated benchmark host, with all four instances reserved and idle, run one connection per instance using the same new block label. Each invocation uses the instance's own client tree and stops its benchmark service on exit. The two profiles each include maximum-rate and paced input. A paced press requires at least two game seconds since the previous press and still waits for readiness and aim.
+
+```bash
+for instance in 1 2 3 4; do
+    bash calibrate.sh "$instance" example
+done
+python3 -I calibration.py --validate "$HOME"/netbench-reviews/calibration-example/20*
+```
+
+Without `--validate`, pass individual result directories to inspect controls. The verifier checks package evidence, applied network settings, replay, client shot order, fresh server reports and trace coverage. It prints a review column for each complete connection. Validation additionally requires all four planned conditions and exits nonzero on any review flag. Never substitute repeated attempts for failed ones.
+
+- `NBINPUT` samples target input intent, yaw, offsets, horizontal speed and a short wall trace. An intended direction may include the release portion of a dodge. The trace is a proximity check.
+- `NBLANE` samples authoritative displacement from the spawn point about every 0.1 game seconds. Motion checks use the interval from first to last server execution. Target-side summaries include warmup.
+- `NBPRESS` records each press, including retries during initial selection. `NBCLOCK` reads the existing server-side TRULastReport timestamp. Pair it with a fresh `TRUNET shot` execution. Clock shifts compare medians of the first and last 20 events. The client and server clocks have different origins. Receipt shift includes network variation. The execution timestamp has 10 ms resolution.
+
+- `NBSLANE` records server shooter displacement, horizontal speed, uninterrupted hidden time, leash and reset count. Cal5 and cal6 mode 3 require no resets across the entire connection and a measured radius below 400 units during measurement. Visibility interruptions must stay below one game second. Moving trials require median horizontal speed of at least 300 units/s, no more than 20% nearly still intervals, no continuous still period of one second or more and nonzero horizontal speed at 75% or more of client events. Stationary controls stay within five units.
+- `NBWINDOW` records the opening time, cutoff and shooter speed. `NBDRAIN` records the final count once at least two game seconds have elapsed after cutoff. The verifier still requires each client event to have a fresh matching server report.
+
+### Independent repeatability study
+
+`repeatability.py` runs the pinned cal6 moving profile in four waves. Each package (TRUnet v12, TRUnet v13, UTComp v20 and Stock) uses all four instances. Each of two seed sets is shared across packages and repeated on a different instance. This is a paced, unscored DM-Rankin diagnostic. One connection uses a 240-game-second input window with the usual movement and drain checks. All four instances must be idle and reserved for the study.
+
+```bash
+root=$(mktemp -d "$HOME/netbench-reviews/repeat.XXXXXXXX")
+python3 -I repeatability.py --launch "$root"
+python3 -I repeatability.py "$root"
+python3 -I repeatability.py --pairs "$root"
+```
+
+The launch writes the plan once, locks all four calibration slots and refuses to reuse a results directory. The two read-only reports return nonzero for invalid connections or flagged pairs. Each pair compares the same package and seed set. A gap above 10 percentage points in registration, two events in volume or five percentage points in either nearly still fraction triggers review. These are exploratory thresholds. A clean pair cannot establish equivalence.
+
+The Stock launch pins the inert package on disk and verifies the absence of a netcode mutator in its URL. UTComp v20 also pins the server settings file. Stock and v20 use numbered server observations (`NBSSHOT`) and damage evidence. They lack TRUnet's receipt timestamps, so server wait fields are blank. The same-time hit count is an extra check on damage attribution. Two seconds is the minimum press interval. Aim and readiness can extend it.
+
+### Full-lineup validation
+
+The isolated cal7 package extends cal6 mode 3 to head aim. Run `python3 -I wide.py` to print the 104-row plan. On the isolated host with four idle reserved instances, create a new directory with `mktemp -d "$HOME/netbench-reviews/wide.XXXXXXXX"` and pass that path to `python3 -I wide.py --launch`. The launcher pins packages, companion dependencies and variant files, disables the feed and preserves every connection. It takes about two hours.
+
+Use `python3 -I wide.py --audit <directory>` and `python3 -I wide.py --pairs <directory>` for read-only CSV output. Both exit nonzero if any pair needs review. Head rates use all head-aim attempts as the denominator. The head difference limit is ten percentage points in addition to the prior repeatability checks. The secondary sensitivity column counts distinct server event timestamps with any matching damage, including records below the primary 50-point cutoff. It does not affect the review flags.
