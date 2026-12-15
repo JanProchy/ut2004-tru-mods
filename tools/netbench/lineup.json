@@ -35,8 +35,8 @@
       "author": "morte^",
       "version": "v14 (TRUUTComp_v18, on WSUTComp V34)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
-      "tag": "The Real Unreal's netcode, built on WSUTComp: server rewind, adaptive head tolerance & tight body tolerance",
-      "desc": "TRUnet checks each hit claim separately and requires a fresh client report for headshots. Built on WSUTComp V34: adaptive headshot tolerance across the ±time window (1.45× head radius grounded, 1.90× airborne/dodging on LG & Classic Sniper), tight line-of-sight body near-miss tolerance (2 UU grounded, 4 UU airborne on LG, Classic Sniper, Shock primary) gated on hits the shooter's client saw, and immediate touch on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket).",
+      "tag": "The Real Unreal’s take on WSUTComp V34. The goal is to make headshots match what you saw.",
+      "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air.",
       "was": "TRUUTComp_v16",
       "was_version": "v12",
       "pros": [

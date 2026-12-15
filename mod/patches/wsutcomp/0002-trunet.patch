@@ -1,0 +1,1364 @@
+TRUnet on WSUTComp V34 (90597b296288b10123a63e451c4790cbcf5ab500)
+
+Apply this file once to upstream. It contains the complete netcode change.
+The menu, settings and scoreboard patches are independent.
+
+Reading order
+
+1. Lightning Gun (NewNet_SniperRifle and NewNet_SniperFire)
+   Follow the client report through NewNet_ServerStartFire, then start with
+   TRUIsHeadShot for the server decision. TRUEndShot clears the claim.
+   TRUNearMiss handles body hits. The shot log records the outcome.
+2. Classic Sniper and Shock
+   Classic Sniper shares the head search and body tolerance. The body-report
+   veto is specific to the Lightning Gun. Shock uses only body tolerance.
+3. Link, Bio, Flak and Rocket
+   These changes resolve contact with a rewound pawn during projectile catch-up.
+
+diff --git a/Classes/NewNet_SniperRifle.uc b/Classes/NewNet_SniperRifle.uc
+index 9b50af1..60982cf 100644
+--- a/Classes/NewNet_SniperRifle.uc
++++ b/Classes/NewNet_SniperRifle.uc
+@@ -24,11 +24,31 @@ var float lastDT;
+ var bool bNewNetDelayed;
+ var byte DelayedMode;
+ var float DelayStamp;
++// Retry the stop after release in case the server missed the first request.
++var int TRUStopResends;       // client: resends left
++var float TRUStopResendAt;    // client: when the next resend is due
++var float TRULastReport;      // server: Level.TimeSeconds of the last client shot report
++// Server diagnostics for the start and stop sequence.
++var float TRUDiagStopT;       // last original stop from the client (the engine's ServerStopFire, not a resend)
++var int TRUDiagStops;         // original stops since the last client shot report
++var string TRUDiagStopState;  // fire mode state when the last original stop arrived
++var float TRUDiagResendT;     // last resent stop (TRUServerStopFire)
++var int TRUDiagResends;       // resent stops since the last client shot report
++var string TRUDiagResendState1; // fire mode state when the first resent stop since the report arrived
++var string TRUDiagResendState; // fire mode state when the last resent stop arrived
++var bool bTRUInResend;        // inside TRUServerStopFire
++var bool bTRUWaitLogged;      // the waiting engine-delayed start was logged
++// Wait for ClientWeaponSet before starting primary fire. In WS_None the engine
++// can miss the stop event. Check button release on the client and the age of
++// the last reported shot on the server.
++var float TRUFireUpSince;     // client: when primary fire was first seen running with the fire button up (0 = not)
++var bool bTRUNewNetFire;      // server: the running primary fire was started by a NewNet report, not a classic ServerStartFire
++var float TRULastFreshShot;   // server: Level.TimeSeconds of the last shot fired from a client report (may wait after the report)
+ 
+ replication
+ {
+     reliable if(Role < Role_Authority)
+-        NewNet_ServerStartFire;
++        NewNet_ServerStartFire, TRUServerStopFire;
+     unreliable if(bDemoRecording)
+         SpawnLGEffect;
+ }
+@@ -46,6 +66,7 @@ function ClearClientAim()
+     bNewNetDelayed = false;
+     NewNet_SniperFire(FireMode[0]).bUseReplicatedInfo = false;
+     NewNet_SniperFire(FireMode[0]).bUseReplicatedRot = false;
++    NewNet_SniperFire(FireMode[0]).TRUEndShot();
+ }
+ 
+ // A weapon that changes hands must not fire its new owner's first shot from what
+@@ -53,7 +74,16 @@ function ClearClientAim()
+ simulated function BringUp(optional Weapon PrevWeapon)
+ {
+     if(Role == ROLE_Authority)
++    {
++        if (FireMode[0].bIsFiring || FireMode[0].bServerDelayStartFire || FireMode[0].bServerDelayStopFire)
++            TRUDiag("bringup", " prev="$TRUClassName(PrevWeapon));
++        bTRUWaitLogged = false;
+         ClearClientAim();
++    }
++    // BringUp clears the fire flags without telling the server. A client that was firing (for
++    // example while the engine repairs a WS_None weapon) sends the stop, so the server's loop does not run on.
++    else if (FireMode[0] != None && FireMode[0].bIsFiring)
++        TRUServerStopFire(0);
+     Super.BringUp(PrevWeapon);
+ }
+ 
+@@ -62,7 +92,22 @@ simulated function BringUp(optional Weapon PrevWeapon)
+ // grows by the time it waited, so it still goes back to when the client fired.
+ function ServerStartFire(byte Mode)
+ {
++    local bool bNN;
++
++    bNN = bNewNetDelayed;
+     Super.ServerStartFire(Mode);
++    // Log an engine-delayed start that does not go through on its first try, logged once
++    if (Mode == 0 && FireMode[0].bServerDelayStartFire)
++    {
++        if (!bTRUWaitLogged)
++            TRUDiag("sstart-wait", " nn="$int(bNN));
++        bTRUWaitLogged = true;
++    }
++    else if (Mode == 0)
++        bTRUWaitLogged = false;
++    // a classic start (the client has NewNet off) has no reports, so the stop guard leaves it alone
++    if (Mode == 0 && !bNN)
++        bTRUNewNetFire = false;
+ 
+     if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
+     {
+@@ -97,6 +142,9 @@ simulated function ClientStartFire(int mode)
+     }
+     else
+     {
++        // no primary fire before ClientWeaponSet has set the weapon up (see TRUFireUpSince)
++        if (mode == 0 && (ClientState == WS_None || Instigator == None))
++            return;
+         if(BS_xPlayer(Level.GetLocalPlayerController()).UseNewNet())
+             NewNet_ClientStartFire(mode);
+         else
+@@ -115,6 +163,7 @@ simulated function NewNet_ClientStartFire(int mode)
+     local actor A;
+     local vector HN,HL;
+     local BS_xPlayer bsp;
++    local bool bH;
+ 
+     if ( Pawn(Owner).Controller.IsInState('GameEnded') || Pawn(Owner).Controller.IsInState('RoundEnded') )
+         return;
+@@ -149,8 +198,11 @@ simulated function NewNet_ClientStartFire(int mode)
+             {
+                 b=true;
+             }
++            // also tell the server whether this client saw a headshot (HN is the hit location here)
++            if(b && TRUClientHeadShot(Pawn(A), HN, Normal(HN - Start)))
++                bH=true;
+ 
+-            NewNet_ServerStartFire(Mode, stamp, T.dt, R, V,b,A);
++            NewNet_ServerStartFire(Mode, stamp, T.dt, R, V,b,A,bH);
+         }
+     }
+     else
+@@ -159,6 +211,32 @@ simulated function NewNet_ClientStartFire(int mode)
+     }
+ }
+ 
++// Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns. Same math here,
++// using the bones of the animation the client is showing.
++simulated function bool TRUClientHeadShot(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    if (P == None || P.HeadBone == '')
++        return false;
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff) < P.HeadRadius * P.HeadScale;
++}
++
+ simulated function bool AltReadyToFire(int Mode)
+ {
+     local int alt;
+@@ -188,10 +266,12 @@ simulated function bool AltReadyToFire(int Mode)
+ 	return true;
+ }
+ 
+-function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional actor A)
++function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional actor A, optional bool bBelievesHead)
+ {
+ 	if ( (Instigator != None) && (Instigator.Weapon != self) )
+ 	{
++		if (Mode == 0)
++			TRUDiag("mismatch", " me="$TRUClassName(self));
+ 		if ( Instigator.Weapon == None )
+ 			Instigator.ServerChangedWeapon(None,self);
+ 		else
+@@ -216,8 +296,21 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     {
+         newNet_sniperFire(FireMode[Mode]).bBelievesHit=false;
+     }
++    NewNet_SniperFire(FireMode[Mode]).bBelievesHead = bBelievesHit && bBelievesHead;
++    NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
+     NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
+     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;
++    NewNet_SniperFire(FireMode[Mode]).bFreshReport = true;
++    TRULastReport = Level.TimeSeconds;
++    if (Mode == 0)
++    {
++        bTRUNewNetFire = true;
++        TRUDiagStops = 0;
++        TRUDiagStopState = "";
++        TRUDiagResends = 0;
++        TRUDiagResendState1 = "";
++        TRUDiagResendState = "";
++    }
+ 
+     // Saved before the refire test, so a shot the server holds back keeps them too.
+     // The aim is always the client's; its eye position only when it is believable.
+@@ -229,6 +322,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     NewNet_SniperFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
+     NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_SniperFire(FireMode[Mode]).SavedVec);
+     NewNet_SniperFire(FireMode[Mode]).bUseReplicatedRot=true;
++    NewNet_SniperFire(FireMode[Mode]).ShotClErr = ShotEyeErr(NewNet_SniperFire(FireMode[Mode]).SavedVec);
+ 
+     if ( (FireMode[Mode].NextFireTime <= Level.TimeSeconds + FireMode[Mode].PreFireTime)
+ 		&& StartFire(Mode) )
+@@ -247,20 +341,187 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
+     else if ( FireMode[Mode].AllowFire() )
+     {
+         FireMode[Mode].bServerDelayStartFire = true;
++        if (Mode == 0)
++            bTRUWaitLogged = false;
+         bNewNetDelayed = true;
+         DelayedMode = Mode;
+         DelayStamp = M.ClientTimeStamp;
+ 	}
+ 	else
+ 	{
++		if (Mode == 0)
++			TRUDiag("reject");
+ 		ClearClientAim();
+ 		ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));
+ 	}
+ }
+ 
++// Shot telemetry: squared distance between the eye position the client sent and the server's
++function float ShotEyeErr(vector V)
++{
++    local vector D;
++
++    if(Pawn(Owner) == None)
++        return -1;
++    D = V - (Pawn(Owner).Location + Pawn(Owner).EyePosition());
++    return D dot D;
++}
++
+ simulated function Weapontick(float deltatime)
+ {
+    lastDT = deltatime;
++
++   // resend the stop while this client is not firing (see TRUStopResends)
++   if (Role < ROLE_Authority && TRUStopResends > 0 && Level.TimeSeconds >= TRUStopResendAt)
++   {
++       if (FireMode[0].bIsFiring)
++           TRUStopResends = 0;
++       else
++       {
++           TRUStopResends--;
++           TRUStopResendAt = Level.TimeSeconds + 0.7;
++           TRUServerStopFire(0);
++       }
++   }
++
++   // primary fire still running here with the fire button up for 0.25 s is one the engine did not stop
++   if (Role < ROLE_Authority && Instigator != None && PlayerController(Instigator.Controller) != None)
++   {
++       if (FireMode[0].bIsFiring && PlayerController(Instigator.Controller).bFire == 0)
++       {
++           if (TRUFireUpSince == 0)
++               TRUFireUpSince = Level.TimeSeconds;
++           else if (Level.TimeSeconds - TRUFireUpSince > 0.25)
++           {
++               TRUFireUpSince = 0;
++               Log("TRUNET client stopfix cs="$ClientState);
++               ClientStopFire(0);
++           }
++       }
++       else
++           TRUFireUpSince = 0;
++   }
++}
++
++// Called on the server for a refire that has no client report of its own (NewNet_SniperFire.ModeDoFire).
++// A client holding fire reports every shot, so a NewNet fire loop without a report for 1.5 refire intervals is one
++// the client no longer runs: stop it and skip the shot. Counted from the later of the last report and the last
++// reported shot, since an engine-delayed start fires a report after it arrived. Bots, listen hosts and classic
++// starts are left alone.
++function bool TRUStopUnreported()
++{
++    local float Since;
++
++    if (!bTRUNewNetFire || Instigator == None || PlayerController(Instigator.Controller) == None || Instigator.IsLocallyControlled())
++        return false;
++    Since = FMax(TRULastReport, TRULastFreshShot);
++    if (Level.TimeSeconds - Since < 1.5 * FireMode[0].FireRate)
++        return false;
++    if (Instigator.PlayerReplicationInfo != None)
++        Log("TRUNET stopguard pid="$Instigator.PlayerReplicationInfo.PlayerID$" held="$int(1000 * (Level.TimeSeconds - Since))
++            $" lstop="$TRUAgo(TRUDiagStopT)$" nr="$TRUDiagResends$" name="$Instigator.PlayerReplicationInfo.PlayerName);
++    bTRUNewNetFire = false;
++    StopFire(0);
++    ClearClientAim();
++    return true;
++}
++
++simulated event ClientStopFire(int Mode)
++{
++    Super.ClientStopFire(Mode);
++    if (Role < ROLE_Authority && Mode == 0)
++    {
++        TRUStopResends = 2;
++        TRUStopResendAt = Level.TimeSeconds + 0.3;
++    }
++}
++
++// Log the client's original stops (not the resends), with the fire state they found
++function ServerStopFire(byte Mode)
++{
++    if (Mode == 0 && !bTRUInResend)
++    {
++        TRUDiagStopT = Level.TimeSeconds;
++        TRUDiagStops++;
++        TRUDiagStopState = TRUFireState();
++    }
++    Super.ServerStopFire(Mode);
++}
++
++function string TRUClassName(Object O)
++{
++    if (O == None)
++        return "None";
++    return string(O.Class.Name);
++}
++
++// Primary fire state: firing / engine-delayed start / engine-delayed stop / ms to the next allowed shot (signed) /
++// ms since the last start. On a shot line it is sampled before the refire timer advances, so the fourth value is
++// then about zero or negative.
++function string TRUFireState()
++{
++    local WeaponFire F;
++
++    F = FireMode[0];
++    return int(F.bIsFiring)$"/"$int(F.bServerDelayStartFire)$"/"$int(F.bServerDelayStopFire)
++        $"/"$int(1000 * (F.NextFireTime - Level.TimeSeconds))$"/"$int(1000 * (Level.TimeSeconds - F.ServerStartFireTime));
++}
++
++// Appended to the shot line of every shot without its own client report (NewNet_SniperFire.TelLog): ms since the
++// last report, the last original stop and the last resent stop (-1 = none); since the report: original stops (ns)
++// with the state the last one found (sst), resends (nr) with the state the first and the last one found (rs1, rs2);
++// and the state now. nr=0 means no resend arrived since the report (never sent, cancelled, or still on its way).
++function string TRUDiagShot()
++{
++    local string PW;
++
++    PW = "-";
++    if (Instigator != None)
++        PW = TRUClassName(Instigator.PendingWeapon);
++    return " lrep="$TRUAgo(TRULastReport)$" lstop="$TRUAgo(TRUDiagStopT)$" ns="$TRUDiagStops$" sst="$TRUDiagStopState
++        $" lres="$TRUAgo(TRUDiagResendT)$" nr="$TRUDiagResends$" rs1="$TRUDiagResendState1$" rs2="$TRUDiagResendState
++        $" st="$TRUFireState()$" cs="$ClientState$" pw="$PW;
++}
++
++function int TRUAgo(float T)
++{
++    if (T <= 0)
++        return -1;
++    return int(1000 * (Level.TimeSeconds - T));
++}
++
++// one line for a rare server-side event of the primary fire (weapon switch race, rejected start, delayed start that
++// keeps waiting, bring-up while firing), with the fire state before it
++function TRUDiag(string Ev, optional string Extra)
++{
++    if (Instigator == None || Instigator.PlayerReplicationInfo == None)
++        return;
++    Log("TRUNET firediag ev="$Ev$" t="$Level.TimeSeconds$" pid="$Instigator.PlayerReplicationInfo.PlayerID
++        $" st="$TRUFireState()$" cs="$ClientState$" w="$TRUClassName(Instigator.Weapon)$" pw="$TRUClassName(Instigator.PendingWeapon)
++        $Extra$" name="$Instigator.PlayerReplicationInfo.PlayerName);
++}
++
++// The client's resent stop. Sent only while the client is not primary-firing (WeaponTick cancels the resends the
++// moment it is, so a zoom or a rejected click leaves them running), and before any later start (reliable, in order),
++// so a fire loop still running here is a stuck one.
++function TRUServerStopFire(byte Mode)
++{
++    local bool bStuck;
++
++    if (Mode != 0)
++        return;
++    TRUDiagResendT = Level.TimeSeconds;
++    TRUDiagResends++;
++    TRUDiagResendState = TRUFireState();
++    if (TRUDiagResends == 1)
++        TRUDiagResendState1 = TRUDiagResendState;
++    bStuck = FireMode[0].bIsFiring && !FireMode[0].bServerDelayStartFire && FireMode[0].ServerStartFireTime != Level.TimeSeconds;
++    bTRUInResend = true;
++    ServerStopFire(0);
++    bTRUInResend = false;
++    if (bStuck && Instigator != None && Instigator.PlayerReplicationInfo != None)
++        Log("TRUNET stopfix pid="$Instigator.PlayerReplicationInfo.PlayerID$" held="$int(1000 * (Level.TimeSeconds - TRULastReport))
++            $" name="$Instigator.PlayerReplicationInfo.PlayerName);
+ }
+ 
+ //// client & server ////
+diff --git a/Classes/NewNet_SniperFire.uc b/Classes/NewNet_SniperFire.uc
+index ef3dcc5..918b113 100644
+--- a/Classes/NewNet_SniperFire.uc
++++ b/Classes/NewNet_SniperFire.uc
+@@ -20,8 +20,41 @@ var Actor BelievedHitActor;
+ var vector BelievedHitLocation;
+ var float averdt;
+ var bool bFirstGo;
++
++// Shot telemetry: one TRUNET line in the server log per enhanced-netcode LG shot
++var bool bBelievesHead;   // client saw a headshot
++var float ShotClErr;      // squared distance between client and server eye position (-1 = not checked)
++var bool bShotRep;        // the client's eye position and aim were used
++var Actor TelFirst;       // what the trace hit at the computed rewind time, before the +-search
++var float TelFix;         // rewind offset (s) at which the +-search changed the result, 0 = none
++var bool TelHead;         // the server applied headshot damage
++var bool TelDone;
++var float TelHeadFix;     // rewind offset (s) at which the head search found the headshot, 0 = none
++var float TelHeadDist;    // distance of the ray from the server's head estimate (uu), -1 = not checked
++var float TRUHeadTolerance;   // grounded head tolerance (multiples of HeadRadius)
++var float TRUHeadToleranceAir; // airborne/dodge head tolerance (PHYS_Falling)
++var float TRUBodyTolerance;   // grounded body near-miss tolerance (uu)
++var float TRUBodyToleranceAir; // airborne/dodge body near-miss tolerance (uu)
++var float TelMissDist;        // closest distance (uu) of the beam to the claimed target in the search window, -1 = not checked
++var bool TelBodyTol;          // the hit was accepted by the body tolerance
++var bool bFreshReport;        // this shot has its own report from the client (NewNet_ServerStartFire), not a held/refire shot
++var bool TelHeadGate;         // the stock head check said headshot, but the client reported a body hit, so it counts as body
+ //var vector BelievedHLDelta;
+ 
++// a server refire without its own client report goes through the stop guard first; a reported
++// shot records when it fired, which the guard counts from
++event ModeDoFire()
++{
++    if (Weapon != None && Weapon.Role == ROLE_Authority && NewNet_SniperRifle(Weapon) != None)
++    {
++        if (bFreshReport)
++            NewNet_SniperRifle(Weapon).TRULastFreshShot = Level.TimeSeconds;
++        else if (NewNet_SniperRifle(Weapon).TRUStopUnreported())
++            return;
++    }
++    Super.ModeDoFire();
++}
++
+ function PlayFiring()
+ {
+    super.PlayFiring();
+@@ -176,6 +209,7 @@ function DoFireEffect()
+ 
+     Instigator.MakeNoise(1.0);
+ 
++    bShotRep = bUseReplicatedInfo;
+     if(bUseReplicatedRot)
+     {
+         if(bUseReplicatedInfo)
+@@ -272,6 +306,15 @@ function DoTrace(Vector Start, Rotator Dir)
+     tmpTraceRange = TraceRange;
+ 
+     ReflectNum = 0;
++    TelFirst = None;
++    TelFix = 0;
++    TelHead = false;
++    TelDone = false;
++    TelHeadFix = 0;
++    TelHeadDist = -1;
++    TelMissDist = -1;
++    TelBodyTol = false;
++    TelHeadGate = false;
+ 
+     TimeTravel(pingDT);
+ 
+@@ -304,6 +347,8 @@ function DoTrace(Vector Start, Rotator Dir)
+             PawnHitLocation = HitLocation;
+         }
+ 
++        if(bFirstGo)
++            TelFirst = Other;
+         if(bFirstGo && bBelievesHit && !(Other == BelievedHitActor))
+         {
+             if(ArcsRemaining == NumArcs)
+@@ -334,6 +379,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                        Other=altOther;
+                        PawnHitLocation=AltPawnHitLocation;
+                        HitLocation=AltHitLocation;
++                       TelFix=f;
+                        f=10.0;
+                     }
+                     if(f > 0.00)
+@@ -343,6 +389,11 @@ function DoTrace(Vector Start, Rotator Dir)
+                 }
+             //    if(abs(f)<9.0)
+             //       log("Failed to fix");
++                // no moment in the window puts the target under the beam. The client often
++                // drew the target where the server never had it (its own extrapolation of a jump or dodge), so count
++                // the hit when the beam passed within TRUBodyTolerance of the target in the window.
++                if (Other != BelievedHitActor && TRUNearMiss(Start, End, HitLocation, PawnHitLocation))
++                    Other = BelievedHitActor;
+             }
+         }
+         else if(bFirstGo && !bBelievesHit && Other!=None &&(Other.IsA('xpawn') || Other.IsA('Vehicle')))
+@@ -375,6 +426,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                        Other=altOther;
+                        PawnHitLocation=AltPawnHitLocation;
+                        HitLocation=AltHitLocation;
++                       TelFix=f;
+                        f=10.0;
+                     }
+                     if(f > 0.00)
+@@ -442,8 +494,9 @@ function DoTrace(Vector Start, Rotator Dir)
+                     if (HeadShotPawn != None)
+                         HeadShotPawn.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
+ 					else if ( (Pawn(Other) != None) && (arcsRemaining == NumArcs)
+-						&& Pawn(Other).IsHeadShot(PawnHitLocation, X, 1.0) )
++						&& TRUIsHeadShot(Pawn(Other), PawnHitLocation, X, Start, End) )
+                         {
++                            TelHead = true;
+                             bPerfectShot = Pawn(Other).IsHeadShot(PawnHitLocation, X, PerfectShotScale);
+                             Other.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
+                             
+@@ -468,13 +521,22 @@ function DoTrace(Vector Start, Rotator Dir)
+             HitNormal = Normal(Start - End);
+         }
+         if ( Weapon == None )
++        {
++            TRUEndShot();
+ 			return;
++        }
+         hitEmitter = xEmitter(Weapon.Spawn(tmpHitEmitClass,,, arcEnd, Rotator(HitNormal)));
+         if ( hitEmitter != None )
+ 			hitEmitter.mSpawnVecA = HitLocation;
++        if ( !TelDone && arcsRemaining == NumArcs )
++        {
++            TelDone = true;
++            TelLog(Other, Start, HitLocation);
++        }
+ 		if ( HitScanBlockingVolume(Other) != None )
+ 		{
+         	UnTimeTravel();
++            TRUEndShot();
+             return;
+         }
+ 
+@@ -508,6 +570,254 @@ function DoTrace(Vector Start, Rotator Dir)
+         }
+     }
+     UnTimeTravel();
++    TRUEndShot();
++}
++
++// the client's claim belongs to this one shot. A refire the server makes on its own
++// (held or stuck fire) has no report, so it must not be judged, or logged, with the previous shot's claim.
++// Called on every exit of an enhanced-netcode DoTrace, and when the weapon drops a report (ClearClientAim).
++function TRUEndShot()
++{
++    bBelievesHit = false;
++    bBelievesHead = false;
++    BelievedHitActor = None;
++    bFreshReport = false;
++}
++
++// A fresh body report on this pawn can veto a server headshot. Only a client
++// headshot can request extra tolerance. The time search shifts the estimated
++// head with the collision copy because the history contains no bone transforms.
++function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector End)
++{
++    local PawnCollisionCopy PCC, Copy;
++    local coords C;
++    local vector HeadLoc, HeadAt, Diff;
++    local float F, D, MaxD, Along;
++    local bool bFound;
++
++    if (P.IsHeadShot(Loc, Ray, 1.0))
++    {
++        // the shooter's client reported this very shot as a body hit on this pawn. The server's
++        // head estimate uses the pawn's current animation pose, which at high ping (a jump or dodge) can put the head
++        // where the client never drew it. A client can only lower its own damage with this, so the claim is trusted.
++        if (bFreshReport && bBelievesHit && !bBelievesHead && P == BelievedHitActor)
++        {
++            TelHeadGate = true;
++            return false;
++        }
++        return true;
++    }
++    if (!bBelievesHead)
++        return false;
++    // IsHeadShot just put the pawn into the server's pose estimate (cached for this tick)
++    if (P.Physics == PHYS_Falling)
++        MaxD = P.HeadRadius * P.HeadScale * TRUHeadToleranceAir;
++    else
++        MaxD = P.HeadRadius * P.HeadScale * TRUHeadTolerance;
++    TelHeadDist = TRUHeadDist(P, Loc, Ray);
++    if (TelHeadDist < MaxD)
++        return true;
++    if (PingDT <= 0.0 || NewNet_SniperRifle(Weapon).M == None)
++        return false;
++
++    for (PCC = NewNet_SniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == P)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++
++    F = 0.01;
++    while (Abs(F) < (0.04 + 2.0 * AverDT) && !bFound)
++    {
++        TimeTravel(PingDT - TelFix - F);
++        HeadAt = HeadLoc + Copy.PendingLocation - P.Location;
++        Diff = HeadAt - Start;
++        Along = Diff dot Ray;
++        if (Along > 0)
++            Diff -= Along * Ray;
++        D = VSize(Diff);
++        if (D < TelHeadDist)
++            TelHeadDist = D;
++        if (D < MaxD)
++        {
++            bFound = true;
++            TelHeadFix = F;
++        }
++        if (F > 0.0)
++            F = -F;
++        else
++            F = -F + 0.01;
++    }
++    // back to the rewind the rest of this shot uses
++    TimeTravel(PingDT - TelFix);
++    return bFound;
++}
++
++// distance of the shot line from the centre of the head in the pawn's current skeleton (Pawn.IsHeadShot math)
++function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff);
++}
++
++// closest distance of the beam Start-End to the claimed target's rewound cylinder over the search window
++function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vector PawnHitLoc)
++{
++    local PawnCollisionCopy PCC, Copy;
++    local float F, D, BestD, BestF, Limit, Tol;
++    local vector P, BestP, BestCopyLoc;
++
++    if (Pawn(BelievedHitActor) == None || NewNet_SniperRifle(Weapon).M == None)
++        return false;
++    for (PCC = NewNet_SniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == BelievedHitActor)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++    BestD = 100000.0;
++    Limit = 0.04 + 2.0 * AverDT;
++    for (F = -Limit; F <= Limit + 0.0001; F += 0.01)
++    {
++        TimeTravel(PingDT - F);
++        // PendingLocation: where the rewind puts the copy, also when V34's bPlaceCopiesNearTracesOnly leaves it unplaced
++        D = TRUCylinderDist(Copy.PendingLocation, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
++        if (D < BestD)
++        {
++            BestD = D;
++            BestF = F;
++            BestP = P;
++            BestCopyLoc = Copy.PendingLocation;
++        }
++    }
++    TelMissDist = BestD;
++    TimeTravel(PingDT - TelFix);   // back to the rewind the rest of this shot uses
++    if (Pawn(BelievedHitActor).Physics == PHYS_Falling)
++        Tol = TRUBodyToleranceAir;
++    else
++        Tol = TRUBodyTolerance;
++    if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
++        return false;
++    TelBodyTol = true;
++    TelFix = BestF;
++    HitLoc = BestP;
++    PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;
++    return true;
++}
++
++// distance from a beam to a vertical cylinder (0 = it goes through); P = the beam point nearest to the axis
++function float TRUCylinderDist(vector C, float R, float H, vector Start, vector End, out vector P)
++{
++    local vector D, W, Off;
++    local float T, DH, DZ;
++
++    D = End - Start;
++    W = (C - Start) * vect(1,1,0);
++    T = (W dot (D * vect(1,1,0))) / FMax((D * vect(1,1,0)) dot (D * vect(1,1,0)), 0.0001);
++    T = FClamp(T, 0.0, 1.0);
++    P = Start + T * D;
++    Off = (P - C) * vect(1,1,0);
++    DH = FMax(VSize(Off) - R, 0.0);
++    DZ = FMax(Abs(P.Z - C.Z) - H, 0.0);
++    return Sqrt(DH * DH + DZ * DZ);
++}
++
++function string TelClass(Actor A)
++{
++    if (A == None)
++        return "N";
++    if (bBelievesHit && A == BelievedHitActor)
++        return "B";
++    if (A.IsA('xPawn') || A.IsA('Vehicle'))
++        return "P";
++    return "W";
++}
++
++// one line per shot. res = HIT (client and server agree on the hit), FIX (agreed after the
++// +-rewind search), UNREG (client saw a hit, server did not), GHOST (server hit a pawn the client missed),
++// REV (server hit removed because the client missed), MISS (both missed)
++function TelLog(Actor Other, vector Start, vector HitLocation)
++{
++    local PlayerReplicationInfo PRI;
++    local Pawn V;
++    local string Res, DiagStr;
++    local int VID, VV, VPh, Err;
++
++    if (Instigator == None || Instigator.PlayerReplicationInfo == None)
++        return;
++    PRI = Instigator.PlayerReplicationInfo;
++
++    if (bBelievesHit)
++    {
++        if (Other == BelievedHitActor)
++        {
++            if (TelBodyTol)
++                Res = "TOL";
++            else if (TelFix != 0)
++                Res = "FIX";
++            else
++                Res = "HIT";
++        }
++        else
++            Res = "UNREG";
++    }
++    else if (Other != None && (Other.IsA('xPawn') || Other.IsA('Vehicle')))
++        Res = "GHOST";
++    else if (TelFix != 0)
++        Res = "REV";
++    else
++        Res = "MISS";
++
++    if (bBelievesHit)
++        V = Pawn(BelievedHitActor);
++    if (V == None)
++        V = Pawn(Other);
++    VID = -1;
++    VV = -1;
++    VPh = -1;
++    if (V != None)
++    {
++        VV = VSize(V.Velocity);
++        VPh = V.Physics;
++        if (V.PlayerReplicationInfo != None)
++            VID = V.PlayerReplicationInfo.PlayerID;
++    }
++    // Log shots without their own client report (held or stuck refires)
++    if (!bFreshReport && NewNet_SniperRifle(Weapon) != None)
++        DiagStr = NewNet_SniperRifle(Weapon).TRUDiagShot();
++    Err = -1;
++    if (ShotClErr >= 0)
++        Err = Sqrt(ShotClErr);
++
++    Log("TRUNET shot t="$Level.TimeSeconds$" pid="$PRI.PlayerID$" ping="$(4 * PRI.Ping)$" pdt="$int(1000 * PingDT)$" adt="$int(1000 * AverDT)
++        $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
++        $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" md="$int(TelMissDist)$" vid="$VID
++        $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
++        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$DiagStr$" name="$PRI.PlayerName);
+ }
+ 
+ // Lag-compensated trace, see MutUTComp.TimeTravelTrace
+@@ -532,4 +842,8 @@ function UnTimeTravel()
+ 
+ DefaultProperties
+ {
++    TRUHeadTolerance=1.45
++    TRUHeadToleranceAir=1.90
++    TRUBodyTolerance=2.0
++    TRUBodyToleranceAir=4.0
+ }
+diff --git a/Classes/NewNet_ClassicSniperRifle.uc b/Classes/NewNet_ClassicSniperRifle.uc
+index 27d9e64..4adfcfb 100644
+--- a/Classes/NewNet_ClassicSniperRifle.uc
++++ b/Classes/NewNet_ClassicSniperRifle.uc
+@@ -80,8 +80,8 @@ simulated event NewNet_ClientStartFire(int Mode)
+ {
+     local ReplicatedRotator R;
+     local ReplicatedVector V;
+-    local vector Start, HN, HL;
+-    local bool b;
++    local vector Start, HN, HL, AimDir;
++    local bool b, bHead;
+     local Actor A;
+     local BS_xPlayer bsp;
+ 
+@@ -107,12 +107,15 @@ simulated event NewNet_ClientStartFire(int Mode)
+             // 3p the shot follows the crosshair aim (Adjust3pAim), not the view rotation.
+             bsp = BS_xPlayer(Pawn(Owner).Controller);
+             if(bsp != None && bsp.bBehindView)
+-                A = Trace(HL,HN,Start+Vector(bsp.Adjust3pAim(Start))*40000.0,Start,true);
++                AimDir = Vector(bsp.Adjust3pAim(Start));
+             else
+-                A = Trace(HL,HN,Start+Vector(class'BS_xPlayer'.static.AlignToView(Pawn(Owner).Controller.Rotation))*40000.0,Start,true);
++                AimDir = Vector(class'BS_xPlayer'.static.AlignToView(Pawn(Owner).Controller.Rotation));
++            A = Trace(HL,HN,Start+AimDir*40000.0,Start,true);
+             b = A != None && (A.IsA('xPawn') || A.IsA('Vehicle'));
++            if(b && TRUClientHeadShot(Pawn(A), HL, Normal(HL - Start)))
++                bHead = true;
+ 
+-            NewNet_ServerStartFire(Mode, T.TimeStamp, T.dt, R, V, b, A);
++            NewNet_ServerStartFire(Mode, T.TimeStamp, T.dt, R, V, b, A, bHead);
+         }
+     }
+     else
+@@ -121,7 +124,32 @@ simulated event NewNet_ClientStartFire(int Mode)
+     }
+ }
+ 
+-function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional Actor A)
++// Pawn.IsHeadShot is not simulated, so it never runs on a client for other players' pawns.
++simulated function bool TRUClientHeadShot(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    if (P == None || P.HeadBone == '')
++        return false;
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff) < P.HeadRadius * P.HeadScale;
++}
++
++function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V, bool bBelievesHit, optional Actor A, optional bool bBelievesHead)
+ {
+     local NewNet_ClassicSniperFire F;
+ 
+@@ -149,6 +177,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
+     F.bUseEnhancedNetCode = true;
+     F.AverDT = M.AverDT;
+     F.bBelievesHit = bBelievesHit;
++    F.bBelievesHead = bBelievesHead;
+     F.BelievedHitActor = A;
+     F.bFirstGo = true;
+ 
+diff --git a/Classes/NewNet_ClassicSniperFire.uc b/Classes/NewNet_ClassicSniperFire.uc
+index e90a5ea..5ce6032 100644
+--- a/Classes/NewNet_ClassicSniperFire.uc
++++ b/Classes/NewNet_ClassicSniperFire.uc
+@@ -10,9 +10,15 @@ var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
+ var rotator savedRot;
+ var vector savedVec;
+ var bool bBelievesHit;       // the client's own trace along that aim hit a player or vehicle
++var bool bBelievesHead;      // the client's own trace hit the head
+ var Actor BelievedHitActor;
+ var bool bFirstGo;           // the next trace is the one the client's belief is about
+ var float AverDT;
++var float TelFix;
++var float TRUHeadTolerance;
++var float TRUHeadToleranceAir;
++var float TRUBodyTolerance;
++var float TRUBodyToleranceAir;
+ 
+ // Every shot ends the client's fire, so holding the button starts a new one per shot,
+ // each sending its own aim and stamp. Otherwise held fire would be aimed by the server.
+@@ -119,6 +125,7 @@ function DoTrace(Vector Start, Rotator Dir)
+     X = class'BS_xPlayer'.static.AimVector(Dir); // nearest, not down: see BS_xPlayer.AlignToView
+     End = Start + TraceRange * X;
+ 
++    TelFix = 0.0;
+     Other = RewoundTrace(0.0, HitLocation, HitNormal, PawnHitLocation, End, Start);
+ 
+     // When the server disagrees with what the client's own trace found, look a little
+@@ -138,6 +145,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                     HitLocation = AltHitLocation;
+                     HitNormal = AltHitNormal;
+                     PawnHitLocation = AltPawnHitLocation;
++                    TelFix = f;
+                     break;
+                 }
+                 if(f > 0.00)
+@@ -145,6 +153,8 @@ function DoTrace(Vector Start, Rotator Dir)
+                 else
+                     f = -1.0*f+0.01;
+             }
++            if(Other != BelievedHitActor && TRUNearMiss(Start, End, HitLocation, PawnHitLocation))
++                Other = BelievedHitActor;
+         }
+         else if(!bBelievesHit && Other != None && (Other.IsA('xPawn') || Other.IsA('Vehicle')))
+         {
+@@ -158,6 +168,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                     HitLocation = AltHitLocation;
+                     HitNormal = AltHitNormal;
+                     PawnHitLocation = AltPawnHitLocation;
++                    TelFix = f;
+                     break;
+                 }
+                 if(f > 0.00)
+@@ -168,7 +179,6 @@ function DoTrace(Vector Start, Rotator Dir)
+         }
+     }
+     bFirstGo = false;
+-    UnTimeTravel();
+ 
+     if ( (Level.NetMode != NM_Standalone) || (PlayerController(Instigator.Controller) == None) )
+ 		Weapon.Spawn(class'TracerProjectile',Instigator.Controller,,Start,Dir);
+@@ -183,7 +193,7 @@ function DoTrace(Vector Start, Rotator Dir)
+                 HeadShotPawn.TakeDamage(DamageMax * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
+             // PawnHitLocation, not HitLocation: the head test is against the real pawn,
+             // and HitLocation is on the rewound copy, which can be a body-width away
+- 			else if ( (Pawn(Other) != None) && Pawn(Other).IsHeadShot(PawnHitLocation, X, 1.0))
++			else if ( (Pawn(Other) != None) && TRUIsHeadShot(Pawn(Other), PawnHitLocation, X, Start, End))
+                 Other.TakeDamage(DamageMax * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
+             else
+                 Other.TakeDamage(DamageMax, Instigator, PawnHitLocation, Momentum*X, DamageType);
+@@ -197,6 +207,8 @@ function DoTrace(Vector Start, Rotator Dir)
+         HitNormal = Normal(Start - End);
+     }
+ 
++    UnTimeTravel();
++
+     if ( (HitNormal != Vect(0,0,0)) && (HitScanBlockingVolume(Other) == None) )
+     {
+ 		S = Weapon.Spawn(class'SniperWallHitEffect',,, HitLocation, rotator(-1 * HitNormal));
+@@ -205,6 +217,140 @@ function DoTrace(Vector Start, Rotator Dir)
+ 	}
+ }
+ 
++function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector End)
++{
++    local PawnCollisionCopy PCC, Copy;
++    local coords C;
++    local vector HeadLoc, HeadAt, Diff;
++    local float F, MaxD, Along;
++    local bool bFound;
++
++    if (P.IsHeadShot(Loc, Ray, 1.0))
++        return true;
++    if (!bBelievesHead)
++        return false;
++    if (P.Physics == PHYS_Falling)
++        MaxD = P.HeadRadius * P.HeadScale * TRUHeadToleranceAir;
++    else
++        MaxD = P.HeadRadius * P.HeadScale * TRUHeadTolerance;
++    if (TRUHeadDist(P, Loc, Ray) < MaxD)
++        return true;
++    if (PingDT <= 0.0 || NewNet_ClassicSniperRifle(Weapon).M == None)
++        return false;
++
++    for (PCC = NewNet_ClassicSniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == P)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++
++    F = 0.01;
++    while (Abs(F) < (0.04 + 2.0 * AverDT) && !bFound)
++    {
++        TimeTravel(PingDT - TelFix - F);
++        HeadAt = HeadLoc + Copy.PendingLocation - P.Location;
++        Diff = HeadAt - Start;
++        Along = Diff dot Ray;
++        if (Along > 0)
++            Diff -= Along * Ray;
++        if (VSize(Diff) < MaxD)
++            bFound = true;
++        if (F > 0.0)
++            F = -F;
++        else
++            F = -F + 0.01;
++    }
++    TimeTravel(PingDT - TelFix);
++    return bFound;
++}
++
++function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
++{
++    local coords C;
++    local vector HeadLoc, Ray2, Diff;
++    local float Along, DotMM;
++
++    C = P.GetBoneCoords(P.HeadBone);
++    HeadLoc = C.Origin + P.HeadHeight * P.HeadScale * C.XAxis;
++    Ray2 = Ray * (2.0 * P.CollisionHeight + 2.0 * P.CollisionRadius);
++    Diff = HeadLoc - Loc;
++    Along = Ray2 dot Diff;
++    if (Along > 0)
++    {
++        DotMM = Ray2 dot Ray2;
++        if (Along < DotMM)
++            Diff = Diff - (Along / DotMM) * Ray2;
++        else
++            Diff -= Ray2;
++    }
++    return VSize(Diff);
++}
++
++function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vector PawnHitLoc)
++{
++    local PawnCollisionCopy PCC, Copy;
++    local float F, D, BestD, BestF, Limit, Tol;
++    local vector P, BestP, BestCopyLoc;
++
++    if (Pawn(BelievedHitActor) == None || NewNet_ClassicSniperRifle(Weapon).M == None)
++        return false;
++    for (PCC = NewNet_ClassicSniperRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == BelievedHitActor)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++    BestD = 100000.0;
++    Limit = 0.04 + 2.0 * AverDT;
++    for (F = -Limit; F <= Limit + 0.0001; F += 0.01)
++    {
++        TimeTravel(PingDT - F);
++        D = TRUCylinderDist(Copy.PendingLocation, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
++        if (D < BestD)
++        {
++            BestD = D;
++            BestF = F;
++            BestP = P;
++            BestCopyLoc = Copy.PendingLocation;
++        }
++    }
++    TimeTravel(PingDT - TelFix);
++    if (Pawn(BelievedHitActor).Physics == PHYS_Falling)
++        Tol = TRUBodyToleranceAir;
++    else
++        Tol = TRUBodyTolerance;
++    if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
++        return false;
++    TelFix = BestF;
++    HitLoc = BestP;
++    PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;
++    return true;
++}
++
++function float TRUCylinderDist(vector C, float R, float H, vector Start, vector End, out vector P)
++{
++    local vector D, W, Off;
++    local float T, DH, DZ;
++
++    D = End - Start;
++    W = (C - Start) * vect(1,1,0);
++    T = (W dot (D * vect(1,1,0))) / FMax((D * vect(1,1,0)) dot (D * vect(1,1,0)), 0.0001);
++    T = FClamp(T, 0.0, 1.0);
++    P = Start + T * D;
++    Off = (P - C) * vect(1,1,0);
++    DH = FMax(VSize(Off) - R, 0.0);
++    DZ = FMax(Abs(P.Z - C.Z) - H, 0.0);
++    return Sqrt(DH * DH + DZ * DZ);
++}
++
+ // Lag-compensated trace, see MutUTComp.TimeTravelTrace
+ function Actor DoTimeTravelTrace(Out vector Hitlocation, out vector HitNormal, vector End, vector Start)
+ {
+@@ -227,5 +373,8 @@ function UnTimeTravel()
+ 
+ DefaultProperties
+ {
+-
++    TRUHeadTolerance=1.45
++    TRUHeadToleranceAir=1.90
++    TRUBodyTolerance=2.0
++    TRUBodyToleranceAir=4.0
+ }
+diff --git a/Classes/NewNet_ShockBeamFire.uc b/Classes/NewNet_ShockBeamFire.uc
+index 7f55d56..5d3f7e9 100644
+--- a/Classes/NewNet_ShockBeamFire.uc
++++ b/Classes/NewNet_ShockBeamFire.uc
+@@ -14,6 +14,8 @@ var Actor BelievedHitActor;
+ var vector BelievedHitLocation;
+ var float averdt;
+ var bool bFirstGo;
++var float TRUBodyTolerance;
++var float TRUBodyToleranceAir;
+ 
+ function PlayFiring()
+ {
+@@ -120,8 +122,8 @@ function DoTrace(Vector Start, Rotator Dir)
+                     else
+                         f = -1.0*f+0.01;
+                 }
+-              //  if(abs(f)<9.0)
+-                //   log("Failed to fix");
++                if (Other != BelievedHitActor && TRUNearMiss(Start, End, HitLocation, PawnHitLocation))
++                    Other = BelievedHitActor;
+             }
+         }
+         else if(bFirstGo && !bBelievesHit && Other!=None && (Other.IsA('xpawn') || Other.IsA('Vehicle')))
+@@ -383,7 +385,66 @@ function SpawnBeamEffect(Vector Start, Rotator Dir, Vector HitLocation, Vector H
+ }
+ 
+ 
++function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vector PawnHitLoc)
++{
++    local PawnCollisionCopy PCC, Copy;
++    local float F, D, BestD, Limit, Tol;
++    local vector P, BestP, BestCopyLoc;
++
++    if (Pawn(BelievedHitActor) == None || NewNet_ShockRifle(Weapon).M == None)
++        return false;
++    for (PCC = NewNet_ShockRifle(Weapon).M.PCC; PCC != None; PCC = PCC.Next)
++        if (PCC.CopiedPawn == BelievedHitActor)
++        {
++            Copy = PCC;
++            break;
++        }
++    if (Copy == None)
++        return false;
++    BestD = 100000.0;
++    Limit = 0.04 + 2.0 * AverDT;
++    for (F = -Limit; F <= Limit + 0.0001; F += 0.01)
++    {
++        TimeTravel(PingDT - F);
++        D = TRUCylinderDist(Copy.PendingLocation, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
++        if (D < BestD)
++        {
++            BestD = D;
++            BestP = P;
++            BestCopyLoc = Copy.PendingLocation;
++        }
++    }
++    TimeTravel(PingDT);
++    if (Pawn(BelievedHitActor).Physics == PHYS_Falling)
++        Tol = TRUBodyToleranceAir;
++    else
++        Tol = TRUBodyTolerance;
++    if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
++        return false;
++    HitLoc = BestP;
++    PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;
++    return true;
++}
++
++function float TRUCylinderDist(vector C, float R, float H, vector Start, vector End, out vector P)
++{
++    local vector D, W, Off;
++    local float T, DH, DZ;
++
++    D = End - Start;
++    W = (C - Start) * vect(1,1,0);
++    T = (W dot (D * vect(1,1,0))) / FMax((D * vect(1,1,0)) dot (D * vect(1,1,0)), 0.0001);
++    T = FClamp(T, 0.0, 1.0);
++    P = Start + T * D;
++    Off = (P - C) * vect(1,1,0);
++    DH = FMax(VSize(Off) - R, 0.0);
++    DZ = FMax(Abs(P.Z - C.Z) - H, 0.0);
++    return Sqrt(DH * DH + DZ * DZ);
++}
++
+ DefaultProperties
+ {
++    TRUBodyTolerance=2.0
++    TRUBodyToleranceAir=4.0
+     BeamEffectClass=Class'NewNet_ShockBeamEffect'
+ }
+diff --git a/Classes/NewNet_LinkAltFire.uc b/Classes/NewNet_LinkAltFire.uc
+index 1a27299..e4152c6 100644
+--- a/Classes/NewNet_LinkAltFire.uc
++++ b/Classes/NewNet_LinkAltFire.uc
+@@ -76,6 +76,13 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 
+        if(Other == none)
+            Proj = Weapon.Spawn(class'NewNet_LinkProjectile',,, End, Dir);
++       else if(Pawn(Other) != None)
++       {
++           Proj = Weapon.Spawn(class'NewNet_LinkProjectile',,, HitLocation - Vector(dir)*4.0, Dir);
++           if(Proj == None)
++               Proj = Weapon.Spawn(class'NewNet_LinkProjectile',,, HitLocation - Vector(dir)*20.0, Dir);
++           NewNet_LinkGun(Weapon).DispatchClientEffect(HitLocation - Vector(dir)*4.0, Dir);
++       }
+        else
+        {
+            Proj = Weapon.Spawn(class'NewNet_LinkProjectile',,, HitLocation - Vector(dir)*20.0, Dir);
+@@ -94,6 +101,8 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+         NewNet_LinkProjectile(proj).Index=NewNet_LinkGun(Weapon).CurIndex;
+         NewNet_LinkGun(Weapon).CurIndex++;
+     }
++    if(Proj != None && !Proj.bDeleteMe && Pawn(Other) != None)
++        Proj.ProcessTouch(Other, HitLocation);
+ 
+     return Proj;
+ }
+@@ -172,8 +181,8 @@ simulated function DoTimedClientFireEffect()
+     Instigator.MakeNoise(1.0);
+    // Weapon.GetViewAxes(X,Y,Z);
+     X = OldXaxis;
+-    Y = OldXaxis;
+-    Z = OldXaxis;
++    Y = OldYaxis;
++    Z = OldZaxis;
+ 
+   //  StartTrace = Instigator.Location + Instigator.EyePosition();// + X*Instigator.CollisionRadius;
+     StartTrace = OldInstigatorLocation + OldInstigatorEyePosition;
+diff --git a/Classes/NewNet_BioFire.uc b/Classes/NewNet_BioFire.uc
+index 3072220..3a74613 100644
+--- a/Classes/NewNet_BioFire.uc
++++ b/Classes/NewNet_BioFire.uc
+@@ -74,6 +74,12 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 
+            if(Other == none)
+                p = Weapon.Spawn(ProjectileClass,,, End, NewDir);
++           else if(Pawn(Other) != None)
++           {
++               p = Weapon.Spawn(ProjectileClass,,, HitLocation - Vector(Newdir)*4.0, NewDir);
++               if(p == None)
++                   p = Weapon.Spawn(ProjectileClass,,, HitLocation - Vector(Newdir)*16.0, NewDir);
++           }
+            else
+                p = Weapon.Spawn(ProjectileClass,,, HitLocation - Vector(Newdir)*16.0, NewDir);
+         }
+@@ -91,6 +97,8 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+     }
+ 
+     p.Damage *= DamageAtten;
++    if(!p.bDeleteMe && Pawn(Other) != None)
++        p.ProcessTouch(Other, HitLocation);
+     return p;
+ }
+ 
+diff --git a/Classes/NewNet_BioChargedFire.uc b/Classes/NewNet_BioChargedFire.uc
+index 6976437..c67a58d 100644
+--- a/Classes/NewNet_BioChargedFire.uc
++++ b/Classes/NewNet_BioChargedFire.uc
+@@ -83,6 +83,12 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+            NewDir =  rotator(vector(OutDir)*class'BioGlob'.default.speed - VZ);
+            if(Other == none)
+                glob = Weapon.Spawn(class'NewNet_BioGlob',,, End, NewDir);
++           else if(Pawn(Other) != None)
++           {
++               glob = Weapon.Spawn(class'NewNet_BioGlob',,, HitLocation - Vector(Newdir)*4.0, NewDir);
++               if(glob == None)
++                   glob = Weapon.Spawn(class'NewNet_BioGlob',,, HitLocation - Vector(Newdir)*16.0, NewDir);
++           }
+            else
+            {
+                glob = Weapon.Spawn(class'NewNet_BioGlob',,, HitLocation - Vector(Newdir)*16.0, NewDir);
+@@ -97,6 +103,8 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 		Glob.Damage *= DamageAtten;
+ 		Glob.SetGoopLevel(GoopLoad);
+ 		Glob.AdjustSpeed();
++		if(!Glob.bDeleteMe && Pawn(Other) != None)
++			Glob.ProcessTouch(Other, HitLocation);
+     }
+     GoopLoad = 0;
+     if ( Weapon.AmmoAmount(ThisModeNum) <= 0 )
+diff --git a/Classes/NewNet_FlakAltFire.uc b/Classes/NewNet_FlakAltFire.uc
+index 790c474..fbbb9d5 100644
+--- a/Classes/NewNet_FlakAltFire.uc
++++ b/Classes/NewNet_FlakAltFire.uc
+@@ -199,6 +199,12 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 
+            if(Other == none)
+                p = Weapon.Spawn(ProjectileClass,,, End, NewDir);
++           else if(Pawn(Other) != None)
++           {
++               p = Weapon.Spawn(ProjectileClass,,, HitLocation - vector(dir)*4.0, NewDir);
++               if(p == None)
++                   p = Weapon.Spawn(ProjectileClass,,, HitLocation - vector(dir)*20.0, NewDir);
++           }
+            else
+                p = Weapon.Spawn(ProjectileClass,,, HitLocation - vector(dir)*20.0, NewDir);
+         }
+@@ -210,6 +216,8 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
+         return None;
+ 
+     p.Damage *= DamageAtten;
++    if(!p.bDeleteMe && Pawn(Other) != None)
++        p.ProcessTouch(Other, HitLocation);
+     return p;
+ }
+ 
+diff --git a/Classes/NewNet_RocketLauncher.uc b/Classes/NewNet_RocketLauncher.uc
+index 6f3a595..40308c8 100644
+--- a/Classes/NewNet_RocketLauncher.uc
++++ b/Classes/NewNet_RocketLauncher.uc
+@@ -397,6 +397,12 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 
+            if(Other == none)
+                SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, End, Dir);
++           else if(Pawn(Other) != None)
++           {
++               SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*4.0, Dir);
++               if(SeekingRocket == None)
++                   SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
++           }
+            else
+            {
+                SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+@@ -412,6 +418,8 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 			bLockedOn = false;
+ 			SeekTarget = None;
+ 		}
++        if(SeekingRocket != None && !SeekingRocket.bDeleteMe && Pawn(Other) != None)
++            SeekingRocket.ProcessTouch(Other, HitLocation);
+         return SeekingRocket;
+     }
+     else
+@@ -450,6 +458,12 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+ 
+            if(Other == none)
+                Rocket = Spawn(class'NewNet_RocketProj',,, End, Dir);
++           else if(Pawn(Other) != None)
++           {
++               Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*4.0, Dir);
++               if(Rocket == None)
++                   Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
++           }
+            else
+            {
+                Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+@@ -457,6 +471,8 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+         }
+         else
+             Rocket = Spawn(class'NewNet_RocketProj',,, Start, Dir);
++        if(Rocket != None && !Rocket.bDeleteMe && Pawn(Other) != None)
++            Rocket.ProcessTouch(Other, HitLocation);
+         return Rocket;
+     }
+ }
