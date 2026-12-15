@@ -17,16 +17,10 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/ws3spn/0007-elo-symmetric-performance-rank-up-announce.patch` | Symmetric performance Elo (`EloPerformanceSpread`, default 400) and rank-up announcements (`TRURANK` log line, `bAnnounceRankUps`) |
 | `patches/ws3spn/0008-speed-berserk-without-team-combos.patch` | Fixes Speed/Berserk combos when team combos are disabled under OldUnreal 3374's `ComboList` check |
 | `patches/ws3spn/0009-menu-ranks-layout-and-tru-info.patch` | F7 Ranks tab laid out inside its section box and scaled with it (upstream drew at a fixed offset, so rows ran over the tab buttons at high resolutions); Info tab describes The Real Unreal, TRUnet, force res, ranks and Elo, with the upstream credits kept below |
-| `patches/wsutcomp/0002-shot-telemetry.patch` | NewNet LG shot telemetry (`TRUNET` server log lines) |
-| `patches/wsutcomp/0003-trunet-v7-head-2.0-body-tolerance.patch` | TRUnet v7 hitreg tolerance (head 2.0 radius + body tolerance) |
+| [0002-trunet.patch](patches/wsutcomp/0002-trunet.patch) | Complete TRUnet change against WSUTComp V34. Read the Lightning Gun report and headshot decision first, then Classic Sniper, Shock and projectile changes. |
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
-| `patches/wsutcomp/0007-trunet-v9-head-search-sniper-proj-hits.patch` | TRUnet v9: applies 2.0× head tolerance across the ±time headshot search window (LG + Classic Sniper), adds `FastTrace` wall guard + `TelFix` to 10 UU body tolerance (LG, Classic Sniper, Shock primary), and calls `ProcessTouch` immediately on rewound projectile pawn hits (Link, Bio, Flak alt, Rocket) + fixes Link `OldYAxis`/`OldZAxis` |
-| `patches/wsutcomp/0008-trunet-v11-tight-tol-adaptive-head.patch` | TRUnet v11: tightens body near-miss tolerance (2 UU grounded / 4 UU airborne on LG, Classic Sniper, Shock primary) and adapts head tolerance by victim physics (1.45× grounded / 1.90× airborne on LG & Classic Sniper), cutting lying-client fake hits nearly 3× |
-| `patches/wsutcomp/0009-trunet-v12-stuck-fire-head-gate-fresh-report.patch` | TRUnet v12: Lightning Gun stop-fire is resent (+0.3 s, +0.7 s) so a lost stop no longer leaves the server firing on its own (logged as `TRUNET stopfix`); the client hit claim is per shot and cleared on every trace exit; a server headshot is refused when the shooter's own fresh report saw a body hit on that victim (`hgate=1`); telemetry adds `new=` (shot had a fresh client report) |
-| `patches/wsutcomp/0010-trunet-v13-fire-diagnostics.patch` | TRUnet v13: logging only, for the Lightning Gun stuck fire that v12 did not end. Shots without their own client report (`new=0`) get `lrep= lstop= ns= sst= lres= nr= rs1= rs2= st= cs= pw=` (time since the last report, original stop and resent stop, their counts and the fire state they found); weapon mismatch, rejected start, waiting delayed start and bring-up while firing log `TRUNET firediag ev=` |
-| `patches/wsutcomp/0011-trunet-v14-stuck-fire-guard.patch` | TRUnet v14: ends the Lightning Gun stuck fire found with the v13 logs (client weapon left in `WS_None` after switching to a just-picked-up LG, so the engine never sent a stop). The client does not start primary fire in `WS_None`, sends the stop when `BringUp` clears a running fire, and stops a primary fire still running 0.25 s after the button is up (`TRUNET client stopfix` in the client log); the server stops a NewNet fire loop with no client report for 1.5 refire intervals and skips that shot (`TRUNET stopguard`), counted from the later of the last report and the last reported shot. The server guard leaves bots, listen hosts and clients with NewNet off alone; the client guards apply to all clients |
 
 ## Rules
 
@@ -40,6 +34,8 @@ bash build-fork.sh V34 TRUTAM_v12 TRUUTComp_v12      # build in /srv/ut-build-mo
 bash deploy-fork.sh TRUTAM_v12 TRUUTComp_v12         # deploy when server is empty (or --force)
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
+
+Each release uses a new package name so clients can cache it alongside older builds. The package number and TRUnet version advance independently.
 
 Currently live: **`TRUTAM_v18` + `TRUUTComp_v18`** (V34 + TRUnet v14) on TAM (+ `TRUiTAM_v15`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v18`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v19`.
 

@@ -109,7 +109,7 @@ python3 -I tools/netbench/ghost-curve.py ~/netbench-results --weapon lg --json g
 
 `reports-sync.py` (called by `publish.sh`) moves the "newer version" reports of the page's Netcodes tab from the web server to ut-admin (`--dry` prints them).
 
-## `TRUNET` Shot Telemetry (`mod/patches/wsutcomp/0002-shot-telemetry.patch`)
+## `TRUNET` Shot Telemetry (`mod/patches/wsutcomp/0002-trunet.patch`)
 
 One server log line per NewNet LG shot:
 

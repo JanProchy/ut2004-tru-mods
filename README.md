@@ -30,7 +30,7 @@ Machine-readable exports are updated automatically alongside the site: [`netbenc
 
 ---
 
-## TRUnet in One Paragraph
+## How TRUnet decides hits
 
 **TRUnet** is built on [WSUTComp V34](https://github.com/zenakuten/WSUTComp)'s NewNet server rewind with client-gated, server-bounded improvements:
 
@@ -39,7 +39,9 @@ Machine-readable exports are updated automatically alongside the site: [`netbenc
 - **Rewound projectile `ProcessTouch`** on Link plasma, Bio, Flak alt, and Rocket pawn hits.
 - **Per-shot server telemetry (`TRUNET`)** logging every tolerance-assisted hit for auditability.
 
-Everything is maintained as a clean, auditable patch series against upstream `WSUTComp` / `WS3SPN` tags (`mod/patches/`), with versioned package names (`TRUTAM_v14`, `TRUUTComp_v14`) so new releases never collide with cached client packages.
+[Read the player guide](https://therealunreal.net/trunet/) or follow [the complete TRUnet patch](mod/patches/wsutcomp/0002-trunet.patch) against WSUTComp V34. In `NewNet_SniperFire.uc`, start at `TRUIsHeadShot`. A fresh body report for the same target can veto a server headshot. The extra tolerance applies only when the client reports a headshot. The server still checks the shot. Classic Sniper shares the tolerance but has no body-report veto.
+
+The [previous patch series](https://github.com/JanProchy/ut2004-tru-mods/tree/220552a/mod/patches/wsutcomp) remains available for historical builds.
 
 ---
 
@@ -48,7 +50,7 @@ Everything is maintained as a clean, auditable patch series against upstream `WS
 | Path | Description |
 |---|---|
 | [`mod/`](mod/README.md) | WS3SPN / WSUTComp fork as a patch series on upstream tags (`V34`): **TRUTAM** (TAM/AM/Freon) and **TRUUTComp** (**TRUnet**), plus isolated build & deploy scripts |
-| [`mod/patches/wsutcomp/`](mod/patches/wsutcomp/) | TRUnet patches on WSUTComp V34: `TRUNET` shot telemetry, adaptive head & tight body tolerance, rewound projectile hits, UTComp settings import |
+| [`mod/patches/wsutcomp/`](mod/patches/wsutcomp/) | TRUnet and separate UI patches on WSUTComp V34: `TRUNET` shot telemetry, adaptive head & tight body tolerance, rewound projectile hits, UTComp settings import |
 | [`mod/patches/ws3spn/`](mod/patches/ws3spn/) | TAM fixes & features: admin menu save, skin/rank titles, camper kick fix, bots, force-res, Elo, Speed/Berserk combo fix |
 | [`mod/itam/`](mod/itam/README.md) | **TRUiTAM**: instagib Team ArenaMaster with multiple lives per round |
 | [`mod/welcome/`](mod/welcome/README.md) | **TRUWelcome**: join overlay with emblem, server/map info, and jingle |
