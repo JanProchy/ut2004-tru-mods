@@ -158,7 +158,7 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Legacy (1.75 × DT)",
       "tag": "TUS TAMv45 in Legacy mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested and will replace this entry. TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation.",
+      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation.",
       "pros": [
         "Server pose decides headshots and a single check keeps fake hits tightly bounded (no ±search to widen)",
         "Simple, predictable single-check rewind (delay + 1.75 ticks)"
@@ -180,7 +180,7 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Softmax Buffer",
       "tag": "TUS TAMv45 in Softmax Buffer mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested and will replace this entry. TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms.",
+      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms.",
       "pros": [
         "Single check without ±search: fake hits above and fake headshots tightly bounded",
         "Low ghost-hit rate on honest near misses"
@@ -202,7 +202,7 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Clamp Mode Ultra",
       "tag": "TUS TAMv45 in Clamp Mode Ultra (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested and will replace this entry. TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search.",
+      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "Very low ghost-hit rate"
@@ -224,7 +224,7 @@
       "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
       "version": "TAM v4.5, Clamp Mode",
       "tag": "TUS TAMv45 in Clamp Mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested and will replace this entry. Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search.",
+      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "Very low ghost-hit rate"
