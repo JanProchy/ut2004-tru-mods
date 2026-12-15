@@ -39,6 +39,12 @@ var vector Home;
 var float Center, TurnBack, DodgeChance, JumpChance, StopChance, MinSeg, MaxSeg;
 var bool bJumpNow;
 var bool bHomeSet;
+var int Probe, LaneYaw;
+var vector LaneHome;
+var float NextProbe;
+var bool bShooterLane;
+var int DepthDir;
+var float DepthReady;
 
 function Init(int Seed, float Delay)
 {
@@ -293,9 +299,34 @@ function NextSegment(float Now, float Off)
     R = Rand01();
     bDodgeTap = R < DodgeChance;
     bJumpNow = !bDodgeTap && R < DodgeChance + JumpChance;
+    // A dodge or jump carries past the turn point. Only launch near the
+    // middle or when heading back. Consume the same maneuver draw either way.
+    if ((Probe == 3 && Off * Dir > 60) || (bShooterLane && Off * Dir > 35))
+    {
+        bDodgeTap = false;
+        bJumpNow = false;
+    }
     TapStart = Now;
     if (bDodgeTap)
         Dodges++;
+}
+
+// The shooter must keep aiming at the target. Correct depth with a held
+// movement key. Separate engage/release thresholds and a cooldown prevent
+// tiny corrections from becoming repeated forward/back double taps.
+function SteerShooter(PlayerController PC, float Now, float Depth, bool bHeld)
+{
+    if (DepthDir != 0 && (!bHeld || Depth * DepthDir >= -10))
+    {
+        DepthDir = 0;
+        DepthReady = Now + 0.5 * PC.Level.TimeDilation;
+    }
+    if (bHeld && DepthDir == 0 && Now >= DepthReady && Abs(Depth) > 40)
+    {
+        if (Depth > 0) DepthDir = -1;
+        else DepthDir = 1;
+    }
+    PC.aBaseY += DepthDir * 2700.0;
 }
 
 function Tick(float DeltaTime)
@@ -304,6 +335,8 @@ function Tick(float DeltaTime)
     local float Now, Since, Off;
     local vector X, Y, Z;
     local rotator R;
+    local vector D, HL, HN;
+    local bool bBlocked;
 
     PC = ViewportOwner.Actor;
     if (PC == None || PC.Pawn == None)
@@ -317,6 +350,11 @@ function Tick(float DeltaTime)
         bHomeSet = true;
     }
     R.Yaw = PC.Rotation.Yaw;
+    if (Probe >= 2 || bShooterLane)
+    {
+        R.Yaw = LaneYaw;
+        Home = LaneHome;
+    }
     GetAxes(R, X, Y, Z);
     if (bMover)
     {
@@ -328,14 +366,41 @@ function Tick(float DeltaTime)
         NextSegment(Now, Off);
     if (bJumpNow && Dir != 0)
     {
-        PC.bPressedJump = true;
+        // An airborne jump on reversal can extend a dodge beyond the surveyed lane.
+        // Consume this decision even when it cannot be applied on the ground.
+        if (Probe != 3 || PC.Pawn.Physics == PHYS_Walking)
+            PC.bPressedJump = true;
         bJumpNow = false;
     }
 
     // a dodge is press 0.06 s, release 0.06 s, press again (PlayerInput sees the double tap)
     Since = Now - TapStart;
+    // A second input axis can create forward double taps on direction changes.
+    // Instead rotate the strafe input toward the lane. Keep the turn decision
+    // in the fixed lane basis, independent of this steering and the shooter.
+    if (Probe >= 2)
+    {
+        if (Probe == 3)
+            R.Yaw += Dir * int(FClamp(((PC.Pawn.Location - Home) dot X) * 100.0, -4500, 4500));
+        PC.SetRotation(R);
+        GetAxes(R, X, Y, Z);
+    }
+    if (Probe != 0 && Now >= NextProbe)
+    {
+        NextProbe = Now + 0.1;
+        D = PC.Pawn.Location - LaneHome;
+        bBlocked = Dir != 0 && PC.Pawn.Trace(HL, HN, PC.Pawn.Location + Y * Dir * (PC.Pawn.CollisionRadius + 10), PC.Pawn.Location, false) != None;
+        Log("NBINPUT t="$Now$" seg="$Segments$" dir="$Dir$" axis="$LaneYaw$" yaw="$R.Yaw$" off="$int(Off)$" x="$int(D.X)$" y="$int(D.Y)$" z="$int(D.Z)
+            $" speed="$int(VSize(PC.Pawn.Velocity * vect(1,1,0)))$" wall="$int(bBlocked)$" phys="$int(PC.Pawn.Physics));
+    }
     if (Dir == 0 || (bDodgeTap && Since > 0.06 * PC.Level.TimeDilation && Since < 0.12 * PC.Level.TimeDilation))
+    {
+        if (bShooterLane)
+            SteerShooter(PC, Now, 0, false);
         return;
+    }
+    if (bShooterLane)
+        SteerShooter(PC, Now, (PC.Pawn.Location - Home) dot X, true);
     PC.aStrafe += Dir * 6000.0;
 }
 

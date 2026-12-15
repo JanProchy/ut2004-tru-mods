@@ -26,6 +26,10 @@ class NBMut extends Mutator config(TRUNetBench);
 var config string Aim;
 var config string BenchWeapon;
 var config int Seed;
+// Opt-in live-target calibration, 1 follows the shooter, 2 fixes yaw, 3 also steers back to the lane.
+var int Probe;
+var float ProbePeriod, NextProbe, NextShooterProbe;
+
 var config int MoveSeed;
 var config bool bHumanTarget;
 var config float Leash, MinDist, MaxDist, PreferDist;
@@ -141,6 +145,14 @@ function ReadOptions()
     S = Level.Game.ParseOption(URL, "NBHumanTarget"); if (S != "") bHumanTarget = bool(S);
     S = Level.Game.ParseOption(URL, "NBStart");     if (S != "") ForceStart = S;
     ApplyAim();
+    if (bHumanTarget && (AimKind == 0 || AimKind == 1) && BenchWeapon ~= "lg")
+    {
+        Probe = int(Level.Game.ParseOption(URL, "NBProbe"));
+        if (Probe < 1 || Probe > 3)
+            Probe = 0;
+        if (Probe != 0 && Level.Game.ParseOption(URL, "NBPeriod") == "2")
+            ProbePeriod = 2.0;
+    }
 }
 
 function SetDist(float Lo, float Hi, float Pref)
@@ -417,6 +429,9 @@ function ModifyPlayer(Pawn Other)
         C = ClientFor(Other.Controller);
         C.bTargetRole = true;
         C.MoveSeed = Seed;
+        C.Probe = Probe;
+        C.LaneYaw = rotator(ShooterHome - TargetSpot.Location).Yaw;
+        C.Home = TargetSpot.Location;
         C.bMoveTest = MoveTest();
         C.AimKind = AimKind;
         Log("NBCFG human target pawn="$Other.Class$" seed="$Seed);
@@ -449,6 +464,10 @@ function ModifyPlayer(Pawn Other)
     C.AimKind = AimKind;
     C.Home = ShooterHome;
     C.MoveSeed = MoveSeed;
+    if (Probe == 3)
+        C.LaneYaw = rotator(TargetSpot.Location - ShooterHome).Yaw;
+    C.Probe = Probe;
+    C.ProbePeriod = ProbePeriod;
     C.LieSeed = Seed;
     C.bMoveTest = MoveTest();
     if (C.bMoveTest)
@@ -552,6 +571,12 @@ function KeepShooter(float DeltaTime)
     else
         ShooterHidden = 0;
     D = (ShooterPawn.Location - ShooterHome) * vect(1,1,0);
+    if (Probe == 3 && Level.TimeSeconds >= NextShooterProbe)
+    {
+        NextShooterProbe = Level.TimeSeconds + 0.1;
+        Log("NBSLANE t="$Level.TimeSeconds$" x="$int(D.X)$" y="$int(D.Y)$" z="$int(ShooterPawn.Location.Z - ShooterHome.Z)
+            $" speed="$int(VSize(ShooterPawn.Velocity * vect(1,1,0)))$" reset="$ShooterResets$" hidden="$ShooterHidden$" leash="$int(ShooterLeash));
+    }
     if (VSize(D) > ShooterLeash || ShooterHidden > 2.0 * Level.TimeDilation || ShooterPawn.Location.Z < ShooterHome.Z - 150)
     {
         ShooterResets++;
@@ -610,6 +635,9 @@ function CountShots()
         {
             ServerShots++;
             NFTShots++;
+            // Read only after a counted event. Other packages may lack this property.
+            if (Probe != 0 && W.IsA('NewNet_SniperRifle'))
+                Log("NBCLOCK n="$ServerShots$" observed="$Now$" received="$W.GetPropertyText("TRULastReport"));
             if (AimKind == 8)
                 for (I = 0; I < Clients.Length; I++)
                     if (Clients[I] != None && !Clients[I].bTargetRole && Clients[I].Owner == ShooterPawn.Controller)
@@ -1043,6 +1071,12 @@ function KeepHumanTarget()
     if (!bHumanTarget || TargetPawn == None || TargetPawn.Health <= 0)
         return;
     D = (TargetPawn.Location - TargetSpot.Location) * vect(1,1,0);
+    if (Probe != 0 && Level.TimeSeconds >= NextProbe)
+    {
+        NextProbe = Level.TimeSeconds + 0.1;
+        Log("NBLANE t="$Level.TimeSeconds$" x="$int(D.X)$" y="$int(D.Y)$" z="$int(TargetPawn.Location.Z - TargetSpot.Location.Z)
+            $" speed="$int(VSize(TargetPawn.Velocity * vect(1,1,0)))$" phys="$int(TargetPawn.Physics)$" reset="$TargetResets);
+    }
     if (VSize(D) > 650 || TargetPawn.Location.Z < TargetSpot.Location.Z - 200)
     {
         TargetResets++;
