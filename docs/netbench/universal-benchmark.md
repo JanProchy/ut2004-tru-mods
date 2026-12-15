@@ -455,9 +455,9 @@ Trust and network builders require matching disk records including seed, duratio
 ### A new netcode version
 
 - **Same key** (same package name, e.g. a rebuilt `.u` file):
-  1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it. Remove `"was"` and `"was_version"` from the entry: with both, the page would fall back to the older package's set and not to this key's previous runs.
+  1. Set `"since": "<YYYYMMDD-HHMM>"` in its lineup entry. Runs older than that no longer count for it. Remove `"was"` and `"was_version"` from the entry: with both, the page would label the previous set with the older package's version and take weapons from that package.
   2. Queue the whole suite.
-  3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version".
+  3. Until the new runs are complete, the page keeps the previous complete set, marked "previous version". Lag selects the older runs until every standard row has arrived; weapons, trust, inbound and high ping follow it.
 - **New package, same netcode** (e.g. `WSUTComp_V30` → `WSUTComp_V34`):
   1. Change the entry's `key`, `package` and `version`, and set `"was": "<old key>"` and `"was_version": "<old version>"`. Keep the `slug`.
   2. Queue the whole suite for it. Remove queued jobs of the old package, since the runner would still measure it.
