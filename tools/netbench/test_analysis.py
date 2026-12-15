@@ -65,6 +65,13 @@ class HitAttributionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exceed"):
             analyze.result(self.path)
 
+    def test_lost_client_log_cannot_be_scored_from_server_reports(self):
+        (self.path / "client.log").unlink()
+        (self.path / "server.log").write_text(
+            "ScriptLog: TRUNET shot t=25 bel=1 res=HIT\nScriptLog: NBHIT type=DamTypeSniperShot head=0\n")
+        with self.assertRaisesRegex(analyze.InvalidObservation, "without recorded client shots"):
+            analyze.result(self.path)
+
     def test_unknown_damage_type_needs_review(self):
         (self.path / "server.log").write_text("ScriptLog: NBHIT type=CustomDamage head=0\n")
         with self.assertRaisesRegex(ValueError, "CustomDamage"):
