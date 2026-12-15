@@ -244,7 +244,7 @@
       "principle": "Client-assisted rewind",
       "color": "#eab308",
       "author": "hexengraf / MariosK145 (run by MiA)",
-      "version": "hit-registration-timing 97f5a435 (MiA config)",
+      "version": "v2_final.v1.1(1)",
       "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing",
       "tag": "MiA's standalone HexedNET (MariosK145/HexedNET hit-registration-timing) with MiA's server settings",
       "desc": "Standalone HexedNET (MariosK145/HexedNET hit-registration-timing, commit 97f5a435) with timing fixes over standalone-restoration: rewind stays within the compensation limits after RTT and fire-delay adjustments, a shot the server had to postpone is rewound by the wait as well, forced start-fire shots stop on the server at once, out-of-order ping replies and invalid timing statistics are ignored, and the shooter gets an unstable connection notice on a rejected hit. MiA's server config: PingFrequency=2.0, LagCompensationLimit=300 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, LocationErrorTolerance=36, AngleErrorTolerance=-0.5, ForceStartFireRPCs=True, ClientSideCollisions=True, PingSpikeTolerance=45 ms, RubberbandingFix=False, LinkMeshes=True.",
