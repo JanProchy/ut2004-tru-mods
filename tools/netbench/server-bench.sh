@@ -150,6 +150,9 @@ if [[ ${NB_TIMING:-0} == 1 ]]; then
   files=("$T/System/ucc-bin" "$T/System/$PKG.u" "$T/System/$PB.u")
   for p in "${WPKGS[@]}"; do files+=("$T/System/$p.u"); done
   [[ -z "$VINI" ]] || files+=("$T/System/$PKG.ini")
+  if [[ $MODE == game && -d "$NDIR/$PKG.system" ]]; then
+    for f in "$NDIR/$PKG.system"/*; do files+=("$T/System/${f##*/}"); done
+  fi
   bash "$(dirname "$0")/verify-timing.sh" "${files[@]}"
 else
   ufw allow $PORT/udp comment "UT2004 bench server $I" >/dev/null

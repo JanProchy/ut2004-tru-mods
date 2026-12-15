@@ -68,6 +68,9 @@ def check_launch(args, env):
     if args[0].startswith("net4-"):
         import network_study
         rows = network_study.frozen_plan()
+    elif args[0].startswith("tus5-"):
+        import tus_study
+        rows = tus_study.frozen_plan()
     else:
         rows = (*design(), *focus.design())
     (row,) = [r for r in rows if r["label"] == args[0]]
