@@ -37,10 +37,11 @@ class TusStudy(unittest.TestCase):
             for key in (*timing.DIRECTIONS, "bench_instance", "seed", "move"):
                 self.assertEqual(r[key], twin[key])
 
-    def _run(self, variant_text, readings):
+    def _run(self, variant_text, readings, first_shot=10.0):
         tmp = Path(tempfile.mkdtemp())
         (tmp / "client-variant.txt").write_text(variant_text)
         lines = [f"ScriptLog: NBTUSMODE t={2 * i} srvdefault=0 [Bench RePRI mode={m} ping=10]" for i, m in enumerate(readings)]
+        lines.append(f"ScriptLog: NBSSHOT n=1 t={first_shot}")
         (tmp / "server.log").write_text("\n".join(lines) + "\n")
         return tmp
 
@@ -55,6 +56,9 @@ class TusStudy(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 repeatability.game_mode_check(self._run(text, seen), "TAMv45_Alpha.ReTAM__softmax")
+        late = self._run("[TAMv45_Alpha.RePlayer]\nNetcodeMode=1\n", ["0"] * 10 + ["1"] * 100, first_shot=5.0)
+        with self.assertRaises(ValueError):   # the first shots fired before the mode reached the server
+            repeatability.game_mode_check(late, "TAMv45_Alpha.ReTAM__softmax")
 
 
 if __name__ == "__main__":

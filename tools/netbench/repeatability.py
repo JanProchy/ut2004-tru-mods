@@ -134,10 +134,16 @@ def game_mode_check(path, pu):
     (mode,) = re.findall(r"^NetcodeMode=(\d+)$", setting, re.M)
     if f"NetcodeMode={mode}" not in (path / "client-variant.txt").read_text().split():
         raise ValueError("client variant setting missing")
-    seen = re.findall(r"\[Bench RePRI mode=(\d+) ", (path / "server.log").read_text(errors="replace"))
+    readings = re.findall(r"NBTUSMODE t=(\S+) .*?\[Bench RePRI mode=(\d+) ", (path / "server.log").read_text(errors="replace"))
+    seen = [m for _, m in readings]
     # the first reading may precede the client's first PlayerTick, which sends the setting
     if mode in seen:
+        start = float(readings[seen.index(mode)][0])
         seen = seen[seen.index(mode):]
+        # every shot the server observed came after the mode was in place
+        shots = analyze.lines(path / "server.log", "NBSSHOT")
+        if not shots or min(float(s["t"]) for s in shots) < start:
+            raise ValueError("server netcode mode set after the first shot")
     if len(seen) < 60 or set(seen) != {mode}:
         raise ValueError("server netcode mode differs from the variant")
 

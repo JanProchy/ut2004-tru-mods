@@ -21,6 +21,7 @@ import network_results
 import network_study
 import repeatability
 import scoring
+import suite
 import timing
 
 BUILD = network_study.BUILD
@@ -84,6 +85,9 @@ def cells_of(rows, plan):
         if not p or row["review"] or row["build"] != BUILD:
             raise ValueError(f"unplanned, duplicate or flagged row: {row['label']}")
         counts = {k: int(row[k]) for k in ("shots", "hits", "head_hits", "below_cutoff_records", "any_damage_events")}
+        if not (0 <= counts["head_hits"] <= counts["hits"] <= counts["any_damage_events"] <= counts["shots"]
+                and counts["shots"] > 0 and counts["below_cutoff_records"] >= counts["any_damage_events"] - counts["hits"]):
+            raise ValueError(f"inconsistent counts for {row['label']}")
         cells.setdefault(p["slug"], {}).setdefault((p["network"], p["aim"]), {})[p["draw"] - 1] = counts
     if expected:
         raise ValueError(f"missing {len(expected)} planned connections")
@@ -95,6 +99,13 @@ def results(tus_ledger, cal7_ledger, samples=network_results.SAMPLES):
         raise ValueError("unexpected cal7 ledger")
     spec = scoring.load()
     cells = network_results.observations(csv.DictReader(io.StringIO(cal7_ledger.decode())))
+    # the pinned cal7 ledger must reproduce the published Network points
+    published = json.loads((HERE / "network-cal7.json").read_text())["network"]
+    keys = {p["slug"]: p["key"] for p in suite.load_lineup()}
+    for slug, group in cells.items():
+        points = scoring.network(*network_results.inputs(group, [network_results.DRAWS] * 4), spec)["points"]
+        if points != published[keys[slug]]["points"]:
+            raise ValueError(f"cal7 points for {slug} differ from the published study")
     cells.update(cells_of(csv.DictReader(io.StringIO(tus_ledger.decode())), list(design())))
     # the cal7 resampling: one index per profile and draw, shared by every package and both aims
     rng = random.Random(20261215)

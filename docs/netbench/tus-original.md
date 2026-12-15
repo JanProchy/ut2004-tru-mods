@@ -18,7 +18,7 @@ Two pilots on 15 December, kept out of the study: the PR #38 pilots with TRUNetB
 
 ## Validation and stopping
 
-Apply the cal7 checks in repeatability.inspect_join to every planned connection, unchanged, with these game-type replacements: the server must start `?game=TAMv45_Alpha.ReTAM?mutator=TRUNetBenchTusProbe.NBTusProbe,TRUNetBench_cal7.NBMut?`, the server pins cover NewNetSettings.ini instead of a variant ini, and the mode check must pass. The mode check requires the variant's `NetcodeMode` in the client's settings and, from the first server reading that matches it, at least 60 readings for the shooter, all equal to that mode.
+Apply the cal7 checks in repeatability.inspect_join to every planned connection, unchanged, with these game-type replacements: the server must start `?game=TAMv45_Alpha.ReTAM?mutator=TRUNetBenchTusProbe.NBTusProbe,TRUNetBench_cal7.NBMut?`, the server pins cover NewNetSettings.ini instead of a variant ini, and the mode check must pass. The mode check requires the variant's `NetcodeMode` in the client's settings and, from the first server reading that matches it, at least 60 readings for the shooter, all equal to that mode. That first matching reading must come no later than the first shot the server observed.
 
 Require 245–255 measured client FPS, 88–92 Hz and no resets. A failed launch stops subsequent waves. Preserve the partial archive and keep missing, duplicate and flagged rows visible. A flagged or incomplete design blocks the report pending a documented decision. Never retry based on a rate or a favorable result.
 
@@ -38,12 +38,13 @@ Write a report with per-cell rates, Network points, paired differences, flags an
 
 * **Tick rate.** The TUS main server ticks at about 71.6 Hz; this study runs at 90 Hz to pair with cal7.
 * **Player settings.** Which mode TUS players use is unknown. A new player's config starts in Legacy (mode 0).
+* **Legacy evidence.** Legacy is mode 0, which is also the server's default, so the mode check cannot tell a received Legacy setting from one that never arrived. Both mean Legacy.
 * **Game context.** ReTAM differs from DeathMatch beyond netcode (spawning, rounds, inventory). The bench match has two players and one target script.
 * **Server settings.** Only NewNetSettings.ini came from the TUS admins. Other ReTAM settings are defaults, apart from the camping check.
 
 ## Isolated execution
 
-Confirm the admin queue and four bench units are idle. Pause the idle ut-netbench-runner service for collection and restart it when collection exits, including failure. From the repository root on the runner, with REV set to the merged commit:
+Confirm the admin queue and four bench units are idle. On the bench host, confirm that the newest `TAMv45_Alpha.u` under `/srv/ut-build-*/System` (the copy server-bench.sh installs) has the pinned SHA-256; an older copy exists in `/srv/ut-build-citest`. Pause the idle ut-netbench-runner service for collection and restart it when collection exits, including failure. From the repository root on the runner, with REV set to the merged commit:
 
 ```bash
 root=$(mktemp -d "$HOME/netbench-reviews/tus5.XXXXXXXX")
