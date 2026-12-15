@@ -590,6 +590,19 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                 tests.append({"group": gname, "id": s["id"], "name": W.what(s), "metric": W.meta(m0)["label"], "marks": W.marks(s, m0), "s": s,
                               "ok": {nk for nk in W.nc if W.cls(s["cells"].get(nk, {}).get(m0), m0) == "ok"}})
 
+    cal7 = (extra.get("INGRESS") or {}).get("cal7")
+    network_note = (
+        "Network uses four matched cal7 connections per scored cell on DM-Rankin at 90 Hz. "
+        "Only Network varies in the 20,000 resamples. Other components retain historical inputs "
+        "including the WSUTComp attribution failure. The other failure was an unscored F51 control. "
+        "The archive screen flagged motion in 57 of 715 runs. See "
+        "https://github.com/JanProchy/ut2004-server/blob/ca7756a/docs/netbench-archive-2026-12-15.md . "
+        "Head loss counts all head attempts without a registered headshot, including misses. "
+        "The central 95% of resamples have uncertain coverage with four draws. "
+        "Pairwise differences are exploratory with no multiplicity adjustment. "
+        "The score sensitivity range also includes finite-count uncertainty."
+        if cal7 else "Each scored Network profile uses one connection per netcode. Shot ranges omit variation between connections."
+    )
     md = [f"# UT2004 Netcode Benchmark: results",
           "",
           f"Source: {PAGE_URL} · this file: {PAGE_URL}netbench.md · structured data: {PAGE_URL}netbench.json · exported {now}",
@@ -602,10 +615,10 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
           "",
           "- Scripted players shoot scripted targets on a real UT2004 server (dedicated server + real game clients, bots move the pawns), the same way on every netcode.",
           "- Ghost hits use scripted misses 2–30 UU past the target. Their frequency depends on this synthetic distribution.",
-          "- Network combines eight body and head profiles, each measured on one connection per netcode. Shot intervals omit variation between connections.",
+          "- " + network_note,
           "- The shooter's client logs what it saw (hits, damage, headshots), the server logs what it dealt. The difference: unregs, dropped headshots, ghost hits.",
           "- Network conditions are emulated with Linux netem on the shooter's (and sometimes the target's) link: clean (~17 ms), 25±8 ms with 0.5 % loss, 30±15 ms pareto with 1 % loss.",
-          f"- Same test for everyone: game scenarios and game seeds match across netcodes. Actual target movement can differ, including long stationary stretches. Network profiles match but jitter and loss draws vary independently (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
+          f"- Same test for everyone: game scenarios and game seeds match across netcodes. Actual target movement can differ, including long stationary stretches. The historical runs use independent jitter and loss draws (standard suite `{suite.get('name', '?')}`, {suite.get('secs', '?')} s per run). A new netcode version is measured again and replaces the old numbers.",
           "- Lag test: Lightning Gun with ping, jitter, packet loss and dodging. Ranked by a score (below).",
           "- Weapons: every weapon and fire mode, plus knockback, shield angle, combos and translocator. Per test: best / behind by the 95 % ranges, no score.",
           "- The lag test and the weapons use unmodified, honest clients. A lying client is tested separately (Client trust: fake headshot, fake hit beside / above the target, wallbang through a wall; see \"Client trust\" below) and is part of the score.",
@@ -636,6 +649,26 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         md += [md_table(["Netcode", "Best or tied (measurable)", "Behind (measurable)", "Tests qualified"], tally), ""]
 
     md += score_md(spec, per, ranks, nm, lie)
+    if cal7:
+        md += ["### Network draws and supplemental damage", "",
+               "Rates follow draw order. Records below 50 never score. Distinct damage times include all qualifying damage.", ""]
+        observations = []
+        for block in ("INGRESS", "HIGHPING"):
+            for key, row in extra[block]["netcodes"].items():
+                for label, entry in row.items():
+                    if "connections" not in entry:
+                        continue
+                    def rates(field):
+                        return ", ".join(f"{100 * (1 - c[field] / c['shots']):.1f}" for c in entry["connections"])
+                    observations.append([nm(key), label, rates("hits"), rates("head_hits") if "hl" in entry else "–",
+                                         str(entry["below_cutoff_records"]), str(entry["any_damage_events"])])
+        md += [md_table(["Package", "Cell", "Missed %", "Head loss %", "Records below 50", "Distinct damage times"],
+                        observations), ""]
+        for preset, pairs in cal7["differences"].items():
+            md += [f"### {spec['presets'][preset]['label']} paired score differences", "",
+                   md_table(["A", "B", "A − B", "Network-only resample range"],
+                            [[nm(p["a"]), nm(p["b"]), f"{p['difference']:.2f}",
+                              " to ".join(f"{v:.2f}" for v in p["network_only_range"])] for p in pairs]), ""]
     md += ["## Lag test (Lightning Gun)", "",
            "Scenarios: aim (body, head, near miss, move = the target dodges and the shooter tracks it) × network × shooter still/moving × target (scripted bot or live client with its own network) × server tickrate. "
            "The standard ranking weights core scenarios equally. Damage n counts attempts. Approximate ranges use Wilson (rates) or Poisson (snaps per minute) with effective exposure for equal scenario weights, "
@@ -708,6 +741,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     def ranking_json(key: str) -> list[dict]:
         return [{"tier": r["tier"], "place": r["place"], "netcode": r["netcode"], "name": nm(r["netcode"]), "score": r["score"],
                  "score_range95": r["score_range95"], "complete": r["complete"], "missing": r["missing"], **({"pending": r["pending"]} if r.get("pending") else {}),
+                 **({"network_resampling": extra["INGRESS"]["netcodes"][r["netcode"]]["cal7"]["presets"][key]} if cal7 else {}),
                  "points": {m: (per[r["netcode"]][m] or {}).get("points") for m in scoring.METRICS}} for r in ranks[key]]
 
     ed_key = spec["default_preset"]
@@ -715,7 +749,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     data = {
         "schema_version": SCHEMA_VERSION,
         "about": "UT2004 Netcode Benchmark results, the data of " + PAGE_URL + " (netbench.md: the same as text). "
-                 "Each scored Network profile uses one connection per netcode. Shot ranges omit variation between connections. Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
+                 + network_note + " Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
                  "lean-best / lean-worst = best / worst value within noise. The score is editorial (scoring.weights_editorial): "
                  "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, sensitivity ranges overlap); "
                  "'incomplete' = a weighted metric is missing, so the netcode is not ranked in that preset: its score, score_range95 and place are null, "
@@ -723,6 +757,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.6": "Adds network_study with matched differences and provenance, network_resampling per preset, "
+                                    "and per-connection counts in scored network_inputs. Historical exports omit these fields.",
                              "2.5": "std1-120 netcodes[key].paired.pilot and .core include matched/required counts. Complete samples have 90 and 120 metrics. n is shots or observed minutes for snaps.",
                              "2.4": "Adds network_inputs, measured lag FPS, scenario IDs, game seeds, ingress, ping and lateral bench version.",
                              "2.3": "Scoring 1.5.0 adds client_trust.tests[t].stock_reference with stamp, seed, count and shots for the fixed Stock rate.",
@@ -738,8 +774,12 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                     "presets": {k: {"label": p["label"], "weights": p["weights"], "weights_editorial": p.get("weights_editorial", False)} for k, p in spec["presets"].items()},
                     "spec": spec},
         "rankings": {k: ranking_json(k) for k in spec["presets"]},
+        **({"network_study": {**cal7, "points_by_netcode": {
+            k: {field: row["cal7"][field] for field in ("bootstrap", "finite_count")}
+            for k, row in extra["INGRESS"]["netcodes"].items() if k in lineup
+        }}} if cal7 else {}),
         "metrics_by_netcode": per,
-        "network_inputs": {name: {k: row for k, row in ((extra.get(block) or {}).get("netcodes") or {}).items() if k in lineup}
+        "network_inputs": {name: {k: {p: v for p, v in row.items() if p != "cal7"} for k, row in ((extra.get(block) or {}).get("netcodes") or {}).items() if k in lineup}
                            for name, block in (("inbound", "INGRESS"), ("highping", "HIGHPING"))},
         "client_trust": {"tests": spec["metrics"]["trust"]["tests"], "formula": spec["metrics"]["trust"]["formula"],
                          "total_shots": (extra.get("LIE") or {}).get("total_shots"), "total_runs": (extra.get("LIE") or {}).get("total_runs"),

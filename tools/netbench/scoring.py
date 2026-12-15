@@ -86,6 +86,10 @@ def network(ing_row, hp_row, spec: dict) -> dict:
         out["points"] = _mean([x["points"] for x in cs])
         out["points_raw"] = _mean([x["points_raw"] for x in cs])
         out["points_range"] = None if any(x["points_range"] is None for x in cs) else [_mean([x["points_range"][0] for x in cs]), _mean([x["points_range"][1] for x in cs])]
+    if out["complete"] and ing_row.get("cal7") and out["points_range"] is not None:
+        bounds = ing_row["cal7"]["bootstrap"]
+        lo, hi = out["points_range"]
+        out["points_range"] = [min(lo, bounds[0]), max(hi, bounds[1])]
     return out
 
 

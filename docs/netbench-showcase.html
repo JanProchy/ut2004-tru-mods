@@ -945,6 +945,10 @@
   }
   /* studies line of the Netcodes status column: after .ncl small so the amber wins */
   .ncl small.ncl-open { display: block; margin-top: 4px; color: #fbbf24; }
+.network-evidence { margin-top: 12px; }
+.network-evidence summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.network-evidence .table-wrap { max-height: 28rem; overflow: auto; }
+.network-evidence td, .network-evidence th { white-space: nowrap; padding: 8px 12px; }
 </style>
 </head>
 <body>
@@ -1447,6 +1451,7 @@
   <!-- ==================== INBOUND & ASYMMETRIC ==================== -->
   <!-- ==================== NETWORK (High Ping + Inbound & Asym) ==================== -->
   <section class="panel" id="tab-network" role="tabpanel">
+    <div id="network-method" class="card block" hidden></div>
     <div id="sec-inbound">
     <div class="card block">
       <div class="card-head">
@@ -1454,7 +1459,7 @@
           <div class="card-title">Inbound jitter &amp; asymmetric path test <button type="button" class="doc-btn" data-doc="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About this test</button></div>
           <div class="ctrl-group"><button type="button" class="nc-ms-btn" data-nc-ms="1" aria-haspopup="true" aria-expanded="false">Netcodes <span class="chev">▾</span></button><span class="pill ice" id="ing-summary-pill"></span></div>
         </div>
-        <div class="card-sub">The core damage test shapes outbound traffic. Here we also delay incoming position updates. Each body or head profile uses one connection per netcode. Lower loss is better.</div>
+        <div class="card-sub">The core damage test shapes outbound traffic. Here we also delay incoming position updates. The table separates the scored body and head tests from the constant-delay control. Lower loss is better.</div>
       </div>
       <div class="table-wrap">
         <table class="lb" id="ing-table">
@@ -1542,7 +1547,7 @@
           <ul>
             <li>Each point shows the percentage of body shots the server missed. Headshot loss contributes separately to the Network score.</li>
             <li>The 42 ms profile adds outbound delay. The 100 and 150 ms profiles shape both directions. Jitter and packet loss also change, so the curve cannot isolate ping.</li>
-            <li>Each high-ping point comes from one connection. Shot intervals cannot show how much results vary between connections.</li>
+            <li>The 100 and 150 ms points use the scored Network workload. The lower points use historical core runs. Input pacing and movement may differ.</li>
           </ul>
           <div class="hp-gh">
             <span>Full netem setup, scripts &amp; raw methodology:</span>
@@ -1752,7 +1757,7 @@ Report sample sizes and ranges. Explain which tests use one connection and treat
         <tr><th>Fixed suite</th><td>Every netcode runs the exact same <b>165 four-minute scenarios</b> (~3.1 hours across 4 bench servers) with matched movement seeds and network profiles. Actual packet delays and target paths can vary.</td></tr>
         <tr><th>Hitreg &amp; Move (76)</th><td><b>Body hits (24)</b> &amp; <b>Headshots (20)</b>: stationary and moving shooter against a dodging target (both a deterministic bot and a live second client) across clean, jitter and heavy-jitter links; measures <b>unreg %</b>, <b>dropped headshots %</b> and <b>damage lost %</b>.<br><b>Near misses (8)</b>: shooter samples gaps uniformly from 2–30 UU past the hitbox under lag; measures <b>ghost hits %</b> (misses the server wrongly counted).<br><b>Movement smoothness (24)</b>: a live client performs dodges, wall-dodges and jumps while an observer counts server position corrections ≥ 10 UU (<b>snaps / min</b>).</td></tr>
         <tr><th>Weapons (62)</th><td><b>Hitscan</b> (Sniper, Shock, Minigun, Assault, Link beam, Shield): unreg %, dropped headshots, ghost hits, hit ratio.<br><b>Projectiles &amp; splash</b> (Shock ball, Combo, Link plasma, Flak, Rocket, Bio, Mine, Grenade, AVRiL, Redeemer): projectile unreg %, combo registration %, feet/splash hits.<br><b>Mechanics</b>: self-knockback delay (Rocket/Flak/Shield jumps), knockback sync, Shield Gun blocking angle and Translocator teleport delay.</td></tr>
-        <tr><th>Uncertainty</th><td>Individual proportions use approximate Wilson ranges and snaps/min use Poisson ranges. Network averages component bounds. Score and trust ranges show sensitivity without guaranteed 95% coverage. Descriptive cells may lack intervals.</td></tr>
+        <tr><th>Uncertainty</th><td>Individual proportions use approximate Wilson ranges and snaps/min use Poisson ranges. Network averages component bounds and includes the matched connection range when available. Score and trust ranges show sensitivity without guaranteed 95% coverage. Descriptive cells may lack intervals.</td></tr>
         <tr class="grp"><th colspan="2">Bench setup</th></tr>
         <tr><th>Version</th><td><b>OldUnreal 3374 Preview 23</b> on server and clients (includes the high-fps rubberbanding fix)</td></tr>
         <tr><th>Server</th><td><b>90 tick</b> (and <b>120 tick</b> suite) Deathmatch, only the netcode mutator (no 3SPN/TAM)</td></tr>
@@ -2100,6 +2105,11 @@ function networkOf(nk) {
     out.points = mean(cs.map(x => x.points));
     out.range95 = cs.some(x => !x.range95) ? null : [mean(cs.map(x => x.range95[0])), mean(cs.map(x => x.range95[1]))];
     out.points_range = cs.some(x => !x.points_range) ? null : [mean(cs.map(x => x.points_range[0])), mean(cs.map(x => x.points_range[1]))];
+    if (ing?.cal7 && out.points_range) {
+      const [lo, hi] = ing.cal7.bootstrap;
+      out.points_range = [Math.min(lo, out.points_range[0]), Math.max(hi, out.points_range[1])];
+      out.study = ing.cal7;
+    }
   }
   return out;
 }
@@ -3974,8 +3984,10 @@ function renderResults() {
       const sVer = shortVer(ver);
       const open = rkExpanded === r.nk;
       const rowTip = [r.name + (ver ? ` (${ver})` : ''), meta.tag].filter(Boolean).join(': ');
+      const stability = rkMode === 'competitive' ? r.net.study?.presets[rkWeightMode] : null;
       const exp = open ? `<tr class="rk-expand"><td colspan="${rankColumns}">
           ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
+          ${stability ? `<p class="rk-exp-desc"><b>Resampling Network only</b> · Score ${stability.network_only_range.map(v => v.toFixed(1)).join('–')} · Place ${[...new Set(stability.rank_range)].join('–')} across the original ${INGRESS.cal7.packages} packages · First in ${(100 * stability.first_share).toFixed(1)}% of resamples, including ties. These are the middle 95% of resamples with all other metrics fixed. Four draws give limited precision.</p>` : ''}
           ${trunetLink(r.nk)}
           ${pcHtml(meta)}
           <div class="rk-exp-foot">
@@ -4006,7 +4018,7 @@ function renderResults() {
   ].filter(Boolean);
   const footMode = `${wLabel.toLowerCase()} · ${rkMode === 'competitive' ? 'incl. exploit penalty' : 'honest clients only'}`;
   document.getElementById('rk-foot').innerHTML = footParts.length
-    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = lower anchor (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's sensitivity range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.${rw.net > 0 ? ' <b>Network</b> uses eight profiles with one connection each. The ranges cannot show how results vary between connections.' : ''}`
+    ? `<b>Score (${footMode})</b> 0–100: ${footParts.join(', ')}${rkMode !== 'competitive' ? ' (exploit penalty off)' : ''}. 100 = ideal, 0 = lower anchor (fixed anchors, scoring v${esc(SCORING.version)}). <b>=N</b> = tied: the score's sensitivity range overlaps the tier leader's. <b>unranked</b> = a weighted metric has no complete data. Green = best or tied. Zero-weight metrics are hidden. Weapons don't count yet.${rw.net > 0 ? (INGRESS.cal7 ? ' <b>Network</b> uses four matched connections per cell. Expand a row with a standard preset and the exploit penalty enabled to see the resample ranges. Other metrics use the historical workload.' : ' <b>Network</b> uses one connection per cell. Shot intervals omit variation between connections.') : ''}`
     : `<b>Score (${footMode})</b>: set at least one weight above 0 to rank netcodes.`;
   markRankSelection();
 
@@ -4447,9 +4459,54 @@ function ingTone(v, isHead) {
 function visibleShots(keys, rows) {
   return keys.reduce((sum, k) => sum + Object.values(rows[k]).reduce((n, cell) => n + (cell.shots || 0), 0), 0);
 }
+function networkTip(e, field, ci) {
+  const limits = ci ? ci.map(x => x.toFixed(1)).join('–') + '%' : '–';
+  const base = `${e.shots} attempts · Approximate shot interval (95%) ${limits}`;
+  if (!e.connections) return base + (e.ping ? ` · Ping ${e.ping} ms` : '');
+  const rates = e.connections.map(c => (100 * (1 - (field === 'hl' ? c.head_hits : c.hits) / c.shots)).toFixed(1) + '%');
+  return `${base} · Loss by draw ${rates.join(', ')} · ${e.below_cutoff_records} partial damage records excluded`;
+}
+function networkEvidence(keys) {
+  const name = key => esc(trustMeta(key).name);
+  const study = INGRESS.cal7;
+  const table = (label, headings, body) => `<details class="network-evidence">
+    <summary>${label}</summary><div class="table-wrap"><table>
+    <thead><tr>${headings.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${body}</tbody></table></div></details>`;
+  const rates = [];
+  for (const key of keys) {
+    for (const row of [INGRESS.netcodes[key], HIGHPING.netcodes[key]]) {
+      for (const [id, cell] of Object.entries(row)) {
+        if (!cell.connections) continue;
+        const loss = field => cell.connections.map(c => (100 * (1 - c[field] / c.shots)).toFixed(1) + '%').join(' · ');
+        rates.push(`<tr><th scope="row">${name(key)}</th><td>${esc(id)}</td><td>${loss('hits')}</td>
+          <td>${cell.hl == null ? '–' : loss('head_hits')}</td><td>${cell.below_cutoff_records}</td>
+          <td>${cell.any_damage_events}</td></tr>`);
+      }
+    }
+  }
+  const comparisons = Object.entries(study.differences).map(([preset, pairs]) => {
+    const rows = pairs.filter(p => keys.includes(p.a) && keys.includes(p.b)).map(p =>
+      `<tr><th scope="row">${name(p.a)}</th><td>${name(p.b)}</td><td>${p.difference.toFixed(2)}</td>
+      <td>${p.network_only_range.map(x => x.toFixed(2)).join(' to ')}</td></tr>`);
+    return table(esc(preset === 'editorial' ? 'Editorial score differences' : 'Equal score differences'),
+      ['A', 'B', 'A − B', 'Resample range in points'], rows.join(''));
+  });
+  return table('Four draws and damage counts', ['Package', 'Cell', 'Missed by draw', 'Head loss by draw',
+    'Records below 50', 'Distinct damage times'], rates.join('')) + comparisons.join('');
+}
 function renderIngress() {
   const ncs = (typeof INGRESS !== 'undefined' && INGRESS && INGRESS.netcodes) ? INGRESS.netcodes : {};
   const keys = Object.keys(ncs).filter(k => !ncHidden.has(k));
+  const method = document.getElementById('network-method');
+  if (method) {
+    method.hidden = !INGRESS.cal7;
+    if (INGRESS.cal7) method.innerHTML = `<div class="card-head"><div class="card-title">Four connections per scored cell</div>
+      <p class="card-sub">On DM-Rankin at 90 Hz, both players move and the shooter waits at least two game seconds between presses. Packages share four network draws per profile. Head loss includes misses and body hits on head attempts. Records below 50 damage never score. Distinct damage times include all qualifying damage, even below 50.</p>
+      <p class="card-sub">The constant-delay control, deliberate misses, smoothness and other score components use historical runs. The <a href="https://github.com/JanProchy/ut2004-server/blob/ca7756a/docs/netbench-archive-2026-12-15.md">archive audit</a> flagged motion in 57 of 715 runs. Two logs failed damage attribution. WSUTComp still contributes to Damage. The F51 control is unscored.</p>
+      <p class="card-sub">20,000 matched resamples vary Network alone. The middle 95% of resamples show how scores move with the four observed draws. Coverage is uncertain with so few draws. Pairwise comparisons are exploratory, without adjustment for multiple comparisons.</p>
+      ${networkEvidence(keys)}</div>`;
+  }
   const pill = document.getElementById('ing-summary-pill');
   if (pill) pill.textContent = keys.length ? `${keys.length} netcode${keys.length === 1 ? '' : 's'} · ${visibleShots(keys, ncs)} shots` : 'runs in progress';
 
@@ -4468,7 +4525,7 @@ function renderIngress() {
     const ci = head ? e.hl_ci : e.ci;
     if (v == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
     const extra = head && e.unreg > 2 ? ` <small style="opacity:.6;font-weight:400">(${e.unreg.toFixed(0)}% unreg)</small>` : '';
-    const tip = `${e.shots} shots, 95% CI ${ci ? ci[0] + '–' + ci[1] + '%' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
+    const tip = networkTip(e, head ? 'hl' : 'unreg', ci);
     return `<td class="${cls}" data-grp="${grp}" title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
   };
 
@@ -4520,7 +4577,7 @@ function renderHighPing() {
     if (!e || e[field] == null) return `<td class="${cls}" data-grp="${grp}" style="opacity:.4">–</td>`;
     const v = e[field], ci = e[ciField];
     const extra = head && e.unreg > 2 ? ` <small style="opacity:.6;font-weight:400">(${e.unreg.toFixed(0)}% unreg)</small>` : '';
-    const tip = `${e.shots} shots, 95% CI ${ci ? ci[0] + '–' + ci[1] + '%' : '–'}${e.ping ? `, ping ${e.ping} ms` : ''}`;
+    const tip = networkTip(e, field, ci);
     return `<td class="${cls}" data-grp="${grp}" title="${tip}" style="${ingTone(v, head)}">${v.toFixed(1)}%${extra}</td>`;
   };
   const cellSnaps = (e, grp) => {
@@ -4848,7 +4905,7 @@ const PAGE_DOCS = {
         '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; the benchmark records server hits. Detailed rewind logs are available for TRUnet.',
         '<b>Shooter client (Docker, home):</b> connects over the real ~17 ms path with <code>tc netem</code> shaping, tracks the target\'s body or animated head bone each frame, and fires only when its own local client trace hits.',
         '<b>Target:</b> either a <b>live second UT2004 client</b> (<code>BenchTarget</code> in its own Docker container with the same netem profile) or a scripted server-side bot (<code>NBTarget</code>), both executing deterministic seeded strafe/dodge/jump patterns.',
-        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. Each scored Network profile uses one connection per netcode.'
+        '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. See the Network tab for the connection counts and pacing of the scored profiles.'
       ]},
       { h: 'What each metric measures', ul: [
         '<b>Damage lost (%):</b> honest client-seen hits that the server failed to register, plus headshots that the server downgraded to body hits.',

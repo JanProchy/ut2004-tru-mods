@@ -72,3 +72,35 @@ new Function('document', 'refreshed', [
   'showTab("lg", false);'
 ].join('\n'))({querySelector: () => ({}), querySelectorAll: () => []}, refreshed);
 assert.deepEqual(refreshed, ['lg']);
+
+// Optionally compare the page against the Python export from the same build.
+if (process.argv[3]) {
+  const data = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+  const library = new Function([
+    section('const RAW =', 'const REDUCED_MOTION'),
+    section('const SPEC_M =', '// Weapons min-n gate'),
+    'return {networkOf, scoreRows};'
+  ].join('\n'))();
+  const metrics = Object.entries(data.metrics_by_netcode).map(([k, v]) => {
+    const net = library.networkOf(k);
+    assert.deepEqual(net.points_range, v.net.points_range);
+    return [k, {...v, net}];
+  });
+  for (const [preset, expected] of Object.entries(data.rankings)) {
+    const ranked = library.scoreRows(metrics, data.scoring.presets[preset].weights);
+    assert.equal(ranked.length, expected.length);
+    ranked.forEach((row, i) => {
+      const other = expected[i];
+      assert.equal(row.nk, other.netcode);
+      assert.equal(row.tier, other.tier);
+      if (!row.complete) return;
+      assert(Math.abs(row.score - other.score) < 1e-8);
+      assert(row.score_range95.every((v, j) => Math.abs(v - other.score_range95[j]) < 1e-8));
+      if (data.network_study) assert(Math.abs(row.score - other.network_resampling.score) < 1e-8);
+    });
+  }
+  if (data.network_study) {
+    assert(nodes['network-method'].innerHTML.includes('Distinct damage times'));
+    assert(nodes['network-method'].innerHTML.includes('Editorial score differences'));
+  }
+}
