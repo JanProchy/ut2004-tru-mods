@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import itertools
 import json
 import math
@@ -136,15 +137,19 @@ def summarize(rows, baseline, samples=SAMPLES):
                 network=network, rankings=rankings, differences=differences)
 
 
-def report(root):
+def load_baseline(root):
     baseline = (root / "baseline.json").read_bytes()
     if hashlib.sha256(baseline).hexdigest() != BASELINE:
         raise ValueError("unexpected baseline export")
-    with (root / "ledger.csv").open() as stream:
-        return summarize(csv.DictReader(stream), json.loads(baseline))
+    return json.loads(baseline)
+
+
+def from_ledger(ledger, baseline):
+    return summarize(csv.DictReader(io.StringIO(ledger.decode())), baseline)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    print(json.dumps(report(parser.parse_args().archive), allow_nan=False, indent=2))
+    root = parser.parse_args().archive
+    print(json.dumps(from_ledger((root / "ledger.csv").read_bytes(), load_baseline(root)), allow_nan=False, indent=2))

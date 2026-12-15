@@ -70,7 +70,10 @@ python3 -I "$HERE/showcase-lie.py" --html "$NEW"
 python3 -I "$HERE/showcase-ingress.py" --html "$NEW"
 python3 -I "$HERE/showcase-highping.py" --html "$NEW"
 if [[ -f "$HERE/network-cal7.json" ]]; then
-  python3 -I "$HERE/network_publish.py" --html "$NEW"
+  if ! python3 -I "$HERE/network_publish.py" --html "$NEW"; then
+    logger -p user.err -t ut-netbench-publish "Publication blocked. Check the cal7 snapshot against the lineup and scoring inputs." || true
+    exit 1
+  fi
 fi
 python3 -I "$HERE/suite.py" sync || true
 # Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
