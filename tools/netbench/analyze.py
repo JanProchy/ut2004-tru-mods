@@ -96,14 +96,43 @@ def smooth_stats(line):
             "by_maneuver": man}
 
 
+CALIBRATION_BUILDS = tuple(f"TRUNetBench_cal{i}" for i in range(1, 8))
+
+
+class InvalidObservation(ValueError):
+    """The recorded events cannot support a registration rate."""
+
+
+def hit_events(d, shots):
+    hits = lines(d / "server.log", "NBHIT")
+    info = wmetrics.run_info(d)
+    builds = ("TRUNetBench_t19", *CALIBRATION_BUILDS)
+    if info.get("pb") not in builds or info.get("weapon") != "lg":
+        return hits, {}
+    # t19 logs any sufficiently large damage event on the target. An unrelated
+    # rocket can arrive even after the first shot. Never trim by time or count.
+    accepted, excluded = [], Counter()
+    for hit in hits:
+        kind = hit.get("type")
+        if kind in ("DamTypeSniperShot", "DamTypeSniperHeadShot"):
+            accepted.append(hit)
+        elif kind == "DamTypeRocket":
+            excluded[kind] += 1
+        else:
+            raise InvalidObservation(f"unrecognized LG damage type: {kind}")
+    if len(accepted) > len(shots):
+        raise InvalidObservation(f"{len(accepted)} LG hits exceed {len(shots)} recorded client shots")
+    return accepted, dict(excluded)
+
+
 def result(d):
     """The machine-readable summary (status feed "result" object)."""
     d = Path(d)
     shots = lines(d / "client.log", "NBSHOT")
     cstat = lines(d / "client.log", "NBCSTAT")
-    hits = lines(d / "server.log", "NBHIT")
+    hits, excluded = hit_events(d, shots)
     sstat = lines(d / "server.log", "NBSTAT")
-    tel = lines(d / "server.log", "TRUNET")
+    tel = lines(d / "server.log", "TRUNET shot")
     r1 = lambda x: None if x is None else round(x, 1)
     # the client fires only when its trace is on the target (and the head), so every logged shot is a
     # believed hit; body/head in NBSHOT are re-checked a frame later and miss when the shooter moves
@@ -114,6 +143,8 @@ def result(d):
     out = {"shots": body, "hits": n_hits, "unreg_pct": None, "unreg_ci": None,
            "head_shots": None, "head_lost_pct": None, "head_lost_ci": None, "tel": None,
            "ping_ms": None, "tick": None, "client_fps": None, "moving_pct": None}
+    if excluded:
+        out["excluded_hit_types"] = excluded
     obs = [x for x in lines(d / "client.log", "NBSMOOTH") if x.get("role") == "obs"]
     if obs:
         # smoothness test (aim=move): how the watcher saw the moving player, and the mover's own corrections
@@ -208,11 +239,13 @@ def main(d):
     info = (d / "run.txt").read_text() if (d / "run.txt").exists() else ""
     shots = lines(d / "client.log", "NBSHOT")
     cstat = lines(d / "client.log", "NBCSTAT")
-    hits = lines(d / "server.log", "NBHIT")
+    hits, excluded = hit_events(d, shots)
     sstat = lines(d / "server.log", "NBSTAT")
-    tel = lines(d / "server.log", "TRUNET")
+    tel = lines(d / "server.log", "TRUNET shot")
 
     print(info.strip())
+    if excluded:
+        print("Excluded unrelated damage:", excluded)
     if wmetrics.has_weapon_logs(d) and not lines(d / "client.log", "NBSMOOTH"):
         add = wmetrics.extend(d, {})
         print(wmetrics.text(add))
