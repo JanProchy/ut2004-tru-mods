@@ -4202,7 +4202,7 @@ function renderNetcodes() {
         ${n.cons?.length ? `<ul class="pc-list con">${n.cons.map(x => `<li>${pcItemHtml(x)}</li>`).join('')}</ul>` : ''}
       </div>` : '';
     return `<tr>
-      <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${pc}</td>
+      <td><div class="ncl-name"><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}${trunetLink(n.key)}${pc}</td>
       <td><div class="ncl-ver">${esc(n.version || '–')}</div><div class="ncl-author">${esc(n.author || '–')}</div>${/^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : ''}</td>
       <td><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(net, n.color, 'Network')}${ncOpenBars(n)}</div></td>
       <td>${ncStatus(n)}</td></tr>`;
