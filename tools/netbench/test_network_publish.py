@@ -50,6 +50,23 @@ class Publication(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different baselines"):
                 pub.prepare(self.root)
 
+    def test_preparation_rebuilds_with_the_archived_scoring(self):
+        old = scoring.load()
+        old["version"] = "1.6.0"
+        old["metrics"]["net"]["components"]["inbound"]["scale"]["zero_at"] = 41.99
+        (self.root / "baseline.html").write_text(self.html.replace(block("SCORING", scoring.load()), block("SCORING", old)))
+        seen, same = [], {k: {} for k in ("metrics_by_netcode", "rankings", "network_inputs", "netcodes")}
+        def build(*args):
+            seen.append(args[3] if len(args) > 3 else None)
+            return "", same
+        with patch.object(pub, "verify_archive", return_value=b""), \
+                patch.object(pub.network_results, "load_baseline", return_value=same), \
+                patch.object(pub.network_results, "from_ledger", side_effect=RuntimeError("stop")), \
+                patch.dict(pub.export, build=build):
+            with self.assertRaisesRegex(RuntimeError, "stop"):
+                pub.prepare(self.root)
+        self.assertEqual(seen, [old])
+
 
 
 def counts(shots, hits, heads):

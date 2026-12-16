@@ -71,7 +71,7 @@ def prepare(root):
     ledger = verify_archive(root)
     baseline = network_results.load_baseline(root)
     raw, weapons, extra = export["load"]((root / "baseline.html").read_text())
-    _, rebuilt = export["build"](raw, weapons, extra)
+    _, rebuilt = export["build"](raw, weapons, extra, extra["SCORING"])   # the archived page's own scoring
     if any(rebuilt[k] != baseline[k] for k in ("metrics_by_netcode", "rankings", "network_inputs", "netcodes")):
         raise ValueError("the archived HTML and JSON describe different baselines")
     report = network_results.from_ledger(ledger, baseline)
