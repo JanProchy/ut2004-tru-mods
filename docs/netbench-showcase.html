@@ -3959,7 +3959,7 @@ function renderResults() {
   const wpTier = best => !bWp ? '' : best === bWp ? ' best' : best / bWp >= 0.75 ? ' good' : best / bWp >= 0.45 ? ' mid' : ' bad';
   const shortVer = v => {
     if (!v) return '';
-    const s = String(v).replace(/\s*\(.*\)$/, '').trim();
+    const s = String(v).replace(/\s*\([^)]*\)/g, '').trim();   // drop dates and notes in brackets, e.g. "TAMv45 (19 Nov 2026), NetcodeMode Legacy"
     const m = s.match(/\b(v\d[\w.]*|V\d[\w.]*|\d+\.\d+[\w.]*|33\d{2}|UTCompv\d+)\b/);
     return m ? m[1] : s.split(',')[0].trim();
   };
