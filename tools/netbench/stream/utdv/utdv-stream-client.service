@@ -1,0 +1,15 @@
+[Unit]
+Description=UTDV stream: NetBench spectator client (Xvfb :1, VirtualGL)
+After=network-online.target utdv-stream-pulse.service
+Wants=utdv-stream-pulse.service
+
+[Service]
+User=ut
+ExecStart=/mnt/data/stream/supervise.py
+Restart=always
+RestartSec=10
+KillMode=control-group
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
