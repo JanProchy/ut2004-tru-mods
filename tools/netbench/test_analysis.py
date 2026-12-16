@@ -103,6 +103,79 @@ class HitAttributionTest(unittest.TestCase):
         self.assertEqual(analyze.result(self.path)["hits"], 1)
 
 
+class TusRoundTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)
+        (self.path / "run.txt").write_text("mode=game aim=body pb=TRUNetBench_t19 weapon=lg\n")
+        (self.path / "client.log").write_text("ScriptLog: NBSHOT n=1 body=1\n")
+
+    def write_server(self, *rows):
+        (self.path / "server.log").write_text("".join(f"ScriptLog: {r}\n" for r in rows))
+
+    def test_live_round_before_first_shot_scores(self):
+        self.write_server("NBTUSROUND t=18.1 event=shorten from=7 now=1 shots=0 hits=0",
+                          "NBTUSROUND t=19.0 event=live shots=0 hits=0",
+                          "NBTUSROUND t=20.0 event=tick countdown=0 remain=3599 shots=0 hits=0",
+                          "NBHIT type=DamTypeSniperShot head=0")
+        self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+    def invalid(self, pattern, *rows):
+        self.write_server(*rows)
+        with self.assertRaisesRegex(analyze.InvalidObservation, pattern):
+            analyze.result(self.path)
+
+    def test_shots_during_round_start_countdown_are_invalid(self):
+        self.invalid("before the TUS round went live", "NBTUSROUND t=21.0 event=live shots=2 hits=0")
+
+    def test_live_without_a_shot_count_is_invalid(self):
+        self.invalid("before the TUS round went live", "NBTUSROUND t=21.0 event=live shots=? hits=?")
+
+    def test_probe_without_live_round_is_invalid(self):
+        self.invalid("never went live", "NBTUSROUND t=20.0 event=tick countdown=3 remain=3600 shots=1 hits=0")
+
+    def test_unreadable_round_state_is_invalid(self):
+        self.invalid("could not read", "NBTUSROUND t=0.1 event=error what=SpawnCountdown-unreadable")
+
+    def test_negative_overtime_clock_is_invalid(self):
+        live = "NBTUSROUND t=19.0 event=live shots=0 hits=0"
+        self.invalid("round time ran out", live, "NBTUSROUND t=78.0 event=tick countdown=0 remain=1 shots=30 hits=30",
+                     "NBTUSROUND t=80.0 event=tick countdown=0 remain=-1 shots=31 hits=31",
+                     "NBTUSROUND t=82.0 event=tick countdown=0 remain=-3 shots=32 hits=32")
+
+    def test_round_restart_is_invalid(self):
+        live = "NBTUSROUND t=19.0 event=live shots=0 hits=0"
+        self.invalid("restarted", live, "NBTUSROUND t=140.0 event=countdown now=4 shots=70 hits=70",
+                     "NBTUSROUND t=144.0 event=live shots=72 hits=70")
+        self.invalid("restarted", live, "NBTUSROUND t=141.0 event=tick countdown=3 remain=3600 shots=71 hits=70")
+
+    def test_unreadable_clock_after_live_is_invalid(self):
+        self.invalid("unreadable round clock", "NBTUSROUND t=19.0 event=live shots=0 hits=0",
+                     "NBTUSROUND t=20.0 event=tick countdown=0 remain= shots=1 hits=1")
+
+    def test_pre_match_clock_samples_are_ignored(self):
+        self.write_server("NBTUSROUND t=2.0 event=tick countdown=0 remain=0 shots=0 hits=0",
+                          "NBTUSROUND t=16.0 event=countdown now=4 shots=0 hits=0",
+                          "NBTUSROUND t=17.6 event=shorten from=4 now=1 shots=0 hits=0",
+                          "NBTUSROUND t=18.7 event=live shots=0 hits=0",
+                          "NBHIT type=DamTypeSniperShot head=0")
+        self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+    def test_cli_rejects_before_reporting_and_drops_an_old_summary(self):
+        (self.path / "result.json").write_text("{}\n")
+        self.write_server("NBTUSROUND t=21.0 event=live shots=2 hits=0")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(analyze.cli(self.path), 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertFalse((self.path / "result.json").exists())
+
+    def test_runs_without_the_probe_are_unchanged(self):
+        self.write_server("NBHIT type=DamTypeSniperShot head=0")
+        self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+
 class ReplayTest(unittest.TestCase):
     def test_compare_separates_cache_drift_from_reanalysis_without_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
