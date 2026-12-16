@@ -110,8 +110,10 @@ class LiveOverlay(unittest.TestCase):
         tampered["network"]["x"]["inbound"]["in-body-sym"]["unreg"] = 1.0
         with self.assertRaisesRegex(ValueError, "do not match their connections"):
             pub.apply(self.html, tampered)
-        with self.assertRaisesRegex(ValueError, "outside the published lineup"):
-            pub.apply(self.html.replace('"netcodes": {"stock": {}, "x": {}}', '"netcodes": {"stock": {}, "x": {}, "y": {}}'), self.study)
+        # Network rows of a netcode the lag stage does not publish stay out
+        _, _, extra = pub.export["load"](pub.apply(
+            self.html.replace('"netcodes": {"stock": {}, "x": {}}', '"netcodes": {"stock": {}, "x": {}, "y": {}}'), self.study))
+        self.assertNotIn("y", extra["HIGHPING"]["netcodes"])
 
     def test_previous_composite_takes_the_old_package_study(self):
         html = self.html.replace('dict_marker', '')
@@ -120,6 +122,10 @@ class LiveOverlay(unittest.TestCase):
         html = re.sub(r"^const RAW = .*;$", lambda _: f"const RAW = {json.dumps(raw)};", self.html, flags=re.M)
         _, _, extra = pub.export["load"](pub.apply(html, self.study))
         self.assertEqual(extra["INGRESS"]["netcodes"]["x"]["cal7"]["bootstrap"], self.study["network"]["old"]["bootstrap"])
+        # resampling is centred on the shown (old) row: its score lies inside its own Network-only range
+        ed = extra["INGRESS"]["netcodes"]["x"]["cal7"]["presets"]["editorial"]
+        lo, hi = ed["network_only_range"]
+        self.assertTrue(lo <= ed["score"] <= hi)
         raw["lineup"][1].pop("was")
         html = re.sub(r"^const RAW = .*;$", lambda _: f"const RAW = {json.dumps(raw)};", self.html, flags=re.M)
         with self.assertRaisesRegex(ValueError, "same key"):

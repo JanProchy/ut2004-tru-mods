@@ -185,9 +185,9 @@ def apply(html, study):
     if net_spec_sha256(spec) != study["net_spec_sha256"]:
         raise ValueError("the Network scoring rules changed since the study")
     src = raw.get("src") or {}
+    # the lag stage's lineup decides what is published; Network rows of anything else (e.g. a new netcode whose
+    # lag set is not complete yet) stay unpublished
     keys = [n["key"] for n in raw["lineup"]]
-    if not set(extra["INGRESS"]["netcodes"]) | set(extra["HIGHPING"]["netcodes"]) <= set(keys):
-        raise ValueError("Network rows for a netcode outside the published lineup")
     rows = {}
     for n in raw["lineup"]:
         sk = study_key(n, src)
@@ -225,7 +225,9 @@ def apply(html, study):
         w = weights["net"] / sum(weights.values())
         scores = {r["netcode"]: r["score"] for r in scoring.score_rows(metrics, weights)
                   if r["complete"] and r["netcode"] in cells}
-        simulated = {k: [score + w * (x - study["network"][k]["points"]) for x in draws[k]] for k, score in scores.items()}
+        # the draws are the shown study row's (previous package while its composite is shown), so is the centre
+        simulated = {k: [score + w * (x - study["network"][rows[k][0]]["points"]) for x in draws[k]]
+                     for k, score in scores.items()}
         for k, values in simulated.items():
             places = [1 + sum(other[i] > value for other in simulated.values()) for i, value in enumerate(values)]
             presets[k][preset] = dict(score=scores[k], network_only_range=network_results.interval(values),
