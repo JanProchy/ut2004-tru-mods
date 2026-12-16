@@ -13,7 +13,7 @@ def synthetic():
 
 def baseline():
     fixed = {m: {"points": 80, "points_range": [78, 82]} for m in scoring.METRICS}
-    return dict(scoring={"spec": scoring.load()}, exported="synthetic",
+    return dict(scoring={"spec": study.study_spec()}, exported="synthetic",
                 metrics_by_netcode={p["key"]: fixed for p in study.lineup()})
 
 
@@ -64,6 +64,12 @@ class NetworkResults(unittest.TestCase):
         self.assertEqual(nr.unlabelled(spec), nr.unlabelled(renamed))
         renamed["presets"]["editorial"]["weights"]["net"] += 1
         self.assertNotEqual(nr.unlabelled(spec), nr.unlabelled(renamed))
+
+    def test_replay_uses_the_studys_network_scale(self):
+        moved = baseline()
+        moved["scoring"]["spec"]["metrics"]["net"]["components"]["inbound"]["scale"]["zero_at"] += 1
+        with self.assertRaisesRegex(ValueError, "frozen with"):
+            nr.summarize(synthetic(), moved, samples=10)
 
     def test_nearest_rank(self):
         self.assertEqual(nr.interval(range(1, 20001)), [500, 19500])

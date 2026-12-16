@@ -93,6 +93,19 @@ class LiveOverlay(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_rescore_reproduces_a_study_scored_under_the_new_scale(self):
+        moved = json.loads(json.dumps(self.spec))
+        for name in ("inbound", "highping"):
+            moved["metrics"]["net"]["components"][name]["scale"]["zero_at"] += 10
+        fresh = synthetic_study(moved)
+        out = pub.rescore(self.study, moved)
+        self.assertEqual(out["net_spec_sha256"], pub.net_spec_sha256(moved))
+        self.assertNotEqual(out["net_spec_sha256"], self.study["net_spec_sha256"])
+        for key in fresh["network"]:
+            for field in ("points", "finite_count", "bootstrap", "inbound", "highping"):
+                self.assertEqual(out["network"][key][field], fresh["network"][key][field], (key, field))
+        self.assertEqual(pub.rescore(self.study, self.spec)["network"], self.study["network"])
+
     def test_guards(self):
         with self.assertRaisesRegex(ValueError, "changed version"):
             pub.apply(self.html.replace('"version": "b"', '"version": "c"'), self.study)

@@ -96,7 +96,7 @@ def cells_of(rows, plan):
 def results(tus_ledger, cal7_ledger, samples=network_results.SAMPLES):
     if hashlib.sha256(cal7_ledger).hexdigest() != CAL7_LEDGER:
         raise ValueError("unexpected cal7 ledger")
-    spec = scoring.load()
+    spec = network_study.study_spec()
     cells = network_results.observations(csv.DictReader(io.StringIO(cal7_ledger.decode())))
     # the pinned cal7 ledger must reproduce the published Network points
     published = json.loads((HERE / "network-cal7.json").read_text())["network"]

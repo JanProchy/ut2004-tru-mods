@@ -1,8 +1,9 @@
 {
   "_doc": "NetBench scoring spec: the single source of truth for the /netcode/ composite score. Read by tools/netbench/scoring.py (used by showcase-export.py -> netbench.json / netbench.md) and embedded into docs/netbench-showcase.html between the SCORING markers (python3 -I tools/netbench/scoring.py sync-html docs/netbench-showcase.html; --check fails when the page copy differs). Change a weight, an anchor or a rule = bump version.",
   "id": "netbench-scoring",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "changelog": {
+    "1.7.0": "Network zero points re-anchored to Stock measured on the Network workload itself (the paired cal7 study, four matched connections per cell, both players moving): inbound 41.99 -> 55.84, high ping 67.51 -> 83.65. The 1.6.0 references came from the 13 December single-run INGRESS and HIGHPING tests, which the Network score stopped using on 15 December. All weights and other references stay fixed.",
     "1.6.0": "Use server-confirmed, side-balanced t24 lateral trials and the matching Stock reference. All weights and other references stay fixed.",
     "1.5.0": "Refresh the four fixed Stock trust references from the t23 standard LG runs selected by the 1.4.0 manifest. Weights, severity and score formulas are unchanged.",
     "1.4.0": "Rank only the core std1 manifest, require its test conditions for trust and network, count physical damage attempts and use effective exposure for equal scenario weights.",
@@ -16,7 +17,7 @@
     "doc": "Every metric becomes 0-100 points on a FIXED scale: points = 100 * (zero_at - v) / (zero_at - full_at), clamped to the range. The anchors are numbers in this file, not the best or worst netcode of the set, so adding, hiding or removing a netcode (public builds hide admin-only netcodes) never moves another netcode's points. Worse than Stock = 0 points (the clamp); netbench.json also carries the unclamped points_raw so a below-Stock result stays visible."
   },
   "anchor_drift_warn_pp": 2.0,
-  "anchors_from": "Stock UT2004 3374, standard suite std1, lag and network references from 2026-12-13 (common scenarios excluding high ping for lag, INGRESS and HIGHPING for network). Trust uses the 2026-12-14 snapshot of t24 lateral and t23 head, wall and high LG runs selected by the std1 manifest, rounded to one decimal percent. Each reference records registrations and paired shots. Re-anchoring = a new scoring version.",
+  "anchors_from": "Stock UT2004 3374, standard suite std1, lag references from 2026-12-13 (common scenarios excluding high ping). Network references from Stock in the paired cal7 Network study (2026-12-15, four matched connections per scored cell). Trust uses the 2026-12-14 snapshot of t24 lateral and t23 head, wall and high LG runs selected by the std1 manifest, rounded to one decimal percent. Each reference records registrations and paired shots. Re-anchoring = a new scoring version.",
   "metrics": {
     "dmg": {
       "label": "Damage lost",
@@ -35,14 +36,14 @@
           "source": "INGRESS",
           "body_entries": ["in-body-sym", "in-body-asym"],
           "head_entries": ["in-head-sym", "in-head-asym"],
-          "scale": {"full_at": 0, "zero_at": 41.99}
+          "scale": {"full_at": 0, "zero_at": 55.84}
         },
         "highping": {
           "source": "HIGHPING",
           "tiers": ["100", "150"],
           "body_entry": "body{tier}",
           "head_entry": "head{tier}",
-          "scale": {"full_at": 0, "zero_at": 67.51}
+          "scale": {"full_at": 0, "zero_at": 83.65}
         }
       },
       "entry_value": "body entry: unreg %; head entry: (unreg % + headshots lost %) / 2. A component = mean of its entries (highping: mean of the per-tier means). Every listed entry is required, each with >= min_n shots, else the component and so the metric is incomplete.",

@@ -101,9 +101,10 @@ def unlabelled(spec):
 
 
 def summarize(rows, baseline, samples=SAMPLES):
-    spec = scoring.load()
-    if unlabelled(baseline["scoring"]["spec"]) != unlabelled(spec):
-        raise ValueError("scoring changed since the baseline")
+    # a replay of the frozen study: the baseline's own scoring, whose Network scale the study was computed under
+    spec = baseline["scoring"]["spec"]
+    if spec["metrics"]["net"] != study.study_spec()["metrics"]["net"]:
+        raise ValueError("the baseline's Network scoring differs from the one the study was frozen with")
     groups = observations(rows)
     keys = {p["slug"]: p["key"] for p in study.lineup()}
     cells = {keys[slug]: data for slug, data in groups.items()}
