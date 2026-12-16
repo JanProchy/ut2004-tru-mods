@@ -1,3 +1,4 @@
+import json
 import unittest
 
 import network_results as nr
@@ -54,6 +55,15 @@ class NetworkResults(unittest.TestCase):
             self.assertTrue(all(r["rank_range"] == [1, 1] for r in rows))
             self.assertEqual(len(out["differences"][preset]), 78)
             self.assertTrue(all(r["network_only_range"] == [0, 0] for r in out["differences"][preset]))
+
+    def test_preset_labels_do_not_count_as_a_scoring_change(self):
+        spec = scoring.load()
+        renamed = json.loads(json.dumps(spec))
+        for cfg in renamed["presets"].values():
+            cfg["label"] = "renamed"
+        self.assertEqual(nr.unlabelled(spec), nr.unlabelled(renamed))
+        renamed["presets"]["editorial"]["weights"]["net"] += 1
+        self.assertNotEqual(nr.unlabelled(spec), nr.unlabelled(renamed))
 
     def test_nearest_rank(self):
         self.assertEqual(nr.interval(range(1, 20001)), [500, 19500])

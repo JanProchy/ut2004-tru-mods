@@ -1558,7 +1558,7 @@
           <tbody id="hp-body"></tbody>
         </table>
       </div>
-      <div class="footnote">Lightning Gun, 90 Hz, scripted target on a second client (both shooter and target shaped with the same symmetric netem profile), 240 s per run, added on top of the real ~17 ms path (~8.5 ms each way). 8 runs per netcode. Hover <b>ⓘ</b> in the header for the UP/DOWN diagram, or any cell for 95% CI and measured ping.</div>
+      <div class="footnote">Lightning Gun, 90 Hz, scripted target on a second client (both shooter and target shaped with the same symmetric netem profile), 240 s per run, added on top of the real ~17 ms path (~8.5 ms each way). Body and head columns: four paired network draws per profile, shooter and target both moving. Ghost and snaps columns: one run per profile. Hover <b>ⓘ</b> in the header for the UP/DOWN diagram, or any cell for 95% CI and measured ping.</div>
     </div>
 
     <div class="card block">
@@ -1566,7 +1566,7 @@
         <div class="card-title-row">
           <div class="card-title">Body hits missed by the server across network profiles</div>
         </div>
-        <div class="card-sub">Stationary shooter, live target, 90 Hz. Labels show nominal RTT. The loss axis is logarithmic, so small differences near 0% stay visible next to a collapse.</div>
+        <div class="card-sub">Live target, 90 Hz. Labels show nominal RTT. ~17 and ~42 ms come from the standard suite with a standing shooter. ~100 and ~150 ms come from the scored Network test, where the shooter moves too, so the step between ~42 and ~100 ms mixes two workloads. The loss axis is logarithmic, so small differences near 0% stay visible next to a collapse.</div>
       </div>
       <div class="hp-curve-grid">
         <div>
@@ -4580,7 +4580,7 @@ function renderIngress() {
     method.hidden = !INGRESS.cal7;
     const bugs = keys.filter(k => NETWORK_BUGS[k]).map(k => `<p class="net-bug-note"><b>Reported bug · ${esc(trustMeta(k).name)}:</b> ${esc(NETWORK_BUGS[k])}</p>`).join('');
     if (INGRESS.cal7) method.innerHTML = `<div class="card-head"><div class="card-title">How the Network score is measured</div>
-      <p class="card-sub">Two tests feed the Network score: <b>jitter in both directions</b> (the symmetric and asymmetric columns below) and <b>high ping</b> (~100 and ~150 ms). Every netcode plays each scored cell <b>four times</b>, and all netcodes get the same four random sequences of packet delay and loss. A difference between two netcodes therefore comes from the netcode, not from one netcode getting a luckier connection.</p>
+      <p class="card-sub">Two tests feed the Network score: <b>jitter in both directions</b> (the symmetric and asymmetric columns below) and <b>high ping</b> (~100 and ~150 ms). Every netcode plays each scored cell <b>four times</b>, and every netcode gets the same four shaping seeds for packet delay and loss. The packets themselves still differ from run to run, but matched seeds keep most of the connection luck out of the comparison between two netcodes.</p>
       <p class="card-sub">Ranges marked <i>resamples</i> (in Results, when you expand a netcode) redraw those four connections 20,000 times and show how far the score and place could move with other draws, with everything else held as published.</p>
       ${bugs}
       <details class="network-evidence"><summary>Method details, limits and raw counts</summary>
@@ -4711,6 +4711,11 @@ function renderHpCurve(curveEl, legEl, keys, ncs) {
     return { k, name: m.short || m.name, color: m.color, vals, pts: vals.map((y, i) => [i, y]).filter(([, y]) => y != null) };
   }).filter(s => s.pts.length >= 2);
   hpPinned = new Set([...hpPinned].filter(k => series.some(s => s.k === k)));
+  if (!series.length) {
+    curveEl.innerHTML = '<div class="card-sub" style="padding:12px 0">No netcode has body-shot results at two or more profiles yet.</div>';
+    if (legEl) legEl.innerHTML = '';
+    return;
+  }
   // loss axis: log(1 + y), so 0-5% differences stay readable next to a 70% collapse
   const f = y => Math.log10(1 + Math.max(0, y));
   const top = Math.max(10, ...series.flatMap(s => s.pts.map(p => p[1])));
@@ -4775,7 +4780,7 @@ function renderHpCurve(curveEl, legEl, keys, ncs) {
     legEl.removeAttribute('style');
     legEl.style.cssText = 'padding-top:10px;margin-top:6px;border-top:1px solid var(--border);font-size:14px;color:#cbd5e1';
     const sorted = [...series].sort((a, b) => (a.vals[3] ?? a.vals[2] ?? 0) - (b.vals[3] ?? b.vals[2] ?? 0));
-    legEl.innerHTML = sorted.map(s => `<button type="button" data-k="${esc(s.k)}" aria-pressed="false" title="${esc(tiers.map((t, i) => `${t.lbl}: ${fmt(s.vals[i])}`).join(' · '))}">
+    legEl.innerHTML = sorted.map(s => `<button type="button" data-k="${esc(s.k)}" aria-pressed="false" title="${esc(tiers.map((t, i) => `${t.lbl}: ${fmt(s.vals[i])}`).join(' · '))}" aria-label="${esc(`${s.name}${NETWORK_BUGS[s.k] ? ' (reported bug)' : ''}, body shots missed: ` + tiers.map((t, i) => `${t.lbl} ${fmt(s.vals[i])}`).join(', '))}">
       <span class="nc-dot" style="background:${s.color};width:9px;height:9px"></span>${esc(s.name)}${NETWORK_BUGS[s.k] ? ' <span style="color:#f87171" title="Reported bug">*</span>' : ''}
       <span class="v">${fmt(s.vals[2])} · ${fmt(s.vals[3])}</span></button>`).join('') +
       `<div style="grid-column:1/-1;color:#8b8a99;font-size:13px;padding:4px 8px">Values: ~100 ms · ~150 ms. <span style="color:#f87171">*</span> reported bug. Hover a line or name to highlight it, click to keep it highlighted (click again to release).</div>`;
