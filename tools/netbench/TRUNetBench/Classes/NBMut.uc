@@ -330,6 +330,7 @@ function PickLiftSpots()
     local vector Bot, Top, Mid, Eye;
     local float D, Score, Best, ExitLo, ExitHi;
     local int I, Seen, BestSeen;
+    local string Mask;
 
     foreach AllActors(class'LiftCenter', L)
         if (Found == None && L.MyLift != None)
@@ -369,12 +370,23 @@ function PickLiftSpots()
             continue;
         // the lift runs in a shaft on most maps: count which of five heights along the travel the spot sees
         Seen = 0;
+        Mask = "";
         for (I = 0; I < 5; I++)
             if (FastTrace(Bot + (Top - Bot) * (I / 4.0) + vect(0,0,30), Eye))
+            {
                 Seen++;
+                Mask = Mask$"1";
+            }
+            else
+                Mask = Mask$"0";
         if (Seen < 2)
             continue;
+        Log("NBLIFTSPOT "$A.Name$" d="$int(D)$" dz="$int(A.Location.Z - Bot.Z)$" seen="$Mask);
+        // the lift waits StayOpenTime at the top and the target jumps there, at the bottom it waits for the next
+        // landing only: a spot that sees the top shows the target on the lift for most of the cycle
         Score = Seen * 10000 - Abs(D - 1000) - 0.5 * Abs(A.Location.Z - Mid.Z);
+        if (Right(Mask, 1) == "1")
+            Score += 20000;
         if (Score > Best)
         {
             Best = Score;
@@ -670,7 +682,7 @@ function KeepShooter(float DeltaTime)
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None || AimKind == 15)
         return;
     // the translocator, own-knockback, and lie-wall tests intentionally break normal LOS
-    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !LiftTest() && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;
