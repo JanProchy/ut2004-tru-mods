@@ -31,8 +31,28 @@ if [[ -n ${PREVIEW:-} ]]; then   # one overlaid frame to a PNG, nothing sent
   kill $FETCH; exec ffmpeg -hide_banner -loglevel error -y -f x11grab -draw_mouse 0 -video_size 1920x1080 -i :1 -vf "$VF" -frames:v 1 "$PREVIEW"
 fi
 KEY=$(tr -d '\n' < /etc/utdv-stream/twitch.key)
-nice -n 5 ffmpeg -hide_banner -loglevel warning -nostdin \
+PROG=/mnt/data/stream/run/ffmpeg-progress
+XPID=$(pgrep -o -f "Xvfb :1 ")
+rm -f "$PROG"
+# watchdog: ffmpeg is stopped (and systemd starts this script again) when the frame count stops rising for 30 s,
+# the output runs below 20 fps for 30 s (a choppy stream), or display :1 is a different Xvfb than at start
+( last=-1; same=0; slow=0; sleep 30
+  while sleep 10; do
+    n=$(grep -a '^frame=' "$PROG" 2>/dev/null | tail -1 | cut -d= -f2)
+    fps=$(grep -a '^fps=' "$PROG" 2>/dev/null | tail -1 | cut -d= -f2 | cut -d. -f1)
+    if [[ -n "$fps" ]] && (( fps < 20 )); then slow=$((slow + 1)); else slow=0; fi
+    if (( slow >= 3 )); then echo "watchdog: output at $fps fps for 30 s, restarting ffmpeg"; pkill -P $$ -x ffmpeg; break; fi
+    if [[ "$(pgrep -o -f "Xvfb :1 ")" != "$XPID" ]]; then echo "watchdog: display :1 changed, restarting ffmpeg"; pkill -P $$ -x ffmpeg; break; fi
+    if [[ -n "$n" && "$n" == "$last" ]]; then same=$((same + 1)); else same=0; fi
+    last=$n
+    if (( same >= 3 )); then echo "watchdog: no new frames for 30 s, restarting ffmpeg"; pkill -P $$ -x ffmpeg; break; fi
+  done ) &
+WATCH=$!
+trap 'kill $FETCH $WATCH 2>/dev/null' EXIT
+nice -n 5 ffmpeg -progress "$PROG" -stats_period 5 -hide_banner -loglevel warning -nostdin \
   -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1920x1080 -i :1 \
   -thread_queue_size 1024 -f pulse -server unix:/mnt/data/stream/run/pulse.sock -i stream.monitor \
-  -vf "$VF" -c:v h264_nvenc -preset p4 -tune ll -rc cbr -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p \
+  -vf "$VF" -r 30 -c:v h264_nvenc -preset p4 -tune ll -rc cbr -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p \
   -c:a aac -b:a 64k -f flv "rtmp://live.twitch.tv/app/$KEY"
+echo "ffmpeg exited ($?)"
+exit 1   # systemd starts a fresh stream
