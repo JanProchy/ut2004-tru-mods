@@ -103,6 +103,23 @@ on t19 and are skipped. `python3 -I ghost-curve.py --self-test` checks it on syn
 python3 -I tools/netbench/ghost-curve.py ~/netbench-results --weapon lg --json ghost.json --md ghost.md
 ```
 
+## Lift study (`lift-study.sh`, bench t25)
+
+Aims `lift-body`, `lift-head` and `lift-miss` (2–130 uu above the head): the bot target rides and jumps on the map's
+first lift (a LiftCenter with a MyLift), the shooter stands at the spot that sees most of the lift travel. Shot lines
+carry the target's lift state (`onlift=`, `lz=`).
+
+```
+LIFT_OUT=~/netbench-reviews/lift-20261216-r2 bash tools/netbench/lift-study.sh      # PLAN=lift-plan.txt by default
+python3 -I tools/netbench/lift-analyze.py ~/netbench-reviews/lift-20261216-r2 --label lift- --md out.md
+```
+
+`lift-plan.txt` holds the 24 runs (4 netcodes × 3 aims × clean/jitter) over bench instances 2–4. `lift-study.sh` starts
+one `lift-queue.sh` per instance, 40 s apart, and a `lift-status.py` beside each so the stream feed follows the set.
+`lift-analyze.py` splits unregistered hits, lost headshots and ghost hits by target state (in the air, lift moving,
+lift still) and, for ghosts, by miss gap. Results of 2026-12-16 (two rounds): `~/netbench-reviews/lift-20261216{,-r2}`
+on the runner.
+
 ## Running from `ut-admin` (Runner)
 
 `ut-admin` → **Benchmark → Start a session** queues scenario sets or single runs. `runner.py` (`ut-netbench-runner.service`) polls `POST $UT_ADMIN_URL/api/runner/next` every 30 s, runs `matrix.sh` / `run.sh`, pushes live progress via `status.py` to netcup (`/var/lib/ut-netbench/status.json`), and reports completion to `POST /api/runner/done`. While a bench run started by hand is going, the runner takes no job; it sends those runs to `POST /api/runner/ping` once a minute, so the ut-admin queue shows them as running. A standard-suite job (`std1-<slug>…`) of a netcode that is no longer in `lineup.json` is reported failed without running.
