@@ -129,7 +129,7 @@ def hit_events(d, shots):
 
 
 def tus_round_check(d):
-    """TUS game runs (TRUNetBenchTusProbe2, NBTUSROUND lines): one round, live before the shooter's first shot, for the
+    """TUS game runs (TRUNetBenchTusProbe2 and 3, NBTUSROUND lines): one round, live before the shooter's first shot, for the
     whole run. A shot fired during TAM's round-start countdown deals no damage and would count as an unregistered hit;
     a round that ends (time limit, overtime) or restarts mid-run starts a new countdown. Runs without the probe's lines
     (other netcodes, older TUS runs) are not checked."""
