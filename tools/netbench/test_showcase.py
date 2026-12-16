@@ -178,6 +178,22 @@ class RunSelection(unittest.TestCase):
             self.assertIn(b"No eligible", result.stderr)
             self.assertEqual(target.read_bytes(), previous)
 
+    def test_previous_version_survives_repeated_publication(self):
+        lag = script("showcase-lag")
+        html = (HERE.parents[1] / "docs/netbench-showcase.html").read_text()
+        page = json.loads(lag["RAW_RE"].search(html).group(1))
+        renamed = [n for n in suite.load_lineup()
+                   if n.get("was") and not any(t[0] == n["key"] for t in page["runs"])
+                   and any(t[0] == n["was"] and t[5] == 90 for t in page["runs"])]
+        self.assertTrue(renamed, "the checked-in page should hold old-package runs of a renamed netcode")
+        k = renamed[0]["key"]
+        for _ in range(2):
+            raw, _ = lag["build"](html, suite.DEFAULT, self.root)
+            self.assertTrue(any(t[0] == k for t in raw["runs"]))
+            self.assertTrue(raw["src"][k].get("previous"))
+            js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
+            html = lag["RAW_RE"].sub(lambda m: js, html, count=1)
+
     def test_lg_secondary_arc(self):
         (self.root / "client.log").write_text("NBSHOT t=1 n=1 mode=0 miss=1 p=0 gap=10\n")
         for damage, expected in [(35, 0), (70, 1)]:

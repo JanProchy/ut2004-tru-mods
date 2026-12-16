@@ -86,6 +86,8 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
             if prev and old:
                 src[k]["previous"] = n.get("was_version") or True
+            elif mine_old and (raw.get("src") or {}).get(k, {}).get("previous"):
+                src[k]["previous"] = raw["src"][k]["previous"]   # kept runs were already the previous version
             log.append(f"{n['name']}: kept {len(old)} older runs ({cov[k]['lag']['done']}/{cov[k]['lag']['total']} of {suite['name']})")
         if suite120 and mine and which == "current":
             rows120 = [S.pick(idx120, n, rid) for rid, row in lag120.items()
