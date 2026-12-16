@@ -1,0 +1,12 @@
+[Unit]
+Description=UTDV stream gate: runs the whole stream (display, sound, client, ffmpeg) only while it is on in ut-admin
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/mnt/data/stream/gate.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
