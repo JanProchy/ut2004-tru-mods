@@ -128,9 +128,21 @@ def hit_events(d, shots):
     return accepted, dict(excluded)
 
 
+def tus_round_check(d):
+    """TUS game runs (TRUNetBenchTusProbe2): the round must be live before the shooter's first shot. A shot fired during
+    TAM's round-start countdown deals no damage and would count as an unregistered hit."""
+    live = [r for r in lines(d / "server.log", "NBTUSROUND") if r.get("event") == "live"]
+    if live and live[0].get("shots") not in ("0", None):
+        raise InvalidObservation(f"{live[0].get('shots')} shots before the TUS round went live")
+    remain = [r.get("remain") for r in lines(d / "server.log", "NBTUSROUND") if r.get("event") == "tick" and r.get("remain")]
+    if live and remain and remain[-1] == "0":
+        raise InvalidObservation("the TUS round time ran out during the run (overtime)")
+
+
 def result(d):
     """The machine-readable summary (status feed "result" object)."""
     d = Path(d)
+    tus_round_check(d)
     shots = lines(d / "client.log", "NBSHOT")
     cstat = lines(d / "client.log", "NBCSTAT")
     hits, excluded = hit_events(d, shots)

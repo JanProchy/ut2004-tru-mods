@@ -103,6 +103,40 @@ class HitAttributionTest(unittest.TestCase):
         self.assertEqual(analyze.result(self.path)["hits"], 1)
 
 
+class TusRoundTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)
+        (self.path / "run.txt").write_text("mode=game aim=body pb=TRUNetBench_t19 weapon=lg\n")
+        (self.path / "client.log").write_text("ScriptLog: NBSHOT n=1 body=1\n")
+
+    def write_server(self, *rows):
+        (self.path / "server.log").write_text("".join(f"ScriptLog: {r}\n" for r in rows))
+
+    def test_live_round_before_first_shot_scores(self):
+        self.write_server("NBTUSROUND t=18.1 event=shorten from=7 now=1 shots=0 hits=0",
+                          "NBTUSROUND t=19.0 event=live shots=0 hits=0",
+                          "NBTUSROUND t=20.0 event=tick countdown=0 remain=3599 shots=0 hits=0",
+                          "NBHIT type=DamTypeSniperShot head=0")
+        self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+    def test_shots_during_round_start_countdown_are_invalid(self):
+        self.write_server("NBTUSROUND t=21.0 event=live shots=2 hits=0")
+        with self.assertRaisesRegex(analyze.InvalidObservation, "before the TUS round went live"):
+            analyze.result(self.path)
+
+    def test_round_time_running_out_is_invalid(self):
+        self.write_server("NBTUSROUND t=19.0 event=live shots=0 hits=0",
+                          "NBTUSROUND t=80.0 event=tick countdown=0 remain=0 shots=0 hits=0")
+        with self.assertRaisesRegex(analyze.InvalidObservation, "round time ran out"):
+            analyze.result(self.path)
+
+    def test_runs_without_the_probe_are_unchanged(self):
+        self.write_server("NBHIT type=DamTypeSniperShot head=0")
+        self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+
 class ReplayTest(unittest.TestCase):
     def test_compare_separates_cache_drift_from_reanalysis_without_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
