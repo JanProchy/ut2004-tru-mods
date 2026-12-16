@@ -18,7 +18,7 @@ PCT = re.compile(r"\d+(\.\d+)?\s*%")
 FIELDS = ("tag", "desc", "pros", "cons", "outdated")
 # ut-admin's SuiteNetcode limits (ut2004-server admin/web/backend/ut_admin/app.py): import-scenarios.py gets HTTP 422 past these
 MAX_LEN = {"name": 60, "short": 30, "principle": 60, "color": 20, "author": 100, "version": 80, "source": 200, "tag": 300, "desc": 1000, "outdated": 60}
-PATTERNS = {"key": r"^[A-Za-z0-9_.]{1,60}$", "package": r"^[A-Za-z0-9_.]{0,60}$", "mode": r"^(newnet|stock)$",
+PATTERNS = {"key": r"^[A-Za-z0-9_.]{1,60}$", "package": r"^[A-Za-z0-9_.]{0,60}$", "mode": r"^(newnet|stock|game)$",
             "slug": r"^[a-z0-9][a-z0-9-]{0,18}$", "source": r"^(https://[^\s]*)?$", "since": r"^(\d{8}(-\d{0,6})?)?$"}
 
 

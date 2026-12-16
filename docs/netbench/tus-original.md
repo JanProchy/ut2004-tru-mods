@@ -34,6 +34,8 @@ Resample with the cal7 procedure: 20,000 samples, Python random.Random seed 2026
 
 Write a report with per-cell rates, Network points, paired differences, flags and limitations in ut2004-server. This study measures only the Network workload. The NetBench rankings keep the rebuild rows, because the other four components were measured only on the rebuilds. Mixing an original-package Network score with rebuild Damage, Ghost, Snaps and Trust would describe neither. Replacing the TUS rows needs a separate decision and a full-suite measurement of the original package. Update the TRUnet article's TUS caveat with the result.
 
+**Update 16 December.** The rebuild rows are replaced. The full standard suite ran on the original package (240 s rows, all four modes), and the lineup now carries TUS's own package. Its Network score comes from this study (`network-study.json`, see [network-publication.md](network-publication.md)).
+
 ## Limitations
 
 * **Tick rate.** The TUS main server ticks at about 71.6 Hz; this study runs at 90 Hz to pair with cal7.

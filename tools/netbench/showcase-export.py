@@ -592,8 +592,10 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
 
     cal7 = (extra.get("INGRESS") or {}).get("cal7")
     network_note = (
-        "Network uses four matched cal7 connections per scored cell on DM-Rankin at 90 Hz. "
-        "Only Network varies in the 20,000 resamples. Other components retain historical inputs "
+        "Network uses four matched connections per scored cell on DM-Rankin at 90 Hz: the cal7 study, and for TUS's own "
+        "package the TUS study paired with it on the same network draws, run in TUS's game type. "
+        "Only Network varies in the 20,000 resamples. The other components are the published ones, so the "
+        "resampled scores and places are recomputed whenever they change. Other components retain historical inputs "
         "including the WSUTComp attribution failure. The other failure was an unscored F51 control. "
         "The archive screen flagged motion in 57 of 715 runs. See "
         "https://github.com/JanProchy/ut2004-server/blob/ca7756a/docs/netbench-archive-2026-12-15.md . "
@@ -741,7 +743,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     def ranking_json(key: str) -> list[dict]:
         return [{"tier": r["tier"], "place": r["place"], "netcode": r["netcode"], "name": nm(r["netcode"]), "score": r["score"],
                  "score_range95": r["score_range95"], "complete": r["complete"], "missing": r["missing"], **({"pending": r["pending"]} if r.get("pending") else {}),
-                 **({"network_resampling": extra["INGRESS"]["netcodes"][r["netcode"]]["cal7"]["presets"][key]} if cal7 else {}),
+                 **({"network_resampling": extra["INGRESS"]["netcodes"][r["netcode"]]["cal7"]["presets"][key]}
+                    if cal7 and key in extra["INGRESS"]["netcodes"].get(r["netcode"], {}).get("cal7", {}).get("presets", {}) else {}),
                  "points": {m: (per[r["netcode"]][m] or {}).get("points") for m in scoring.METRICS}} for r in ranks[key]]
 
     ed_key = spec["default_preset"]

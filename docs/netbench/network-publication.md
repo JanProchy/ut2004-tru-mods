@@ -37,4 +37,15 @@ python3 -I network_results.py "$root" > "$root/report.json"
 
 Review all connections, paired comparisons, damage counts and source hashes. Include the candidate as `tools/netbench/network-cal7.json` only after successful validation. The site builder must include the private-package comparison filter from ut2004-server #24 before deployment. Build a staged page, run the Python tests and check the generated script against its matching export with `node test_presentation.cjs path/to/netcode.js path/to/netbench.json`. Check the public and admin variants separately.
 
-The publisher intentionally stops the entire deployment when historical scoring inputs or lineup versions change. It retains the previous site, fails the service and logs an error under `ut-netbench-publish`. Inspect the service journal and compare the candidate against the new baseline before deciding whether to commission a new study or publish a separately labelled historical snapshot. Do not silently substitute the single-connection results.
+## Live overlay since 16 December
+
+`network-cal7.json` stays the validated record of this study. The publisher reads `network-study.json` instead: the cal7 rows of every lineup netcode plus TUS's own package from the paired [TUS original-package study](tus-original.md), which reused the cal7 network draws. Build it from the validated TUS results, which must name the pinned cal7 ledger and reproduce every cal7 row:
+
+```bash
+python3 -I tus_study.py --results "$tus_root" "$cal7_root" > "$tus_root/results.json"
+python3 -I network_publish.py --combine "$tus_root/results.json" > network-study.json
+```
+
+Each publication overlays the stored connections, checks that they reproduce the stored Network points and resampling range, and recomputes the rankings' Network-only resampling (places, first share, paired differences) from the score components as they are published at that moment. New lag, weapons or trust runs therefore no longer stop publication.
+
+The publisher still stops the entire deployment, keeps the previous site, fails the service and logs an error under `ut-netbench-publish` when a published netcode has no paired study, its lineup version differs from the one the study measured, or the Network scoring rules changed. Measure the new package or version on the cal7 workload before publishing it. Do not silently substitute the single-connection results.

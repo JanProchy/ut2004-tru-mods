@@ -77,10 +77,17 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
                        f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
         else:
-            old = [[k, *t[1:]] for t in raw["runs"] if t[0] in (k, n.get("was")) and t[5] == 90]
+            mine_old = [t for t in raw["runs"] if t[0] == k and t[5] == 90]
+            # no runs of this key on the page yet: the old package's (lineup "was") runs, marked as the previous version
+            prev = not mine_old and n.get("was")
+            old = [[k, *t[1:]] for t in (mine_old or [t for t in raw["runs"] if prev and t[0] == n["was"] and t[5] == 90])]
             runs += old
             sets = sorted({t[6] for t in old})
             src[k] = {"suite": "older", "runs": len(old), "from": sets[0][:8] if sets else None, "to": sets[-1][:8] if sets else None}
+            if prev and old:
+                src[k]["previous"] = n.get("was_version") or True
+            elif mine_old and (raw.get("src") or {}).get(k, {}).get("previous"):
+                src[k]["previous"] = raw["src"][k]["previous"]   # kept runs were already the previous version
             log.append(f"{n['name']}: kept {len(old)} older runs ({cov[k]['lag']['done']}/{cov[k]['lag']['total']} of {suite['name']})")
         if suite120 and mine and which == "current":
             rows120 = [S.pick(idx120, n, rid) for rid, row in lag120.items()

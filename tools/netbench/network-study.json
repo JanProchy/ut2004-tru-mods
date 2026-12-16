@@ -1,0 +1,6277 @@
+{
+  "doc": "Network inputs from the cal7 study (docs/netbench/network-cal7.md) and the paired TUS original-package study (docs/netbench/tus-original.md): four matched connections per scored cell. network_publish.py overlays them and recomputes the rankings' Network-only resampling for every publication.",
+  "samples": 20000,
+  "seed": 20261215,
+  "net_spec_sha256": "2e12bbb40e0b54f54d6f6e0760240e33ad42ce6bdb51681ae2449cb435ba75d7",
+  "studies": {
+    "cal7": {
+      "commit": "f5c941e7b80275c606f882f80f0138e49ad7f9e2",
+      "plan_sha256": "93bf89fd527b93b5bfd8d12d0d931ad0614876d1f47e342b1f5634dac4e9d859",
+      "ledger_sha256": "97e1c56bd11a3b7409054a7d991d1d0978209e6a083e5bfc61919669f20753f6"
+    },
+    "tus": {
+      "ledger_sha256": "2a0ed31d94938bad852489017f39388b487f2172423613b2a2425198deae562e",
+      "plan_sha256": "910aff8d39648092aa357a0d56ce6abaebbf525ffb222277814a58343ae493dd"
+    }
+  },
+  "measured": {
+    "UTCompv51__hr5": {
+      "package": "UTCompv51.UTCompv20_MutUTComp__hr5",
+      "version": "UTCompv51, HRFixLevel=5",
+      "study": "cal7"
+    },
+    "TRUUTComp_v18": {
+      "package": "TRUUTComp_v18",
+      "version": "v14 (TRUUTComp_v18, on WSUTComp V34)",
+      "study": "cal7"
+    },
+    "WSUTComp_V34": {
+      "package": "WSUTComp_V34",
+      "version": "V34",
+      "study": "cal7"
+    },
+    "UTCompv20__nn": {
+      "package": "UTCompv20.UTCompv20_MutUTComp__nn",
+      "version": "v20 (2.1.1)",
+      "study": "cal7"
+    },
+    "UTCompv18c": {
+      "package": "UTCompv18c",
+      "version": "1.8c (source build 8c4a5de)",
+      "study": "cal7"
+    },
+    "HexedNETv10": {
+      "package": "HexedNETv10.MutHexedNET",
+      "version": "v10 (23. 11. 2026)",
+      "study": "cal7"
+    },
+    "TRUUTComp_t30": {
+      "package": "TRUUTComp_t30",
+      "version": "TAM v4.5, Legacy (1.75 × DT)",
+      "study": "cal7"
+    },
+    "TRUUTComp_t92": {
+      "package": "TRUUTComp_t92",
+      "version": "TAM v4.5, Softmax Buffer",
+      "study": "cal7"
+    },
+    "TRUUTComp_t91": {
+      "package": "TRUUTComp_t91",
+      "version": "TAM v4.5, Clamp Mode Ultra",
+      "study": "cal7"
+    },
+    "TRUUTComp_t32": {
+      "package": "TRUUTComp_t32",
+      "version": "TAM v4.5, Clamp Mode",
+      "study": "cal7"
+    },
+    "MiAHexedNET": {
+      "package": "MiAHexedNET.MutHexedNET",
+      "version": "v2_final.v1.1(1)",
+      "study": "cal7"
+    },
+    "NetcodePlus_WS34": {
+      "package": "NetcodePlus_WS34.MutNetcodePlus",
+      "version": "v0.6.7j on WSUTComp V34",
+      "study": "cal7"
+    },
+    "stock": {
+      "package": "",
+      "version": "UT2004 3374 (Preview 23)",
+      "study": "cal7"
+    },
+    "TAMv45_Alpha__legacy": {
+      "package": "TAMv45_Alpha.ReTAM__legacy",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Legacy",
+      "study": "tus"
+    },
+    "TAMv45_Alpha__softmax": {
+      "package": "TAMv45_Alpha.ReTAM__softmax",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Softmax",
+      "study": "tus"
+    },
+    "TAMv45_Alpha__clamp": {
+      "package": "TAMv45_Alpha.ReTAM__clamp",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp",
+      "study": "tus"
+    },
+    "TAMv45_Alpha__clampultra": {
+      "package": "TAMv45_Alpha.ReTAM__clampultra",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp Ultra",
+      "study": "tus"
+    }
+  },
+  "network": {
+    "UTCompv51__hr5": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 2,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 476
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 1.25,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 476
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 2,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "hl": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "hl_ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 1,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "hl": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "hl_ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        }
+      },
+      "points": 98.42833355569314,
+      "bootstrap": [
+        98.17269345235732,
+        98.68397365902896
+      ],
+      "finite_count": [
+        95.97048344675412,
+        99.37765766715486
+      ]
+    },
+    "TRUUTComp_v18": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 2.0833333333333335,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 116,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 0.8333333333333334,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 118,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 1.4583333333333333,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 120,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 119,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "hl": 3.5416666666666665,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "hl_ci": [
+            2.2227916353444326,
+            5.5982803849200495
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 114,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 115,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 117,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 474
+        }
+      },
+      "points": 98.78265611307741,
+      "bootstrap": [
+        98.40447595625508,
+        99.14229771169181
+      ],
+      "finite_count": [
+        96.6480562576019,
+        99.40310347870106
+      ]
+    },
+    "WSUTComp_V34": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 17.5,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            14.362508415058667,
+            21.153577841269843
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 99,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 24.791666666666668,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            21.139009724991464,
+            28.84462128151976
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "hl": 27.083333333333332,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "hl_ci": [
+            23.301347992143235,
+            31.229225650139696
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "hl": 32.291666666666664,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "hl_ci": [
+            28.26340144845945,
+            36.601132729668265
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 77,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 76,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        }
+      },
+      "points": 87.80660324291145,
+      "bootstrap": [
+        86.81729832050614,
+        88.80571945380342
+      ],
+      "finite_count": [
+        84.4511077997006,
+        89.82224127427128
+      ]
+    },
+    "UTCompv20__nn": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 83.125,
+          "ci": [
+            79.51437053574651,
+            86.20961847222637
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 14,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 18
+            },
+            {
+              "shots": 120,
+              "hits": 18,
+              "head_hits": 0,
+              "below_cutoff_records": 9,
+              "any_damage_events": 26
+            },
+            {
+              "shots": 120,
+              "hits": 24,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 25,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 26
+            }
+          ],
+          "below_cutoff_records": 15,
+          "any_damage_events": 95
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 84.16666666666667,
+          "hl": 95.0,
+          "ci": [
+            80.63127326027417,
+            87.15950785486764
+          ],
+          "hl_ci": [
+            92.66810675574659,
+            96.61731227395236
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 7,
+              "below_cutoff_records": 5,
+              "any_damage_events": 23
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 4,
+              "any_damage_events": 24
+            },
+            {
+              "shots": 120,
+              "hits": 17,
+              "head_hits": 3,
+              "below_cutoff_records": 4,
+              "any_damage_events": 21
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 8,
+              "below_cutoff_records": 2,
+              "any_damage_events": 22
+            }
+          ],
+          "below_cutoff_records": 15,
+          "any_damage_events": 90
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 81.04166666666667,
+          "ci": [
+            77.29383775947093,
+            84.296567034164
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 1,
+              "below_cutoff_records": 3,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 21,
+              "head_hits": 0,
+              "below_cutoff_records": 7,
+              "any_damage_events": 27
+            },
+            {
+              "shots": 120,
+              "hits": 26,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 31
+            },
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 27
+            }
+          ],
+          "below_cutoff_records": 20,
+          "any_damage_events": 110
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 81.875,
+          "hl": 95.20833333333333,
+          "ci": [
+            78.18003428613804,
+            85.06380419323206
+          ],
+          "hl_ci": [
+            92.9126323772962,
+            96.78614507383654
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 11,
+              "below_cutoff_records": 4,
+              "any_damage_events": 24
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 3,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 28,
+              "head_hits": 3,
+              "below_cutoff_records": 1,
+              "any_damage_events": 29
+            },
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 6,
+              "below_cutoff_records": 2,
+              "any_damage_events": 21
+            }
+          ],
+          "below_cutoff_records": 12,
+          "any_damage_events": 99
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 80.83333333333333,
+          "ci": [
+            77.07268892771627,
+            84.10435744448489
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 27,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 30
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 0,
+              "below_cutoff_records": 6,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 108
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 80.83333333333333,
+          "hl": 94.79166666666667,
+          "ci": [
+            77.07268892771627,
+            84.10435744448489
+          ],
+          "hl_ci": [
+            92.42446295143593,
+            96.44759765682926
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 4,
+              "below_cutoff_records": 6,
+              "any_damage_events": 29
+            },
+            {
+              "shots": 120,
+              "hits": 23,
+              "head_hits": 8,
+              "below_cutoff_records": 2,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 8,
+              "below_cutoff_records": 1,
+              "any_damage_events": 23
+            },
+            {
+              "shots": 120,
+              "hits": 24,
+              "head_hits": 5,
+              "below_cutoff_records": 8,
+              "any_damage_events": 30
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 107
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 79.58333333333333,
+          "ci": [
+            75.74901058670767,
+            82.94788525689071
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 22,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 26
+            },
+            {
+              "shots": 120,
+              "hits": 29,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 28,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 19,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 22
+            }
+          ],
+          "below_cutoff_records": 20,
+          "any_damage_events": 116
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 58.541666666666664,
+          "hl": 78.95833333333333,
+          "ci": [
+            54.08354203578385,
+            62.86415324300161
+          ],
+          "hl_ci": [
+            75.08915928659468,
+            82.36766129270234
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 29,
+              "head_hits": 8,
+              "below_cutoff_records": 3,
+              "any_damage_events": 32
+            },
+            {
+              "shots": 120,
+              "hits": 31,
+              "head_hits": 6,
+              "below_cutoff_records": 3,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            }
+          ],
+          "below_cutoff_records": 11,
+          "any_damage_events": 210
+        }
+      },
+      "points": 0.0,
+      "bootstrap": [
+        0.0,
+        0.0
+      ],
+      "finite_count": [
+        0.0,
+        0.0
+      ]
+    },
+    "UTCompv18c": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8107350642071106
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 22.388059701492537,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            18.84844616990446,
+            26.376339466553933
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.21321961620469082,
+          "hl": 24.946695095948826,
+          "ci": [
+            0.0376474500834916,
+            1.1977768442256387
+          ],
+          "hl_ci": [
+            21.244707955357924,
+            29.05577322057922
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 115,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 468
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 0.2127659574468085,
+          "ci": [
+            0.03756732805231247,
+            1.1952497146049808
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.42462845010615713,
+          "hl": 26.326963906581742,
+          "ci": [
+            0.11652333878870011,
+            1.5348905221704068
+          ],
+          "hl_ci": [
+            22.552570652094914,
+            30.484399992431587
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.42643923240938164,
+          "hl": 31.982942430703623,
+          "ci": [
+            0.11702057169184167,
+            1.541378350907185
+          ],
+          "hl_ci": [
+            27.922738982338508,
+            36.33590492716524
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        }
+      },
+      "points": 87.40627168765903,
+      "bootstrap": [
+        86.73305431681021,
+        88.04260238461444
+      ],
+      "finite_count": [
+        84.12575626512628,
+        89.32520771332818
+      ]
+    },
+    "HexedNETv10": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.21231422505307856,
+          "ci": [
+            0.03748754633141434,
+            1.1927332262377959
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "hl": 17.62208067940552,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "hl_ci": [
+            14.447018017313201,
+            21.321036003227544
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 102,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 22.601279317697227,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            19.04739827379334,
+            26.600361990954944
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.0,
+          "hl": 21.535181236673775,
+          "ci": [
+            0.0,
+            0.8124496660192335
+          ],
+          "hl_ci": [
+            18.054047604020774,
+            25.47883951927803
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 100,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 1.0615711252653928,
+          "hl": 28.450106157112526,
+          "ci": [
+            0.45426170553882256,
+            2.460731420589975
+          ],
+          "hl_ci": [
+            24.562557071436146,
+            32.68634445698933
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 466
+        }
+      },
+      "points": 89.22389081358332,
+      "bootstrap": [
+        88.47370566759861,
+        89.98816216113684
+      ],
+      "finite_count": [
+        86.04271294320066,
+        91.015912728919
+      ]
+    },
+    "TRUUTComp_t30": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.4583333333333333,
+          "hl": 42.5,
+          "ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "hl_ci": [
+            38.15427835386114,
+            46.96481847452236
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 73,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 70,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 473
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.2916666666666665,
+          "hl": 47.5,
+          "ci": [
+            1.2843430891358076,
+            4.056578402525926
+          ],
+          "hl_ci": [
+            43.07010321792703,
+            51.96959572486747
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 73,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 62,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 53,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 475
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "hl": 43.333333333333336,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "hl_ci": [
+            38.97045347503179,
+            47.80207703908689
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 65,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 69,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 474
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.75,
+          "hl": 48.75,
+          "ci": [
+            2.3849870455207984,
+            5.8494433961774766
+          ],
+          "hl_ci": [
+            44.30603160967886,
+            53.21381786171838
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 64,
+              "below_cutoff_records": 0,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 63,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 60,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 59,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 463
+        }
+      },
+      "points": 76.15257931439731,
+      "bootstrap": [
+        75.11073163497005,
+        77.19027005745737
+      ],
+      "finite_count": [
+        71.89536338486323,
+        79.25499880378595
+      ]
+    },
+    "TRUUTComp_t92": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.4583333333333333,
+          "hl": 18.333333333333332,
+          "ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "hl_ci": [
+            15.127760806398499,
+            22.041759135665178
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 100,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 99,
+              "below_cutoff_records": 2,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 475
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.7083333333333335,
+          "hl": 27.916666666666668,
+          "ci": [
+            1.5894597351338924,
+            4.578178599395424
+          ],
+          "hl_ci": [
+            24.09098015721605,
+            32.093027170802046
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 80,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "hl": 34.166666666666664,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "hl_ci": [
+            30.064518309206377,
+            38.52024166182546
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 71,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.25,
+          "ci": [
+            0.574103391811117,
+            2.7000259926816597
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 475
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.5,
+          "hl": 37.916666666666664,
+          "ci": [
+            1.4357663033763206,
+            4.318513609719205
+          ],
+          "hl_ci": [
+            33.688324168326325,
+            42.33688738851376
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 75,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 76,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 73,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 469
+        }
+      },
+      "points": 84.65944872881977,
+      "bootstrap": [
+        83.67280332702953,
+        85.59089185297296
+      ],
+      "finite_count": [
+        80.62828327696104,
+        87.40073225163565
+      ]
+    },
+    "TRUUTComp_t91": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.9583333333333335,
+          "hl": 19.791666666666668,
+          "ci": [
+            2.548489102447859,
+            6.099299760684207
+          ],
+          "hl_ci": [
+            16.473200704170267,
+            23.58982818792995
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 100,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 95,
+              "below_cutoff_records": 0,
+              "any_damage_events": 111
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 462
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 477
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.375,
+          "hl": 24.583333333333332,
+          "ci": [
+            2.879051542958262,
+            6.595454163041387
+          ],
+          "hl_ci": [
+            20.943126755183997,
+            28.62714582989343
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 94,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 84,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 111
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 460
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 6.041666666666667,
+          "hl": 31.875,
+          "ci": [
+            4.239186040939903,
+            8.542187036530075
+          ],
+          "hl_ci": [
+            27.864172033248195,
+            36.173645302011934
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 76,
+              "below_cutoff_records": 1,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 80,
+              "below_cutoff_records": 2,
+              "any_damage_events": 114
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 454
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 472
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.9583333333333335,
+          "hl": 32.083333333333336,
+          "ci": [
+            2.548489102447859,
+            6.099299760684207
+          ],
+          "hl_ci": [
+            28.063739672561443,
+            36.38743608413249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 83,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 83,
+              "below_cutoff_records": 1,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 464
+        }
+      },
+      "points": 84.57323708387304,
+      "bootstrap": [
+        83.74920368348958,
+        85.42562033095112
+      ],
+      "finite_count": [
+        80.35313731598066,
+        87.50482392718695
+      ]
+    },
+    "TRUUTComp_t32": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.8333333333333334,
+          "ci": [
+            0.32452534639503555,
+            2.1228871952301573
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 476
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.375,
+          "hl": 20.416666666666668,
+          "ci": [
+            2.879051542958262,
+            6.595454163041387
+          ],
+          "hl_ci": [
+            17.05211474310927,
+            24.250989413292324
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 89,
+              "below_cutoff_records": 1,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 90,
+              "below_cutoff_records": 1,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 99,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 104,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 4,
+          "any_damage_events": 462
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 475
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.125,
+          "hl": 26.041666666666668,
+          "ci": [
+            1.9027613680897237,
+            5.091593809307176
+          ],
+          "hl_ci": [
+            22.316765713533,
+            30.14701582158097
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 86,
+              "below_cutoff_records": 1,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 87,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 86,
+              "below_cutoff_records": 1,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 468
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.0833333333333335,
+          "ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 3,
+          "any_damage_events": 473
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.166666666666667,
+          "hl": 29.375,
+          "ci": [
+            2.7132046735791353,
+            6.347942610986721
+          ],
+          "hl_ci": [
+            25.47688954096683,
+            33.600626737087815
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 84,
+              "below_cutoff_records": 1,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 81,
+              "below_cutoff_records": 1,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 2,
+          "any_damage_events": 462
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.0833333333333335,
+          "ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.791666666666667,
+          "hl": 30.833333333333332,
+          "ci": [
+            3.2138549261634495,
+            7.087367622703783
+          ],
+          "hl_ci": [
+            26.867763182166097,
+            35.103262045925085
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 94,
+              "below_cutoff_records": 1,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 458
+        }
+      },
+      "points": 84.23554227195777,
+      "bootstrap": [
+        82.58481595057579,
+        85.95094684857416
+      ],
+      "finite_count": [
+        79.8040524526221,
+        87.38388161752303
+      ]
+    },
+    "MiAHexedNET": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 469,
+          "unreg": 0.21321961620469082,
+          "hl": 20.895522388059703,
+          "ci": [
+            0.0376474500834916,
+            1.1977768442256387
+          ],
+          "hl_ci": [
+            17.45977081110506,
+            24.804192427324047
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 92,
+              "below_cutoff_records": 1,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 1,
+          "any_damage_events": 469
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 0.0,
+          "hl": 26.11464968152866,
+          "ci": [
+            0.0,
+            0.8090276841793136
+          ],
+          "hl_ci": [
+            22.35220300479966,
+            30.26357455133695
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 92,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 93,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 82,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.423728813559322,
+          "ci": [
+            0.11627630357522872,
+            1.5316670456401407
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 470
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 468,
+          "unreg": 0.21367521367521367,
+          "hl": 24.572649572649574,
+          "ci": [
+            0.0377279146070047,
+            1.2003146827392235
+          ],
+          "hl_ci": [
+            20.8895408065617,
+            28.66980283757649
+          ],
+          "connections": [
+            {
+              "shots": 116,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 117,
+              "hits": 116,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 467
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.635593220338983,
+          "ci": [
+            0.21638574874789165,
+            1.8518655348725401
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 118,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 469
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 472,
+          "unreg": 0.0,
+          "hl": 27.966101694915253,
+          "ci": [
+            0.0,
+            0.8073274804052442
+          ],
+          "hl_ci": [
+            24.107241870114194,
+            32.1807329517593
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 117,
+              "head_hits": 80,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 119,
+              "hits": 119,
+              "head_hits": 84,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 118,
+              "hits": 118,
+              "head_hits": 85,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 472
+        }
+      },
+      "points": 87.8911339053341,
+      "bootstrap": [
+        87.11007271891961,
+        88.65190035640792
+      ],
+      "finite_count": [
+        84.57824416231696,
+        89.83774520912594
+      ]
+    },
+    "NetcodePlus_WS34": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 16.875,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            13.790381527773638,
+            20.485629464253503
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 101,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 98,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 104,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 96,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.20833333333333334,
+          "hl": 27.083333333333332,
+          "ci": [
+            0.03678447377055381,
+            1.1705528035532646
+          ],
+          "hl_ci": [
+            23.301347992143235,
+            31.229225650139696
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 87,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 88,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 479
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 478
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.0,
+          "hl": 28.541666666666668,
+          "ci": [
+            0.0,
+            0.7939788558900269
+          ],
+          "hl_ci": [
+            24.68431944374488,
+            32.73976314857459
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 90,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 81,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 83,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 480
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.875,
+          "ci": [
+            0.9895064810972227,
+            3.524698167696928
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 0,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 471
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "hl": 31.666666666666668,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "hl_ci": [
+            27.664699014754156,
+            35.95975989907218
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 74,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 79,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 89,
+              "below_cutoff_records": 0,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 86,
+              "below_cutoff_records": 0,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 0,
+          "any_damage_events": 477
+        }
+      },
+      "points": 87.3698125799609,
+      "bootstrap": [
+        86.70423424461698,
+        88.01951187771193
+      ],
+      "finite_count": [
+        84.00359316428259,
+        89.40311063480486
+      ]
+    },
+    "stock": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 26.963906581740975,
+          "ci": [
+            23.154373802182686,
+            31.14617610751351
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 85,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 86
+            },
+            {
+              "shots": 118,
+              "hits": 86,
+              "head_hits": 0,
+              "below_cutoff_records": 1,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 118,
+              "hits": 82,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 85
+            },
+            {
+              "shots": 118,
+              "hits": 91,
+              "head_hits": 1,
+              "below_cutoff_records": 2,
+              "any_damage_events": 92
+            }
+          ],
+          "below_cutoff_records": 7,
+          "any_damage_events": 350
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 30.148619957537154,
+          "hl": 84.92569002123142,
+          "ci": [
+            26.178449448141972,
+            34.439996787402684
+          ],
+          "hl_ci": [
+            81.4124998811167,
+            87.87376315902134
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 75,
+              "head_hits": 23,
+              "below_cutoff_records": 4,
+              "any_damage_events": 79
+            },
+            {
+              "shots": 118,
+              "hits": 87,
+              "head_hits": 18,
+              "below_cutoff_records": 0,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 118,
+              "hits": 84,
+              "head_hits": 16,
+              "below_cutoff_records": 0,
+              "any_damage_events": 84
+            },
+            {
+              "shots": 118,
+              "hits": 83,
+              "head_hits": 14,
+              "below_cutoff_records": 4,
+              "any_damage_events": 86
+            }
+          ],
+          "below_cutoff_records": 8,
+          "any_damage_events": 336
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 473,
+          "unreg": 63.63636363636363,
+          "ci": [
+            59.20737847635391,
+            67.8456303215362
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 38,
+              "head_hits": 0,
+              "below_cutoff_records": 5,
+              "any_damage_events": 42
+            },
+            {
+              "shots": 117,
+              "hits": 40,
+              "head_hits": 0,
+              "below_cutoff_records": 4,
+              "any_damage_events": 44
+            },
+            {
+              "shots": 119,
+              "hits": 50,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 57
+            },
+            {
+              "shots": 119,
+              "hits": 44,
+              "head_hits": 0,
+              "below_cutoff_records": 8,
+              "any_damage_events": 52
+            }
+          ],
+          "below_cutoff_records": 25,
+          "any_damage_events": 195
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 59.361702127659576,
+          "hl": 91.06382978723404,
+          "ci": [
+            54.862728000730975,
+            63.70887905107707
+          ],
+          "hl_ci": [
+            88.14087464692031,
+            93.32094719396491
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 48,
+              "head_hits": 12,
+              "below_cutoff_records": 8,
+              "any_damage_events": 55
+            },
+            {
+              "shots": 118,
+              "hits": 50,
+              "head_hits": 11,
+              "below_cutoff_records": 3,
+              "any_damage_events": 53
+            },
+            {
+              "shots": 117,
+              "hits": 45,
+              "head_hits": 9,
+              "below_cutoff_records": 4,
+              "any_damage_events": 49
+            },
+            {
+              "shots": 118,
+              "hits": 48,
+              "head_hits": 10,
+              "below_cutoff_records": 6,
+              "any_damage_events": 53
+            }
+          ],
+          "below_cutoff_records": 21,
+          "any_damage_events": 210
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 76.17021276595744,
+          "ci": [
+            72.11605903862504,
+            79.80002431074742
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 24,
+              "head_hits": 0,
+              "below_cutoff_records": 11,
+              "any_damage_events": 33
+            },
+            {
+              "shots": 118,
+              "hits": 33,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 35
+            },
+            {
+              "shots": 117,
+              "hits": 25,
+              "head_hits": 0,
+              "below_cutoff_records": 7,
+              "any_damage_events": 32
+            },
+            {
+              "shots": 118,
+              "hits": 30,
+              "head_hits": 0,
+              "below_cutoff_records": 3,
+              "any_damage_events": 33
+            }
+          ],
+          "below_cutoff_records": 23,
+          "any_damage_events": 133
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 471,
+          "unreg": 79.40552016985139,
+          "hl": 92.1443736730361,
+          "ci": [
+            75.52252191899905,
+            82.81272082300165
+          ],
+          "hl_ci": [
+            89.35956159746078,
+            94.24726644793374
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 30,
+              "head_hits": 15,
+              "below_cutoff_records": 4,
+              "any_damage_events": 34
+            },
+            {
+              "shots": 117,
+              "hits": 23,
+              "head_hits": 9,
+              "below_cutoff_records": 4,
+              "any_damage_events": 27
+            },
+            {
+              "shots": 118,
+              "hits": 20,
+              "head_hits": 6,
+              "below_cutoff_records": 5,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 118,
+              "hits": 24,
+              "head_hits": 7,
+              "below_cutoff_records": 4,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 114
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 473,
+          "unreg": 81.18393234672304,
+          "ci": [
+            77.41564773784947,
+            84.44975997825583
+          ],
+          "connections": [
+            {
+              "shots": 118,
+              "hits": 16,
+              "head_hits": 1,
+              "below_cutoff_records": 4,
+              "any_damage_events": 20
+            },
+            {
+              "shots": 118,
+              "hits": 23,
+              "head_hits": 0,
+              "below_cutoff_records": 2,
+              "any_damage_events": 25
+            },
+            {
+              "shots": 119,
+              "hits": 27,
+              "head_hits": 0,
+              "below_cutoff_records": 6,
+              "any_damage_events": 33
+            },
+            {
+              "shots": 118,
+              "hits": 23,
+              "head_hits": 3,
+              "below_cutoff_records": 5,
+              "any_damage_events": 28
+            }
+          ],
+          "below_cutoff_records": 17,
+          "any_damage_events": 106
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 470,
+          "unreg": 86.59574468085107,
+          "hl": 96.38297872340425,
+          "ci": [
+            83.21706266582912,
+            89.38103762760227
+          ],
+          "hl_ci": [
+            94.28420898259921,
+            97.7296623195406
+          ],
+          "connections": [
+            {
+              "shots": 117,
+              "hits": 19,
+              "head_hits": 5,
+              "below_cutoff_records": 3,
+              "any_damage_events": 22
+            },
+            {
+              "shots": 118,
+              "hits": 16,
+              "head_hits": 3,
+              "below_cutoff_records": 7,
+              "any_damage_events": 21
+            },
+            {
+              "shots": 117,
+              "hits": 15,
+              "head_hits": 4,
+              "below_cutoff_records": 9,
+              "any_damage_events": 22
+            },
+            {
+              "shots": 118,
+              "hits": 13,
+              "head_hits": 5,
+              "below_cutoff_records": 4,
+              "any_damage_events": 17
+            }
+          ],
+          "below_cutoff_records": 23,
+          "any_damage_events": 82
+        }
+      },
+      "points": 0.0,
+      "bootstrap": [
+        0.0,
+        0.0
+      ],
+      "finite_count": [
+        0.0,
+        0.0
+      ]
+    },
+    "TAMv45_Alpha__legacy": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 477,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.7083333333333335,
+          "hl": 21.666666666666668,
+          "ci": [
+            1.5894597351338924,
+            4.578178599395424
+          ],
+          "hl_ci": [
+            18.213830055050938,
+            25.569424629953406
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 93,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 99,
+              "below_cutoff_records": 120,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 90,
+              "below_cutoff_records": 116,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 94,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 473,
+          "any_damage_events": 469
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.4166666666666667,
+          "ci": [
+            0.11433710133288483,
+            1.5063585974247249
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 478,
+          "any_damage_events": 478
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 3.75,
+          "hl": 27.708333333333332,
+          "ci": [
+            2.3849870455207984,
+            5.8494433961774766
+          ],
+          "hl_ci": [
+            23.893411352445273,
+            31.877237554139032
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 91,
+              "below_cutoff_records": 114,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 83,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 88,
+              "below_cutoff_records": 118,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 85,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            }
+          ],
+          "below_cutoff_records": 464,
+          "any_damage_events": 463
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 477,
+          "any_damage_events": 477
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 5.833333333333333,
+          "hl": 33.333333333333336,
+          "ci": [
+            4.066380775509716,
+            8.301633880526474
+          ],
+          "hl_ci": [
+            29.263106093211977,
+            37.6682201920847
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 78,
+              "below_cutoff_records": 117,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 108,
+              "head_hits": 73,
+              "below_cutoff_records": 108,
+              "any_damage_events": 108
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 78,
+              "below_cutoff_records": 117,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 91,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 460,
+          "any_damage_events": 456
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 38.75,
+          "ci": [
+            34.497367941832934,
+            43.18127730074232
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 66,
+              "head_hits": 0,
+              "below_cutoff_records": 80,
+              "any_damage_events": 72
+            },
+            {
+              "shots": 120,
+              "hits": 89,
+              "head_hits": 1,
+              "below_cutoff_records": 93,
+              "any_damage_events": 91
+            },
+            {
+              "shots": 120,
+              "hits": 85,
+              "head_hits": 0,
+              "below_cutoff_records": 97,
+              "any_damage_events": 90
+            },
+            {
+              "shots": 120,
+              "hits": 54,
+              "head_hits": 0,
+              "below_cutoff_records": 68,
+              "any_damage_events": 61
+            }
+          ],
+          "below_cutoff_records": 338,
+          "any_damage_events": 314
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 34.791666666666664,
+          "hl": 84.375,
+          "ci": [
+            30.666521778589306,
+            39.15831345674391
+          ],
+          "hl_ci": [
+            80.85522736473226,
+            87.34891217184335
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 60,
+              "head_hits": 17,
+              "below_cutoff_records": 72,
+              "any_damage_events": 66
+            },
+            {
+              "shots": 120,
+              "hits": 86,
+              "head_hits": 19,
+              "below_cutoff_records": 88,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 120,
+              "hits": 79,
+              "head_hits": 16,
+              "below_cutoff_records": 81,
+              "any_damage_events": 80
+            },
+            {
+              "shots": 120,
+              "hits": 88,
+              "head_hits": 23,
+              "below_cutoff_records": 90,
+              "any_damage_events": 89
+            }
+          ],
+          "below_cutoff_records": 331,
+          "any_damage_events": 322
+        }
+      },
+      "points": 69.4304870842758,
+      "bootstrap": [
+        66.93827282306779,
+        71.95977846189969
+      ],
+      "finite_count": [
+        64.60634403549989,
+        73.2065776748674
+      ]
+    },
+    "TAMv45_Alpha__softmax": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 0.625,
+          "ci": [
+            0.2127755317336312,
+            1.8212785884577702
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 477,
+          "any_damage_events": 477
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.2916666666666665,
+          "hl": 20.833333333333332,
+          "ci": [
+            1.2843430891358076,
+            4.056578402525926
+          ],
+          "hl_ci": [
+            17.438787864631358,
+            24.69103313463782
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 94,
+              "below_cutoff_records": 114,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 94,
+              "below_cutoff_records": 117,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 93,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 99,
+              "below_cutoff_records": 120,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 471,
+          "any_damage_events": 470
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.0416666666666667,
+          "ci": [
+            0.4457289915358877,
+            2.415041971523096
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 475,
+          "any_damage_events": 475
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.7083333333333335,
+          "hl": 29.166666666666668,
+          "ci": [
+            1.5894597351338924,
+            4.578178599395424
+          ],
+          "hl_ci": [
+            25.278593535551757,
+            33.38556432106909
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 85,
+              "below_cutoff_records": 117,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 86,
+              "below_cutoff_records": 117,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 84,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 85,
+              "below_cutoff_records": 117,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 469,
+          "any_damage_events": 468
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.6666666666666667,
+          "ci": [
+            0.8468816164498963,
+            3.2539646109104634
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 472,
+          "any_damage_events": 472
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 5.0,
+          "hl": 31.666666666666668,
+          "ci": [
+            3.38268772604763,
+            7.331893244253394
+          ],
+          "hl_ci": [
+            27.664699014754156,
+            35.95975989907218
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 76,
+              "below_cutoff_records": 115,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 87,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 84,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 81,
+              "below_cutoff_records": 113,
+              "any_damage_events": 112
+            }
+          ],
+          "below_cutoff_records": 460,
+          "any_damage_events": 458
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 45.416666666666664,
+          "ci": [
+            41.016391388187024,
+            49.88972334026956
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 60,
+              "head_hits": 0,
+              "below_cutoff_records": 64,
+              "any_damage_events": 62
+            },
+            {
+              "shots": 120,
+              "hits": 57,
+              "head_hits": 0,
+              "below_cutoff_records": 69,
+              "any_damage_events": 63
+            },
+            {
+              "shots": 120,
+              "hits": 85,
+              "head_hits": 0,
+              "below_cutoff_records": 91,
+              "any_damage_events": 88
+            },
+            {
+              "shots": 120,
+              "hits": 60,
+              "head_hits": 0,
+              "below_cutoff_records": 70,
+              "any_damage_events": 65
+            }
+          ],
+          "below_cutoff_records": 294,
+          "any_damage_events": 278
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 42.291666666666664,
+          "hl": 87.29166666666667,
+          "ci": [
+            37.950432651609596,
+            46.75530575534012
+          ],
+          "hl_ci": [
+            84.01304181213104,
+            89.97811562451764
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 68,
+              "head_hits": 17,
+              "below_cutoff_records": 78,
+              "any_damage_events": 73
+            },
+            {
+              "shots": 120,
+              "hits": 53,
+              "head_hits": 16,
+              "below_cutoff_records": 63,
+              "any_damage_events": 58
+            },
+            {
+              "shots": 120,
+              "hits": 76,
+              "head_hits": 17,
+              "below_cutoff_records": 80,
+              "any_damage_events": 78
+            },
+            {
+              "shots": 120,
+              "hits": 80,
+              "head_hits": 11,
+              "below_cutoff_records": 92,
+              "any_damage_events": 85
+            }
+          ],
+          "below_cutoff_records": 313,
+          "any_damage_events": 294
+        }
+      },
+      "points": 67.20829454824431,
+      "bootstrap": [
+        65.16043611484524,
+        69.71563913916911
+      ],
+      "finite_count": [
+        62.302755763817444,
+        71.10106835223338
+      ]
+    },
+    "TAMv45_Alpha__clamp": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.4583333333333333,
+          "ci": [
+            0.7081641815672155,
+            2.979323624359352
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 120,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 120
+            }
+          ],
+          "below_cutoff_records": 475,
+          "any_damage_events": 474
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 8.75,
+          "hl": 48.75,
+          "ci": [
+            6.538482635133043,
+            11.616549920976228
+          ],
+          "hl_ci": [
+            44.30603160967886,
+            53.21381786171838
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 108,
+              "head_hits": 60,
+              "below_cutoff_records": 108,
+              "any_damage_events": 108
+            },
+            {
+              "shots": 120,
+              "hits": 109,
+              "head_hits": 60,
+              "below_cutoff_records": 111,
+              "any_damage_events": 110
+            },
+            {
+              "shots": 120,
+              "hits": 108,
+              "head_hits": 58,
+              "below_cutoff_records": 108,
+              "any_damage_events": 108
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 68,
+              "below_cutoff_records": 115,
+              "any_damage_events": 114
+            }
+          ],
+          "below_cutoff_records": 442,
+          "any_damage_events": 440
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 1.6666666666666667,
+          "ci": [
+            0.8468816164498963,
+            3.2539646109104634
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 472,
+          "any_damage_events": 472
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 8.333333333333334,
+          "hl": 53.333333333333336,
+          "ci": [
+            6.179291436573391,
+            11.149024276668298
+          ],
+          "hl_ci": [
+            48.861425664338036,
+            57.752309078602636
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 106,
+              "head_hits": 49,
+              "below_cutoff_records": 106,
+              "any_damage_events": 106
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 50,
+              "below_cutoff_records": 112,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 61,
+              "below_cutoff_records": 115,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 64,
+              "below_cutoff_records": 111,
+              "any_damage_events": 111
+            }
+          ],
+          "below_cutoff_records": 444,
+          "any_damage_events": 442
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.2916666666666665,
+          "ci": [
+            1.2843430891358076,
+            4.056578402525926
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 119
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            }
+          ],
+          "below_cutoff_records": 475,
+          "any_damage_events": 472
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 7.916666666666667,
+          "hl": 51.458333333333336,
+          "ci": [
+            5.821870570642673,
+            10.679728299731432
+          ],
+          "hl_ci": [
+            46.99336030515549,
+            55.90014864488104
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 60,
+              "below_cutoff_records": 113,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 108,
+              "head_hits": 59,
+              "below_cutoff_records": 110,
+              "any_damage_events": 109
+            },
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 57,
+              "below_cutoff_records": 121,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 110,
+              "head_hits": 57,
+              "below_cutoff_records": 110,
+              "any_damage_events": 110
+            }
+          ],
+          "below_cutoff_records": 454,
+          "any_damage_events": 447
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 34.166666666666664,
+          "ci": [
+            30.064518309206377,
+            38.52024166182546
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 73,
+              "head_hits": 0,
+              "below_cutoff_records": 85,
+              "any_damage_events": 79
+            },
+            {
+              "shots": 120,
+              "hits": 77,
+              "head_hits": 0,
+              "below_cutoff_records": 89,
+              "any_damage_events": 83
+            },
+            {
+              "shots": 120,
+              "hits": 84,
+              "head_hits": 0,
+              "below_cutoff_records": 96,
+              "any_damage_events": 90
+            },
+            {
+              "shots": 120,
+              "hits": 82,
+              "head_hits": 0,
+              "below_cutoff_records": 82,
+              "any_damage_events": 82
+            }
+          ],
+          "below_cutoff_records": 352,
+          "any_damage_events": 334
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 30.416666666666668,
+          "hl": 84.16666666666667,
+          "ci": [
+            26.469876323157266,
+            34.67443206206632
+          ],
+          "hl_ci": [
+            80.63127326027417,
+            87.15950785486764
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 85,
+              "head_hits": 12,
+              "below_cutoff_records": 89,
+              "any_damage_events": 87
+            },
+            {
+              "shots": 120,
+              "hits": 88,
+              "head_hits": 19,
+              "below_cutoff_records": 94,
+              "any_damage_events": 91
+            },
+            {
+              "shots": 120,
+              "hits": 83,
+              "head_hits": 25,
+              "below_cutoff_records": 89,
+              "any_damage_events": 86
+            },
+            {
+              "shots": 120,
+              "hits": 78,
+              "head_hits": 20,
+              "below_cutoff_records": 84,
+              "any_damage_events": 81
+            }
+          ],
+          "below_cutoff_records": 356,
+          "any_damage_events": 345
+        }
+      },
+      "points": 58.476950569990734,
+      "bootstrap": [
+        56.82547554073267,
+        60.138985595611565
+      ],
+      "finite_count": [
+        52.91255475851913,
+        63.167231451069284
+      ]
+    },
+    "TAMv45_Alpha__clampultra": {
+      "inbound": {
+        "in-body-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.0833333333333335,
+          "ci": [
+            1.1354733770297007,
+            3.7920896931982417
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 117,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 120,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 119,
+              "head_hits": 0,
+              "below_cutoff_records": 119,
+              "any_damage_events": 119
+            }
+          ],
+          "below_cutoff_records": 474,
+          "any_damage_events": 472
+        },
+        "in-head-sym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 8.75,
+          "hl": 52.708333333333336,
+          "ci": [
+            6.538482635133043,
+            11.616549920976228
+          ],
+          "hl_ci": [
+            48.23804396100301,
+            57.135615517636296
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 109,
+              "head_hits": 53,
+              "below_cutoff_records": 113,
+              "any_damage_events": 111
+            },
+            {
+              "shots": 120,
+              "hits": 108,
+              "head_hits": 55,
+              "below_cutoff_records": 110,
+              "any_damage_events": 109
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 60,
+              "below_cutoff_records": 112,
+              "any_damage_events": 112
+            },
+            {
+              "shots": 120,
+              "hits": 109,
+              "head_hits": 59,
+              "below_cutoff_records": 111,
+              "any_damage_events": 110
+            }
+          ],
+          "below_cutoff_records": 446,
+          "any_damage_events": 442
+        },
+        "in-body-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 2.9166666666666665,
+          "ci": [
+            1.7451898420490064,
+            4.8358069139141024
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 0,
+              "below_cutoff_records": 115,
+              "any_damage_events": 115
+            },
+            {
+              "shots": 120,
+              "hits": 118,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 118
+            },
+            {
+              "shots": 120,
+              "hits": 117,
+              "head_hits": 0,
+              "below_cutoff_records": 117,
+              "any_damage_events": 117
+            }
+          ],
+          "below_cutoff_records": 466,
+          "any_damage_events": 466
+        },
+        "in-head-asym": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 8.333333333333334,
+          "hl": 55.0,
+          "ci": [
+            6.179291436573391,
+            11.149024276668298
+          ],
+          "hl_ci": [
+            50.52718108484551,
+            59.39342102956551
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 111,
+              "head_hits": 59,
+              "below_cutoff_records": 111,
+              "any_damage_events": 111
+            },
+            {
+              "shots": 120,
+              "hits": 107,
+              "head_hits": 56,
+              "below_cutoff_records": 115,
+              "any_damage_events": 109
+            },
+            {
+              "shots": 120,
+              "hits": 107,
+              "head_hits": 54,
+              "below_cutoff_records": 109,
+              "any_damage_events": 108
+            },
+            {
+              "shots": 120,
+              "hits": 115,
+              "head_hits": 47,
+              "below_cutoff_records": 115,
+              "any_damage_events": 115
+            }
+          ],
+          "below_cutoff_records": 450,
+          "any_damage_events": 443
+        }
+      },
+      "highping": {
+        "body100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 4.375,
+          "ci": [
+            2.879051542958262,
+            6.595454163041387
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 113,
+              "head_hits": 0,
+              "below_cutoff_records": 115,
+              "any_damage_events": 114
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 118,
+              "any_damage_events": 117
+            },
+            {
+              "shots": 120,
+              "hits": 116,
+              "head_hits": 0,
+              "below_cutoff_records": 116,
+              "any_damage_events": 116
+            },
+            {
+              "shots": 120,
+              "hits": 114,
+              "head_hits": 0,
+              "below_cutoff_records": 114,
+              "any_damage_events": 114
+            }
+          ],
+          "below_cutoff_records": 463,
+          "any_damage_events": 461
+        },
+        "head100": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 8.125,
+          "hl": 50.0,
+          "ci": [
+            6.0003522450029,
+            10.914605046804997
+          ],
+          "hl_ci": [
+            45.54472544086779,
+            54.45527455913221
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 110,
+              "head_hits": 59,
+              "below_cutoff_records": 112,
+              "any_damage_events": 111
+            },
+            {
+              "shots": 120,
+              "hits": 110,
+              "head_hits": 63,
+              "below_cutoff_records": 110,
+              "any_damage_events": 110
+            },
+            {
+              "shots": 120,
+              "hits": 112,
+              "head_hits": 61,
+              "below_cutoff_records": 114,
+              "any_damage_events": 113
+            },
+            {
+              "shots": 120,
+              "hits": 109,
+              "head_hits": 57,
+              "below_cutoff_records": 111,
+              "any_damage_events": 110
+            }
+          ],
+          "below_cutoff_records": 447,
+          "any_damage_events": 444
+        },
+        "body150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 38.333333333333336,
+          "ci": [
+            34.09267925284842,
+            42.75924914685926
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 77,
+              "head_hits": 0,
+              "below_cutoff_records": 79,
+              "any_damage_events": 78
+            },
+            {
+              "shots": 120,
+              "hits": 86,
+              "head_hits": 0,
+              "below_cutoff_records": 86,
+              "any_damage_events": 86
+            },
+            {
+              "shots": 120,
+              "hits": 77,
+              "head_hits": 0,
+              "below_cutoff_records": 93,
+              "any_damage_events": 84
+            },
+            {
+              "shots": 120,
+              "hits": 56,
+              "head_hits": 0,
+              "below_cutoff_records": 70,
+              "any_damage_events": 63
+            }
+          ],
+          "below_cutoff_records": 328,
+          "any_damage_events": 311
+        },
+        "head150": {
+          "runs": 4,
+          "shots": 480,
+          "unreg": 41.875,
+          "hl": 88.125,
+          "ci": [
+            37.542979998097145,
+            46.33604156598499
+          ],
+          "hl_ci": [
+            84.9239348788463,
+            90.72065624353755
+          ],
+          "connections": [
+            {
+              "shots": 120,
+              "hits": 52,
+              "head_hits": 10,
+              "below_cutoff_records": 58,
+              "any_damage_events": 54
+            },
+            {
+              "shots": 120,
+              "hits": 63,
+              "head_hits": 12,
+              "below_cutoff_records": 67,
+              "any_damage_events": 65
+            },
+            {
+              "shots": 120,
+              "hits": 82,
+              "head_hits": 17,
+              "below_cutoff_records": 86,
+              "any_damage_events": 84
+            },
+            {
+              "shots": 120,
+              "hits": 82,
+              "head_hits": 18,
+              "below_cutoff_records": 88,
+              "any_damage_events": 85
+            }
+          ],
+          "below_cutoff_records": 299,
+          "any_damage_events": 288
+        }
+      },
+      "points": 54.612758982298544,
+      "bootstrap": [
+        53.081913193788026,
+        56.157986392649775
+      ],
+      "finite_count": [
+        48.819429614024756,
+        59.59333514849399
+      ]
+    }
+  }
+}

@@ -9,7 +9,7 @@
 
 NETCODE = lineup key or slug. Runs come from <results>/sets/*/status.json (default ~/netbench-results). A run counts for
 a row when it is done with a result, its label ends with -<row id>, its netcode is the lineup key (package as status.py
-stores it; mode stock = "stock") and aim, netem, target, tick, weapon, seconds and game seed match the row.
+stores it; mode stock = "stock"; mode game = TUS-style game type, its package from run.txt when the feed lacks it) and aim, netem, target, tick, weapon, seconds and game seed match the row.
 Older feeds recover the seed from run.txt. The newest such run of each row is the one the page uses; a netcode's part is complete when every row
 of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a new version under the same key) leaves
 older runs out; until the new runs are complete the page keeps the previous complete set (part_runs).
@@ -190,7 +190,16 @@ def netcode(lineup: list[dict], which: str) -> dict:
 
 
 def run_key(r: dict) -> str:
-    return "stock" if r.get("mode") == "stock" else r.get("package", "")
+    if r.get("mode") == "stock":
+        return "stock"
+    if r.get("mode") == "game" and not r.get("package") and r.get("dir"):
+        # status feeds before game mode support stored no package for game runs: the run's own record has it
+        try:
+            info = parse_run_txt(Path(r["dir"]) / "run.txt")
+        except OSError:
+            return ""
+        return key_from_info(info) if info.get("mode") == "game" and info.get("pu") else ""
+    return r.get("package", "")
 
 
 def run_bench(r: dict) -> str:
@@ -262,9 +271,9 @@ def direct_runs(suite, dirs, ids, since=""):
                 label = re.sub(r"-lie-(body|high|head)-lg-s1$", r"-lie-\1-jit", info.get("label", ""))
                 info["label"] = label
                 rid = next((i for i in rows if label.endswith("-" + i)), None)
-                if not rid or info.get("mode") not in ("stock", "newnet"):
+                if not rid or info.get("mode") not in ("stock", "newnet", "game"):
                     continue
-                if info["mode"] == "newnet" and not info.get("pu"):
+                if info["mode"] != "stock" and not info.get("pu"):
                     continue
                 if not all(info.get(k) for k in ("seed", "tick", "weapon", "target", "map", "fps", "netspeed")):
                     continue
@@ -463,7 +472,7 @@ def scenario_rows(suite: dict, n: dict, only: str = "all", idx: dict | None = No
     elif only != "all":
         raise SystemExit(f"--only: all, {', '.join(PARTS)} or missing, not {only!r}")
     return [{"label": f"{n['slug']}-{r['id']}", "mode": n["mode"], "aim": r["aim"], "netem": r["netem"], "seed": r["seed"],
-             "package": n["package"] if n["mode"] == "newnet" else "", "move": r["move"], "target": r["target"],
+             "package": n["package"] if n["mode"] != "stock" else "", "move": r["move"], "target": r["target"],
              "tick": r["tick"], "weapon": r["weapon"], "netem_in": r.get("netem_in", ""), "target_in": r.get("target_in", "")} for r in rows]
 
 

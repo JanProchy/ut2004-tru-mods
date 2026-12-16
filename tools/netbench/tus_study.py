@@ -21,7 +21,6 @@ import network_results
 import network_study
 import repeatability
 import scoring
-import suite
 import timing
 
 BUILD = network_study.BUILD
@@ -101,7 +100,7 @@ def results(tus_ledger, cal7_ledger, samples=network_results.SAMPLES):
     cells = network_results.observations(csv.DictReader(io.StringIO(cal7_ledger.decode())))
     # the pinned cal7 ledger must reproduce the published Network points
     published = json.loads((HERE / "network-cal7.json").read_text())["network"]
-    keys = {p["slug"]: p["key"] for p in suite.load_lineup()}
+    keys = {p["slug"]: p["key"] for p in network_study.lineup()}
     for slug, group in cells.items():
         points = scoring.network(*network_results.inputs(group, [network_results.DRAWS] * 4), spec)["points"]
         if points != published[keys[slug]]["points"]:

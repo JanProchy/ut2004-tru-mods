@@ -1,8 +1,14 @@
-"""Apply the validated Network study only to the matching historical inputs."""
+"""Overlay the matched-connection Network studies (cal7 and the paired TUS original-package study) onto the page.
+
+The Network inputs come from network-study.json. Every other score component comes from the page as published, so
+the Network-only resampling of the rankings is recomputed for each publication. Publication stops when a netcode has
+no paired study, changed version since it, or the Network scoring rules changed."""
 
 import argparse
 import hashlib
+import itertools
 import json
+import random
 import re
 import runpy
 import sys
@@ -15,12 +21,16 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import network_results
+import network_study
+import scoring
+import suite
 
 export = runpy.run_path(str(HERE / "showcase-export.py"))
 
 
 COMMIT = "f5c941e7b80275c606f882f80f0138e49ad7f9e2"
 PLAN = "93bf89fd527b93b5bfd8d12d0d931ad0614876d1f47e342b1f5634dac4e9d859"
+TUS_PLAN = "910aff8d39648092aa357a0d56ce6abaebbf525ffb222277814a58343ae493dd"
 
 
 def verify_archive(root):
@@ -76,25 +86,173 @@ def prepare(root):
                 samples=report["samples"], seed=report["seed"], network=report["network"])
 
 
+STUDY = HERE / "network-study.json"
+DRAWS = network_results.DRAWS
+
+
+def net_spec_sha256(spec):
+    return hashlib.sha256(json.dumps(spec["metrics"]["net"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+# What the paired TUS study measured (tus-plan.csv: slug, pu), under the lineup key and version it is published as
+TUS_MEASURED = {
+    "tamlegacy": ("TAMv45_Alpha__legacy", "TAMv45_Alpha.ReTAM__legacy", "TAMv45 (19 Nov 2026), NetcodeMode Legacy"),
+    "tamsoftmax": ("TAMv45_Alpha__softmax", "TAMv45_Alpha.ReTAM__softmax", "TAMv45 (19 Nov 2026), NetcodeMode Softmax"),
+    "tamclamp": ("TAMv45_Alpha__clamp", "TAMv45_Alpha.ReTAM__clamp", "TAMv45 (19 Nov 2026), NetcodeMode Clamp"),
+    "tamclampultra": ("TAMv45_Alpha__clampultra", "TAMv45_Alpha.ReTAM__clampultra",
+                      "TAMv45 (19 Nov 2026), NetcodeMode Clamp Ultra"),
+}
+FIELDS = ("inbound", "highping", "points", "bootstrap", "finite_count")
+
+
+def combine(tus_results, cal7=None):
+    """network-study.json: every package the two studies measured, keyed by lineup key, with the frozen identity
+    (package, version) each was measured as. The current lineup plays no part, so a version change stays visible."""
+    cal7 = cal7 or json.loads((HERE / "network-cal7.json").read_text())
+    if tus_results["cal7_ledger_sha256"] != cal7["ledger_sha256"]:
+        raise ValueError("the TUS study was paired with another cal7 ledger")
+    if (tus_results["samples"], tus_results["seed"]) != (cal7["samples"], cal7["seed"]):
+        raise ValueError("the TUS study resampled differently from cal7")
+    network, measured = {}, {}
+    for p in network_study.lineup():
+        row, twin = cal7["network"][p["key"]], tus_results["network"][p["slug"]]
+        if any(twin[f] != row[f] for f in FIELDS):
+            raise ValueError(f"the TUS study's cal7 row for {p['key']} differs from network-cal7.json")
+        network[p["key"]] = {f: row[f] for f in FIELDS}
+        measured[p["key"]] = dict(package=p["package"], version=p["version"], study="cal7")
+    for slug, (key, package, version) in TUS_MEASURED.items():
+        network[key] = {f: tus_results["network"][slug][f] for f in FIELDS}
+        measured[key] = dict(package=package, version=version, study="tus")
+    if set(tus_results["network"]) != {p["slug"] for p in network_study.lineup()} | set(TUS_MEASURED):
+        raise ValueError("the TUS results hold packages this study does not know")
+    return dict(
+        doc="Network inputs from the cal7 study (docs/netbench/network-cal7.md) and the paired TUS original-package "
+            "study (docs/netbench/tus-original.md): four matched connections per scored cell. network_publish.py "
+            "overlays them and recomputes the rankings' Network-only resampling for every publication.",
+        samples=cal7["samples"], seed=cal7["seed"], net_spec_sha256=net_spec_sha256(scoring.load()),
+        studies={"cal7": {k: cal7[k] for k in ("commit", "plan_sha256", "ledger_sha256")},
+                 "tus": {"ledger_sha256": tus_results["tus_ledger_sha256"], "plan_sha256": TUS_PLAN}},
+        measured=measured, network=network)
+
+
+def cells_of(row):
+    """The per-draw counts stored with each scored cell, as network_results.inputs reads them."""
+    cells = {}
+    for profile in network_study.PROFILES:
+        for aim in ("body", "head"):
+            e = row["highping"][aim + profile] if profile.isdigit() else row["inbound"][network_study.scenario(profile, aim)]
+            if len(e["connections"]) != len(DRAWS):
+                raise ValueError("a scored cell lacks its four connections")
+            cells[profile, aim] = dict(enumerate(e["connections"]))
+    return cells
+
+
+def resample(cells, spec, samples, seed):
+    rng = random.Random(seed)
+    out = {k: [] for k in cells}
+    for _ in range(samples):
+        # one matched block per sampled index, shared by every package and both aims (network_results.resample)
+        selections = [[rng.randrange(4) for _ in DRAWS] for _ in network_study.PROFILES]
+        for k, group in cells.items():
+            out[k].append(scoring.network(*network_results.inputs(group, selections), spec)["points"])
+    return out
+
+
+def study_key(n, src):
+    """The study row behind a published netcode: its own, or while the page still shows the previous package's
+    composite (showcase-lag.py "previous"), the old package's row, so Network never mixes with other components."""
+    if not (src.get(n["key"]) or {}).get("previous"):
+        return n["key"]
+    if not n.get("was"):
+        raise ValueError(f"{n['key']} shows a previous version of the same key, which has no separate Network study")
+    return n["was"]
+
+
+def measured_rows(study, key):
+    """Recompute a study row's scored cells from its stored connections: the published numbers are never trusted
+    separately from the counts they summarise."""
+    row = study["network"][key]
+    cells = cells_of(row)
+    ing, hp = network_results.inputs(cells, [DRAWS] * 4, detail=True)
+    if ing != row["inbound"] or hp != row["highping"]:
+        raise ValueError(f"the stored cells of {key} do not match their connections")
+    return cells, ing, hp
+
+
 def apply(html, study):
-    raw, _, extra = export["load"](html)
-    if fingerprint(raw, extra) != study["source"]:
-        raise ValueError("historical scoring inputs changed, review before combining with cal7")
-    for block, metric in (("INGRESS", "inbound"), ("HIGHPING", "highping")):
+    raw, weapons, extra = export["load"](html)
+    spec = extra["SCORING"]
+    if net_spec_sha256(spec) != study["net_spec_sha256"]:
+        raise ValueError("the Network scoring rules changed since the study")
+    src = raw.get("src") or {}
+    # the lag stage's lineup decides what is published; Network rows of anything else (e.g. a new netcode whose
+    # lag set is not complete yet) stay unpublished
+    keys = [n["key"] for n in raw["lineup"]]
+    rows = {}
+    for n in raw["lineup"]:
+        sk = study_key(n, src)
+        if sk not in study["network"]:
+            raise ValueError(f"Network lineup mismatch: no paired study for {n['key']}")
+        if sk == n["key"] and study["measured"][sk]["version"] != n.get("version", ""):
+            raise ValueError(f"{n['key']} changed version since its Network study, review before publishing")
+        rows[n["key"]] = (sk, *measured_rows(study, sk))
+    # Network inputs: the study's matched connections replace the single-connection rows of every published netcode
+    for block, i in (("INGRESS", 2), ("HIGHPING", 3)):
         data = extra[block]
-        if data["netcodes"].keys() != study["network"].keys():
-            raise ValueError("Network lineup mismatch")
-        for key, row in data["netcodes"].items():
-            net = study["network"][key]
-            row.update(net[metric])
-            if block == "INGRESS":
-                row["cal7"] = {k: net[k] for k in ("bootstrap", "finite_count", "presets")}
-        data["cal7"] = {k: study[k] for k in ("commit", "samples", "seed", "plan_sha256", "ledger_sha256")}
-        if block == "INGRESS":
-            data["cal7"]["differences"] = study["differences"]
-            data["cal7"]["packages"] = len(study["network"])
+        data.pop("cal7", None)
+        old = data.get("netcodes") or {}
+        data["netcodes"] = {}
+        for key in keys:
+            row = {k: v for k, v in (old.get(key) or {}).items() if k != "cal7"}
+            row.update(rows[key][i])
+            data["netcodes"][key] = row
         for field in ("runs", "shots"):
             data["total_" + field] = sum(e.get(field, 0) for row in data["netcodes"].values() for e in row.values())
+    cells = {k: rows[k][1] for k in keys}
+    draws = resample(cells, spec, study["samples"], study["seed"])
+    for k in keys:
+        stored = study["network"][rows[k][0]]
+        net = scoring.network(rows[k][2], rows[k][3], spec)
+        if (net["points"] != stored["points"] or net["points_range"] != stored["finite_count"]
+                or network_results.interval(draws[k]) != stored["bootstrap"]):
+            raise ValueError(f"the stored connections of {k} do not reproduce its Network points")
+    # rankings with every other component as published now; only Network varies across the resamples
+    _, built = export["build"](raw, weapons, extra, spec)
+    metrics = built["metrics_by_netcode"]
+    presets, differences = {k: {} for k in keys}, {}
+    for preset, cfg in spec["presets"].items():
+        weights = cfg["weights"]
+        w = weights["net"] / sum(weights.values())
+        scores = {r["netcode"]: r["score"] for r in scoring.score_rows(metrics, weights)
+                  if r["complete"] and r["netcode"] in cells}
+        # the draws are the shown study row's (previous package while its composite is shown), so is the centre
+        simulated = {k: [score + w * (x - study["network"][rows[k][0]]["points"]) for x in draws[k]]
+                     for k, score in scores.items()}
+        for k, values in simulated.items():
+            places = [1 + sum(other[i] > value for other in simulated.values()) for i, value in enumerate(values)]
+            presets[k][preset] = dict(score=scores[k], network_only_range=network_results.interval(values),
+                                      rank_range=network_results.interval(places),
+                                      first_share=places.count(1) / study["samples"])
+        differences[preset] = [
+            dict(a=a, b=b, difference=scores[a] - scores[b],
+                 network_only_range=network_results.interval(x - y for x, y in zip(simulated[a], simulated[b])))
+            for a, b in itertools.combinations(scores, 2)
+        ]
+    for block in ("INGRESS", "HIGHPING"):
+        data = extra[block]
+        if block == "INGRESS":
+            for key, row in data["netcodes"].items():
+                stored = study["network"][rows[key][0]]
+                row["cal7"] = dict(bootstrap=stored["bootstrap"], finite_count=stored["finite_count"], presets=presets[key])
+        data["cal7"] = dict(commit=study["studies"]["cal7"]["commit"], samples=study["samples"], seed=study["seed"],
+                            plan_sha256=study["studies"]["cal7"]["plan_sha256"],
+                            ledger_sha256=study["studies"]["cal7"]["ledger_sha256"],
+                            tus_ledger_sha256=study["studies"]["tus"]["ledger_sha256"])
+        if block == "INGRESS":
+            data["cal7"]["differences"] = differences
+            data["cal7"]["packages"] = len(keys)
+            # the netcodes each preset's resampling ranked (complete ones only)
+            data["cal7"]["ranked"] = {preset: sum(preset in presets[k] for k in keys) for preset in differences}
         encoded = json.dumps(data, separators=(",", ":"), allow_nan=False)
         html, count = re.subn(rf"^const {block} = \{{.*\}};$", lambda _: f"const {block} = {encoded};", html, flags=re.M)
         if count != 1:
@@ -105,15 +263,19 @@ def apply(html, study):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--prepare", type=Path)
-    action.add_argument("--html", type=Path)
+    action.add_argument("--prepare", type=Path, help="replay a cal7 archive and print network-cal7.json")
+    action.add_argument("--combine", type=Path, metavar="TUS_RESULTS",
+                        help="print network-study.json from network-cal7.json and tus_study.py --results output")
+    action.add_argument("--html", type=Path, help="overlay network-study.json onto a staged page")
     args = parser.parse_args()
     if args.prepare:
         print(json.dumps(prepare(args.prepare), indent=2, allow_nan=False))
+    elif args.combine:
+        print(json.dumps(combine(json.loads(args.combine.read_text())), indent=2, allow_nan=False, ensure_ascii=False))
     else:
-        study = json.loads((HERE / "network-cal7.json").read_text())
+        study = json.loads(STUDY.read_text())
         try:
             updated = apply(args.html.read_text(), study)
         except (ValueError, KeyError) as exc:
-            sys.exit(f"NetBench publication blocked. Live data retained. Review cal7 compatibility: {exc}")
+            sys.exit(f"NetBench publication blocked. Live data retained. Review the Network study: {exc}")
         args.html.write_text(updated)

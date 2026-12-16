@@ -1,6 +1,7 @@
 """Offline publication guards for the calibrated Network study."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,19 +50,125 @@ class Publication(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different baselines"):
                 pub.prepare(self.root)
 
-    def test_lineup_and_block_guards(self):
-        with self.assertRaisesRegex(ValueError, "historical"):
-            pub.apply(self.html.replace('"version": "a"', '"version": "b"'), self.study)
-        with self.assertRaisesRegex(ValueError, "lineup"):
-            pub.apply(self.html, dict(self.study, network={}))
-        with self.assertRaisesRegex(ValueError, "exactly one"):
-            pub.apply(self.html + self.ing, self.study)
 
-    def test_overlay_counts_controls_once_and_preserves_provenance(self):
+
+def counts(shots, hits, heads):
+    return dict(shots=shots, hits=hits, head_hits=heads, below_cutoff_records=0, any_damage_events=hits)
+
+
+def synthetic_study(spec, samples=40):
+    """Two packages whose four draws differ, stored the way network-study.json stores them."""
+    cells = {}
+    for key, base in (("stock", 60), ("x", 110)):
+        cells[key] = {(p, aim): {i: counts(120, base + 2 * i, (base + 2 * i) // 2 if aim == "head" else 0) for i in range(4)}
+                      for p in pub.network_study.PROFILES for aim in ("body", "head")}
+    draws = pub.resample(cells, spec, samples, 7)
+    network = {}
+    for key, group in cells.items():
+        ing, hp = pub.network_results.inputs(group, [pub.DRAWS] * 4, detail=True)
+        net = scoring.network(ing, hp, spec)
+        network[key] = dict(inbound=ing, highping=hp, points=net["points"],
+                            bootstrap=pub.network_results.interval(draws[key]), finite_count=net["points_range"])
+    measured = {"stock": dict(version="a"), "x": dict(version="b"), "old": dict(version="z")}
+    network["old"] = network["stock"]
+    return dict(samples=samples, seed=7, net_spec_sha256=pub.net_spec_sha256(spec), measured=measured,
+                studies={"cal7": dict(commit="c", plan_sha256="p", ledger_sha256="l"), "tus": dict(ledger_sha256="t")},
+                network=network)
+
+
+class LiveOverlay(unittest.TestCase):
+    def setUp(self):
+        self.spec = scoring.load()
+        raw = dict(runs=[], netems=[], targets=[], ranked_lag=[],
+                   lineup=[dict(key="stock", version="a"), dict(key="x", version="b")])
+        rows = {"stock": {"control": {"runs": 1, "shots": 50}}, "x": {}}
+        self.html = (f"const RAW = {json.dumps(raw)};\n" + block("SCORING", self.spec) + block("LIE", {"netcodes": {}})
+                     + block("INGRESS", {"netcodes": rows}) + block("HIGHPING", {"netcodes": {"stock": {}, "x": {}}}))
+        self.study = synthetic_study(self.spec)
+        full = {m: {"points": 50.0, "points_range": [45.0, 55.0]} for m in scoring.METRICS}
+        self.metrics = {"stock": dict(full, net={"points": self.study["network"]["stock"]["points"], "points_range": [0, 1]}),
+                        "x": dict(full, net={"points": self.study["network"]["x"]["points"], "points_range": [0, 1]})}
+        build = lambda *_: ("", {"metrics_by_netcode": self.metrics})  # noqa: E731
+        patcher = patch.dict(pub.export, build=build)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_guards(self):
+        with self.assertRaisesRegex(ValueError, "changed version"):
+            pub.apply(self.html.replace('"version": "b"', '"version": "c"'), self.study)
+        no_x = json.loads(json.dumps(self.study))
+        del no_x["network"]["x"]
+        with self.assertRaisesRegex(ValueError, "no paired study"):
+            pub.apply(self.html, no_x)
+        with self.assertRaisesRegex(ValueError, "scoring rules"):
+            pub.apply(self.html, dict(self.study, net_spec_sha256="other"))
+        tampered = json.loads(json.dumps(self.study))
+        tampered["network"]["x"]["points"] += 1
+        with self.assertRaisesRegex(ValueError, "reproduce"):
+            pub.apply(self.html, tampered)
+        tampered = json.loads(json.dumps(self.study))
+        tampered["network"]["x"]["inbound"]["in-body-sym"]["unreg"] = 1.0
+        with self.assertRaisesRegex(ValueError, "do not match their connections"):
+            pub.apply(self.html, tampered)
+        # Network rows of a netcode the lag stage does not publish stay out
+        _, _, extra = pub.export["load"](pub.apply(
+            self.html.replace('"netcodes": {"stock": {}, "x": {}}', '"netcodes": {"stock": {}, "x": {}, "y": {}}'), self.study))
+        self.assertNotIn("y", extra["HIGHPING"]["netcodes"])
+
+    def test_previous_composite_takes_the_old_package_study(self):
+        html = self.html.replace('dict_marker', '')
+        raw = dict(runs=[], netems=[], targets=[], ranked_lag=[], src={"x": {"previous": "v1"}},
+                   lineup=[dict(key="stock", version="a"), dict(key="x", version="b", was="old")])
+        html = re.sub(r"^const RAW = .*;$", lambda _: f"const RAW = {json.dumps(raw)};", self.html, flags=re.M)
+        _, _, extra = pub.export["load"](pub.apply(html, self.study))
+        self.assertEqual(extra["INGRESS"]["netcodes"]["x"]["cal7"]["bootstrap"], self.study["network"]["old"]["bootstrap"])
+        # resampling is centred on the shown (old) row: its score lies inside its own Network-only range
+        ed = extra["INGRESS"]["netcodes"]["x"]["cal7"]["presets"]["editorial"]
+        lo, hi = ed["network_only_range"]
+        self.assertTrue(lo <= ed["score"] <= hi)
+        raw["lineup"][1].pop("was")
+        html = re.sub(r"^const RAW = .*;$", lambda _: f"const RAW = {json.dumps(raw)};", self.html, flags=re.M)
+        with self.assertRaisesRegex(ValueError, "same key"):
+            pub.apply(html, self.study)
+
+    def test_missing_rows_are_filled_from_the_study(self):
+        html = self.html.replace('"netcodes": {"stock": {}, "x": {}}', '"netcodes": {"stock": {}}')
+        _, _, extra = pub.export["load"](pub.apply(html, self.study))
+        self.assertIn("body100", extra["HIGHPING"]["netcodes"]["x"])
+
+    def test_overlay_is_idempotent_and_ranks_from_current_metrics(self):
         updated = pub.apply(self.html, self.study)
         self.assertEqual(pub.apply(updated, self.study), updated)
         _, _, extra = pub.export["load"](updated)
         ing = extra["INGRESS"]
-        self.assertEqual((ing["total_runs"], ing["total_shots"]), (5, 520))
-        self.assertEqual(ing["cal7"]["ledger_sha256"], "ledger")
-        self.assertEqual(ing["netcodes"]["stock"]["cal7"]["bootstrap"], [50, 80])
+        self.assertEqual(ing["cal7"]["packages"], 2)
+        self.assertEqual(ing["cal7"]["tus_ledger_sha256"], "t")
+        x = ing["netcodes"]["x"]["cal7"]
+        self.assertEqual(x["bootstrap"], self.study["network"]["x"]["bootstrap"])
+        self.assertEqual(x["presets"]["editorial"]["rank_range"], [1, 1])
+        (pair,) = ing["cal7"]["differences"]["editorial"]
+        self.assertEqual({pair["a"], pair["b"]}, {"stock", "x"})
+        # an incomplete netcode keeps its Network inputs but gets no ranking resampling
+        self.metrics["stock"] = dict(self.metrics["stock"], trust=None)
+        _, _, extra = pub.export["load"](pub.apply(self.html, self.study))
+        self.assertEqual(extra["INGRESS"]["netcodes"]["stock"]["cal7"]["presets"], {})
+        self.assertEqual(extra["INGRESS"]["cal7"]["differences"]["editorial"], [])
+
+    def test_combine_uses_frozen_identities(self):
+        lineup = pub.network_study.lineup()
+        row = self.study["network"]["stock"]
+        cal7 = dict(self.study["studies"]["cal7"], samples=40, seed=7, network={p["key"]: row for p in lineup})
+        tus = dict(cal7_ledger_sha256="l", tus_ledger_sha256="t", samples=40, seed=7,
+                   network={**{p["slug"]: row for p in lineup}, **{s: self.study["network"]["x"] for s in pub.TUS_MEASURED}})
+        out = pub.combine(tus, cal7)
+        self.assertEqual(out["network"]["TAMv45_Alpha__legacy"], self.study["network"]["x"])
+        self.assertEqual(out["measured"]["TRUUTComp_t30"]["version"], "TAM v4.5, Legacy (1.75 × DT)")
+        self.assertEqual(out["measured"]["TAMv45_Alpha__clamp"]["package"], "TAMv45_Alpha.ReTAM__clamp")
+        bad = json.loads(json.dumps(tus))
+        bad["network"]["stock"]["points"] += 1
+        with self.assertRaisesRegex(ValueError, "differs"):
+            pub.combine(bad, cal7)
+        with self.assertRaisesRegex(ValueError, "another cal7"):
+            pub.combine(dict(tus, cal7_ledger_sha256="other"), cal7)
+        with self.assertRaisesRegex(ValueError, "does not know"):
+            pub.combine(dict(tus, network={**tus["network"], "extra": row}), cal7)
