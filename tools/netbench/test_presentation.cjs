@@ -83,7 +83,9 @@ if (process.argv[3]) {
   ].join('\n'))();
   const metrics = Object.entries(data.metrics_by_netcode).map(([k, v]) => {
     const net = library.networkOf(k);
-    assert.deepEqual(net.points_range, v.net.points_range);
+    // Python and JS sum the same floats in a different order: equal up to rounding
+    assert.equal(net.points_range?.length, v.net.points_range?.length);
+    (v.net.points_range || []).forEach((x, i) => assert.ok(Math.abs(net.points_range[i] - x) < 1e-9, `${k} points_range[${i}]`));
     return [k, {...v, net}];
   });
   for (const [preset, expected] of Object.entries(data.rankings)) {
