@@ -1,0 +1,27 @@
+# Lift study plan: 4 netcodes x 3 aims x clean/jitter = 24 runs, spread over bench instances 2-4 (instance 1 is the
+# runner's). Stock rows need a UTComp package for the stats mutator (WSUTComp_V34, stock netcode).
+# instance|label|mode|pu|aim|netem
+2|lift-v20-body-clean|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-body|
+3|lift-trunet-body-clean|newnet|TRUUTComp_v18|lift-body|
+4|lift-f51-body-clean|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-body|
+2|lift-stock-body-clean|stock|WSUTComp_V34|lift-body|
+3|lift-v20-body-jit|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-body|delay 25ms 8ms distribution normal loss 0.5%
+4|lift-trunet-body-jit|newnet|TRUUTComp_v18|lift-body|delay 25ms 8ms distribution normal loss 0.5%
+2|lift-f51-body-jit|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-body|delay 25ms 8ms distribution normal loss 0.5%
+3|lift-stock-body-jit|stock|WSUTComp_V34|lift-body|delay 25ms 8ms distribution normal loss 0.5%
+4|lift-v20-head-clean|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-head|
+2|lift-trunet-head-clean|newnet|TRUUTComp_v18|lift-head|
+3|lift-f51-head-clean|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-head|
+4|lift-stock-head-clean|stock|WSUTComp_V34|lift-head|
+2|lift-v20-head-jit|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-head|delay 25ms 8ms distribution normal loss 0.5%
+3|lift-trunet-head-jit|newnet|TRUUTComp_v18|lift-head|delay 25ms 8ms distribution normal loss 0.5%
+4|lift-f51-head-jit|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-head|delay 25ms 8ms distribution normal loss 0.5%
+2|lift-stock-head-jit|stock|WSUTComp_V34|lift-head|delay 25ms 8ms distribution normal loss 0.5%
+3|lift-v20-miss-clean|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-miss|
+4|lift-trunet-miss-clean|newnet|TRUUTComp_v18|lift-miss|
+2|lift-f51-miss-clean|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-miss|
+3|lift-stock-miss-clean|stock|WSUTComp_V34|lift-miss|
+4|lift-v20-miss-jit|newnet|UTCompv20.UTCompv20_MutUTComp__fleet|lift-miss|delay 25ms 8ms distribution normal loss 0.5%
+2|lift-trunet-miss-jit|newnet|TRUUTComp_v18|lift-miss|delay 25ms 8ms distribution normal loss 0.5%
+3|lift-f51-miss-jit|newnet|UTCompv51.UTCompv20_MutUTComp__hr5|lift-miss|delay 25ms 8ms distribution normal loss 0.5%
+4|lift-stock-miss-jit|stock|WSUTComp_V34|lift-miss|delay 25ms 8ms distribution normal loss 0.5%
