@@ -27,12 +27,45 @@ p.add_argument("--results", action="append", default=None,
 p.add_argument("--host", default="ut2004")
 p.add_argument("--admin", default=os.environ.get("UT_ADMIN_URL", "https://ut.imorte.cz"))
 p.add_argument("--token-file", default=os.path.expanduser("~/.config/ut-netbench/runner_token"))
+p.add_argument("--control-file", default=os.path.expanduser("~/.config/ut-netbench/stream-control.json"),
+               help="the last stream settings from ut-admin, kept over feed restarts")
+p.add_argument("--status-from", default="192.168.0.118,127.0.0.1",
+               help="addresses allowed to POST /utdv-status (the UTDV container)")
 a = p.parse_args()
 AUTO = a.instance == "auto"
 CUR = 1 if AUTO else int(a.instance)   # the instance followed now
 HOLD = 45                                # seconds the current instance is kept after its server stopped
 INSTANCES = (1, 2, 3, 4)
 CONTROL = {"enabled": True, "instance": "auto" if AUTO else str(CUR), "camera": "director"}   # from ut-admin
+STATUS_FROM = set(a.status_from.split(","))
+
+
+def valid_control(c):
+    return isinstance(c, dict) and isinstance(c.get("enabled"), bool) and c.get("instance") in ("auto", "1", "2", "3", "4") \
+        and c.get("camera") in ("director", "shooter", "target")
+
+
+def load_control():
+    """The settings ut-admin last gave: a feed restart must not switch a stream that is off back on."""
+    try:
+        c = json.load(open(a.control_file))
+        if valid_control(c):
+            CONTROL.update(enabled=c["enabled"], instance=c["instance"], camera=c["camera"])
+    except (OSError, ValueError):
+        pass
+
+
+def save_control():
+    tmp = a.control_file + ".tmp"
+    try:
+        with open(tmp, "w") as f:
+            json.dump(CONTROL, f)
+        os.replace(tmp, a.control_file)
+    except OSError:
+        pass
+
+
+load_control()
 RUNNING: list = []          # bench instances whose server runs
 UTDV = {"ts": 0, "data": None}   # the UTDV side's last report
 WIDTH, LINES = 104, 9
@@ -101,8 +134,11 @@ def report():
             req = urllib.request.Request(a.admin.rstrip("/") + "/api/runner/stream", data=body, method="POST",
                                          headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
             c = json.load(urllib.request.urlopen(req, timeout=10)).get("control") or {}
-            if c.get("instance") in ("auto", "1", "2", "3", "4") and c.get("camera") in ("director", "shooter", "target"):
-                CONTROL.update(enabled=bool(c.get("enabled")), instance=c["instance"], camera=c["camera"])
+            if valid_control(c):
+                new = {"enabled": c["enabled"], "instance": c["instance"], "camera": c["camera"]}
+                if new != CONTROL or not os.path.exists(a.control_file):
+                    CONTROL.update(new)
+                    save_control()
         except (OSError, ValueError):
             pass   # ut-admin unreachable: keep the last settings
         time.sleep(5)
@@ -241,12 +277,24 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path != "/utdv-status":
             self.send_error(404)
             return
+        if self.client_address[0] not in STATUS_FROM:
+            self.send_error(403)
+            return
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            d = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            if not 0 <= n <= 4096:
+                raise ValueError
+            d = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(d, dict):
                 raise ValueError
-            UTDV.update(ts=time.time(), data={k: d[k] for k in ("live", "fps", "connected", "view", "camera", "instance") if k in d})
+            types = {"live": bool, "fps": (int, float), "connected": bool, "view": str, "camera": str, "instance": int}
+            data = {k: d[k] for k, t in types.items() if k in d and isinstance(d[k], t)}
+            if isinstance(data.get("fps"), bool) or isinstance(data.get("instance"), bool):
+                raise ValueError
+            for k in ("view", "camera"):
+                if k in data:
+                    data[k] = data[k][:64]
+            UTDV.update(ts=time.time(), data=data)
         except ValueError:
             self.send_error(400)
             return
