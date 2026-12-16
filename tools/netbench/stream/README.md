@@ -5,9 +5,13 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
 ## Parts
 
 - `TRUNetBenchStreamCam/`: a client-only package. `StreamConsole` (set as `Console=` in the stream client's ini) adds the `StreamCam` interaction on its first tick. StreamCam:
-  - places six camera presets around the two players and checks line of sight to both;
+  - places six camera presets around the two players and checks line of sight to both (movers such as a lift block
+    it, pawns do not);
   - frames them by the bisector with FOV = angle + 32° (at most 115°, both 200–2200 uu away);
-  - cuts every 15 s, or after 1 s if a player is hidden;
+  - cuts every 15 s, or after 2.5 s if a player is hidden, never before a shot has run 5 s;
+  - frames a player the server stops sending (the lift target, hidden from the shooter) at its last known place for
+    6 s, so the picture does not flip between the director and the spectator view; after that it shows the shooter's
+    view;
   - draws the view with `Canvas.DrawPortal`.
 
   Build it on UTDV in `/mnt/data/stream/build`.
