@@ -8,12 +8,13 @@
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7?NBWeapon=rocket …):
 //   BenchWeapon  bench weapon profile (URL NBWeapon), see ApplyWeapon: lg sniper shock shock-alt combo mini mini-alt
 //             ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer
-//   Aim       body | head | miss | feet | self | block | knock | move | lie-body | lie-head | lie-wall
+//   Aim       body | head | miss | feet | self | block | knock | move | lie-body | lie-head | lie-wall | lift-body | lift-head | lift-miss
 //             what the shooter aims at (miss: beside the body, feet: floor in front of target (splash),
 //             self: floor next to itself (own knockback), block: target holds shield (protection angle),
 //             knock: hits push target (knockback corrections), move: smoothness test next to a wall,
 //             lie-body: aims beside target but spoofs local target onto ray, lie-head: aims at body but spoofs
-//             local head onto ray, lie-wall: target behind solid wall, spoofs local target in front of wall)
+//             local head onto ray, lie-wall: target behind solid wall, spoofs local target in front of wall),
+//             lift-body/lift-head/lift-miss: target rides the map lift and jumps on it, lift-miss aims 2-130 uu above the head)
 //   Seed      target movement sequence (same seed = same movement)
 //   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
 //   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
@@ -36,6 +37,8 @@ var config float Leash, MinDist, MaxDist, PreferDist;
 var config float DodgeChance, JumpChance, MinSeg, MaxSeg;
 
 var NavigationPoint ShooterSpot, TargetSpot;
+var Mover BenchLift;            // lift-*: the lift the target rides
+var vector LiftTop;             // lift-*: LiftCenter location with the lift at its top key
 var vector Perp;
 var NBTarget Target;
 var Pawn TargetPawn;           // the bot's pawn or the BenchTarget client's pawn
@@ -229,6 +232,9 @@ function ApplyAim()
         case "tap":      AimKind = 13; break;
         case "taphold":  AimKind = 14; break;
         case "death":    AimKind = 15; break;
+        case "lift-body": AimKind = 16; break;
+        case "lift-head": AimKind = 17; break;
+        case "lift-miss": AimKind = 18; break;
         default:         AimKind = 0;
     }
     ShooterLeash = 450;
@@ -310,6 +316,104 @@ function float OpenWallSpace(vector L, vector P, vector Eye)
     return S - 50;
 }
 
+// lift test (lift-body, lift-head, lift-miss): the target rides a map lift and jumps on it, the shooter stands
+function bool LiftTest()
+{
+    return AimKind >= 16 && AimKind <= 18;
+}
+
+function PickLiftSpots()
+{
+    local NavigationPoint A;
+    local LiftCenter L, Found;
+    local LiftExit X;
+    local vector Bot, Top, Mid, Eye;
+    local float D, Score, Best, ExitLo, ExitHi;
+    local int I, Seen, BestSeen;
+    local string Mask;
+
+    foreach AllActors(class'LiftCenter', L)
+        if (Found == None && L.MyLift != None)
+            Found = L;
+    if (Found == None)
+    {
+        Log("NBERR no lift on this map");
+        return;
+    }
+    BenchLift = Found.MyLift;
+    Bot = Found.Location;
+    // top of the travel from the lift's exits (KeyPos is too large for a context expression): the highest exit is the
+    // top floor, the lowest the bottom floor, and the LiftCenter stands as far above its floor at both ends
+    ExitLo = 1000000;
+    ExitHi = -1000000;
+    foreach AllActors(class'LiftExit', X)
+        if (X.MyLift == BenchLift)
+        {
+            ExitLo = FMin(ExitLo, X.Location.Z);
+            ExitHi = FMax(ExitHi, X.Location.Z);
+        }
+    Top = Bot;
+    if (ExitHi > ExitLo + 64)
+        Top.Z = Bot.Z + (ExitHi - ExitLo);
+    else
+        Top.Z = Bot.Z + 400;
+    Mid = (Bot + Top) / 2;
+    LiftTop = Top;
+    Best = -1000000;
+    for (A = Level.NavigationPointList; A != None; A = A.NextNavigationPoint)
+    {
+        if (!IsSpot(A))
+            continue;
+        Eye = A.Location + vect(0,0,60);
+        D = VSize((A.Location - Bot) * vect(1,1,0));
+        if (D < 400 || D > MaxDist)
+            continue;
+        // the lift runs in a shaft on most maps: count which of five heights along the travel the spot sees
+        Seen = 0;
+        Mask = "";
+        for (I = 0; I < 5; I++)
+            if (FastTrace(Bot + (Top - Bot) * (I / 4.0) + vect(0,0,30), Eye))
+            {
+                Seen++;
+                Mask = Mask$"1";
+            }
+            else
+                Mask = Mask$"0";
+        if (Seen < 2)
+            continue;
+        Log("NBLIFTSPOT "$A.Name$" d="$int(D)$" dz="$int(A.Location.Z - Bot.Z)$" seen="$Mask);
+        // the lift waits StayOpenTime at the top and the target jumps there, at the bottom it waits for the next
+        // landing only: a spot that sees the top shows the target on the lift for most of the cycle
+        Score = Seen * 10000 - Abs(D - 1000) - 0.5 * Abs(A.Location.Z - Mid.Z);
+        if (Right(Mask, 1) == "1")
+            Score += 20000;
+        if (Score > Best)
+        {
+            Best = Score;
+            BestSeen = Seen;
+            ShooterSpot = A;
+        }
+    }
+    if (ShooterSpot == None)
+    {
+        Log("NBERR no shooter spot sees the lift");
+        return;
+    }
+    TargetSpot = Found;
+    Perp = Normal((Bot - ShooterSpot.Location) * vect(1,1,0)) cross vect(0,0,1);
+    Log("NBSPOT lift="$BenchLift.Name$" travel="$int(VSize(Top - Bot))$" movetime="$BenchLift.MoveTime$" stay="$BenchLift.StayOpenTime
+        $" shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize((Bot - ShooterSpot.Location) * vect(1,1,0)))
+        $" dz="$int(ShooterSpot.Location.Z - Bot.Z)$" seen="$BestSeen$"/5");
+}
+
+// lift-*: target vertical speed, whether it stands on the lift, and the lift's height above its bottom key
+function string LiftState()
+{
+    if (!LiftTest() || BenchLift == None || Target == None || Target.Pawn == None)
+        return "";
+    return " tz="$int(Target.Pawn.Velocity.Z)$" onlift="$int(Target.Pawn.Base == BenchLift)$" lz="$int(BenchLift.Location.Z - BenchLift.BasePos.Z);
+}
+
 function bool MoveTest()
 {
     return Aim ~= "move";
@@ -338,6 +442,11 @@ function PickSpots()
     local vector Dir, P, HL, HN;
     local float W1, W2, Wall, FrontDist;
 
+    if (LiftTest())
+    {
+        PickLiftSpots();
+        return;
+    }
     Best = -1;
     for (A = Level.NavigationPointList; A != None; A = A.NextNavigationPoint)
     {
@@ -454,14 +563,21 @@ function ModifyPlayer(Pawn Other)
     Other.GiveWeapon(Level.Game.BaseMutator.GetInventoryClassOverride(WClassName));
 
     C = ClientFor(Other.Controller);
-    C.bHead = (Aim ~= "head");
-    C.bMiss = (Aim ~= "miss");
+    C.bHead = (Aim ~= "head") || (Aim ~= "lift-head");
+    C.bMiss = (Aim ~= "miss") || (Aim ~= "lift-miss");
+    if (Aim ~= "lift-miss")
+    {
+        C.bMissVert = true;
+        C.MissMax = 130;
+    }
     C.WId = BenchWeapon;
     C.WClassName = WClassName;
     C.WMode = WMode;
     C.WStyle = WStyle;
     C.WHold = WHold;
     C.AimKind = AimKind;
+    if (LiftTest())
+        C.AimKind = AimKind - 16;
     C.Home = ShooterHome;
     C.MoveSeed = MoveSeed;
     if (Probe == 3)
@@ -566,7 +682,7 @@ function KeepShooter(float DeltaTime)
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None || AimKind == 15)
         return;
     // the translocator, own-knockback, and lie-wall tests intentionally break normal LOS
-    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !LiftTest() && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;
@@ -644,7 +760,7 @@ function CountShots()
                         Clients[I].ClientBodyShot(ModeShots[M]);
         }
         ViewCheck("shot");
-        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp()
+        Log("NBSSHOT t="$Now$" mode="$M$" n="$ModeShots[M]$" bang="$BlockAngle()$" tv="$TargetSpeed()$" sh="$ShieldUp()$LiftState()
             $" down="$int(bTapDown)$" since="$int(1000 * (Now - TapT)));
         if (AimKind >= 13 && AimKind <= 15 && M == WMode)
             CheckStuckShot(Now);

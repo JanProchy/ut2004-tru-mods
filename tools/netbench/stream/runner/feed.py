@@ -6,21 +6,112 @@ Runs on the bench runner. Serves plain-text files over HTTP on the LAN:
   /result.txt  the last finished run of the set
   /client.txt  tail of the live shooter client log
   /server.txt  tail of the bench server log (streamed from the bench host over one ssh connection)
-Usage: feed.py [--instance N] [--port P] [--bind ADDR]
+  /instance.txt  the bench instance the stream follows; the UTDV supervisor points the spectator client at it
+  /control.json  what the UTDV side does: {"enabled", "instance", "camera"} (stream on/off, bench, camera)
+  POST /utdv-status  the UTDV side reports here (client heartbeat, ffmpeg fps); passed on to ut-admin
+The stream settings come from ut-admin (Netcode benchmark > Live > Twitch stream): every 5 s the feed posts its status
+to $UT_ADMIN_URL/api/runner/stream with the runner token and gets the settings back. With the instance setting "auto"
+Usage: feed.py [--instance N|auto] [--port P] [--bind ADDR] [--results DIR ...]
+(the default) the feed follows a bench instance whose server is running: it keeps the current
+one while it runs and for HOLD seconds after it stops (the server restarts between runs of a set), then moves to the
+lowest running instance. So the stream shows whatever the bench is doing, on any instance.
 """
-import argparse, collections, glob, http.server, json, os, re, subprocess, threading, time
+import argparse, collections, glob, http.server, json, os, re, subprocess, threading, time, urllib.request
 
 p = argparse.ArgumentParser()
-p.add_argument("--instance", type=int, default=1)
+p.add_argument("--instance", default="auto")
 p.add_argument("--port", type=int, default=8790)
 p.add_argument("--bind", default="0.0.0.0")
-p.add_argument("--results", default=os.path.expanduser("~/netbench-results"))
+p.add_argument("--results", action="append", default=None,
+               help="results dirs with sets/*/status.json (default ~/netbench-results and ~/netbench-reviews/*)")
 p.add_argument("--host", default="ut2004")
+p.add_argument("--admin", default=os.environ.get("UT_ADMIN_URL", "https://ut.imorte.cz"))
+p.add_argument("--token-file", default=os.path.expanduser("~/.config/ut-netbench/runner_token"))
+p.add_argument("--control-file", default=os.path.expanduser("~/.config/ut-netbench/stream-control.json"),
+               help="the last stream settings from ut-admin, kept over feed restarts")
+p.add_argument("--status-from", default="192.168.0.118,127.0.0.1",
+               help="addresses allowed to POST /utdv-status (the UTDV container)")
 a = p.parse_args()
-SUF = "" if a.instance == 1 else str(a.instance)
-CLIENT_DIR = os.path.expanduser(f"~/ut2004-client-b{a.instance}/System")
-SERVER_LOG = f"/opt/ut2004-bench{SUF}/System/bench.log"
+AUTO = a.instance == "auto"
+CUR = 1 if AUTO else int(a.instance)   # the instance followed now
+HOLD = 45                                # seconds the current instance is kept after its server stopped
+INSTANCES = (1, 2, 3, 4)
+CONTROL = {"enabled": True, "instance": "auto" if AUTO else str(CUR), "camera": "director"}   # from ut-admin
+STATUS_FROM = set(a.status_from.split(","))
+
+
+def valid_control(c):
+    return isinstance(c, dict) and isinstance(c.get("enabled"), bool) and c.get("instance") in ("auto", "1", "2", "3", "4") \
+        and c.get("camera") in ("director", "shooter", "target")
+
+
+def load_control():
+    """The settings ut-admin last gave: a feed restart must not switch a stream that is off back on."""
+    try:
+        c = json.load(open(a.control_file))
+        if valid_control(c):
+            CONTROL.update(enabled=c["enabled"], instance=c["instance"], camera=c["camera"])
+    except (OSError, ValueError):
+        pass
+
+
+def save_control():
+    tmp = a.control_file + ".tmp"
+    try:
+        with open(tmp, "w") as f:
+            json.dump(CONTROL, f)
+        os.replace(tmp, a.control_file)
+    except OSError:
+        pass
+
+
+load_control()
+RUNNING: list = []          # bench instances whose server runs
+UTDV = {"ts": 0, "data": None}   # the UTDV side's last report
 WIDTH, LINES = 104, 9
+
+
+def suf(i):
+    return "" if i == 1 else str(i)
+
+
+def client_dir():
+    return os.path.expanduser(f"~/ut2004-client-b{CUR}/System")
+
+
+def server_log(i):
+    return f"/opt/ut2004-bench{suf(i)}/System/bench.log"
+
+
+def results_dirs():
+    if a.results:
+        return [os.path.expanduser(d) for d in a.results]
+    return [os.path.expanduser("~/netbench-results")] + sorted(glob.glob(os.path.expanduser("~/netbench-reviews/*")))
+
+
+def pick_instance():
+    """Follow a running bench instance (auto mode): poll the bench servers' units every 5 s."""
+    global CUR
+    last_up = {i: 0.0 for i in INSTANCES}
+    units = " ".join(f"ut2004-bench{suf(i)}" for i in INSTANCES)
+    while True:
+        try:
+            out = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", a.host,
+                                  f"systemctl is-active {units}"], capture_output=True, text=True, timeout=20).stdout
+            states = out.split()
+        except (OSError, subprocess.SubprocessError):
+            states = []
+        if len(states) == len(INSTANCES):
+            now = time.time()
+            up = [i for i, st in zip(INSTANCES, states) if st == "active"]
+            RUNNING[:] = up
+            for i in up:
+                last_up[i] = now
+            if CONTROL["instance"] != "auto":
+                CUR = int(CONTROL["instance"])
+            elif CUR not in up and now - last_up[CUR] > HOLD and up:
+                CUR = up[0]
+        time.sleep(5)
 
 NETCODES = {
     "tamlegacy": "TUS Legacy (original TAMv45 package)", "tamsoftmax": "TUS Softmax (original TAMv45 package)",
@@ -33,14 +124,47 @@ NOISE = re.compile(r"^(Log: )?(NullDrv|Collecting garbage|Purging garbage|Garbag
 server_tail = collections.deque(maxlen=200)
 
 
+def report():
+    """Every 5 s: status to ut-admin, stream settings back."""
+    while True:
+        try:
+            token = open(a.token_file).read().strip()
+            u = dict(UTDV["data"] or {}, age=int(time.time() - UTDV["ts"])) if UTDV["ts"] else None
+            body = json.dumps({"following": CUR, "running": list(RUNNING), "header": header(), "utdv": u}).encode()
+            req = urllib.request.Request(a.admin.rstrip("/") + "/api/runner/stream", data=body, method="POST",
+                                         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+            c = json.load(urllib.request.urlopen(req, timeout=10)).get("control") or {}
+            if valid_control(c):
+                new = {"enabled": c["enabled"], "instance": c["instance"], "camera": c["camera"]}
+                if new != CONTROL or not os.path.exists(a.control_file):
+                    CONTROL.update(new)
+                    save_control()
+        except (OSError, ValueError):
+            pass   # ut-admin unreachable: keep the last settings
+        time.sleep(5)
+
+
+def control():
+    return json.dumps({"enabled": CONTROL["enabled"], "instance": CUR, "camera": CONTROL["camera"]})
+
+
 def follow_server():
     while True:
+        inst = CUR
+        server_tail.clear()
         cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", a.host,
-               f"sudo tail -n 40 -F {SERVER_LOG} 2>/dev/null"]
+               f"sudo tail -n 40 -F {server_log(inst)} 2>/dev/null"]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace") as pr:
+            def stop_on_switch():
+                while pr.poll() is None:
+                    if CUR != inst:
+                        pr.terminate()
+                        return
+                    time.sleep(2)
+            threading.Thread(target=stop_on_switch, daemon=True).start()
             for line in pr.stdout:
                 server_tail.append(line.rstrip("\r\n"))
-        time.sleep(5)
+        time.sleep(2)
 
 
 def clip(lines):
@@ -60,13 +184,14 @@ def tail_file(path, n=400):
 
 
 def status():
-    sets = sorted(glob.glob(f"{a.results}/sets/*/status.json"), key=os.path.getmtime, reverse=True)
-    for s in sets[:12]:
+    sets = [f for d in results_dirs() for f in glob.glob(f"{d}/sets/*/status.json")]
+    sets = sorted(sets, key=os.path.getmtime, reverse=True)
+    for s in sets[:24]:
         try:
             d = json.load(open(s))
         except (OSError, ValueError):
             continue
-        if d.get("bench_instance") == a.instance:
+        if d.get("bench_instance") == CUR:
             return d
     return None
 
@@ -79,7 +204,7 @@ def netcode(label):
 def header():
     d = status()
     if not d or d.get("state") != "running":
-        return "NetBench  |  bench instance %d idle" % a.instance
+        return "NetBench  |  bench instance %d idle" % CUR
     runs = d["runs"]
     cur = next((r for r in runs if r["state"] == "running"), None)
     done = sum(r["state"] == "done" for r in runs)
@@ -118,7 +243,7 @@ def result():
 
 
 def client():
-    logs = glob.glob(f"{CLIENT_DIR}/bench-client-*.log")
+    logs = glob.glob(f"{client_dir()}/bench-client-*.log")
     if not logs:
         return clip(["(no client running)"])
     newest = max(logs, key=os.path.getmtime)
@@ -127,7 +252,8 @@ def client():
     return clip(tail_file(newest))
 
 
-ROUTES = {"/header.txt": header, "/result.txt": result, "/client.txt": client,
+ROUTES = {"/header.txt": header, "/result.txt": result, "/client.txt": client, "/instance.txt": lambda: str(CUR),
+          "/control.json": control,
           "/server.txt": lambda: clip(list(server_tail))}
 
 
@@ -147,9 +273,39 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        if self.path != "/utdv-status":
+            self.send_error(404)
+            return
+        if self.client_address[0] not in STATUS_FROM:
+            self.send_error(403)
+            return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= n <= 4096:
+                raise ValueError
+            d = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(d, dict):
+                raise ValueError
+            types = {"live": bool, "fps": (int, float), "connected": bool, "view": str, "camera": str, "instance": int}
+            data = {k: d[k] for k, t in types.items() if k in d and isinstance(d[k], t)}
+            if isinstance(data.get("fps"), bool) or isinstance(data.get("instance"), bool):
+                raise ValueError
+            for k in ("view", "camera"):
+                if k in data:
+                    data[k] = data[k][:64]
+            UTDV.update(ts=time.time(), data=data)
+        except ValueError:
+            self.send_error(400)
+            return
+        self.send_response(204)
+        self.end_headers()
+
     def log_message(self, *args):
         pass
 
 
+threading.Thread(target=pick_instance, daemon=True).start()
+threading.Thread(target=report, daemon=True).start()
 threading.Thread(target=follow_server, daemon=True).start()
 http.server.ThreadingHTTPServer((a.bind, a.port), H).serve_forever()

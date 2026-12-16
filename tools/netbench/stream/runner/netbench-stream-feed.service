@@ -2,7 +2,7 @@
 Description=NetBench stream feed (overlay text for the UTDV stream)
 
 [Service]
-ExecStart=/usr/bin/python3 -I %h/netbench-stream-feed.py --instance 1 --port 8790
+ExecStart=/usr/bin/python3 -I %h/netbench-stream-feed.py --instance auto --port 8790
 Restart=always
 RestartSec=10
 

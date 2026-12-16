@@ -1,7 +1,9 @@
 [Unit]
 Description=UTDV stream: overlay and send display :1 and its sound to Twitch
-After=utdv-stream-client.service utdv-stream-pulse.service
+After=utdv-stream-client.service utdv-stream-pulse.service utdv-stream-xvfb.service
 Requires=utdv-stream-pulse.service
+# a new display means a new capture: ffmpeg would keep sending the last frame of the old one
+BindsTo=utdv-stream-xvfb.service
 Wants=utdv-stream-client.service
 
 [Service]

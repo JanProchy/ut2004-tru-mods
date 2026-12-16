@@ -16,6 +16,7 @@ var int Dodges, Jumps, Resets;
 var float HiddenTime;
 var float SweepPhase;
 var float BlockSweep, BlockRate;
+var float NextLiftJump;
 
 function Init(NBMut InM)
 {
@@ -149,6 +150,12 @@ function Tick(float DeltaTime)
     if (Pawn == None || M == None)
         return;
 
+    if (M.LiftTest())
+    {
+        LiftTick(DeltaTime);
+        return;
+    }
+
     if (M.AimKind == 12)
     {
         // lie-eye: target stands still at Anchor so eye-spoof acceptance has zero movement noise
@@ -212,6 +219,43 @@ function Tick(float DeltaTime)
         HoldShield();
         Look = Pawn.Location + vector(R) * 500;
     }
+    SetRotation(R);
+    Pawn.SetRotation(R);
+    Focus = None;
+    FocalPoint = Look;
+}
+
+// lift-*: stay centred on the lift and jump every 0.6-2.0 s (seeded). Landing on a StandOpenTimed lift starts it,
+// so the jumps keep the lift cycling and the target is also airborne over a moving lift, as players are.
+function LiftTick(float DeltaTime)
+{
+    local vector Off, Look;
+    local rotator R;
+
+    Off = (Anchor - Pawn.Location) * vect(1,1,0);
+    if (VSize(Off) > 250 || Pawn.Location.Z < Anchor.Z - 150)
+    {
+        Resets++;
+        Pawn.SetLocation(Anchor);
+        Pawn.Velocity = vect(0,0,0);
+        Log("NBMOVE reset t="$Level.TimeSeconds$" resets="$Resets);
+        return;
+    }
+    if (VSize(Off) > 20)
+        Pawn.Acceleration = Normal(Off) * Pawn.AccelRate * 0.5;
+    else
+        Pawn.Acceleration = vect(0,0,0);
+    if (Level.TimeSeconds >= NextLiftJump && Pawn.Physics == PHYS_Walking)
+    {
+        if (Pawn.DoJump(false))
+            Jumps++;
+        NextLiftJump = Level.TimeSeconds + 0.6 + Rand01() * 1.4;
+    }
+    if (M.ShooterPawn != None)
+        Look = M.ShooterPawn.Location;
+    else
+        Look = M.ShooterHome;
+    R = rotator((Look - Pawn.Location) * vect(1,1,0));
     SetRotation(R);
     Pawn.SetRotation(R);
     Focus = None;

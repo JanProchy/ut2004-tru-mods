@@ -2,7 +2,7 @@
 // The spectator itself keeps viewing the shooter (Bench), so the server keeps both pawns relevant; the
 // camera is drawn on the client only (Canvas.DrawPortal) and never moves the spectator.
 //
-// Director: a set of camera positions around the shooter (Bench) and the target (BenchTarget). Each shot
+// Director: a set of camera positions around the shooter (Bench) and the target (BenchTarget, or the bot Target). Each shot
 // stands still and only turns to keep both players in frame. A shot is used only if the camera sees
 // both players (world trace to each); the director cuts to the next usable position every ShotSecs, and
 // earlier when a player has been hidden for HiddenSecs.
@@ -125,6 +125,22 @@ function bool NewShot(PlayerController PC, Pawn S, Pawn T)
     return false;
 }
 
+function WaitCard(Canvas C)
+{
+    local float XL, YL;
+    local string S;
+
+    C.SetPos(0, 0);
+    C.SetDrawColor(10, 12, 16, 255);
+    C.DrawTile(Texture'Engine.WhiteSquareTexture', C.ClipX, C.ClipY, 0, 0, 2, 2);
+    C.Font = C.MedFont;
+    C.SetDrawColor(220, 225, 235, 255);
+    S = "Waiting for the next bench run ...";
+    C.StrLen(S, XL, YL);
+    C.SetPos((C.ClipX - XL) / 2, (C.ClipY - YL) / 2);
+    C.DrawText(S, false);
+}
+
 event PostRender(Canvas C)
 {
     local PlayerController PC;
@@ -136,8 +152,22 @@ event PostRender(Canvas C)
     if (C.Viewport == None || C.Viewport.Actor == None)
         return;
     PC = C.Viewport.Actor;
+    if (PC.Level.NetMode != NM_Client)
+    {
+        // between runs the bench server restarts: a card instead of UT's menus and the entry level
+        bHave = false;
+        WaitCard(C);
+        return;
+    }
+    if (StreamConsole(ViewportOwner.Console) != None && StreamConsole(ViewportOwner.Console).CamMode != "director")
+    {
+        bHave = false;   // shooter or target camera: the spectator's own first-person view
+        return;
+    }
     S = FindPawn(PC, "Bench");
-    T = FindPawn(PC, "BenchTarget");
+    T = FindPawn(PC, "BenchTarget");   // a second client as the target
+    if (T == None)
+        T = FindPawn(PC, "Target");    // the scripted bot target
     if (S == None || T == None || VSize((T.Location - S.Location) * vect(1,1,0)) < 100)
     {
         bHave = false;

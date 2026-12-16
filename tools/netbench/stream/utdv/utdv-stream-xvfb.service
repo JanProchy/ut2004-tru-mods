@@ -1,0 +1,13 @@
+[Unit]
+Description=UTDV stream: virtual display :1 for the spectator client (outlives client restarts)
+Before=utdv-stream-client.service utdv-stream.service
+
+[Service]
+User=ut
+ExecStartPre=-/bin/rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
+ExecStart=/usr/bin/Xvfb :1 -screen 0 1920x1080x24 -nolisten tcp
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
