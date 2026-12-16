@@ -159,6 +159,11 @@ event PostRender(Canvas C)
         WaitCard(C);
         return;
     }
+    if (StreamConsole(ViewportOwner.Console) != None && StreamConsole(ViewportOwner.Console).CamMode != "director")
+    {
+        bHave = false;   // shooter or target camera: the spectator's own first-person view
+        return;
+    }
     S = FindPawn(PC, "Bench");
     T = FindPawn(PC, "BenchTarget");   // a second client as the target
     if (T == None)

@@ -5,7 +5,10 @@
 //  - adds StreamCam, the side camera, on the first tick;
 //  - not connected (the bench server restarts for every run, or was down): closes whatever menu UT opened
 //    (connection lost, connection failed, main menu) and opens StreamServer again every RetrySecs;
-//  - connected: closes menus (the TAM login menu), views the shooter (Bench) in first person;
+//  - connected: closes menus (the TAM login menu), views the shooter (Bench) in first person, or the target with the
+//    target camera;
+//  - camera (keys sent by the supervisor from the ut-admin setting): F9 director (StreamCam's side camera), F10 the
+//    shooter in first person, F11 the target in first person;
 //  - writes a heartbeat line every HeartbeatSecs to its own file (FileLog, opened and closed each time, so it is on
 //    disk at once; the UT log is flushed in 4 KB blocks), which the supervisor reads; it restarts the client when the
 //    heartbeat stops.
@@ -17,9 +20,10 @@ var config string StreamServer;   // ip:port of the bench instance the stream fo
 var config float RetrySecs, HeartbeatSecs;
 
 var bool bCamAdded;
-var float Clock, NextOpen, NextBeat, NextView, ConnectedSince;
+var float Clock, NextOpen, LastOpen, NextBeat, NextView, ConnectedSince;
 var int Opens, ViewSwitches;
 var bool bWasConnected;
+var string CamMode;   // director | shooter | target
 
 function PlayerController PC()
 {
@@ -68,15 +72,38 @@ function string ViewName()
     return string(PC().ViewTarget.Class.Name);
 }
 
-// view the shooter: next player until the view target is Bench, then first person
+// the camera keys; everything else goes to the stock console
+function bool KeyEvent(EInputKey Key, EInputAction Action, float Delta)
+{
+    if (Action == IST_Press && (Key == IK_F9 || Key == IK_F10 || Key == IK_F11))
+    {
+        if (Key == IK_F9) CamMode = "director";
+        else if (Key == IK_F10) CamMode = "shooter";
+        else CamMode = "target";
+        NextView = 0;
+        return true;
+    }
+    return Super.KeyEvent(Key, Action, Delta);
+}
+
+// view the shooter (Bench), or the target with the target camera: next player until the view target is it, then
+// first person. The director camera films from the shooter's view as a spectator, so the server keeps both relevant.
 function KeepView()
 {
     local Pawn S;
 
-    S = FindPawn("Bench");
-    if (S == None || Clock < NextView)
+    if (CamMode == "target")
+    {
+        S = FindPawn("BenchTarget");
+        if (S == None)
+            S = FindPawn("Target");
+    }
+    else
+        S = FindPawn("Bench");
+    if (Clock < NextView)
         return;
-    if (PC().ViewTarget != S)
+    // a pawn far from the spectator is not replicated to it at all: switch on until it is the view target
+    if (S == None || PC().ViewTarget != S)
     {
         NextView = Clock + 1.0;
         ViewSwitches++;
@@ -138,10 +165,15 @@ event Tick(float DeltaTime)
             Log("StreamConsole: disconnected");
             NextOpen = Clock + 3;   // give a restarting bench server a moment
         }
+        // UT's "connection failed/lost" pages and the main menu would cover the waiting card; give a connect attempt
+        // (and the command line's first one) 20 s before closing its pages
+        if (Clock - LastOpen > 20)
+            CloseMenus();
         if (Clock >= NextOpen && StreamServer != "")
         {
             CloseMenus();
             Opens++;
+            LastOpen = Clock;
             NextOpen = Clock + RetrySecs;
             Log("StreamConsole: open "$StreamServer$" attempt "$Opens);
             PC().ConsoleCommand("open "$StreamServer$"?SpectatorOnly=1");
@@ -151,7 +183,7 @@ event Tick(float DeltaTime)
     if (Clock >= NextBeat)
     {
         NextBeat = Clock + HeartbeatSecs;
-        Beat("beat connected="$int(Connected())$" view="$ViewName()$" menu="$int(MenuOpen())
+        Beat("beat connected="$int(Connected())$" view="$ViewName()$" cam="$CamMode$" menu="$int(MenuOpen())
             $" opens="$Opens$" switches="$ViewSwitches);
     }
 }
@@ -159,6 +191,7 @@ event Tick(float DeltaTime)
 defaultproperties
 {
     bRequiresTick=True
+    CamMode="director"
     RetrySecs=30
     HeartbeatSecs=5
 }

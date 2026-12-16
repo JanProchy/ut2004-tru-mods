@@ -30,6 +30,10 @@ if [[ -n ${PREVIEW:-} ]]; then   # one overlaid frame to a PNG, nothing sent
   sleep 3
   kill $FETCH; exec ffmpeg -hide_banner -loglevel error -y -f x11grab -draw_mouse 0 -video_size 1920x1080 -i :1 -vf "$VF" -frames:v 1 "$PREVIEW"
 fi
+# switched off in ut-admin (the feed's control.json): send nothing until it is on again. A feed that does not
+# answer counts as on: the stream keeps going.
+enabled() { [[ "$(curl -s -m 3 "$FEED/control.json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("enabled", True))' 2>/dev/null || echo True)" != False ]]; }
+until enabled; do sleep 5; done
 KEY=$(tr -d '\n' < /etc/utdv-stream/twitch.key)
 PROG=/mnt/data/stream/run/ffmpeg-progress
 XPID=$(pgrep -o -f "Xvfb :1 ")
@@ -42,6 +46,7 @@ rm -f "$PROG"
     fps=$(grep -a '^fps=' "$PROG" 2>/dev/null | tail -1 | cut -d= -f2 | cut -d. -f1)
     if [[ -n "$fps" ]] && (( fps < 20 )); then slow=$((slow + 1)); else slow=0; fi
     if (( slow >= 3 )); then echo "watchdog: output at $fps fps for 30 s, restarting ffmpeg"; pkill -P $$ -x ffmpeg; break; fi
+    if ! enabled; then echo "stream switched off"; pkill -P $$ -x ffmpeg; break; fi
     if [[ "$(pgrep -o -f "Xvfb :1 ")" != "$XPID" ]]; then echo "watchdog: display :1 changed, restarting ffmpeg"; pkill -P $$ -x ffmpeg; break; fi
     if [[ -n "$n" && "$n" == "$last" ]]; then same=$((same + 1)); else same=0; fi
     last=$n

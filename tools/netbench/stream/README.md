@@ -29,9 +29,16 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
     display :1 changes;
   - the units `utdv-stream-pulse`, `utdv-stream-xvfb`, `utdv-stream-client` and `utdv-stream` (it BindsTo the display).
 
-The bench instance is the client's `TARGET` (default instance 1, port 7807); for another instance add a drop-in with
-`Environment=TARGET=159.195.136.120:<7797 + 10 * N>` to `utdv-stream-client` and run the runner feed with
-`--instance N`.
+## Control (ut-admin)
+
+ut-admin, Netcode benchmark > Live > Twitch stream: stream on/off, bench (auto or 1-4), camera (director, shooter,
+target). The settings live in ut-admin (`data/netbench-stream.json`). The runner feed posts its status to
+`/api/runner/stream` every 5 s with the runner token and gets them back; it serves them to UTDV as `/control.json`,
+with the bench resolved: in auto it follows a running bench instance, keeps it while it runs and for 45 s after its
+server stops (the restart between runs), then moves to the lowest running one. The supervisor starts the client on
+that bench's address, sends the camera key (F9/F10/F11, caught by StreamConsole) and posts the client's state and
+ffmpeg's fps to the feed (`POST /utdv-status`), which passes them on to the panel. `stream.sh` sends nothing while the
+stream is off; a feed that does not answer counts as on.
 
 ## Secrets
 
