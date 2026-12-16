@@ -24,6 +24,7 @@ var float SSeen, TSeen;   // when each player was last found
 var bool bShoulder;       // the over-the-shoulder camera is on (no director shot)
 var vector ShCam, ShLook;
 var float ShoulderStart;
+var bool bNeedReset;      // the client was between levels: reset before the next shot
 
 function Pawn FindPawn(PlayerController PC, string PlayerName)
 {
@@ -45,14 +46,29 @@ function vector Reach(PlayerController PC, vector Anchor, vector Want)
     return Want;
 }
 
-// Line of sight to a place: world geometry and movers block it, pawns do not
+// Line of sight to a place: world geometry and movers block it, pawns do not (the trace goes on past a pawn, so a
+// player in front of the camera does not hide a lift that blocks the view behind him)
 function bool Sees(PlayerController PC, vector Cam, vector Loc)
 {
-    local vector HL, HN;
+    local vector HL, HN, Start, End, Dir;
     local Actor A;
+    local int i;
 
-    A = PC.Trace(HL, HN, Loc + vect(0,0,20), Cam, true);
-    return A == None || Pawn(A) != None;
+    Start = Cam;
+    End = Loc + vect(0,0,20);
+    Dir = Normal(End - Start);
+    for (i = 0; i < 4; i++)
+    {
+        A = PC.Trace(HL, HN, End, Start, true);
+        if (A == None)
+            return true;
+        if (Pawn(A) == None)
+            return false;
+        Start = HL + Dir * (2 * A.CollisionRadius + 4);
+        if ((End - Start) dot Dir <= 0)
+            return true;
+    }
+    return false;
 }
 
 function bool SeesBoth(PlayerController PC, vector Cam, vector S, vector T)
@@ -116,6 +132,19 @@ function bool Place(PlayerController PC, vector S, vector T, int N, float Side, 
             break;
     }
     return SeesBoth(PC, Cam, S, T) && Frame(Cam, S, T, Dir, D);
+}
+
+// a new level or a reconnect: no shot, nobody seen, a shot may be looked for at once
+function ResetShots(float Now)
+{
+    bHave = false;
+    bShoulder = false;
+    bNeedReset = false;
+    ShotStart = Now - 2;
+    ShoulderStart = Now - 10;
+    HiddenSince = 0;
+    SSeen = -1000;
+    TSeen = -1000;
 }
 
 function Note(string State)
@@ -195,7 +224,7 @@ event PostRender(Canvas C)
     local Pawn S, T;
     local vector Look;
     local float Now, Dt, WantFov;
-    local bool bCut, bNew;
+    local bool bCut, bNew, bValid;
 
     if (C.Viewport == None || C.Viewport.Actor == None)
         return;
@@ -203,6 +232,7 @@ event PostRender(Canvas C)
     if (PC.Level.NetMode != NM_Client)
     {
         // between runs the bench server restarts: a card instead of UT's menus and the entry level
+        bNeedReset = true;
         bHave = false;
         bShoulder = false;
         Note("card");
@@ -213,14 +243,12 @@ event PostRender(Canvas C)
     {
         bHave = false;   // shooter or target camera: the spectator's own first-person view
         bShoulder = false;
+        Note("firstperson");
         return;
     }
     Now = PC.Level.TimeSeconds;
-    if (Now < LastTime)
-    {
-        SSeen = -1000;   // a new level: nothing known
-        TSeen = -1000;
-    }
+    if (bNeedReset || Now < LastTime)
+        ResetShots(Now);
     Dt = FClamp(Now - LastTime, 0, 0.2);
     LastTime = Now;
     S = FindPawn(PC, "Bench");
@@ -250,7 +278,8 @@ event PostRender(Canvas C)
         bHave = false;
     else
     {
-        if (bHave && SeesBoth(PC, CamLoc, SLoc, TLoc) && Frame(CamLoc, SLoc, TLoc, Look, WantFov))
+        bValid = bHave && SeesBoth(PC, CamLoc, SLoc, TLoc) && Frame(CamLoc, SLoc, TLoc, Look, WantFov);
+        if (bValid)
             HiddenSince = 0;
         else if (bHave && HiddenSince == 0)
             HiddenSince = Now;
@@ -264,10 +293,13 @@ event PostRender(Canvas C)
                 ShotStart = Now;
                 bNew = true;
             }
-            else if (bHave)
-                ShotStart = Now - MinShotSecs + 1;   // keep this shot; look again in a second
+            else if (bValid)
+                ShotStart = Now - MinShotSecs + 1;   // the shot still works: keep it, look again in a second
             else
+            {
+                bHave = false;                       // blocked and nothing better: over the shoulder
                 ShotStart = Now;
+            }
             HiddenSince = 0;
         }
         if (bNew)
@@ -310,4 +342,6 @@ defaultproperties
     MinShotSecs=5
     LostHoldSecs=6
     Preset=-1
+    SSeen=-1000
+    TSeen=-1000
 }
