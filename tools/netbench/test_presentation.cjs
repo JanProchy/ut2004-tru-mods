@@ -101,6 +101,6 @@ if (process.argv[3]) {
   }
   if (data.network_study) {
     assert(nodes['network-method'].innerHTML.includes('Distinct damage times'));
-    assert(nodes['network-method'].innerHTML.includes('Editorial score differences'));
+    assert(nodes['network-method'].innerHTML.includes('Opinionated weights: score differences'));
   }
 }

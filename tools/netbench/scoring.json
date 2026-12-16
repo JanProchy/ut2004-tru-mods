@@ -86,7 +86,7 @@
   },
   "presets": {
     "editorial": {
-      "label": "Editorial v1 (opinion)",
+      "label": "Opinionated weights",
       "weights_editorial": true,
       "weights": {"dmg": 4, "net": 2, "ghost": 1, "snaps": 0, "trust": 2},
       "why": {
