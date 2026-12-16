@@ -4250,13 +4250,13 @@ function renderNetcodes() {
     const src = /^https:\/\//.test(n.source || '') ? `<a href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">source ↗</a>` : '';
     return `<tr class="ncl-row" tabindex="0" aria-expanded="false" aria-controls="ncl-d${i}">
       <td><div class="ncl-name"><span class="ncl-chev" aria-hidden="true">▸</span><span class="nc-dot" style="color:${esc(n.color)};background:${esc(n.color)}"></span>${esc(n.name)}</div>${n.tag ? `<div class="ncl-tag">${esc(n.tag)}</div>` : ''}</td>
-      <td><div class="ncl-ver">${esc(n.version || '–')}</div></td>
+      <td><div class="ncl-ver">${esc(n.version || '–')}</div>${src}</td>
       <td class="ncl-all">${ncCov(all.total ? all : null, n.color, '')}</td>
       <td>${ncStatus(n)}</td></tr>
     <tr class="ncl-detail" id="ncl-d${i}" hidden><td colspan="4"><div class="ncl-det">
       <div class="ncl-det-main">${(NETCODE_META[n.key]?.desc || n.desc) ? `<p class="ncl-desc">${esc(NETCODE_META[n.key]?.desc || n.desc)}</p>` : ''}${pc}${trunetLink(n.key)}</div>
       <div class="ncl-det-side">
-        <div class="ncl-det-h">Author</div><div class="ncl-author">${esc(n.author || '–')}</div>${src}
+        <div class="ncl-det-h">Author</div><div class="ncl-author">${esc(n.author || '–')}</div>
         <div class="ncl-det-h">Coverage</div><div class="ncl-cov-stack">${ncCov(lag, n.color, 'Hitreg')}${ncCov(n.cov && n.cov.weapons, n.color, 'Weapons')}${ncCov(tr, n.color, 'Trust')}${ncCov(net, n.color, 'Network')}${ncOpenBars(n)}</div>
       </div></div></td></tr>`;
   }).join('');
@@ -4281,7 +4281,7 @@ function renderNetcodes() {
   });
   body.addEventListener('keydown', e => {
     const row = e.target.closest('.ncl-row');
-    if (!row || (e.key !== 'Enter' && e.key !== ' ')) return;
+    if (!row || e.target.closest('a, button') || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     setRow(row, row.getAttribute('aria-expanded') !== 'true');
     syncAll();
