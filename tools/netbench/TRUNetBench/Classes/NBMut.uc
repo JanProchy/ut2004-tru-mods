@@ -329,6 +329,7 @@ function PickLiftSpots()
     local LiftExit X;
     local vector Bot, Top, Mid, Eye;
     local float D, Score, Best, ExitLo, ExitHi;
+    local int I, Seen, BestSeen;
 
     foreach AllActors(class'LiftCenter', L)
         if (Found == None && L.MyLift != None)
@@ -364,14 +365,20 @@ function PickLiftSpots()
             continue;
         Eye = A.Location + vect(0,0,60);
         D = VSize((A.Location - Bot) * vect(1,1,0));
-        if (D < MinDist || D > MaxDist)
+        if (D < 400 || D > MaxDist)
             continue;
-        if (!FastTrace(Bot + vect(0,0,30), Eye) || !FastTrace(Top + vect(0,0,30), Eye) || !FastTrace(Mid, Eye))
+        // the lift runs in a shaft on most maps: count which of five heights along the travel the spot sees
+        Seen = 0;
+        for (I = 0; I < 5; I++)
+            if (FastTrace(Bot + (Top - Bot) * (I / 4.0) + vect(0,0,30), Eye))
+                Seen++;
+        if (Seen < 2)
             continue;
-        Score = -Abs(D - PreferDist) - 0.5 * Abs(A.Location.Z - Mid.Z);
+        Score = Seen * 10000 - Abs(D - 1000) - 0.5 * Abs(A.Location.Z - Mid.Z);
         if (Score > Best)
         {
             Best = Score;
+            BestSeen = Seen;
             ShooterSpot = A;
         }
     }
@@ -384,7 +391,7 @@ function PickLiftSpots()
     Perp = Normal((Bot - ShooterSpot.Location) * vect(1,1,0)) cross vect(0,0,1);
     Log("NBSPOT lift="$BenchLift.Name$" travel="$int(VSize(Top - Bot))$" movetime="$BenchLift.MoveTime$" stay="$BenchLift.StayOpenTime
         $" shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(VSize((Bot - ShooterSpot.Location) * vect(1,1,0)))
-        $" dz="$int(ShooterSpot.Location.Z - Bot.Z));
+        $" dz="$int(ShooterSpot.Location.Z - Bot.Z)$" seen="$BestSeen$"/5");
 }
 
 // lift-*: target vertical speed, whether it stands on the lift, and the lift's height above its bottom key
