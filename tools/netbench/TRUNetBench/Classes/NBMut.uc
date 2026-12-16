@@ -326,8 +326,9 @@ function PickLiftSpots()
 {
     local NavigationPoint A;
     local LiftCenter L, Found;
+    local LiftExit X;
     local vector Bot, Top, Mid, Eye;
-    local float D, Score, Best;
+    local float D, Score, Best, ExitLo, ExitHi;
 
     foreach AllActors(class'LiftCenter', L)
         if (Found == None && L.MyLift != None)
@@ -339,7 +340,21 @@ function PickLiftSpots()
     }
     BenchLift = Found.MyLift;
     Bot = Found.Location;
-    Top = Bot + BenchLift.KeyPos[1];
+    // top of the travel from the lift's exits (KeyPos is too large for a context expression): the highest exit is the
+    // top floor, the lowest the bottom floor, and the LiftCenter stands as far above its floor at both ends
+    ExitLo = 1000000;
+    ExitHi = -1000000;
+    foreach AllActors(class'LiftExit', X)
+        if (X.MyLift == BenchLift)
+        {
+            ExitLo = FMin(ExitLo, X.Location.Z);
+            ExitHi = FMax(ExitHi, X.Location.Z);
+        }
+    Top = Bot;
+    if (ExitHi > ExitLo + 64)
+        Top.Z = Bot.Z + (ExitHi - ExitLo);
+    else
+        Top.Z = Bot.Z + 400;
     Mid = (Bot + Top) / 2;
     LiftTop = Top;
     Best = -1000000;
