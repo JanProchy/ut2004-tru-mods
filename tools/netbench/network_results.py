@@ -91,9 +91,18 @@ def resample(cells, spec, samples):
     return out
 
 
+def unlabelled(spec):
+    """The scoring spec without preset display labels: renaming a preset changes no score."""
+    out = json.loads(json.dumps(spec))
+    for cfg in out.get("presets", {}).values():
+        if isinstance(cfg, dict):
+            cfg.pop("label", None)
+    return out
+
+
 def summarize(rows, baseline, samples=SAMPLES):
     spec = scoring.load()
-    if baseline["scoring"]["spec"] != spec:
+    if unlabelled(baseline["scoring"]["spec"]) != unlabelled(spec):
         raise ValueError("scoring changed since the baseline")
     groups = observations(rows)
     keys = {p["slug"]: p["key"] for p in study.lineup()}
