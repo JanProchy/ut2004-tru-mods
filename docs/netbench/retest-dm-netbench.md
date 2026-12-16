@@ -1,0 +1,69 @@
+# Re-testing on DM-NetBench: complete data and live data
+
+Status: proposal, 16 December 2026. Nothing here runs until the TUS original-package suite is published and the pilot below passes.
+
+## Why re-test
+
+On DM-Rankin the bench target strafes perpendicular to the shooter without checking for walls. In the 1 December – 16 December runs, the same seeded row shows the target standing still (`tv` < 40) anywhere from 7% to 87% of the time, varying by run and by netcode. Move rows are hit hardest. A netcode can win or lose a row because its target got stuck, not because of its netcode.
+
+DM-NetBench (`tools/netbench/map/`, built by `make_t3d.py`) is one flat 8192 × 6144 uu hall. NBMut.PickSpots lands on known node pairs:
+
+- the main line at 700–1600 uu for the normal aims;
+- a target node 300 uu from the north wall for the move test, which asks for a wall beside the target for wall dodges;
+- a freestanding wall with nodes 400 uu on either side for lie-wall.
+
+The map depends only on Engine and ArenaTex.
+
+## Two kinds of data
+
+**Complete data** is what the ranking means today: every netcode measured on the same rows, map, bench and Network study, compared against Stock references from the same set. It changes rarely and every number on the page belongs to one consistent snapshot.
+
+**Live data** is the re-test while it runs: results as they arrive, useful for spotting a broken run or a surprising netcode early. Live data are never mixed into the complete ranking.
+
+The page shows both, with a switch next to the tabs:
+
+```
+Data:  [ Complete · std1, DM-Rankin, 16 Dec ]   [ Live · std2, DM-NetBench, 41% ]
+```
+
+- *Complete* is the default and is the only view the article, `netbench.json`, `netbench.md` and the AI-agent docs describe.
+- *Live* renders the same tabs from the std2 runs. Every view carries a "provisional, n of 165 rows" banner.
+- Live shows no tiers. It compares only the rows every netcode already has ("common rows"), so partial data stay fair. It shows Network only once the new map's matched Network study exists. Until then the Network column reads "pending".
+
+## Run order makes live data fair
+
+Today ut-admin queues one netcode's whole suite after another, so a half-finished re-test has complete netcodes next to empty ones. For the re-test, queue **row-major**:
+
+1. Take every std2 row in turn.
+2. Run that row for all lineup netcodes, spreading them across the four bench instances, before moving to the next row.
+
+At any moment all netcodes then have the same rows, apart from at most one row in flight. That is what makes the live comparison meaningful.
+
+Implementation: `suite.py files --interleave` writes four part files with rows in that order. Inside each block of netcodes the instance assignment rotates, so no netcode always runs on the same machine.
+
+Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench time. Coarse live comparisons become possible after about a quarter of it.
+
+## Steps
+
+1. **Pilot, about 2 hours.** Use Stock, TRUnet and TUS Legacy, one run per aim (body, head, miss, move, feet, self, block, knock, the lie tests, two weapons).
+   - Check the NBSPOT picks in the server log, client FPS, tick and resets.
+   - Check target stillness with `stuck-analyze.py`. The target should be still less than 5% of the time on non-move rows.
+   - Decide from the move rows whether the wall-dodge wall still causes stillness. If it does, move the move-test node further from the wall, or drop the wall bonus for this map and keep the dodge test separate.
+2. **Distribute the map.** Copy `DM-NetBench.ut2` to the bench host's server `Maps`, the four runner clients and the stream client. Record its SHA-256 in `network.sha256`-style pins.
+3. **Suite std2.** Use the same rows and seeds as std1 plus `# map: DM-NetBench`:
+   - `matrix.sh` and `runner.py` pass the map to `run.sh`;
+   - `suite.py` `direct_runs` checks the suite's map instead of the fixed DM-Rankin;
+   - ut-admin imports std2 as a study, so it shows under Studies with coverage and never enters the ranking.
+4. **Live view.** `publish.sh` builds a second data set from std2 (same showcase scripts with `--suite std2`) into a `LIVE` block. The page switch picks which data the tabs render.
+5. **Network study on the new map (cal8).** This repeats the cal7 protocol with four draws per cell for every lineup package and TUS's own package, about 8 hours. It is the only Network source the complete ranking accepts (`network_publish.py`).
+6. **Switch.** When std2 is complete for every lineup netcode and cal8 is validated:
+   - re-anchor the Stock references in a new scoring version, because the map moves Stock's numbers too;
+   - make std2 the default suite and publish it as the new complete snapshot.
+
+   std1 stays available as an archived snapshot ("DM-Rankin, December 2026") for comparison. It is not merged with std2.
+
+## Decisions needed from Morte
+
+- Should the live view be public, or admin-only until the switch? The recommendation is public: the banner says it is provisional.
+- Should the move test keep its wall? Decide after the pilot.
+- Should the DM-Rankin snapshot stay linked from the page after the switch? The recommendation is yes, read-only.
