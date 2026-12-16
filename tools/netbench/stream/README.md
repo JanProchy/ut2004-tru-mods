@@ -35,6 +35,10 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
     overlay text. A watchdog restarts ffmpeg when frames stop for 30 s, the output stays under 20 fps for 30 s, or
     display :1 changes;
   - the units `utdv-stream-pulse`, `utdv-stream-xvfb`, `utdv-stream-client` and `utdv-stream` (it BindsTo the display).
+    They are not enabled: `gate.py` (`utdv-stream-gate.service`, root, the only enabled unit) starts all four while the
+    stream is on in ut-admin and stops all four while it is off, so a switched-off stream runs no game, display or
+    ffmpeg. It keeps the last answer when the feed is down (`run/stream-enabled`) and, while off, reports
+    `live=false` to the feed so ut-admin shows the stream as off.
 
 ## Control (ut-admin)
 

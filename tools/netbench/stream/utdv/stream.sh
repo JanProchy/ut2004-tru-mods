@@ -32,12 +32,13 @@ if [[ -n ${PREVIEW:-} ]]; then   # one overlaid frame to a PNG, nothing sent
   kill $FETCH; exec ffmpeg -hide_banner -loglevel error -y -f x11grab -draw_mouse 0 -video_size 1920x1080 -i :1 -vf "$VF" -frames:v 1 "$PREVIEW"
 fi
 # switched off in ut-admin (the feed's control.json): send nothing until it is on again. When the feed does not
-# answer, its last answer holds (kept in run/stream-enabled); with no answer ever seen, the stream is on.
+# answer, its last answer holds (run/stream-enabled, kept by gate.py); with no answer ever seen, the stream is on.
 LASTON=/mnt/data/stream/run/stream-enabled
 enabled() {
   local v
   v=$(curl -s -m 3 -f "$FEED/control.json" | python3 -I -c 'import json,sys; e=json.load(sys.stdin)["enabled"]; assert isinstance(e, bool); print(e)' 2>/dev/null)
-  if [[ $v == True || $v == False ]]; then echo "$v" > "$LASTON.tmp" && mv -f "$LASTON.tmp" "$LASTON"; else v=$(cat "$LASTON" 2>/dev/null || echo True); fi
+  # run/stream-enabled is the gate's (gate.py writes it); this script only reads it when the feed does not answer
+  [[ $v == True || $v == False ]] || v=$(cat "$LASTON" 2>/dev/null || echo True)
   [[ $v != False ]]
 }
 until enabled; do sleep 5; done
