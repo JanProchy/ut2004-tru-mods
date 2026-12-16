@@ -4651,6 +4651,8 @@ function renderHighPing() {
   if (!keys.length) {
     tb.innerHTML = '<tr><td colspan="12" style="text-align:center;opacity:.6;padding:24px">No high-ping runs (~100 ms / ~150 ms) published yet.</td></tr>';
     if (curveEl) curveEl.innerHTML = '<div style="text-align:center;opacity:.6;padding:24px;font-size:15.5px">Chart will appear once high-ping runs finish.</div>';
+    const legEl = document.getElementById('hp-curve-legend');
+    if (legEl) legEl.innerHTML = '';
     return;
   }
 
