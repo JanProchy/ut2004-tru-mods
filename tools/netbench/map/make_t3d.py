@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Generates DM-NetBench.t3d: the NetBench arena.
+
+One flat, open hall, so the bench target never runs into geometry while it strafes. NBMut.PickSpots scores
+every pair of PathNodes/PlayerStarts; the nodes here are laid out so the scoring lands on known pairs:
+
+- main line (y=0): an anchor node and nodes at the distances the weapon profiles prefer (700-1600 uu).
+  Every such pair has the whole leash free on both sides, so it scores the maximum for normal aims.
+- move test (aim=move): a target node 300 uu from the north wall, its shooter node on the same line; only
+  the move test rewards a wall beside the target, and the wall cuts the node's open space for every other
+  aim, so other tests never pick it.
+- lie-wall test: a freestanding wall in the south part with a node 400 uu in front of it and one 400 uu
+  behind it (800 uu apart, no line of sight).
+Usage: make_t3d.py OUT.t3d
+"""
+import sys
+
+HALL = (-4096, 4096, -3072, 3072, 0, 1536)   # x0 x1 y0 y1 z0 z1
+FLOOR_TEX = "ArenaTex.walkway2"
+WALL_TEX = "ArenaTex.dirtyblocks3"
+CEIL_TEX = "ArenaTex.coalrock"
+NODE_Z = 50
+ANCHOR_X = -800
+DISTS = [700, 800, 900, 1000, 1600]
+LIE_WALL = (-1000, 1000, -2264, -2136)        # x0 x1 y0 y1, full height
+MOVE_Y = HALL[3] - 300
+
+
+def f(v):
+    return "%+013.6f" % v
+
+
+def vec(v):
+    return ",".join(f(c) for c in v)
+
+
+def sub(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def box_polys(x0, x1, y0, y1, z0, z1, tex):
+    """Six faces of an axis-aligned box in brush-local coordinates, normals pointing out of the box.
+    tex(face) gives the texture of a face: 'floor', 'ceil' or 'wall' (as seen from inside the hall)."""
+    faces = {
+        "-x": [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)],
+        "+x": [(x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)],
+        "-y": [(x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (x0, y0, z0)],
+        "+y": [(x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0)],
+        "-z": [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)],
+        "+z": [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+    }
+    out = []
+    for name, v in faces.items():
+        n = cross(sub(v[1], v[0]), sub(v[2], v[0]))
+        l = sum(c * c for c in n) ** 0.5
+        n = tuple(c / l for c in n)
+        axis = {"x": 0, "y": 1, "z": 2}[name[1]]
+        assert abs(n[axis]) > 0.99 and (n[axis] > 0) == (name[0] == "+"), (name, n)
+        if axis == 2:
+            u, w = (1, 0, 0), (0, -1, 0)
+        elif axis == 0:
+            u, w = (0, 1, 0), (0, 0, -1)
+        else:
+            u, w = (1, 0, 0), (0, 0, -1)
+        kind = {"-z": "floor", "+z": "ceil"}.get(name, "wall")
+        out.append((tex(kind), v[0], n, u, w, v))
+    return out
+
+
+def brush(name, csg, loc, polys):
+    s = [f"Begin Actor Class=Brush Name={name}",
+         f"    CsgOper={csg}",
+         "    MainScale=(SheerAxis=SHEER_ZX)",
+         "    PostScale=(SheerAxis=SHEER_ZX)",
+         f"    Location=(X={loc[0]:.6f},Y={loc[1]:.6f},Z={loc[2]:.6f})",
+         f"    Begin Brush Name=Model_{name}",
+         "       Begin PolyList"]
+    for tex, origin, n, u, w, verts in polys:
+        s += [f"          Begin Polygon Texture={tex} Flags=0",
+              f"             Origin   {vec(origin)}",
+              f"             Normal   {vec(n)}",
+              f"             TextureU {vec(u)}",
+              f"             TextureV {vec(w)}"]
+        s += [f"             Vertex   {vec(v)}" for v in verts]
+        s.append("          End Polygon")
+    s += ["       End PolyList", "    End Brush", f"    Brush=Model'MyLevel.Model_{name}'", "End Actor"]
+    return s
+
+
+def actor(cls, name, loc, *props):
+    s = [f"Begin Actor Class={cls} Name={name}",
+         f"    Location=(X={loc[0]:.6f},Y={loc[1]:.6f},Z={loc[2]:.6f})"]
+    s += ["    " + p for p in props]
+    s.append("End Actor")
+    return s
+
+
+def main(out):
+    x0, x1, y0, y1, z0, z1 = HALL
+    L = ["Begin Map"]
+    # builder brush (the editor expects one first)
+    L += brush("Brush0", "CSG_Active", (0, 0, 0), box_polys(-128, 128, -128, 128, -128, 128, lambda k: FLOOR_TEX))
+    # the hall: one subtracted box
+    hall_tex = {"floor": FLOOR_TEX, "ceil": CEIL_TEX, "wall": WALL_TEX}
+    L += brush("Brush1", "CSG_Subtract", (0, 0, 0), box_polys(x0, x1, y0, y1, z0, z1, hall_tex.get))
+    # lie-wall: solid wall added back inside the hall
+    wx0, wx1, wy0, wy1 = LIE_WALL
+    L += brush("Brush2", "CSG_Add", (0, 0, 0), box_polys(wx0, wx1, wy0, wy1, z0, z1, lambda k: WALL_TEX))
+
+    L += ["Begin Actor Class=LevelInfo Name=LevelInfo0",
+          '    Title="NetBench Arena"',
+          '    Author="TRU NetBench"',
+          '    DefaultGameType="XGame.xDeathMatch"',
+          "End Actor"]
+    L += actor("ZoneInfo", "ZoneInfo0", (0, 0, 600), "AmbientBrightness=48", "bSoftKillZ=False")
+    n = 0
+    for lx in range(-3072, 3073, 1536):
+        for ly in (-2048, 0, 2048):
+            L += actor("Light", f"Light{n}", (lx, ly, z1 - 96), "LightBrightness=180.000000", "LightRadius=96.000000",
+                       "LightSaturation=255", "bStatic=True")
+            n += 1
+    # main line
+    nodes = [(ANCHOR_X, 0)] + [(ANCHOR_X + d, 0) for d in DISTS]
+    # move test: target beside the north wall, its shooter 1600 uu along the wall
+    nodes += [(0, MOVE_Y), (-1600, MOVE_Y)]
+    # lie-wall: in front of and behind the wall
+    wc = (wy0 + wy1) / 2
+    nodes += [(0, wc + 400), (0, wc - 400)]
+    for i, (nx, ny) in enumerate(nodes):
+        L += actor("PathNode", f"PathNode{i}", (nx, ny, NODE_Z))
+    # spawns: well inside the hall, away from the special nodes
+    for i, (sx, sy) in enumerate([(-3000, -1200), (3000, -1200), (-3000, 1200), (3000, 1200)]):
+        L += actor("PlayerStart", f"PlayerStart{i}", (sx, sy, NODE_Z), "Rotation=(Yaw=0)")
+    L.append("End Map")
+    open(out, "w", newline="\r\n").write("\n".join(L) + "\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
