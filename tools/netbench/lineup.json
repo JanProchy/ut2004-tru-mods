@@ -147,95 +147,99 @@
       ]
     },
     {
-      "key": "TRUUTComp_t30",
-      "outdated": "rebuild, re-test running",
-      "package": "TRUUTComp_t30",
-      "mode": "newnet",
-      "slug": "tuslegacy",
-      "name": "TUS Legacy (rebuild)",
+      "key": "TAMv45_Alpha__legacy",
+      "package": "TAMv45_Alpha.ReTAM__legacy",
+      "mode": "game",
+      "slug": "tamlegacy",
+      "was": "TRUUTComp_t30",
+      "was_version": "rebuild on WSUTComp",
+      "name": "TUS Legacy",
       "short": "TUS Legacy",
       "principle": "Server rewind",
       "color": "#a855f7",
-      "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
-      "version": "TAM v4.5, Legacy (1.75 × DT)",
-      "tag": "TUS TAMv45 in Legacy mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS TAMv45 Legacy mode rebuilt on WSUTComp+: rewind = measured delay + 1.75 ticks (~19 ms at 90 Hz), checked once, no ±search and no anti-ghost revocation.",
+      "author": "The Usual Suspects (TUS)",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Legacy",
+      "tag": "TUS's own TAMv45 package in Legacy mode, the default and the mode most TUS players have saved",
+      "desc": "TUS's TAMv45 NetcodeMode Legacy (mode 0, the default for a new player): rewind = measured client delay + 1.75 average server frames (about 19 ms at 90 Hz), no ±search. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
       "pros": [
         "Server pose decides headshots and a single check keeps fake hits tightly bounded (no ±search to widen)",
-        "Simple, predictable single-check rewind (delay + 1.75 ticks)"
+        "Simple, predictable single-check rewind (delay + 1.75 frames)"
       ],
       "cons": [
-        "No ±time hit search: higher honest unreg and dropped headshot rates under jitter",
-        "Fixed 1.75-tick buffer does not adapt to varying jitter"
+        "100 ms pawn history: shots at high ping need positions the server no longer has",
+        "No ±time hit search: honest shots under jitter are checked once only"
       ]
     },
     {
-      "key": "TRUUTComp_t92",
-      "outdated": "rebuild, re-test running",
-      "package": "TRUUTComp_t92",
-      "mode": "newnet",
-      "slug": "tussoftmax",
-      "name": "TUS Softmax Buffer (rebuild)",
+      "key": "TAMv45_Alpha__softmax",
+      "package": "TAMv45_Alpha.ReTAM__softmax",
+      "mode": "game",
+      "slug": "tamsoftmax",
+      "was": "TRUUTComp_t92",
+      "was_version": "rebuild on WSUTComp",
+      "name": "TUS Softmax",
       "short": "TUS Softmax",
       "principle": "Server rewind",
       "color": "#e879f9",
-      "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
-      "version": "TAM v4.5, Softmax Buffer",
-      "tag": "TUS TAMv45 in Softmax Buffer mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS Softmax Buffer rebuilt on WSUTComp+ (±search off). Receives quarter-scaled ping instead of real ping, so its +10 ms \"low ping < 35 ms\" boost applies up to ~140 ms.",
+      "author": "The Usual Suspects (TUS)",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Softmax",
+      "tag": "TUS's own TAMv45 package in Softmax Buffer mode",
+      "desc": "TUS's TAMv45 NetcodeMode Softmax (mode 1): rewind = measured client delay + a softmax buffer between MinPuffer and MaxPuffer. It reads the quarter-scaled PRI.Ping, so below about 140 ms real ping the low-ping branch always adds MinPuffer + LowPingBoost (20 ms with the TUS settings). Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
       "pros": [
         "Single check without ±search: fake hits above and fake headshots tightly bounded",
-        "Low ghost-hit rate on honest near misses"
+        "Predictable single check: the buffer is fixed at common pings"
       ],
       "cons": [
-        "Reads quarter-scaled PRI.Ping, applying its +10 ms low-ping boost up to ~140 ms real ping",
-        "Single check without ±search drops more honest shots under jitter"
+        "Reads quarter-scaled PRI.Ping, so its low-ping branch applies up to about 140 ms real ping",
+        "100 ms pawn history: shots at high ping need positions the server no longer has"
       ]
     },
     {
-      "key": "TRUUTComp_t91",
-      "outdated": "rebuild, re-test running",
-      "package": "TRUUTComp_t91",
-      "mode": "newnet",
-      "slug": "tusultra",
-      "name": "TUS Clamp Mode Ultra (rebuild)",
+      "key": "TAMv45_Alpha__clampultra",
+      "package": "TAMv45_Alpha.ReTAM__clampultra",
+      "mode": "game",
+      "slug": "tamclampultra",
+      "was": "TRUUTComp_t91",
+      "was_version": "rebuild on WSUTComp",
+      "name": "TUS Clamp Ultra",
       "short": "TUS Clamp Ultra",
       "principle": "Server rewind",
       "color": "#c4b5fd",
-      "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
-      "version": "TAM v4.5, Clamp Mode Ultra",
-      "tag": "TUS TAMv45 in Clamp Mode Ultra (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. TUS formula copied literally onto WSUTComp+: an integer clamp on float milliseconds makes the buffer always add 0 ms; single check without ±search.",
+      "author": "The Usual Suspects (TUS)",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp Ultra",
+      "tag": "TUS's own TAMv45 package in Clamp Mode Ultra",
+      "desc": "TUS's TAMv45 NetcodeMode Clamp Ultra (mode 3): rewind = measured client delay + clamp(ping × 0.001, 0.001, 0.015). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
-        "Very low ghost-hit rate"
+        "No ±search: near misses are not widened into hits"
       ],
       "cons": [
-        "Integer Clamp() bug zeroes out the float buffer (0 ms added), causing higher honest unregs",
-        "Single check without ±search drops a large share of honest headshots under jitter"
+        "Integer Clamp() truncates the buffer to 0 ms",
+        "100 ms pawn history: shots at high ping need positions the server no longer has"
       ]
     },
     {
-      "key": "TRUUTComp_t32",
-      "outdated": "rebuild, re-test running",
-      "package": "TRUUTComp_t32",
-      "mode": "newnet",
-      "slug": "tusclamp",
-      "name": "TUS Clamp Mode (rebuild)",
+      "key": "TAMv45_Alpha__clamp",
+      "package": "TAMv45_Alpha.ReTAM__clamp",
+      "mode": "game",
+      "slug": "tamclamp",
+      "was": "TRUUTComp_t32",
+      "was_version": "rebuild on WSUTComp",
+      "name": "TUS Clamp",
       "short": "TUS Clamp",
       "principle": "Server rewind",
       "color": "#7c3aed",
-      "author": "The Usual Suspects (formula rebuilt on WSUTComp)",
-      "version": "TAM v4.5, Clamp Mode",
-      "tag": "TUS TAMv45 in Clamp Mode (rebuild, outdated: being re-tested with TUS's own package)",
-      "desc": "Outdated, being re-tested: these results come from a rebuild of TUS's formula on WSUTComp+, not from TUS's own TAMv45 package. TUS's own package is being re-tested, and its results are planned to replace this entry. Same integer clamp bug as Clamp Mode Ultra (0 ms buffer), single check without ±search.",
+      "author": "The Usual Suspects (TUS)",
+      "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp",
+      "tag": "TUS's own TAMv45 package in Clamp Mode",
+      "desc": "TUS's TAMv45 NetcodeMode Clamp (mode 2): rewind = measured client delay + clamp(ping × 0.001, 0.005, 0.035). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms, as in Clamp Ultra. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
-        "Very low ghost-hit rate"
+        "No ±search: near misses are not widened into hits"
       ],
       "cons": [
-        "Same integer Clamp() bug as Clamp Ultra (0 ms buffer added)",
-        "Higher honest unreg and dropped headshot rates under jitter"
+        "Integer Clamp() truncates the buffer to 0 ms",
+        "100 ms pawn history: shots at high ping need positions the server no longer has"
       ]
     },
     {

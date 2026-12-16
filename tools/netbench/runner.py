@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE))
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
-FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock"),
+FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock|game"),
           ("aim", r"body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye"),
           ("netem", r"[A-Za-z0-9 .%]{0,120}"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),

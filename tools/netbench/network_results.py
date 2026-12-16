@@ -17,7 +17,6 @@ sys.path.insert(0, str(HERE))
 import analyze
 import network_study as study
 import scoring
-import suite
 
 BASELINE = "50ee3759bf62b28b2dd25786cfb5ae5e5a9b497d3a6838e3bb8808483405e75b"
 DRAWS = range(4)
@@ -97,7 +96,7 @@ def summarize(rows, baseline, samples=SAMPLES):
     if baseline["scoring"]["spec"] != spec:
         raise ValueError("scoring changed since the baseline")
     groups = observations(rows)
-    keys = {p["slug"]: p["key"] for p in suite.load_lineup()}
+    keys = {p["slug"]: p["key"] for p in study.lineup()}
     cells = {keys[slug]: data for slug, data in groups.items()}
     metrics = {k: dict(v) for k, v in baseline["metrics_by_netcode"].items()}
     if cells.keys() != metrics.keys():

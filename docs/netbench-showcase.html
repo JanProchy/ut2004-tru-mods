@@ -3987,7 +3987,7 @@ function renderResults() {
       const stability = rkMode === 'competitive' ? r.net.study?.presets[rkWeightMode] : null;
       const exp = open ? `<tr class="rk-expand"><td colspan="${rankColumns}">
           ${meta.desc ? `<p class="rk-exp-desc">${esc(meta.desc)}</p>` : ''}
-          ${stability ? `<p class="rk-exp-desc"><b>Resampling Network only</b> · Score ${stability.network_only_range.map(v => v.toFixed(1)).join('–')} · Place ${[...new Set(stability.rank_range)].join('–')} across the original ${INGRESS.cal7.packages} packages · First in ${(100 * stability.first_share).toFixed(1)}% of resamples, including ties. These are the middle 95% of resamples with all other metrics fixed. Four draws give limited precision.</p>` : ''}
+          ${stability ? `<p class="rk-exp-desc"><b>Resampling Network only</b> · Score ${stability.network_only_range.map(v => v.toFixed(1)).join('–')} · Place ${[...new Set(stability.rank_range)].join('–')} across the ${INGRESS.cal7.packages} packages · First in ${(100 * stability.first_share).toFixed(1)}% of resamples, including ties. These are the middle 95% of resamples with all other metrics fixed. Four draws give limited precision.</p>` : ''}
           ${trunetLink(r.nk)}
           ${pcHtml(meta)}
           <div class="rk-exp-foot">

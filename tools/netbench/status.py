@@ -49,7 +49,10 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "UTCompv18c": "UTComp 1.8c", "UTCompv18b": "UTComp 1.8b (old)",   # Deaod's UTComp 1.8b release (github.com/Deaod/UTComp)
            "TRUUTComp_t30": "TUS Legacy (1.75 * DT)", "TRUUTComp_t31": "TUS Legacy (1.75 * DT) + search",
            "TRUUTComp_t32": "TUS Clamp Mode", "TRUUTComp_t33": "TUS Clamp Mode + search",
-           "TRUUTComp_t91": "TUS Clamp Mode Ultra", "TRUUTComp_t92": "TUS Softmax Buffer"}
+           "TRUUTComp_t91": "TUS Clamp Mode Ultra", "TRUUTComp_t92": "TUS Softmax Buffer",
+           # TUS's own game type (mode game, TAMv45_Alpha.u of 19 Nov 2026); the variant is the player's NetcodeMode
+           "TAMv45_Alpha.ReTAM__legacy": "TUS Legacy", "TAMv45_Alpha.ReTAM__softmax": "TUS Softmax",
+           "TAMv45_Alpha.ReTAM__clamp": "TUS Clamp", "TAMv45_Alpha.ReTAM__clampultra": "TUS Clamp Ultra"}
 
 
 def now():
@@ -81,7 +84,7 @@ def scenarios(path):
         f = shlex.split(line) + [""] * 12
         mode = f[1]
         row = {"label": f[0], "mode": mode, "aim": f[2], "netem": f[3], "seed": int(f[4] or 1),
-               "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else "",
+               "package": (f[5] or "TRUUTComp_t23") if mode == "newnet" else f[5] if mode == "game" else "",
                "move": f[6], "target": f[7] if f[7] and f[7] != "bot" else "bot", "tick": int(f[8] or 90),
                "weapon": f[9] or "lg", "secs": 0, "state": "pending",
                "started": None, "finished": None, "result": None}

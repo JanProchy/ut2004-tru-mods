@@ -3,7 +3,6 @@ import unittest
 import network_results as nr
 import network_study as study
 import scoring
-import suite
 
 
 def synthetic():
@@ -14,7 +13,7 @@ def synthetic():
 def baseline():
     fixed = {m: {"points": 80, "points_range": [78, 82]} for m in scoring.METRICS}
     return dict(scoring={"spec": scoring.load()}, exported="synthetic",
-                metrics_by_netcode={p["key"]: fixed for p in suite.load_lineup()})
+                metrics_by_netcode={p["key"]: fixed for p in study.lineup()})
 
 
 class NetworkResults(unittest.TestCase):

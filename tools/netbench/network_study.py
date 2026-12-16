@@ -15,6 +15,27 @@ import timing
 
 PROFILES = ("sym", "asym", "100", "150")
 BUILD = "TRUNetBench_cal7"
+# The 13 packages of the frozen plan (lineup.json at f5c941e). The published lineup has moved on since
+# (TUS's own package replaced the four TUS rebuilds), so replaying the study must not read today's lineup.
+LINEUP = (
+    ("UTCompv51__hr5", "utc51", "newnet", "UTCompv51.UTCompv20_MutUTComp__hr5", "UTCompv51, HRFixLevel=5"),
+    ("TRUUTComp_v18", "trunet", "newnet", "TRUUTComp_v18", "v14 (TRUUTComp_v18, on WSUTComp V34)"),
+    ("WSUTComp_V34", "ws", "newnet", "WSUTComp_V34", "V34"),
+    ("UTCompv20__nn", "utc20", "newnet", "UTCompv20.UTCompv20_MutUTComp__nn", "v20 (2.1.1)"),
+    ("UTCompv18c", "utc18b", "newnet", "UTCompv18c", "1.8c (source build 8c4a5de)"),
+    ("HexedNETv10", "hexed", "newnet", "HexedNETv10.MutHexedNET", "v10 (23. 11. 2026)"),
+    ("TRUUTComp_t30", "tuslegacy", "newnet", "TRUUTComp_t30", "TAM v4.5, Legacy (1.75 × DT)"),
+    ("TRUUTComp_t92", "tussoftmax", "newnet", "TRUUTComp_t92", "TAM v4.5, Softmax Buffer"),
+    ("TRUUTComp_t91", "tusultra", "newnet", "TRUUTComp_t91", "TAM v4.5, Clamp Mode Ultra"),
+    ("TRUUTComp_t32", "tusclamp", "newnet", "TRUUTComp_t32", "TAM v4.5, Clamp Mode"),
+    ("MiAHexedNET", "miahexed", "newnet", "MiAHexedNET.MutHexedNET", "v2_final.v1.1(1)"),
+    ("NetcodePlus_WS34", "ncp", "newnet", "NetcodePlus_WS34.MutNetcodePlus", "v0.6.7j on WSUTComp V34"),
+    ("stock", "stock", "stock", "", "UT2004 3374 (Preview 23)"),
+)
+
+
+def lineup():
+    return [dict(zip(("key", "slug", "mode", "package", "version"), p)) for p in LINEUP]
 
 
 def digest(key):
@@ -26,7 +47,7 @@ def scenario(profile, aim):
 
 
 def design():
-    packages = suite.load_lineup()
+    packages = lineup()
     scenarios = {r["id"]: r for r in suite.load_suite("std1")["rows"]}
     if len(packages) != 13:
         raise ValueError("unexpected lineup")
