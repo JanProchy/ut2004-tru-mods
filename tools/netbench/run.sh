@@ -15,7 +15,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK="${7:-90}"; MAP="${8:-DM-Rankin}"
 PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
 # lie-body needs t24, other lie-* needs t23, weapon profiles and the knockback/shield aims t21, move (smoothness) t20
-if [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
+if [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
+elif [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
 elif [[ "$AIM" =~ ^(lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBench_t23
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21
 elif [[ "$AIM" == move ]]; then PBDEF=TRUNetBench_t20; else PBDEF=TRUNetBench_t19; fi

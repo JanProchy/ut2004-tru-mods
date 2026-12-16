@@ -50,6 +50,7 @@ const KBDV = 60.0;           // velocity change in one frame that is a knockback
 
 var bool bHead;
 var bool bMiss;
+var bool bMissVert;          // lift-miss: the miss gap is above the cylinder, not beside it
 var float MissMin, MissMax;
 var float MissGap, ShotGap;
 var int MissSide;
@@ -151,7 +152,7 @@ var float DeadSince, DeadClickT, DeadUpT;  // death test: the dead shooter respa
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bHead, bMiss, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home, LieSeed, Probe, LaneYaw, ProbePeriod;
+        bHead, bMiss, bMissVert, MissMax, MoveSeed, bTargetRole, bMoveTest, WId, WClassName, WMode, WStyle, WHold, AimKind, Home, LieSeed, Probe, LaneYaw, ProbePeriod;
     unreliable if (Role == ROLE_Authority)
         CurMan;
     reliable if (Role == ROLE_Authority)
@@ -693,6 +694,9 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
             MissSide = 1;
             MissGap = MissMin + FRand() * (MissMax - MissMin);
         }
+        // always above the head: a point below the feet is inside the lift or the floor, Clear() would never pass
+        if (bMissVert)
+            return T.Location + (T.CollisionHeight + MissGap) * vect(0, 0, 1);
         return T.Location + MissSide * (T.CollisionRadius + MissGap) * Normal((T.Location - Eye) cross vect(0, 0, 1));
     }
     if (AimKind == AIM_LIE_BODY)
@@ -872,6 +876,8 @@ simulated function LogShot(int Mode, Pawn P, xPawn T, vector Eye, rotator R, Wea
     Pr = ShotP(FM, P, T, Eye, R, EDmg);
     if (AimKind == AIM_BLOCK)
         Extra = Extra$" bang="$ClientBlockAngle(T, Eye);
+    if (Mover(T.Base) != None || bMissVert)
+        Extra = Extra$" tz="$int(T.Velocity.Z)$" lift="$int(Mover(T.Base) != None);
     Log("NBSHOT t="$Level.TimeSeconds$" n="$Shots$" body="$int(bOnBody)$" head="$int(bOnHead)$" aimhead="$int(bHead)
         $" dist="$int(AimDist)$" tv="$int(VSize(T.Velocity))$" ph="$GetEnum(enum'EPhysics', T.Physics)
         $" miss="$int(bMiss)$" gap="$int(ShotGap)$" mode="$Mode$" w="$WId$" p="$Pr$" edmg="$int(EDmg)$" proj="$int(IsProj(FM))
