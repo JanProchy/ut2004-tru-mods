@@ -18,6 +18,41 @@ import tick_study
 
 
 class Reruns(unittest.TestCase):
+    def test_review_coverage_excluded_even_without_no_feed(self):
+        row = dict(id="lag", part="lag", aim="body", netem="", target="bot", tick=90, weapon="lg", seed=1, move="")
+        sd = dict(rows=[row], secs=240)
+        run = dict(row, state="done", label="stock-lag", mode="stock", result={}, secs=240, dir="20261214-120000")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "sets" / "sample" / "status.json"
+            path.parent.mkdir(parents=True)
+            for meta in (dict(review=True), dict(no_feed=True), dict(scenario=dict(name=" Review-Future "))):
+                path.write_text(json.dumps(dict(runs=[run], **meta)))
+                self.assertEqual(suite.index(sd, root), {})
+            path.write_text(json.dumps(dict(runs=[run])))
+            self.assertIn(("stock", "lag"), suite.index(sd, root))
+
+    def test_missing_progress_does_not_confirm_shutdown(self):
+        supervisor = runpy.run_path(str(HERE / "stream/utdv/supervise.py"))
+        with patch("os.path.getmtime", side_effect=FileNotFoundError):
+            self.assertIsNone(supervisor["ffmpeg_state"]()[0])
+
+    def test_gate_requires_explicit_cached_permission(self):
+        gate = runpy.run_path(str(HERE / "stream/utdv/gate.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "switch"
+            with patch.dict(gate["cached"].__globals__, LASTON=str(path)):
+                self.assertFalse(gate["cached"]())
+                for text in ("", "bad", "False", "True"):
+                    path.write_text(text)
+                    self.assertEqual(gate["cached"](), text == "True")
+
+    def test_game_package_validation(self):
+        with patch.dict(os.environ, UT_ADMIN_URL="http://localhost", NB_NO_FEED="1"):
+            runner = runpy.run_path(str(HERE / "runner.py"))
+            with self.assertRaisesRegex(ValueError, "Package.GameClass"):
+                runner["scenario_file"]([dict(mode="game", package="")], "test")
+
     def test_queued_review_feeds_admin_but_isolates_results(self):
         with patch.dict(os.environ, UT_ADMIN_URL="http://localhost", NB_NO_FEED="1"):
             runner = runpy.run_path(str(HERE / "runner.py"))

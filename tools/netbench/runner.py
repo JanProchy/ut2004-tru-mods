@@ -104,6 +104,8 @@ def retired_suite_job(job: dict) -> str | None:
 def scenario_file(rows: list[dict], title: str) -> str:
     lines = [f"# {title} (from ut-admin)", "# " + "  ".join(n for n, _ in FIELDS)]
     for r in rows:
+        if r.get("mode") == "game" and not re.fullmatch(r"[A-Za-z0-9_]+\.[A-Za-z0-9_]+", r.get("package") or ""):
+            raise ValueError("game requires Package.GameClass")
         vals = []
         for name, pat in FIELDS:
             v = r.get(name)

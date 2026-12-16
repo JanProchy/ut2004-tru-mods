@@ -36,7 +36,7 @@ AUTO = a.instance == "auto"
 CUR = 1 if AUTO else int(a.instance)   # the instance followed now
 HOLD = 45                                # seconds the current instance is kept after its server stopped
 INSTANCES = (1, 2, 3, 4)
-CONTROL = {"enabled": True, "instance": "auto" if AUTO else str(CUR), "camera": "director"}   # from ut-admin
+CONTROL = {"enabled": False, "instance": "auto" if AUTO else str(CUR), "camera": "director"}   # from ut-admin
 STATUS_FROM = set(a.status_from.split(","))
 
 

@@ -49,7 +49,7 @@ with the bench resolved: in auto it follows a running bench instance, keeps it w
 server stops (the restart between runs), then moves to the lowest running one. The supervisor starts the client on
 that bench's address, sends the camera key (F9/F10/F11, caught by StreamConsole) and posts the client's state and
 ffmpeg's fps to the feed (`POST /utdv-status`), which passes them on to the panel. `stream.sh` sends nothing while the
-stream is off; a feed that does not answer counts as on.
+stream is off. If the feed is unreachable it uses the last valid cached answer. Without one it stays off.
 
 ## Secrets
 

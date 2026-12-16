@@ -246,6 +246,15 @@ def key_from_info(info: dict) -> str:
     return pu
 
 
+def review_status(status: dict) -> bool:
+    """A review or private set: shown on its own, never pooled into references, coverage or comparisons.
+    Only original feed metadata can classify a review. Label guesses can change after edits. Any scenario name
+    starting with review- counts, so a new kind of review batch cannot become reference data by default."""
+    scenario = status.get("scenario")
+    name = str(scenario.get("name") or "") if isinstance(scenario, dict) else ""
+    return bool(status.get("review") or status.get("no_feed") or name.strip().lower().startswith("review-"))
+
+
 def direct_runs(suite, dirs, ids, since=""):
     """Read only manifest-matching disk runs. Yield obsolete benches too, for pending notices."""
     rows = {r["id"]: r for r in suite["rows"] if r["id"] in ids}
@@ -258,8 +267,8 @@ def direct_runs(suite, dirs, ids, since=""):
                 st = json.loads(status.read_text())
             except (OSError, ValueError):
                 continue
-            if st.get("no_feed"):
-                excluded.update(Path(r["dir"]).name for r in st.get("runs", []) if r.get("dir"))
+            if review_status(st):
+                excluded.update(Path(r["dir"]).name for r in st.get("runs", []) if isinstance(r, dict) and r.get("dir"))
         for rp in sorted(root.rglob("result.json")):
             d = rp.parent
             if d.name < since or d.name in excluded:
@@ -379,7 +388,7 @@ def index(suite: dict, results: Path = RESULTS) -> dict:
             st = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
-        if st.get("no_feed"):
+        if review_status(st):
             continue
         for r in st.get("runs", []):
             if not (isinstance(r, dict) and r.get("state") == "done" and isinstance(r.get("result"), dict)):
@@ -504,7 +513,7 @@ def sync_coverage(results: Path = RESULTS) -> int:
             if runs:
                 smap.setdefault(nk, {})[rid] = runs[-1]["_when"]
         payload[sname] = smap
-    data = json.dumps({"suites": payload}).encode()
+    data = json.dumps({"suites": payload, "excludes_reviews": True}).encode()
     req = urllib.request.Request(
         f"{url}/api/runner/coverage",
         data=data,

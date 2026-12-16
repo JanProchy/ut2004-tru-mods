@@ -6,7 +6,7 @@ On:  the display (Xvfb :1), the sound (pulseaudio), the spectator client and ffm
 Off: all of them are stopped, so no game runs and nothing is sent.
 The setting comes from the runner feed's /control.json (it gets it from ut-admin). When the feed does not answer, the
 last answer holds (kept in run/stream-enabled, written only by the gate; stream.sh reads it as its own fallback);
-with no answer ever seen, the stream is on.
+with no answer ever seen, the stream stays off.
 While off, the gate reports to the feed that nothing is sent, so ut-admin can show the stream as off.
 """
 import json, os, shutil, subprocess, time, urllib.request
@@ -44,9 +44,10 @@ def remember(on):
 
 def cached():
     try:
-        return open(LASTON).read().strip() != "False"
-    except OSError:
-        return True
+        with open(LASTON) as f:
+            return f.read().strip() == "True"
+    except (OSError, UnicodeError):
+        return False
 
 
 def state(unit):

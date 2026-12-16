@@ -88,16 +88,16 @@ def feed_control(last):
 
 
 def ffmpeg_state():
-    """(sending, output fps) from ffmpeg's progress file (stream.sh)."""
+    """Only fresh progress proves output. The gate confirms shutdown."""
     try:
         if time.time() - os.path.getmtime(PROGRESS) > 15:
-            return False, 0.0
+            return None, 0.0
         with open(PROGRESS, "rb") as f:
             f.seek(max(0, os.path.getsize(PROGRESS) - 2000))
             fps = re.findall(rb"^fps=([\d.]+)", f.read(), re.M)
         return True, float(fps[-1]) if fps else 0.0
     except (OSError, ValueError):
-        return False, 0.0
+        return None, 0.0
 
 
 def report(c, ctl):
@@ -113,7 +113,7 @@ def report(c, ctl):
 
 def main():
     c = Client()
-    ctl = feed_control({"enabled": True, "instance": 1, "camera": "director"})
+    ctl = feed_control({"enabled": False, "instance": 1, "camera": "director"})
     c.start(int(ctl["instance"]))
     say("client started on instance", c.inst)
     tick = 0
