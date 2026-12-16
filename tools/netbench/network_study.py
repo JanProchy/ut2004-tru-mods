@@ -34,6 +34,20 @@ LINEUP = (
 )
 
 
+# The Network zero points the cal7 and TUS studies were scored with (scoring 1.6.0). Replays of those frozen studies
+# use them; publication rescores the stored connections under the current scoring.json (network_publish.rescore).
+STUDY_NET_ZERO = {"inbound": 41.99, "highping": 67.51}
+
+
+def study_spec():
+    """The current scoring spec with the Network zero points the frozen studies were computed under."""
+    import scoring
+    spec = scoring.load()
+    for name, zero in STUDY_NET_ZERO.items():
+        spec["metrics"]["net"]["components"][name]["scale"]["zero_at"] = zero
+    return spec
+
+
 def lineup():
     return [dict(zip(("key", "slug", "mode", "package", "version"), p)) for p in LINEUP]
 

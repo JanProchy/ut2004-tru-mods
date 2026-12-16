@@ -71,7 +71,7 @@ def prepare(root):
     ledger = verify_archive(root)
     baseline = network_results.load_baseline(root)
     raw, weapons, extra = export["load"]((root / "baseline.html").read_text())
-    _, rebuilt = export["build"](raw, weapons, extra)
+    _, rebuilt = export["build"](raw, weapons, extra, extra["SCORING"])   # the archived page's own scoring
     if any(rebuilt[k] != baseline[k] for k in ("metrics_by_netcode", "rankings", "network_inputs", "netcodes")):
         raise ValueError("the archived HTML and JSON describe different baselines")
     report = network_results.from_ledger(ledger, baseline)
@@ -125,14 +125,29 @@ def combine(tus_results, cal7=None):
         measured[key] = dict(package=package, version=version, study="tus")
     if set(tus_results["network"]) != {p["slug"] for p in network_study.lineup()} | set(TUS_MEASURED):
         raise ValueError("the TUS results hold packages this study does not know")
-    return dict(
+    return rescore(dict(
         doc="Network inputs from the cal7 study (docs/netbench/network-cal7.md) and the paired TUS original-package "
             "study (docs/netbench/tus-original.md): four matched connections per scored cell. network_publish.py "
             "overlays them and recomputes the rankings' Network-only resampling for every publication.",
-        samples=cal7["samples"], seed=cal7["seed"], net_spec_sha256=net_spec_sha256(scoring.load()),
+        samples=cal7["samples"], seed=cal7["seed"], net_spec_sha256=None,
         studies={"cal7": {k: cal7[k] for k in ("commit", "plan_sha256", "ledger_sha256")},
                  "tus": {"ledger_sha256": tus_results["tus_ledger_sha256"], "plan_sha256": TUS_PLAN}},
-        measured=measured, network=network)
+        measured=measured, network=network), scoring.load())
+
+
+def rescore(study, spec):
+    """Points, finite-count range and bootstrap of every study row recomputed from its stored connections under spec.
+    The measured counts (and the ledgers they came from) stay as they are; only the scoring applied to them changes."""
+    rows = {k: measured_rows(study, k) for k in study["network"]}
+    draws = resample({k: r[0] for k, r in rows.items()}, spec, study["samples"], study["seed"])
+    out = json.loads(json.dumps(study))
+    for k, (_, ing, hp) in rows.items():
+        net = scoring.network(ing, hp, spec)
+        out["network"][k].update(points=net["points"], finite_count=net["points_range"],
+                                 bootstrap=network_results.interval(draws[k]))
+    out["net_spec_sha256"] = net_spec_sha256(spec)
+    out["scoring_version"] = spec["version"]
+    return out
 
 
 def cells_of(row):
@@ -267,9 +282,14 @@ if __name__ == "__main__":
     action.add_argument("--combine", type=Path, metavar="TUS_RESULTS",
                         help="print network-study.json from network-cal7.json and tus_study.py --results output")
     action.add_argument("--html", type=Path, help="overlay network-study.json onto a staged page")
+    action.add_argument("--rescore", action="store_true",
+                        help="rewrite network-study.json's points and bootstraps under the current scoring.json")
     args = parser.parse_args()
     if args.prepare:
         print(json.dumps(prepare(args.prepare), indent=2, allow_nan=False))
+    elif args.rescore:
+        STUDY.write_text(json.dumps(rescore(json.loads(STUDY.read_text()), scoring.load()), indent=2, allow_nan=False,
+                                    ensure_ascii=False) + "\n")
     elif args.combine:
         print(json.dumps(combine(json.loads(args.combine.read_text())), indent=2, allow_nan=False, ensure_ascii=False))
     else:

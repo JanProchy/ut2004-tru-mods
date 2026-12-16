@@ -49,3 +49,9 @@ python3 -I network_publish.py --combine "$tus_root/results.json" > network-study
 Each publication overlays the stored connections, checks that they reproduce the stored Network points and resampling range, and recomputes the rankings' Network-only resampling (places, first share, paired differences) from the score components as they are published at that moment. New lag, weapons or trust runs therefore no longer stop publication.
 
 The publisher still stops the entire deployment, keeps the previous site, fails the service and logs an error under `ut-netbench-publish` when a published netcode has no paired study, its lineup version differs from the one the study measured, or the Network scoring rules changed. Measure the new package or version on the cal7 workload before publishing it. Do not silently substitute the single-connection results.
+
+### Changing the Network scoring
+
+`network-study.json` stores the measured connections of every scored cell. Its points, finite-count ranges and bootstraps are derived from them under one scoring version, recorded as `net_spec_sha256` and `scoring_version`. After a change to `metrics.net` in `scoring.json` (and a version bump), run `python3 -I tools/netbench/network_publish.py --rescore` and commit the rewritten file with the spec. The connections and the study ledgers stay as measured. Replays of the frozen cal7 and TUS studies (`network_results.py`, `tus_study.py --results`) keep the Network scale those studies were computed with (`network_study.STUDY_NET_ZERO`, scoring 1.6.0), so they still reproduce their archived results byte for byte.
+
+Scoring 1.7.0 (16 December) used this to re-anchor the Network zero points to Stock on the cal7 workload: inbound 55.84 and high ping 83.65, replacing the 13 December single-run references 41.99 and 67.51.

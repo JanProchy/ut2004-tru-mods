@@ -50,6 +50,23 @@ class Publication(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different baselines"):
                 pub.prepare(self.root)
 
+    def test_preparation_rebuilds_with_the_archived_scoring(self):
+        old = scoring.load()
+        old["version"] = "1.6.0"
+        old["metrics"]["net"]["components"]["inbound"]["scale"]["zero_at"] = 41.99
+        (self.root / "baseline.html").write_text(self.html.replace(block("SCORING", scoring.load()), block("SCORING", old)))
+        seen, same = [], {k: {} for k in ("metrics_by_netcode", "rankings", "network_inputs", "netcodes")}
+        def build(*args):
+            seen.append(args[3] if len(args) > 3 else None)
+            return "", same
+        with patch.object(pub, "verify_archive", return_value=b""), \
+                patch.object(pub.network_results, "load_baseline", return_value=same), \
+                patch.object(pub.network_results, "from_ledger", side_effect=RuntimeError("stop")), \
+                patch.dict(pub.export, build=build):
+            with self.assertRaisesRegex(RuntimeError, "stop"):
+                pub.prepare(self.root)
+        self.assertEqual(seen, [old])
+
 
 
 def counts(shots, hits, heads):
@@ -92,6 +109,19 @@ class LiveOverlay(unittest.TestCase):
         patcher = patch.dict(pub.export, build=build)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_rescore_reproduces_a_study_scored_under_the_new_scale(self):
+        moved = json.loads(json.dumps(self.spec))
+        for name in ("inbound", "highping"):
+            moved["metrics"]["net"]["components"][name]["scale"]["zero_at"] += 10
+        fresh = synthetic_study(moved)
+        out = pub.rescore(self.study, moved)
+        self.assertEqual(out["net_spec_sha256"], pub.net_spec_sha256(moved))
+        self.assertNotEqual(out["net_spec_sha256"], self.study["net_spec_sha256"])
+        for key in fresh["network"]:
+            for field in ("points", "finite_count", "bootstrap", "inbound", "highping"):
+                self.assertEqual(out["network"][key][field], fresh["network"][key][field], (key, field))
+        self.assertEqual(pub.rescore(self.study, self.spec)["network"], self.study["network"])
 
     def test_guards(self):
         with self.assertRaisesRegex(ValueError, "changed version"):
