@@ -10,8 +10,10 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
   - frames them by the bisector with FOV = angle + 32° (at most 115°, both 200–2200 uu away);
   - cuts every 15 s, or after 2.5 s if a player is hidden, never before a shot has run 5 s;
   - frames a player the server stops sending (the lift target, hidden from the shooter) at its last known place for
-    6 s, so the picture does not flip between the director and the spectator view; after that it shows the shooter's
-    view;
+    6 s, so the picture does not flip between the director and the spectator view;
+  - with no director shot, films over the shooter's shoulder towards the target itself (the bench server's own
+    spectator view differs by netcode: stock servers give an orbiting third-person camera);
+  - reports what it draws (`shot=director<N>|shoulder|noshooter|card`) in the heartbeat;
   - draws the view with `Canvas.DrawPortal`.
 
   Build it on UTDV in `/mnt/data/stream/build`.
@@ -22,7 +24,8 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
   - `client.sh`: writes `StreamCam.ini` (StreamServer = the bench address) and starts the UT2004 client on :1, with its
     own HOME and never display :0 or HOME=/home/ut;
   - `StreamConsole` keeps the client right by itself: reconnects every 30 s while not connected (the bench server
-    restarts for every run), closes menus (connection lost, TAM login), views the shooter in first person, and writes a
+    restarts for every run), closes menus (connection lost, TAM login), hides the game HUD (the overlay says what runs),
+    views the shooter in first person, and writes a
     heartbeat to `UT2004/UserLogs/StreamBeat.log` every 5 s (FileLog: on disk at once; the UT log is flushed in 4 KB
     blocks). StreamCam draws a "waiting for the next bench run" card while not connected;
   - `supervise.py`: restarts the client when it exits, its heartbeat stops for 45 s, it stays disconnected for 5 min, or

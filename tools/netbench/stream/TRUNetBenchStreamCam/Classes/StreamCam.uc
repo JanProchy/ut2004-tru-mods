@@ -21,6 +21,9 @@ var bool bHave;
 var float ShotStart, HiddenSince, LastTime;
 var vector SLoc, TLoc;    // the players' places used for framing (the last known one while a player is not sent)
 var float SSeen, TSeen;   // when each player was last found
+var bool bShoulder;       // the over-the-shoulder camera is on (no director shot)
+var vector ShCam, ShLook;
+var float ShoulderStart;
 
 function Pawn FindPawn(PlayerController PC, string PlayerName)
 {
@@ -115,6 +118,12 @@ function bool Place(PlayerController PC, vector S, vector T, int N, float Side, 
     return SeesBoth(PC, Cam, S, T) && Frame(Cam, S, T, Dir, D);
 }
 
+function Note(string State)
+{
+    if (StreamConsole(ViewportOwner.Console) != None)
+        StreamConsole(ViewportOwner.Console).CamState = State;
+}
+
 function bool NewShot(PlayerController PC, vector S, vector T)
 {
     local int i, N;
@@ -149,6 +158,37 @@ function WaitCard(Canvas C)
     C.DrawText(S, false);
 }
 
+// Over the shoulder: behind and above the shooter, looking at the target (or along the shooter's view while the
+// target is unknown). Used whenever the director has no shot, so the picture never depends on how the bench
+// server's spectator view behaves (stock servers put the spectator in an orbiting third-person view).
+function DrawShoulder(Canvas C, PlayerController PC, float Now, float Dt, Pawn S, bool bSnap)
+{
+    local vector Eye, Dir, Flat, Right, Want, Look;
+
+    Eye = SLoc + vect(0,0,40);
+    if (Now - TSeen <= LostHoldSecs)
+        Dir = Normal(TLoc + vect(0,0,20) - Eye);
+    else if (S != None)
+        Dir = vector(S.Rotation);
+    else
+        Dir = Normal(ShLook - ShCam);
+    Flat = Normal(Dir * vect(1,1,0));
+    Right = Normal(Flat cross vect(0,0,1));
+    Want = Reach(PC, Eye, Eye - Flat * 170 + Right * 45 + vect(0,0,50));
+    Look = Eye + Dir * 1200;
+    if (bSnap)
+    {
+        ShCam = Want;
+        ShLook = Look;
+    }
+    else
+    {
+        ShCam += (Want - ShCam) * FMin(1, Dt * 4);
+        ShLook += (Look - ShLook) * FMin(1, Dt * 3);
+    }
+    C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, ShCam, rotator(ShLook - ShCam), 90, true);
+}
+
 event PostRender(Canvas C)
 {
     local PlayerController PC;
@@ -164,12 +204,15 @@ event PostRender(Canvas C)
     {
         // between runs the bench server restarts: a card instead of UT's menus and the entry level
         bHave = false;
+        bShoulder = false;
+        Note("card");
         WaitCard(C);
         return;
     }
     if (StreamConsole(ViewportOwner.Console) != None && StreamConsole(ViewportOwner.Console).CamMode != "director")
     {
         bHave = false;   // shooter or target camera: the spectator's own first-person view
+        bShoulder = false;
         return;
     }
     Now = PC.Level.TimeSeconds;
@@ -194,51 +237,68 @@ event PostRender(Canvas C)
         TLoc = T.Location;
         TSeen = Now;
     }
-    // a player not sent (or dead) for a moment keeps its last place; only a long absence ends the director
-    if (Now - SSeen > LostHoldSecs || Now - TSeen > LostHoldSecs || (!bHave && (S == None || T == None))
-        || VSize((TLoc - SLoc) * vect(1,1,0)) < 100)
+    if (Now - SSeen > LostHoldSecs || (!bHave && !bShoulder && S == None))
     {
+        // no shooter: the spectator's own view
+        Note("noshooter");
         bHave = false;
+        bShoulder = false;
         return;
     }
-
-    if (bHave && SeesBoth(PC, CamLoc, SLoc, TLoc) && Frame(CamLoc, SLoc, TLoc, Look, WantFov))
-        HiddenSince = 0;
-    else if (bHave && HiddenSince == 0)
-        HiddenSince = Now;
-    bCut = !bHave || (Now - ShotStart > MinShotSecs
-        && (Now - ShotStart > ShotSecs || (HiddenSince > 0 && Now - HiddenSince > HiddenSecs)));
-    if (bCut)
+    // a player not sent (or dead) for a moment keeps its last place
+    if (Now - TSeen > LostHoldSecs || (!bHave && T == None) || VSize((TLoc - SLoc) * vect(1,1,0)) < 100)
+        bHave = false;
+    else
     {
-        if (!NewShot(PC, SLoc, TLoc))
+        if (bHave && SeesBoth(PC, CamLoc, SLoc, TLoc) && Frame(CamLoc, SLoc, TLoc, Look, WantFov))
+            HiddenSince = 0;
+        else if (bHave && HiddenSince == 0)
+            HiddenSince = Now;
+        bCut = !bHave || (Now - ShotStart > MinShotSecs
+            && (Now - ShotStart > ShotSecs || (HiddenSince > 0 && Now - HiddenSince > HiddenSecs)));
+        // without a shot (shoulder camera), look for one once a second after the shoulder view has run 4 s
+        if (bCut && (bHave || (Now - ShotStart > 1 && (!bShoulder || Now - ShoulderStart > 4))))
         {
-            if (!bHave)
-                return; // nowhere sees both yet: the normal spectator view
-            ShotStart = Now - MinShotSecs + 1;   // keep this shot; look again in a second
+            if (NewShot(PC, SLoc, TLoc))
+            {
+                ShotStart = Now;
+                bNew = true;
+            }
+            else if (bHave)
+                ShotStart = Now - MinShotSecs + 1;   // keep this shot; look again in a second
+            else
+                ShotStart = Now;
+            HiddenSince = 0;
         }
-        else
-        {
-            ShotStart = Now;
-            bNew = true;
-        }
-        HiddenSince = 0;
+        if (bNew)
+            bHave = true;
     }
+    if (!bHave)
+    {
+        if (!bShoulder)
+            ShoulderStart = Now;
+        DrawShoulder(C, PC, Now, Dt, S, !bShoulder);
+        Note("shoulder");
+        bShoulder = true;
+        return;
+    }
+    bShoulder = false;
 
     Frame(CamLoc, SLoc, TLoc, Look, WantFov);
     WantFov = FMin(WantFov, 115);
     Look = CamLoc + Look * 1000;
-    if (!bHave || bNew)
+    if (bNew)
     {
         LookAt = Look;
         Fov = WantFov;
-        bHave = true;
     }
     else
     {
-        LookAt += (Look - LookAt) * FMin(1, Dt * 2.5);
-        Fov += (WantFov - Fov) * FMin(1, Dt * 1.5);
+        LookAt += (Look - LookAt) * FMin(1, Dt * 1.2);   // slow: the target jumps and rides the lift
+        Fov += (WantFov - Fov) * FMin(1, Dt * 0.8);
     }
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, CamLoc, rotator(LookAt - CamLoc), int(Fov), true);
+    Note("director" $ Preset);
 }
 
 defaultproperties

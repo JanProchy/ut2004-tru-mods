@@ -24,6 +24,7 @@ var float Clock, NextOpen, LastOpen, NextBeat, NextView, ConnectedSince;
 var int Opens, ViewSwitches;
 var bool bWasConnected;
 var string CamMode;   // director | shooter | target
+var string CamState;  // what StreamCam drew last: director, shoulder, or why neither (set by StreamCam)
 
 function PlayerController PC()
 {
@@ -156,6 +157,9 @@ event Tick(float DeltaTime)
         // the TAM login menu opens a few seconds after joining; any menu on a connected stream client is closed
         CloseMenus();
         KeepView();
+        // no game HUD on the stream (timer, score, health, "Now viewing", warmup notices): the overlay says what runs
+        if (PC().myHUD != None && !PC().myHUD.bHideHUD)
+            PC().myHUD.bHideHUD = true;
     }
     else
     {
@@ -184,7 +188,7 @@ event Tick(float DeltaTime)
     {
         NextBeat = Clock + HeartbeatSecs;
         Beat("beat connected="$int(Connected())$" view="$ViewName()$" cam="$CamMode$" menu="$int(MenuOpen())
-            $" opens="$Opens$" switches="$ViewSwitches);
+            $" opens="$Opens$" switches="$ViewSwitches$" shot="$CamState);
     }
 }
 
