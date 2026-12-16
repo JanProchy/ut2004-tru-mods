@@ -4,18 +4,27 @@
 //
 // Director: a set of camera positions around the shooter (Bench) and the target (BenchTarget, or the bot Target). Each shot
 // stands still and only turns to keep both players in frame. A shot is used only if the camera sees
-// both players (world trace to each); the director cuts to the next usable position every ShotSecs, and
-// earlier when a player has been hidden for HiddenSecs.
+// both players (trace to each; a mover such as a lift blocks it, a pawn does not); the director cuts to the next
+// usable position every ShotSecs, and earlier when a player has been hidden for HiddenSecs, but never before a shot
+// has run MinShotSecs. A target the server stops sending (hidden from the shooter, e.g. inside a lift shaft) is
+// framed at its last known place for LostHoldSecs before the camera gives up, so the picture does not flip between
+// the director and the spectator view.
 class StreamCam extends Interaction;
 
 const NumPresets = 6;
-var float ShotSecs, HiddenSecs;
+var float ShotSecs, HiddenSecs, MinShotSecs, LostHoldSecs;
 
 var int Preset;           // current shot's preset
 var vector CamLoc, LookAt;
 var float Fov;
 var bool bHave;
 var float ShotStart, HiddenSince, LastTime;
+var vector SLoc, TLoc;    // the players' places used for framing (the last known one while a player is not sent)
+var float SSeen, TSeen;   // when each player was last found
+var bool bShoulder;       // the over-the-shoulder camera is on (no director shot)
+var vector ShCam, ShLook;
+var float ShoulderStart;
+var bool bNeedReset;      // the client was between levels: reset before the next shot
 
 function Pawn FindPawn(PlayerController PC, string PlayerName)
 {
@@ -37,27 +46,45 @@ function vector Reach(PlayerController PC, vector Anchor, vector Want)
     return Want;
 }
 
-function bool Sees(PlayerController PC, vector Cam, Pawn P)
+// Line of sight to a place: world geometry and movers block it, pawns do not (the trace goes on past a pawn, so a
+// player in front of the camera does not hide a lift that blocks the view behind him)
+function bool Sees(PlayerController PC, vector Cam, vector Loc)
 {
-    local vector HL, HN;
+    local vector HL, HN, Start, End, Dir;
+    local Actor A;
+    local int i;
 
-    return PC.Trace(HL, HN, P.Location + vect(0,0,20), Cam, false) == None;
+    Start = Cam;
+    End = Loc + vect(0,0,20);
+    Dir = Normal(End - Start);
+    for (i = 0; i < 4; i++)
+    {
+        A = PC.Trace(HL, HN, End, Start, true);
+        if (A == None)
+            return true;
+        if (Pawn(A) == None)
+            return false;
+        Start = HL + Dir * (2 * A.CollisionRadius + 4);
+        if ((End - Start) dot Dir <= 0)
+            return true;
+    }
+    return false;
 }
 
-function bool SeesBoth(PlayerController PC, vector Cam, Pawn S, Pawn T)
+function bool SeesBoth(PlayerController PC, vector Cam, vector S, vector T)
 {
     return Sees(PC, Cam, S) && Sees(PC, Cam, T);
 }
 
 // Direction that puts both players in the middle of the picture, and the field of view that fits both.
 // False if the camera is too close to a player, too far for them to be seen, or they are too far apart.
-function bool Frame(vector Cam, Pawn S, Pawn T, out vector Dir, out float NeedFov)
+function bool Frame(vector Cam, vector S, vector T, out vector Dir, out float NeedFov)
 {
     local vector A, B;
     local float DA, DB;
 
-    A = S.Location + vect(0,0,15) - Cam;
-    B = T.Location + vect(0,0,15) - Cam;
+    A = S + vect(0,0,15) - Cam;
+    B = T + vect(0,0,15) - Cam;
     DA = FMax(VSize(A), 1);
     DB = FMax(VSize(B), 1);
     Dir = Normal(A / DA + B / DB);
@@ -66,21 +93,21 @@ function bool Frame(vector Cam, Pawn S, Pawn T, out vector Dir, out float NeedFo
 }
 
 // Camera position of preset N (Side = +1/-1), or false if it cannot see both players
-function bool Place(PlayerController PC, Pawn S, Pawn T, int N, float Side, out vector Cam)
+function bool Place(PlayerController PC, vector S, vector T, int N, float Side, out vector Cam)
 {
     local vector Dir, Perp, Mid, Up, A;
     local float D;
 
-    Dir = (T.Location - S.Location) * vect(1,1,0);
+    Dir = (T - S) * vect(1,1,0);
     D = VSize(Dir);
     Dir = Dir / D;
     Perp = Normal(Dir cross vect(0,0,1)) * Side;
-    Mid = (S.Location + T.Location) / 2;
+    Mid = (S + T) / 2;
     Up = vect(0,0,1);
     switch (N)
     {
         case 0: // beside and behind the shooter, looking past him at the target
-            A = S.Location + Up * 50;
+            A = S + Up * 50;
             Cam = Reach(PC, A, A - Dir * 220 + Perp * 300 + Up * 90);
             break;
         case 1: // broadside: from the side of the line between them, raised
@@ -88,7 +115,7 @@ function bool Place(PlayerController PC, Pawn S, Pawn T, int N, float Side, out 
             Cam = Reach(PC, A, A + Perp * 900 + Up * 160);
             break;
         case 2: // beside and behind the target, looking back at the shooter
-            A = T.Location + Up * 50;
+            A = T + Up * 50;
             Cam = Reach(PC, A, A + Dir * 220 + Perp * 300 + Up * 90);
             break;
         case 3: // high above the middle, looking down at both
@@ -96,18 +123,37 @@ function bool Place(PlayerController PC, Pawn S, Pawn T, int N, float Side, out 
             Cam = Reach(PC, A, A + Up * 380 + Perp * 260);
             break;
         case 4: // low, a third of the way from the target, beside the line
-            A = T.Location - Dir * (D * 0.3) + Up * 20;
+            A = T - Dir * (D * 0.3) + Up * 20;
             Cam = Reach(PC, A, A + Perp * 280);
             break;
         case 5: // raised, behind the shooter on the line
-            A = S.Location + Up * 60;
+            A = S + Up * 60;
             Cam = Reach(PC, A, A - Dir * 450 + Perp * 80 + Up * 220);
             break;
     }
     return SeesBoth(PC, Cam, S, T) && Frame(Cam, S, T, Dir, D);
 }
 
-function bool NewShot(PlayerController PC, Pawn S, Pawn T)
+// a new level or a reconnect: no shot, nobody seen, a shot may be looked for at once
+function ResetShots(float Now)
+{
+    bHave = false;
+    bShoulder = false;
+    bNeedReset = false;
+    ShotStart = Now - 2;
+    ShoulderStart = Now - 10;
+    HiddenSince = 0;
+    SSeen = -1000;
+    TSeen = -1000;
+}
+
+function Note(string State)
+{
+    if (StreamConsole(ViewportOwner.Console) != None)
+        StreamConsole(ViewportOwner.Console).CamState = State;
+}
+
+function bool NewShot(PlayerController PC, vector S, vector T)
 {
     local int i, N;
     local vector Cam;
@@ -141,13 +187,44 @@ function WaitCard(Canvas C)
     C.DrawText(S, false);
 }
 
+// Over the shoulder: behind and above the shooter, looking at the target (or along the shooter's view while the
+// target is unknown). Used whenever the director has no shot, so the picture never depends on how the bench
+// server's spectator view behaves (stock servers put the spectator in an orbiting third-person view).
+function DrawShoulder(Canvas C, PlayerController PC, float Now, float Dt, Pawn S, bool bSnap)
+{
+    local vector Eye, Dir, Flat, Right, Want, Look;
+
+    Eye = SLoc + vect(0,0,40);
+    if (Now - TSeen <= LostHoldSecs)
+        Dir = Normal(TLoc + vect(0,0,20) - Eye);
+    else if (S != None)
+        Dir = vector(S.Rotation);
+    else
+        Dir = Normal(ShLook - ShCam);
+    Flat = Normal(Dir * vect(1,1,0));
+    Right = Normal(Flat cross vect(0,0,1));
+    Want = Reach(PC, Eye, Eye - Flat * 170 + Right * 45 + vect(0,0,50));
+    Look = Eye + Dir * 1200;
+    if (bSnap)
+    {
+        ShCam = Want;
+        ShLook = Look;
+    }
+    else
+    {
+        ShCam += (Want - ShCam) * FMin(1, Dt * 4);
+        ShLook += (Look - ShLook) * FMin(1, Dt * 3);
+    }
+    C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, ShCam, rotator(ShLook - ShCam), 90, true);
+}
+
 event PostRender(Canvas C)
 {
     local PlayerController PC;
     local Pawn S, T;
     local vector Look;
     local float Now, Dt, WantFov;
-    local bool bCut;
+    local bool bCut, bNew, bValid;
 
     if (C.Viewport == None || C.Viewport.Actor == None)
         return;
@@ -155,56 +232,105 @@ event PostRender(Canvas C)
     if (PC.Level.NetMode != NM_Client)
     {
         // between runs the bench server restarts: a card instead of UT's menus and the entry level
+        bNeedReset = true;
         bHave = false;
+        bShoulder = false;
+        Note("card");
         WaitCard(C);
         return;
     }
     if (StreamConsole(ViewportOwner.Console) != None && StreamConsole(ViewportOwner.Console).CamMode != "director")
     {
         bHave = false;   // shooter or target camera: the spectator's own first-person view
+        bShoulder = false;
+        Note("firstperson");
         return;
     }
+    Now = PC.Level.TimeSeconds;
+    if (bNeedReset || Now < LastTime)
+        ResetShots(Now);
+    Dt = FClamp(Now - LastTime, 0, 0.2);
+    LastTime = Now;
     S = FindPawn(PC, "Bench");
     T = FindPawn(PC, "BenchTarget");   // a second client as the target
     if (T == None)
         T = FindPawn(PC, "Target");    // the scripted bot target
-    if (S == None || T == None || VSize((T.Location - S.Location) * vect(1,1,0)) < 100)
+    if (S != None)
     {
+        SLoc = S.Location;
+        SSeen = Now;
+    }
+    if (T != None)
+    {
+        TLoc = T.Location;
+        TSeen = Now;
+    }
+    if (Now - SSeen > LostHoldSecs || (!bHave && !bShoulder && S == None))
+    {
+        // no shooter: the spectator's own view
+        Note("noshooter");
         bHave = false;
+        bShoulder = false;
         return;
     }
-    Now = PC.Level.TimeSeconds;
-    Dt = FClamp(Now - LastTime, 0, 0.2);
-    LastTime = Now;
-
-    if (bHave && SeesBoth(PC, CamLoc, S, T) && Frame(CamLoc, S, T, Look, WantFov))
-        HiddenSince = 0;
-    else if (bHave && HiddenSince == 0)
-        HiddenSince = Now;
-    bCut = !bHave || Now - ShotStart > ShotSecs || (HiddenSince > 0 && Now - HiddenSince > HiddenSecs);
-    if (bCut)
+    // a player not sent (or dead) for a moment keeps its last place
+    if (Now - TSeen > LostHoldSecs || (!bHave && T == None) || VSize((TLoc - SLoc) * vect(1,1,0)) < 100)
+        bHave = false;
+    else
     {
-        if (!NewShot(PC, S, T) && !bHave)
-            return; // nowhere sees both yet: the normal spectator view
-        ShotStart = Now;
-        HiddenSince = 0;
+        bValid = bHave && SeesBoth(PC, CamLoc, SLoc, TLoc) && Frame(CamLoc, SLoc, TLoc, Look, WantFov);
+        if (bValid)
+            HiddenSince = 0;
+        else if (bHave && HiddenSince == 0)
+            HiddenSince = Now;
+        bCut = !bHave || (Now - ShotStart > MinShotSecs
+            && (Now - ShotStart > ShotSecs || (HiddenSince > 0 && Now - HiddenSince > HiddenSecs)));
+        // without a shot (shoulder camera), look for one once a second after the shoulder view has run 4 s
+        if (bCut && (bHave || (Now - ShotStart > 1 && (!bShoulder || Now - ShoulderStart > 4))))
+        {
+            if (NewShot(PC, SLoc, TLoc))
+            {
+                ShotStart = Now;
+                bNew = true;
+            }
+            else if (bValid)
+                ShotStart = Now - MinShotSecs + 1;   // the shot still works: keep it, look again in a second
+            else
+            {
+                bHave = false;                       // blocked and nothing better: over the shoulder
+                ShotStart = Now;
+            }
+            HiddenSince = 0;
+        }
+        if (bNew)
+            bHave = true;
     }
+    if (!bHave)
+    {
+        if (!bShoulder)
+            ShoulderStart = Now;
+        DrawShoulder(C, PC, Now, Dt, S, !bShoulder);
+        Note("shoulder");
+        bShoulder = true;
+        return;
+    }
+    bShoulder = false;
 
-    Frame(CamLoc, S, T, Look, WantFov);
+    Frame(CamLoc, SLoc, TLoc, Look, WantFov);
     WantFov = FMin(WantFov, 115);
     Look = CamLoc + Look * 1000;
-    if (bCut || !bHave)
+    if (bNew)
     {
         LookAt = Look;
         Fov = WantFov;
-        bHave = true;
     }
     else
     {
-        LookAt += (Look - LookAt) * FMin(1, Dt * 2.5);
-        Fov += (WantFov - Fov) * FMin(1, Dt * 1.5);
+        LookAt += (Look - LookAt) * FMin(1, Dt * 1.2);   // slow: the target jumps and rides the lift
+        Fov += (WantFov - Fov) * FMin(1, Dt * 0.8);
     }
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, CamLoc, rotator(LookAt - CamLoc), int(Fov), true);
+    Note("director" $ Preset);
 }
 
 defaultproperties
@@ -212,6 +338,10 @@ defaultproperties
     bVisible=True
     bActive=False
     ShotSecs=15
-    HiddenSecs=1
+    HiddenSecs=2.5
+    MinShotSecs=5
+    LostHoldSecs=6
     Preset=-1
+    SSeen=-1000
+    TSeen=-1000
 }
