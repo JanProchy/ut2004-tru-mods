@@ -9,7 +9,7 @@
 // Touches only TAM's round flow, never its netcode.
 class NBTusProbe extends Mutator;
 
-var bool bShortened, bLiveLogged;
+var bool bShortened, bErrorLogged;
 var int LastCount;
 
 function PostBeginPlay()
@@ -45,21 +45,35 @@ function bool ShooterHasPawn()
     return false;
 }
 
+// every change of TAM's spawn countdown is logged: event=countdown when a countdown starts (also a later round's),
+// event=shorten when the probe cuts it, event=live when it reaches 0
 function Tick(float DeltaTime)
 {
+    local string Raw;
     local int Count;
-    Count = int(Level.Game.GetPropertyText("SpawnCountdown"));
+    Raw = Level.Game.GetPropertyText("SpawnCountdown");
+    if (Raw == "")
+    {
+        if (!bErrorLogged)
+            Log("NBTUSROUND t="$Level.TimeSeconds$" event=error what=SpawnCountdown-unreadable");
+        bErrorLogged = true;
+        return;
+    }
+    Count = int(Raw);
+    if (Count > LastCount)
+    {
+        bShortened = false;
+        Log("NBTUSROUND t="$Level.TimeSeconds$" event=countdown now="$Count$" "$Counts());
+    }
     if (Count > 1 && !bShortened && ShooterHasPawn())
     {
         Level.Game.SetPropertyText("SpawnCountdown", "1");
         bShortened = true;
         Log("NBTUSROUND t="$Level.TimeSeconds$" event=shorten from="$Count$" now="$Level.Game.GetPropertyText("SpawnCountdown")$" "$Counts());
+        Count = int(Level.Game.GetPropertyText("SpawnCountdown"));
     }
-    if (LastCount > 0 && Count == 0 && !bLiveLogged)
-    {
-        bLiveLogged = true;
+    if (LastCount > 0 && Count == 0)
         Log("NBTUSROUND t="$Level.TimeSeconds$" event=live "$Counts());
-    }
     LastCount = Count;
 }
 

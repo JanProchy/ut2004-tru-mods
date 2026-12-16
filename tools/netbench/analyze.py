@@ -129,14 +129,34 @@ def hit_events(d, shots):
 
 
 def tus_round_check(d):
-    """TUS game runs (TRUNetBenchTusProbe2): the round must be live before the shooter's first shot. A shot fired during
-    TAM's round-start countdown deals no damage and would count as an unregistered hit."""
-    live = [r for r in lines(d / "server.log", "NBTUSROUND") if r.get("event") == "live"]
-    if live and live[0].get("shots") not in ("0", None):
-        raise InvalidObservation(f"{live[0].get('shots')} shots before the TUS round went live")
-    remain = [r.get("remain") for r in lines(d / "server.log", "NBTUSROUND") if r.get("event") == "tick" and r.get("remain")]
-    if live and remain and remain[-1] == "0":
-        raise InvalidObservation("the TUS round time ran out during the run (overtime)")
+    """TUS game runs (TRUNetBenchTusProbe2, NBTUSROUND lines): one round, live before the shooter's first shot, for the
+    whole run. A shot fired during TAM's round-start countdown deals no damage and would count as an unregistered hit;
+    a round that ends (time limit, overtime) or restarts mid-run starts a new countdown. Runs without the probe's lines
+    (other netcodes, older TUS runs) are not checked."""
+    rows = lines(d / "server.log", "NBTUSROUND")
+    if not rows:
+        return
+    if any(r.get("event") == "error" for r in rows):
+        raise InvalidObservation("TUS round probe could not read TAM's round state")
+    live = [i for i, r in enumerate(rows) if r.get("event") == "live"]
+    if not live:
+        raise InvalidObservation("TUS round never went live")
+    if rows[live[0]].get("shots") != "0":
+        raise InvalidObservation(f"{rows[live[0]].get('shots')} shots before the TUS round went live")
+    after = rows[live[0] + 1:]
+    if any(r.get("event") in ("countdown", "shorten", "live") for r in after):
+        raise InvalidObservation("the TUS round restarted during the run")
+    for r in after:
+        if r.get("event") != "tick":
+            continue
+        try:
+            remain, count = int(r.get("remain", "")), int(r.get("countdown", ""))
+        except ValueError:
+            raise InvalidObservation("TUS round probe logged an unreadable round clock") from None
+        if count != 0:
+            raise InvalidObservation("the TUS round restarted during the run")
+        if remain <= 0:
+            raise InvalidObservation("the TUS round time ran out during the run (overtime)")
 
 
 def result(d):
@@ -369,6 +389,7 @@ def cli(d):
     """Print the report and write result.json. A run that cannot be scored keeps no summary."""
     out = Path(d) / "result.json"
     try:
+        tus_round_check(Path(d))   # before any report: an invalid TUS run prints no metrics
         main(d)
         summary = result(d)
     except InvalidObservation as exc:
