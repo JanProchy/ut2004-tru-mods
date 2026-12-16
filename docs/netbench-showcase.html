@@ -3092,9 +3092,9 @@ function renderScenarios() {
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
   svg += `<text x="${ml}" y="12" fill="#88869a" font-size="11.5" font-family="var(--mono)">BEHIND THE BEST (percentage points) · dot = scenario, bar = mean, √ scale</text>`;
-  svg += `<text x="${colMeanX}" y="12" text-anchor="end" fill="#88869a" font-size="11.5" font-family="var(--mono)">MEAN BEHIND</text>`;
-  svg += `<text x="${colBarX}" y="12" text-anchor="start" fill="#88869a" font-size="11.5" font-family="var(--mono)">WITHIN BEST CI</text>`;
-  svg += `<text x="${colWlX}" y="12" text-anchor="end" fill="#88869a" font-size="11.5" font-family="var(--mono)">WINS – LOSSES</text>`;
+  svg += `<text x="${colMeanX}" y="12" text-anchor="end" fill="#88869a" font-size="10" font-family="var(--mono)">MEAN BEHIND</text>`;
+  svg += `<text x="${colBarX}" y="12" text-anchor="start" fill="#88869a" font-size="10" font-family="var(--mono)">WITHIN BEST CI</text>`;
+  svg += `<text x="${colWlX}" y="12" text-anchor="end" fill="#88869a" font-size="10" font-family="var(--mono)">WINS – LOSSES</text>`;
 
   [0, 1, 2, 5, 10, 20, 50, 100].forEach(t => {
     const x = sx(t);
