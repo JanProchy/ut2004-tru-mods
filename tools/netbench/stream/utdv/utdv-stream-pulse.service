@@ -1,0 +1,16 @@
+[Unit]
+Description=UTDV stream: private PulseAudio with a null sink for the spectator client's sound
+Before=utdv-stream-client.service utdv-stream.service
+
+[Service]
+User=ut
+Environment=XDG_RUNTIME_DIR=/mnt/data/stream/run HOME=/mnt/data/stream/home
+ExecStartPre=/bin/mkdir -p -m 700 /mnt/data/stream/run
+ExecStart=/usr/bin/pulseaudio -n --daemonize=no --exit-idle-time=-1 --use-pid-file=no --disallow-exit \
+  "--load=module-null-sink sink_name=stream sink_properties=device.description=stream" \
+  "--load=module-native-protocol-unix auth-anonymous=1 socket=/mnt/data/stream/run/pulse.sock"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

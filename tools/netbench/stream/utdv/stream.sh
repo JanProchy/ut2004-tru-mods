@@ -1,0 +1,38 @@
+#!/bin/bash
+# UTDV stream: grabs the spectator display (:1), overlays the NetBench feed and sends it to Twitch.
+# Runs as root (reads /etc/utdv-stream/twitch.key). Overlay text comes from the runner's feed.py over the LAN.
+set -u
+FEED=${FEED:-http://192.168.0.117:8790}
+O=/mnt/data/stream/overlay
+FONT=/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf
+BOLD=/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf
+mkdir -p "$O"
+for f in header result client server; do [[ -s $O/$f.txt ]] || echo " " > "$O/$f.txt"; done
+# refresh the overlay files; ffmpeg rereads them every frame, so each is replaced atomically
+( while sleep 2; do
+    for f in header result client server; do
+      curl -s -m 2 -f "$FEED/$f.txt" -o "$O/.$f.tmp" && mv -f "$O/.$f.tmp" "$O/$f.txt"
+    done
+  done ) &
+FETCH=$!
+trap 'kill $FETCH 2>/dev/null' EXIT
+DT="fontfile=$FONT:reload=1:expansion=none:fontcolor=white"
+VF="drawbox=x=0:y=0:w=iw:h=150:color=black@0.62:t=fill,\
+drawtext=$DT:fontfile=$BOLD:textfile=$O/header.txt:x=20:y=10:fontsize=22:line_spacing=6,\
+drawtext=$DT:textfile=$O/result.txt:x=20:y=118:fontsize=20:fontcolor=0xffd75e,\
+drawbox=x=0:y=ih-212:w=iw:h=212:color=black@0.62:t=fill,\
+drawtext=fontfile=$BOLD:text='SHOOTER CLIENT LOG (buffered)':x=20:y=h-206:fontsize=15:fontcolor=0x8fd3ff,\
+drawtext=fontfile=$BOLD:text='BENCH SERVER LOG':x=980:y=h-206:fontsize=15:fontcolor=0x8fd3ff,\
+drawtext=$DT:textfile=$O/client.txt:x=20:y=h-184:fontsize=14:line_spacing=4,\
+drawtext=$DT:textfile=$O/server.txt:x=980:y=h-184:fontsize=14:line_spacing=4,\
+drawbox=x=958:y=ih-206:w=2:h=196:color=white@0.25:t=fill"
+if [[ -n ${PREVIEW:-} ]]; then   # one overlaid frame to a PNG, nothing sent
+  sleep 3
+  kill $FETCH; exec ffmpeg -hide_banner -loglevel error -y -f x11grab -draw_mouse 0 -video_size 1920x1080 -i :1 -vf "$VF" -frames:v 1 "$PREVIEW"
+fi
+KEY=$(tr -d '\n' < /etc/utdv-stream/twitch.key)
+nice -n 5 ffmpeg -hide_banner -loglevel warning -nostdin \
+  -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1920x1080 -i :1 \
+  -thread_queue_size 1024 -f pulse -server unix:/mnt/data/stream/run/pulse.sock -i stream.monitor \
+  -vf "$VF" -c:v h264_nvenc -preset p4 -tune ll -rc cbr -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p \
+  -c:a aac -b:a 64k -f flv "rtmp://live.twitch.tv/app/$KEY"
