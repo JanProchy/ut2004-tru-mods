@@ -195,9 +195,10 @@ def run_key(r: dict) -> str:
     if r.get("mode") == "game" and not r.get("package") and r.get("dir"):
         # status feeds before game mode support stored no package for game runs: the run's own record has it
         try:
-            return key_from_info(parse_run_txt(Path(r["dir"]) / "run.txt"))
+            info = parse_run_txt(Path(r["dir"]) / "run.txt")
         except OSError:
             return ""
+        return key_from_info(info) if info.get("mode") == "game" and info.get("pu") else ""
     return r.get("package", "")
 
 

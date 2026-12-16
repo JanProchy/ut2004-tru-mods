@@ -21,6 +21,8 @@ class GameMode(unittest.TestCase):
             (Path(tmp) / "run.txt").write_text("label=tamlegacy-lag-body-0-s1 mode=game aim=body\n"
                                                "pu=TAMv45_Alpha.ReTAM__legacy pb=TRUNetBench_t19 weapon=lg\n")
             self.assertEqual(suite.run_key(dict(mode="game", package="", dir=tmp)), "TAMv45_Alpha__legacy")
+            (Path(tmp) / "run.txt").write_text("label=x mode=game aim=body\n")
+            self.assertEqual(suite.run_key(dict(mode="game", package="", dir=tmp)), "")
         self.assertEqual(suite.run_key(dict(mode="game", package="TAMv45_Alpha__clamp")), "TAMv45_Alpha__clamp")
         self.assertEqual(suite.run_key(dict(mode="stock", package="x")), "stock")
 

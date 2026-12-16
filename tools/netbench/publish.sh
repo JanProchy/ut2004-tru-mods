@@ -69,11 +69,10 @@ python3 -I "$HERE/showcase-weapons.py" --suite "$SUITE" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --html "$NEW"
 python3 -I "$HERE/showcase-ingress.py" --html "$NEW"
 python3 -I "$HERE/showcase-highping.py" --html "$NEW"
-if [[ -f "$HERE/network-study.json" ]]; then
-  if ! python3 -I "$HERE/network_publish.py" --html "$NEW"; then
-    logger -p user.err -t ut-netbench-publish "Publication blocked. A netcode lacks a paired Network study, changed version, or the Network scoring changed (network_publish.py)." || true
-    exit 1
-  fi
+# Network comes only from the matched-connection studies (network-study.json); without them nothing is published
+if ! python3 -I "$HERE/network_publish.py" --html "$NEW"; then
+  logger -p user.err -t ut-netbench-publish "Publication blocked. A netcode lacks a paired Network study, changed version, or the Network scoring changed (network_publish.py)." || true
+  exit 1
 fi
 python3 -I "$HERE/suite.py" sync || true
 # Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
