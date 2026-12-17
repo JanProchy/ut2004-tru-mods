@@ -45,6 +45,12 @@ class Telemetry(unittest.TestCase):
         self.assertNotIn("alert", view(events, elapsed=117))
         self.assertEqual(len(view(events)["server"]["rows"]), 5)
 
+    def test_rev_is_a_corrected_miss_without_warning(self):
+        line = "TRUNET shot t=89.43 bel=0 first=P fix=10 res=REV head=0 dist=4872 new=1"
+        v = view([(114, line)], data=dict(DATA, runs=[dict(RUN, aim="miss")]))
+        self.assertEqual(v["server"]["rows"][0][1:3], ["MISS", "Hit revoked"])
+        self.assertNotIn("alert", v)
+
     def test_no_inferred_unreg(self):
         v = view(
             [(114, "NBSTAT t=1 shots=80 hits=42"), (115, UNREG.replace("bel=1", "bel=0"))],

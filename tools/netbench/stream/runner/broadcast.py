@@ -194,7 +194,7 @@ def verdict(f, aim):
             "ok",
         )
     if res == "REV":
-        return "REVERSE", "Review", "warn"
+        return "MISS", "Hit revoked", "plain"
     return "MISS", "No hit", "plain"
 
 

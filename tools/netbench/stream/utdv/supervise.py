@@ -132,6 +132,12 @@ def main():
             report(c, ctl)
         if c.p.poll() is not None:
             why = f"client exited (rc {c.p.returncode})"
+            # Preserve the last failure before the next start truncates both logs.
+            for name in ("client.out", "client.log"):
+                try:
+                    os.replace(f"{BASE}/{name}", f"{BASE}/run/{name}.previous")
+                except OSError:
+                    pass
         else:
             for conn, view, _menu in c.read_beats():
                 c.last_beat = now

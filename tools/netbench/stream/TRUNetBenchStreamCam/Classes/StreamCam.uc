@@ -17,6 +17,9 @@ var float ShotSecs, HiddenSecs, MinShotSecs, LostHoldSecs;
 var int Preset;           // current shot's preset
 var vector CamLoc, LookAt;
 var float Fov;
+var bool bBoltVisible;
+var vector BoltStart, BoltEnd;
+var float BoltTime;
 var vector AimGoal, PanVelocity;
 var vector ShoulderGoal, ShoulderVelocity, ShoulderPan;
 var bool bHave;
@@ -145,6 +148,8 @@ function ResetShots(float Now)
     ShotStart = Now - 2;
     ShoulderStart = Now - 10;
     HiddenSince = 0;
+    BoltTime = -1;
+    bBoltVisible = false;
     SSeen = -1000;
     TSeen = -1000;
 }
@@ -217,6 +222,93 @@ function vector Follow(vector Goal, vector Desired, float Radius)
     return Desired - Delta * (Radius / Distance);
 }
 
+// Read only the replicated primary LG bolt. The log can arrive seconds late
+// and is never used to approximate where a shot went.
+function ReadBolt(PlayerController PC, Pawn Shooter, float Now)
+{
+    local NewLightningBolt Bolt;
+
+    if (Shooter == None)
+        return;
+    foreach PC.DynamicActors(class'NewLightningBolt', Bolt)
+    {
+        if (string(Bolt.Class) != "TRUUTComp_v18.NewNet_NewLightningBolt")
+            continue;
+        if (Bolt.Instigator != None && Bolt.Instigator != Shooter)
+            continue;
+        if (VSize(Bolt.Location - Shooter.Location) > 240 || Bolt.mSpawnVecA == vect(0,0,0))
+            continue;
+        // A primary LG pulse is shorter than its refire interval. Keep
+        // only its positions, never a reference to a destroyed effect.
+        if (bBoltVisible)
+            return;
+        bBoltVisible = true;
+        BoltStart = Bolt.Location;
+        BoltEnd = Bolt.mSpawnVecA;
+        BoltTime = Now;
+        return;
+    }
+    bBoltVisible = false;
+}
+
+// Screen-space accent after DrawPortal. Use the portal axes and lens, not
+// Canvas.WorldToScreen (the underlying first-person spectator camera).
+function DrawBolt(Canvas C, PlayerController PC, vector Eye, rotator Angle, int Lens, float Now)
+{
+    local vector X, Y, Z, A, B;
+    local float Scale, AX, AY, BX, BY, T, U, V, Fade, Noise;
+    local int I, N, Pass;
+    local color OldColor;
+    local byte OldStyle;
+
+    Fade = 1 - (Now - BoltTime) / 0.24;
+    if (Fade <= 0 || Fade > 1 || !PC.FastTrace(BoltStart, Eye))
+        return;
+    GetAxes(Angle, X, Y, Z);
+    A = BoltStart - Eye;
+    B = BoltEnd - Eye;
+    if ((A dot X) < 10 || (B dot X) < 10)
+        return;
+    Scale = 0.5 * C.ClipX / Tan(float(Lens) * Pi / 360);
+    AX = C.ClipX * 0.5 + Scale * (A dot Y) / (A dot X);
+    AY = C.ClipY * 0.5 - Scale * (A dot Z) / (A dot X);
+    BX = C.ClipX * 0.5 + Scale * (B dot Y) / (B dot X);
+    BY = C.ClipY * 0.5 - Scale * (B dot Z) / (B dot X);
+    N = Clamp(int(FMax(Abs(BX - AX), Abs(BY - AY))) + 1, 2, 2400);
+    OldColor = C.DrawColor;
+    OldStyle = C.Style;
+    C.Style = 5;
+    for (Pass = 0; Pass < 2; Pass++)
+    {
+        if (Pass == 0)
+            C.SetDrawColor(85, 145, 255, int(38 * Fade));
+        else
+            C.SetDrawColor(213, 240, 255, int(255 * Sqrt(Fade)));
+        for (I = 0; I <= N; I += 1 + 2 * (1 - Pass))
+        {
+            T = float(I) / N;
+            U = AX + (BX - AX) * T;
+            V = AY + (BY - AY) * T;
+            Noise = (Sin(T * 89) + Sin(T * 153)) * Sin(T * Pi) * 1.6;
+            V += Noise;
+            if (U < 5 || U > C.ClipX - 5 || V < 5 || V > C.ClipY - 5)
+                continue;
+            if (Pass == 0)
+            {
+                C.SetPos(U - 4, V - 4);
+                C.DrawTile(Texture'Engine.WhiteSquareTexture', 8, 8, 0, 0, 2, 2);
+            }
+            else
+            {
+                C.SetPos(U - 1, V - 1);
+                C.DrawTile(Texture'Engine.WhiteSquareTexture', 2, 2, 0, 0, 2, 2);
+            }
+        }
+    }
+    C.DrawColor = OldColor;
+    C.Style = OldStyle;
+}
+
 // Over the shoulder: behind and above the shooter, looking at the target (or along the shooter's view while the
 // target is unknown). Used whenever the director has no shot, so the picture never depends on how the bench
 // server's spectator view behaves (stock servers put the spectator in an orbiting third-person view).
@@ -251,6 +343,7 @@ function DrawShoulder(Canvas C, PlayerController PC, float Now, float Dt, Pawn S
     }
     C.Clear(true, true);
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, ShCam, rotator(ShLook - ShCam), 90, true);
+    DrawBolt(C, PC, ShCam, rotator(ShLook - ShCam), 90, Now);
 }
 
 event PostRender(Canvas C)
@@ -287,6 +380,7 @@ event PostRender(Canvas C)
     Dt = FClamp(Now - LastTime, 0, 0.2);
     LastTime = Now;
     S = FindPawn(PC, "Bench");
+    ReadBolt(PC, S, Now);
     T = FindPawn(PC, "BenchTarget");   // a second client as the target
     if (T == None)
         T = FindPawn(PC, "Target");    // the scripted bot target
@@ -375,6 +469,7 @@ event PostRender(Canvas C)
     // The full-screen director replaces both the spectator view and its depth buffer.
     C.Clear(true, true);
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, CamLoc, rotator(LookAt - CamLoc), int(Fov), true);
+    DrawBolt(C, PC, CamLoc, rotator(LookAt - CamLoc), int(Fov), Now);
     Note("director" $ Preset);
 }
 
@@ -387,6 +482,7 @@ defaultproperties
     MinShotSecs=5
     LostHoldSecs=6
     Preset=-1
+    BoltTime=-1
     SSeen=-1000
     TSeen=-1000
 }
