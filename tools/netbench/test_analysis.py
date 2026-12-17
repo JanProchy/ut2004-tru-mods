@@ -134,6 +134,41 @@ class HitAttributionTest(unittest.TestCase):
         self.assertEqual(analyze.result(self.path)["hits"], 1)
 
 
+class ProjectileMissTest(unittest.TestCase):
+    """A grenade the target walks away from misses on both sides: no netcode error, and no evidence of one either."""
+
+    def result(self, shots):
+        """shots = (damage on the shooter's screen, damage on the server) of each grenade."""
+        client, server = [], ["NBCFG weapon id=gl mode=0 aimkind=0"]
+        for n, (seen, dmg) in enumerate(shots, 1):
+            t = 10 * n
+            client += [f"NBSHOT t={t} n={n} body=1 mode=0 w=gl p=-1.00 edmg=0 proj=1",
+                       f"NBPROJ t={t + .04} id={n} cls=Grenade shot={n} ms=40 d0=100 v=1000 ho=0 jump=0 dx=1000 dy=0 dz=0",
+                       f"NBPEND t={t + 2} id={n} age=1.96 x=0 y=0 z=0 direct=0 sdmg={seen} td=50 corr=0 corrmax=0 hid=1 shot={n}"]
+            server += [f"NBSSHOT t={t} mode=0 n={n} bang=-1 tv=0 sh=-1 down=0 since=0",
+                       f"NBPROJ t={t} id={n} cls=Grenade shot={n} hid=0 x=0 y=0 z=0 v=1000 dx=1000 dy=0 dz=0"]
+            if dmg:
+                server.append(f"NBDMG t={t + 2} odmg={dmg} dmg={dmg} type=DamTypeONSGrenade head=0 who=t by=1")
+            server.append(f"NBPEND t={t + 2} id={n} age=2 x=0 y=0 z=0 td=50 hit={int(dmg > 0)} hdmg={dmg} shot={n}")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / "run.txt").write_text("mode=newnet aim=body weapon=gl\n")
+            for name, lines in (("client", client), ("server", server)):
+                (path / f"{name}.log").write_text("".join(f"ScriptLog: {x}\n" for x in lines))
+            return analyze.result(path)
+
+    def test_misses_on_both_sides_stay_out_of_the_rate(self):
+        r = self.result([(80, 80)] * 3 + [(80, 0)] + [(0, 0)] * 6)
+        self.assertEqual((r["shots"], r["hits"], r["unreg_pct"]), (10, 3, 25.0))
+        self.assertEqual(r["w"]["metrics"]["proj.unreg_pct"]["n"], 4)
+
+    def test_run_without_a_seen_hit_has_no_rate(self):
+        r = self.result([(0, 0)] * 5)
+        self.assertEqual((r["shots"], r["hits"]), (5, 0))
+        self.assertIsNone(r["unreg_pct"])
+        self.assertIsNone(r["unreg_ci"])
+
+
 class TusRoundTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

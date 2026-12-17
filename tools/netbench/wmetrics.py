@@ -612,9 +612,9 @@ def extend(d, base):
             g = m_rate(sum(1 for n in sn if reg.get(n)), len(sshots))
             out_extra.update(aim_miss=True, ghost_pct=g and g["v"], ghost_ci=g and [g["lo"], g["hi"]])
         else:
+            # a rate of the hits the shooter saw. None seen (the target turned away every time): no rate, not "100 % lost"
             u = M.get("proj.unreg_pct")
-            if u:
-                out_extra.update(unreg_pct=u["v"], unreg_ci=[u["lo"], u["hi"]])
+            out_extra.update(unreg_pct=u and u["v"], unreg_ci=u and [u["lo"], u["hi"]])
     if orphan:
         put("hit.unattributed", m_val(orphan, "events", nd=0))
 
