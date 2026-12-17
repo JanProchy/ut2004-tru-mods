@@ -3,7 +3,7 @@
 // camera is drawn on the client only (Canvas.DrawPortal) and never moves the spectator.
 //
 // Director: a set of camera positions around the shooter (Bench) and the target (BenchTarget, or the bot Target). Each shot
-// stands still and only turns to keep both players in frame. A shot is used only if the camera sees
+// holds a fixed lens and pans only when players leave the quiet zone. A shot is used only if the camera sees
 // both players (trace to each; a mover such as a lift blocks it, a pawn does not); the director cuts to the next
 // usable position every ShotSecs, and earlier when a player has been hidden for HiddenSecs, but never before a shot
 // has run MinShotSecs. A target the server stops sending (hidden from the shooter, e.g. inside a lift shaft) is
@@ -17,6 +17,8 @@ var float ShotSecs, HiddenSecs, MinShotSecs, LostHoldSecs;
 var int Preset;           // current shot's preset
 var vector CamLoc, LookAt;
 var float Fov;
+var vector AimGoal, PanVelocity;
+var vector ShoulderGoal, ShoulderVelocity, ShoulderPan;
 var bool bHave;
 var float ShotStart, HiddenSince, LastTime;
 var vector SLoc, TLoc;    // the players' places used for framing (the last known one while a player is not sent)
@@ -108,7 +110,7 @@ function bool Place(PlayerController PC, vector S, vector T, int N, float Side, 
     {
         case 0: // beside and behind the shooter, looking past him at the target
             A = S + Up * 50;
-            Cam = Reach(PC, A, A - Dir * 220 + Perp * 300 + Up * 90);
+            Cam = Reach(PC, A, A - Dir * 220 + Perp * 345 + Up * 45);
             break;
         case 1: // broadside: from the side of the line between them, raised
             A = Mid + Up * 60;
@@ -116,7 +118,7 @@ function bool Place(PlayerController PC, vector S, vector T, int N, float Side, 
             break;
         case 2: // beside and behind the target, looking back at the shooter
             A = T + Up * 50;
-            Cam = Reach(PC, A, A + Dir * 220 + Perp * 300 + Up * 90);
+            Cam = Reach(PC, A, A + Dir * 365 + Perp * 590 + Up * 25);
             break;
         case 3: // high above the middle, looking down at both
             A = Mid + Up * 60;
@@ -126,9 +128,9 @@ function bool Place(PlayerController PC, vector S, vector T, int N, float Side, 
             A = T - Dir * (D * 0.3) + Up * 20;
             Cam = Reach(PC, A, A + Perp * 280);
             break;
-        case 5: // raised, behind the shooter on the line
+        case 5: // shallow three-quarter view behind the shooter
             A = S + Up * 60;
-            Cam = Reach(PC, A, A - Dir * 450 + Perp * 80 + Up * 220);
+            Cam = Reach(PC, A, A - Dir * 410 + Perp * 245 + Up * 65);
             break;
     }
     return SeesBoth(PC, Cam, S, T) && Frame(Cam, S, T, Dir, D);
@@ -187,6 +189,34 @@ function WaitCard(Canvas C)
     C.DrawText(S, false);
 }
 
+// Exact critically damped step. Keep velocity across frames so a strafe
+// reversal brakes the pan before it turns. Rate is in inverse seconds.
+function Ease(out vector Pos, out vector Velocity, vector Goal, float Rate, float Dt)
+{
+    local vector Offset, Step;
+    local float Decay;
+
+    Offset = Pos - Goal;
+    Step = (Velocity + Offset * Rate) * Dt;
+    Decay = Exp(-Rate * Dt);
+    Pos = Goal + (Offset + Step) * Decay;
+    Velocity = (Velocity - Step * Rate) * Decay;
+}
+
+// Move the framing goal only by the distance outside a small quiet zone.
+// Using the previous goal, not the lagging view, avoids chasing every jump.
+function vector Follow(vector Goal, vector Desired, float Radius)
+{
+    local vector Delta;
+    local float Distance;
+
+    Delta = Desired - Goal;
+    Distance = VSize(Delta);
+    if (Distance <= Radius)
+        return Goal;
+    return Desired - Delta * (Radius / Distance);
+}
+
 // Over the shoulder: behind and above the shooter, looking at the target (or along the shooter's view while the
 // target is unknown). Used whenever the director has no shot, so the picture never depends on how the bench
 // server's spectator view behaves (stock servers put the spectator in an orbiting third-person view).
@@ -203,18 +233,23 @@ function DrawShoulder(Canvas C, PlayerController PC, float Now, float Dt, Pawn S
         Dir = Normal(ShLook - ShCam);
     Flat = Normal(Dir * vect(1,1,0));
     Right = Normal(Flat cross vect(0,0,1));
-    Want = Reach(PC, Eye, Eye - Flat * 170 + Right * 45 + vect(0,0,50));
+    Want = Reach(PC, Eye, Eye - Flat * 210 + Right * 75 + vect(0,0,32));
     Look = Eye + Dir * 1200;
     if (bSnap)
     {
         ShCam = Want;
         ShLook = Look;
+        ShoulderGoal = Look;
+        ShoulderPan = vect(0,0,0);
+        ShoulderVelocity = vect(0,0,0);
     }
     else
     {
-        ShCam += (Want - ShCam) * FMin(1, Dt * 4);
-        ShLook += (Look - ShLook) * FMin(1, Dt * 3);
+        ShoulderGoal = Follow(ShoulderGoal, Look, 95);
+        Ease(ShCam, ShoulderVelocity, Want, 5.0, Dt);
+        Ease(ShLook, ShoulderPan, ShoulderGoal, 4.0, Dt);
     }
+    C.Clear(true, true);
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, ShCam, rotator(ShLook - ShCam), 90, true);
 }
 
@@ -317,18 +352,28 @@ event PostRender(Canvas C)
     bShoulder = false;
 
     Frame(CamLoc, SLoc, TLoc, Look, WantFov);
+    // The target can strafe across the reverse camera faster than the pan follows.
+    if (Preset == 2)
+        WantFov = FMax(85, WantFov + 8);
     WantFov = FMin(WantFov, 115);
-    Look = CamLoc + Look * 1000;
+    // Put the midpoint just above centre, clear of the lower log panels.
+    Look = CamLoc + Look * 1000 - vect(0,0,45);
     if (bNew)
     {
         LookAt = Look;
-        Fov = WantFov;
+        AimGoal = Look;
+        PanVelocity = vect(0,0,0);
+        // DrawPortal takes whole degrees. Lock the lens for the shot so
+        // small changes in player separation never step the zoom.
+        Fov = FMin(115, WantFov + 7);
     }
     else
     {
-        LookAt += (Look - LookAt) * FMin(1, Dt * 1.2);   // slow: the target jumps and rides the lift
-        Fov += (WantFov - Fov) * FMin(1, Dt * 0.8);
+        AimGoal = Follow(AimGoal, Look, 75);
+        Ease(LookAt, PanVelocity, AimGoal, 3.2, Dt);
     }
+    // The full-screen director replaces both the spectator view and its depth buffer.
+    C.Clear(true, true);
     C.DrawPortal(0, 0, C.ClipX, C.ClipY, PC, CamLoc, rotator(LookAt - CamLoc), int(Fov), true);
     Note("director" $ Preset);
 }
