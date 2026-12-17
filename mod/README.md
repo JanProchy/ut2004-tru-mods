@@ -40,7 +40,7 @@ bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 
 Each release uses a new package name so clients can cache it alongside older builds. The package number and TRUnet version advance independently.
 
-Currently live: **`TRUTAM_v18` + `TRUUTComp_v18`** (V34 + TRUnet v14) on TAM (+ `TRUiTAM_v15`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v18`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v19` (TRUnet v15: patch 0009, also 0007 and 0008), built and measured on the bench on 2026-12-17, not deployed yet.
+Currently live since 2026-12-17: **`TRUTAM_v19` + `TRUUTComp_v19`** (V34 + TRUnet v15) on TAM (+ `TRUiTAM_v16`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v19`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v20`.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
