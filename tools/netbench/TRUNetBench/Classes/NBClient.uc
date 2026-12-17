@@ -43,6 +43,8 @@ const AIM_LIE_HIGH = 11;
 const AIM_LIE_EYE = 12;
 const AIM_TAP = 13;           // stuck-fire test: human-like LMB taps around the refire time (Lightning Gun)
 const AIM_TAPHOLD = 14;       // stuck-fire test, mostly long holds (several refires per press)
+const AIM_DUEL = 19;          // smoothness with both players moving on open floor, measured on both clients
+const AIM_DUELWALL = 20;      // same, the target does wall dodges only
 const AIM_DEATH = 15;         // stuck-fire test, taps; the server kills the shooter right after some presses (NBMut)
 
 const MAXPROJ = 64;
@@ -60,9 +62,11 @@ var float ProbePeriod, NextProbePress, ProbeStop;
 var bool bProbeDrained;
 var bool bTargetRole;        // this client is the BenchTarget: it only moves and faces the shooter
 var bool bMoveTest;          // smoothness test (Aim=move): the target runs every maneuver, the shooter only watches
-var byte CurMan;             // maneuver the moving player runs now (server -> watching client)
+var byte CurMan;             // maneuver the moving player runs now (server -> watching client); duel: the opponent's + 1, 0 = not moving yet
 var NBMut Mut;               // server side
 var NBSmooth Smooth;         // how smoothly this client sees the other player (watcher) or its own pawn (moving player)
+var NBSmooth PeerSmooth;     // duel: how smoothly this client sees the opponent (Smooth is its own pawn)
+var NBAngle View;            // duel: the same in degrees on the own screen
 var NBMoveInteraction Mover;
 
 var float LastNFT, FireHold, StatStart, NextSwitch, ReleaseT;
@@ -70,6 +74,7 @@ var int Frames, Shots;
 var bool bOnBody, bOnHead;
 var float AimDist;
 var Weapon LastW;
+var xPawn DuelPeer;
 var Pawn LastPawn;        // switching to the LG before the pawn and its inventory replicated broke the weapon's
 var float PawnSince;       // client state for the whole run (HexedNET: 'ClientState was WRONG', up to 88 % unreg)
 var float LastShotTime;   // some netcodes move the fire timer several times per shot (HexedNET)
@@ -167,7 +172,7 @@ replication
 function ServerManeuver(byte Man)
 {
     if (Mut != None)
-        Mut.SetManeuver(Man);
+        Mut.SetManeuver(Man, self);
 }
 
 // tap test: the shooter's button changed (server side)
@@ -175,6 +180,44 @@ function ServerTap(bool bDown, int Seq)
 {
     if (Mut != None)
         Mut.SetTap(bDown, Seq);
+}
+
+simulated function bool Duel()
+{
+    return AimKind == AIM_DUEL || AimKind == AIM_DUELWALL;
+}
+
+// duel: both clients run this. Counting starts when both players move.
+simulated function DuelTick(PlayerController PC, Pawn P, float DeltaTime)
+{
+    local xPawn X, T;
+
+    if (Smooth == None)
+    {
+        Smooth = new class'NBSmooth';
+        PeerSmooth = new class'NBSmooth';
+        View = new class'NBAngle';
+    }
+    foreach DynamicActors(class'xPawn', X)
+        if (X != P && !X.bDeleteMe && X.Health > 0)
+            T = X;
+    if (T != None)
+    {
+        T.LastRenderTime = Level.TimeSeconds;   // keep it animating under the null renderer
+        PC.SetRotation(rotator(T.Location - (P.Location + P.EyePosition())));
+    }
+    if (T == None || T != DuelPeer || P != LastPawn || CurMan == 0 || Mover == None || Mover.Man < 0)
+    {
+        DuelPeer = T;
+        LastPawn = P;
+        Smooth.Reset();
+        PeerSmooth.Reset();
+        View.Reset();
+        return;
+    }
+    Smooth.Update(P.Location, DeltaTime, Mover.Man);
+    PeerSmooth.Update(T.Location, DeltaTime, CurMan - 1);
+    View.Update(T.Location - P.Location, DeltaTime);
 }
 
 simulated function TapPress(PlayerController PC, WeaponFire FM, bool bDown)
@@ -1176,9 +1219,15 @@ simulated function LogStats(PlayerController PC)
             $" hit="$A$" hl="$(HL - T.Location)$" hh="$T.HeadHeight$" hr="$T.HeadRadius$" hs="$T.HeadScale
             $" isHead="$int(A == T && ClientHeadShot(T, HL, Normal(AimAt - Eye)))$" ch="$T.CollisionHeight$" cr="$T.CollisionRadius);
     }
-    if (bMoveTest && Smooth != None)
+    if (Duel() && Smooth != None)
+    {
+        Log("NBSMOOTH t="$Level.TimeSeconds$" role=self "$Smooth.Summary());
+        Log("NBSMOOTH t="$Level.TimeSeconds$" role=obs "$PeerSmooth.Summary());
+        Log("NBANGLE t="$Level.TimeSeconds$" "$View.Summary());
+    }
+    else if (bMoveTest && Smooth != None)
         Log("NBSMOOTH t="$Level.TimeSeconds$" role="$Eval2(bTargetRole, "self", "obs")$" "$Smooth.Summary());
-    if (bMoveTest && bTargetRole && Mover != None)
+    if (bMoveTest && (bTargetRole || Duel()) && Mover != None)
         Log("NBMAN t="$Level.TimeSeconds$" "$Mover.ManSummary());
     if (KSmooth != None)
         Log("NBKSMOOTH t="$Level.TimeSeconds$" role="$Eval2(bTargetRole || AimKind == AIM_SELF, "kb", "kbobs")$" "$KSmooth.Summary());
@@ -1235,7 +1284,9 @@ simulated function Tick(float DeltaTime)
     if (MoveSeed != 0 && Mover == None && PC.Player != None && PC.Player.InteractionMaster != None)
     {
         Mover = NBMoveInteraction(PC.Player.InteractionMaster.AddInteraction(string(class'NBMoveInteraction'), PC.Player));
-        if (Mover != None && bTargetRole && bMoveTest)
+        if (Mover != None && Duel())
+            Mover.InitDuel(MoveSeed, 1.0, self, bTargetRole && AimKind == AIM_DUELWALL);
+        else if (Mover != None && bTargetRole && bMoveTest)
             Mover.InitMover(MoveSeed, 1.0, self);
         else if (Mover != None && bTargetRole)
         {
@@ -1263,6 +1314,11 @@ simulated function Tick(float DeltaTime)
         Log("NBCSTAT mover="$Mover$" seed="$MoveSeed$" target="$bTargetRole);
     }
 
+    if (Duel())
+    {
+        DuelTick(PC, P, DeltaTime);
+        return;
+    }
     if (bMoveTest)
     {
         if (Smooth == None)

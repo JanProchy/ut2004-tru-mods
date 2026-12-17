@@ -4,7 +4,7 @@ import datetime
 import math
 import re
 
-EVENT = re.compile(r"^(?:ScriptLog: )?(TRUNET shot|NBSHOT|NBCSTAT|NBSTAT|NBHIT|NBDMG|NBSSHOT|NBSMOOTH) (.*)")
+EVENT = re.compile(r"^(?:ScriptLog: )?(TRUNET shot|NBSHOT|NBCSTAT|NBSTAT|NBHIT|NBDMG|NBSSHOT|NBSMOOTH|NBANGLE) (.*)")
 FIELD = re.compile(r"(?:^| )(\w+)=([^ ]+)")
 NAMES = {
     "TRUUTComp_v18": "TRUnet v14",
@@ -19,6 +19,8 @@ AIMS = {
     "head": "Headshots",
     "body": "Body hits",
     "move": "Movement",
+    "duel": "Duel",
+    "duel-wall": "Wall dodges",
     "miss": "Near misses",
     "feet": "Splash",
     "knock": "Knockback",
@@ -167,6 +169,9 @@ def client_view(lines):
             rows.append(
                 row(t, label, "#" + value(f, "n"), motion + "  /  " + value(f, "dist", " uu"), "blue")
             )
+        elif kind == "NBANGLE":
+            # both players move: jumps of the opponent in the own view, 0.35 degrees and more
+            rows.append(row(t, "VIEW", value(f, "secs", " s"), value(f, "snaps", " jumps"), "blue"))
         elif kind == "NBSMOOTH" and f.get("role") == "obs":
             rows.append(row(t, "MOTION", value(f, "frames", " frames"), value(f, "snaps", " snaps"), "blue"))
     return dict(rows=rows[-5:], **stat)
@@ -214,7 +219,7 @@ def server_view(lines, aim):
                 "heads": value(f, "head"),
                 "ping": value(f, "ping"),
             }
-            if aim == "move":
+            if aim in ("move", "duel", "duel-wall"):
                 rows.append(row(t, "SAMPLE", value(f, "tick", " Hz"), value(f, "ping", " ms")))
         elif kind == "TRUNET shot":
             tag, detail, tone = verdict(f, aim)

@@ -50,14 +50,17 @@ Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench t
    - Check target stillness with `stuck-analyze.py`. The target should be still less than 5% of the time on non-move rows.
    - Decide from the move rows whether the wall-dodge wall still causes stillness. If it does, move the move-test node further from the wall, or drop the wall bonus for this map and keep the dodge test separate.
 2. **Distribute the map.** Copy `DM-NetBench.ut2` to the bench host's server `Maps`, the four runner clients and the stream client. Record its SHA-256 in `network.sha256`-style pins.
-3. **Suite std2.** Use the same rows and seeds as std1 plus `# map: DM-NetBench`:
-   - `matrix.sh` and `runner.py` pass the map to `run.sh`;
-   - `suite.py` `direct_runs` checks the suite's map instead of the fixed DM-Rankin;
+3. **Suite std2** (done 17 December, `suite-std2.txt`). The rows and seeds of std1 plus `# map: DM-NetBench`, with a new movement part of the same size (26 runs):
+   - `duel` is the main movement test (14 runs): both players move and both clients measure. `duel-wall` (6 runs) keeps wall dodges apart from open floor. `move` (6 runs) stays as the reference;
+   - `matrix.sh` and `runner.py` pass the map to `run.sh` (`NB_MAP`), the status feed records it;
+   - `suite.py` and ut-admin count a run only for the suite of its map, and ut-admin keeps other maps out of the pooled references;
    - ut-admin imports std2 as a study, so it shows under Studies with coverage and never enters the ranking.
+   - Before queueing TUS rows, `netcodes/TAMv45_Alpha.with` must name `TRUNetBenchTusProbe4` (rounds that start within one tick on this map).
 4. **Live view.** `publish.sh` builds a second data set from std2 (same showcase scripts with `--suite std2`) into a `LIVE` block. The page switch picks which data the tabs render.
 5. **Network study on the new map (cal8).** This repeats the cal7 protocol with four draws per cell for every lineup package and TUS's own package, about 8 hours. It is the only Network source the complete ranking accepts (`network_publish.py`).
 6. **Switch.** When std2 is complete for every lineup netcode and cal8 is validated:
    - re-anchor the Stock references in a new scoring version, because the map moves Stock's numbers too;
+   - score smoothness from the `duel` rows (`lag_metrics.py` counts `move` only, which is what std1 has) with a Stock reference measured on them;
    - make std2 the default suite and publish it as the new complete snapshot.
 
    std1 stays available as an archived snapshot ("DM-Rankin, December 2026") for comparison. It is not merged with std2.
@@ -65,5 +68,5 @@ Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench t
 ## Decisions needed from Morte
 
 - Should the live view be public, or admin-only until the switch? The recommendation is public: the banner says it is provisional.
-- Should the move test keep its wall? Decide after the pilot.
+- Decided 17 December: wall dodges get their own test (`duel-wall`), the main movement test runs on open floor with both players moving.
 - Should the DM-Rankin snapshot stay linked from the page after the switch? The recommendation is yes, read-only.

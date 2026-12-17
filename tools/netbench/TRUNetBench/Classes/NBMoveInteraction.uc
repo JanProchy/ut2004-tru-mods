@@ -8,6 +8,8 @@
 // 30 % dodges, 15 % jumps, 10 % stops, back towards the spot beyond 300 uu.
 // As the moving player of the smoothness test (InitMover) it cycles through every kind of move a TAM player
 // makes: run (forward/back), strafe, jump, double jump, dodge, dodge jump, wall dodge, wall dodge jump.
+// In a duel (InitDuel) both players move: every maneuver except the wall ones on open floor, or only wall dodges
+// and wall dodge jumps for the player beside the wall. Launches head back to the spot, so nobody leaves the arena.
 //-----------------------------------------------------------
 class NBMoveInteraction extends Interaction;
 
@@ -21,6 +23,7 @@ const M_DODGEJUMP = 5;
 const M_WALLDODGE = 6;
 const M_WALLDODGEJUMP = 7;
 var bool bMover;
+var bool bOpenFloor, bWallOnly;     // duel: no wall maneuvers / nothing but wall maneuvers
 var NBClient Client;            // reports the maneuver to the server (the observer sees which one is running)
 var int Man, MDir, WallSide;
 var float ManStart, ManEnd, PhaseAt, TapAt;
@@ -73,6 +76,13 @@ function InitMover(int Seed, float Delay, NBClient C)
     Man = -1;
 }
 
+function InitDuel(int Seed, float Delay, NBClient C, bool bWall)
+{
+    InitMover(Seed, Delay, C);
+    bWallOnly = bWall;
+    bOpenFloor = !bWall;
+}
+
 function float WallTrace(PlayerController PC, vector From, vector Dir)
 {
     local vector HL, HN;
@@ -84,13 +94,24 @@ function float WallTrace(PlayerController PC, vector From, vector Dir)
 
 function NextManeuver(PlayerController PC, float Now, float Off, float Fwd)
 {
-    local float R;
+    local float R, Edge;
 
     R = Rand01();
-    Man = int(R * 8);
+    if (bWallOnly)
+        Man = M_WALLDODGE + Min(int(R * 2), 1);
+    else if (bOpenFloor)
+        Man = Min(int(R * 6), 5);
+    else
+        Man = int(R * 8);
     if (Man > 7) Man = 7;
+    // duel: the opponent moves too, so drift along the line of sight is not limited by a fixed watcher
+    if ((bOpenFloor || bWallOnly) && Abs(Fwd) > 250)
+        Man = M_RUN;
     if ((Man == M_WALLDODGE || Man == M_WALLDODGEJUMP) && WallSide == 0)
         Man = M_DODGE;
+    Edge = Center;
+    if (bOpenFloor && Man >= M_JUMP)
+        Edge = 80;      // a dodge jump carries about 600 uu
     if (Man == M_RUN)
     {
         if (Fwd > 180) MDir = -1;
@@ -98,8 +119,8 @@ function NextManeuver(PlayerController PC, float Now, float Off, float Fwd)
         else if (Rand01() < 0.5) MDir = -1;
         else MDir = 1;
     }
-    else if (Off > Center) MDir = -1;
-    else if (Off < -Center) MDir = 1;
+    else if (Off > Edge) MDir = -1;
+    else if (Off < -Edge) MDir = 1;
     else if (Rand01() < 0.5) MDir = -1;
     else MDir = 1;
     if (Man == M_WALLDODGE || Man == M_WALLDODGEJUMP)

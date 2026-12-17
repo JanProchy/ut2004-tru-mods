@@ -118,9 +118,25 @@ The Assault Rifle is always a single rifle. UTComp warmup hands out the weapons 
 | `self` | the floor next to the shooter (Shield Gun: straight down) | own knockback: delay, rate, correction snaps |
 | `block` | the body of a bot that holds the shield and sweeps ±110° | shield protection angle on client and server |
 | `knock` | the body of a second human client | knockback from another player: client prediction, corrections |
-| `move` | (t20 smoothness test, unchanged) | position snaps |
+| `move` | (t20 smoothness test, unchanged) | position snaps of a moving player seen by one that stands still |
+| `duel` | both players move on open floor (t26) | position snaps seen by both, own corrections, jumps in the own view |
+| `duel-wall` | the same beside a wall, the target only does wall dodges (t26) | the same at wall contact |
 
 The `self` test fires only while the shooter stands still on the floor, with one knockback at a time. A charged fire (Shield Gun) is pressed again only half a second after its release was seen, so the next charge doesn't start in the air. `knock` needs a human target (`TARGET=` netem, or `none` for a clean network).
+
+### Duel (both players move)
+
+`duel` and `duel-wall` need a second client (`TARGET=`) and a movement seed for each player (`seed` for the target, `MOVE=` for the shooter). Nobody fires. Both run the maneuvers of `move`; `duel` leaves out the wall ones, in `duel-wall` the target does nothing else. Maneuvers that launch a player head back to the spot, so resets stay rare (`move` on DM-NetBench had 11 to 17 in four minutes).
+
+Both clients measure, from the moment both players move:
+
+- `NBSMOOTH role=obs`: position snaps of the opponent (10 uu and more). **Headline** `snaps_min`, both directions pooled, so one 240 s run holds 480 s of observation.
+- `NBSMOOTH role=self`: corrections of the own pawn (`smooth_self`).
+- `NBANGLE`: jumps of the direction to the opponent, 0.35 degrees and more (`duel.view`). Both players' corrections count here by what they do on screen. The own aim is not part of it.
+
+`NBDUEL` on the server checks the test itself: how often each player stood still on the ground (`duel.still_pct`) and the distance range (`duel.dist_uu`). A run without both clients' logs has no result.
+
+The snap rates of `duel` and `move` are different quantities. Compare netcodes within one aim only.
 
 ## Scenario files
 
@@ -131,7 +147,7 @@ Scenario files (`matrix.sh`) gain a 10th column, `weapon` (empty = `lg`). Rows w
 utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  UTCompv51.UTCompv20_MutUTComp__hr5  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
 ```
 
-`run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, `lie-body` uses t24, other lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
+`run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, `duel` and `duel-wall` use t26, `lie-body` uses t24, other lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
 
 Ready-made sets:
 
@@ -428,6 +444,8 @@ Files in `tools/netbench`:
 | `weapons` | 62 | Every weapon profile and test (aim) on jitter and bad networks, mostly with a bot target. LG body, head and miss are in the lag part. |
 | `trust` | 14 | Four Lightning Gun tests plus ten Shock and classic sniper runs. |
 | `inbound` | 5 | Inbound jitter and asymmetric delay. |
+
+`suite-std2.txt` is std1 on DM-NetBench (`# map:`) with 14 `duel`, 6 `duel-wall` and 6 `move` runs in place of std1's 26 `move` runs. It is a study until it replaces std1, see [retest-dm-netbench.md](retest-dm-netbench.md).
 
 All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so 165 runs take about 3.1 hours on four instances.
 

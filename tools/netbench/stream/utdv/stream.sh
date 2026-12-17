@@ -54,6 +54,6 @@ trap 'kill $WATCH 2>/dev/null' EXIT
   -thread_queue_size 64 -probesize 32 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1920x1080 -i :1 \
   -thread_queue_size 1024 -f pulse -server unix:/mnt/data/stream/run/pulse.sock -i stream.monitor \
   "${PLANE[@]}" -filter_complex '[0:v][2:v]overlay=shortest=1:format=yuv420[out]' -map '[out]' -map 1:a -r 30 -c:v h264_nvenc -preset p4 -tune ll -rc cbr -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p \
-  -c:a aac -b:a 64k -shortest -f flv "rtmps://live.twitch.tv:443/app/$KEY"
+  -c:a aac -b:a 160k -shortest -f flv "rtmps://live.twitch.tv:443/app/$KEY"
 echo "ffmpeg exited ($?)"
 exit 1   # systemd starts a fresh stream

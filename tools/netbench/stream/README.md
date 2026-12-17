@@ -34,6 +34,9 @@ A spectator client on UTDV (CT 111) joins the selected bench instance, films the
     estimate, ffmpeg started on an idle display chose a few fps and dropped most frames: a choppy stream), composites the
     transparent graphics from `overlay.py` over the game. A watchdog restarts ffmpeg when frames stop for 30 s, the output stays under 20 fps for 30 s, or
     display :1 changes;
+  - `music.sh` (`utdv-stream-music.service`, enabled): plays the game's soundtrack (`KR-*`, `SDG-ONS*`, shuffled,
+    levelled to -24 LUFS) into the same PulseAudio sink. It starts and stops with `utdv-stream`. Loudness: `MUSIC_LUFS`
+    in the unit; off: `systemctl disable --now utdv-stream-music`. Twitch may still mute a track it recognises;
   - the units `utdv-stream-pulse`, `utdv-stream-xvfb`, `utdv-stream-client` and `utdv-stream` (it BindsTo the display).
     They are not enabled: `gate.py` (`utdv-stream-gate.service`, root, the only enabled unit) starts all four while the
     stream is on in ut-admin and stops all four while it is off, so a switched-off stream runs no game, display or

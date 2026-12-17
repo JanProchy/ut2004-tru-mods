@@ -85,6 +85,18 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(v["client"]["rows"][0][3], "2 snaps")
         self.assertEqual(v["server"]["rows"][0][1], "SAMPLE")
 
+    def test_duel(self):
+        v = view(
+            [(114, "NBSTAT t=2 tick=90 ping=30")],
+            ["NBSMOOTH t=2 role=self frames=305 snaps=9", "NBSMOOTH t=2 role=obs frames=305 snaps=2",
+             "NBANGLE t=2 frames=305 secs=3 snaps=4 snapsum=2.1"],
+            dict(DATA, runs=[dict(RUN, aim="duel", move="1510")]),
+        )
+        self.assertEqual(v["current"]["aim"], "Duel")
+        self.assertEqual([(r[1], r[3]) for r in v["client"]["rows"]], [("MOTION", "2 snaps"), ("VIEW", "4 jumps")])
+        self.assertEqual(v["server"]["rows"][0][1], "SAMPLE")
+        overlay.render(v, 0)
+
     def test_queue_and_results(self):
         runs = [
             {"state": "done", "result": {"unreg_pct": 0, "head_lost_pct": 2}},

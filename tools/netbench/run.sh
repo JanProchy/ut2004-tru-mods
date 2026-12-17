@@ -2,13 +2,14 @@
 # One benchmark run: starts the bench server on netcup (server-bench.sh), connects the bench client from this
 # machine (Docker, null renderer, optional tc netem), collects both logs and prints the result (analyze.py).
 #
-# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye> <seconds> ["netem options"] [seed] [tick] [map]
+# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|duel|duel-wall|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye> <seconds> ["netem options"] [seed] [tick] [map]
 #   e.g. bash run.sh newnet-body-20ms newnet body 300 "delay 20ms 4ms" 1 90
 # Env: BENCH_INSTANCE (1-3: which bench server, port 7807/7817/7827; default 1),
 #      TARGET (set = the target is a second client "BenchTarget" with this netem, "none" = no netem; unset = scripted bot target),
 #      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13),
 #      WEAPON (bench weapon profile, e.g. rocket, flak, shock, combo; empty = lg, see docs/netbench/universal-benchmark.md),
 #      PB (bench package; default TRUNetBench_t19, t20 for aim move, t21 for any other weapon and the aims feet/self/block/knock),
+#      DUEL: the aims duel and duel-wall need TARGET and MOVE (both players move) and use t26,
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -16,6 +17,9 @@ LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK
 PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
 # lie-body needs t24, other lie-* needs t23, weapon profiles and the knockback/shield aims t21, move (smoothness) t20
 if [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
+elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then
+  PBDEF=TRUNetBench_t26
+  [[ -n ${TARGET:-} && ${MOVE:-} =~ ^[1-9][0-9]*$ && ${WEAPON:-lg} == lg ]] || { echo "aim $AIM needs TARGET (a second client), MOVE (the shooter's movement seed) and no WEAPON" >&2; exit 1; }
 elif [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
 elif [[ "$AIM" =~ ^(lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBench_t23
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21

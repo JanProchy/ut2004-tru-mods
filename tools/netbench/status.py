@@ -119,6 +119,7 @@ def main(argv):
         for r in runs:
             r["secs"] = int(argv[4])
             r["bench"] = bench_default()
+            r["map"] = os.environ.get("NB_MAP") or "DM-Rankin"
         st = {"schema": 1, "set_id": setdir.name, "bench_instance": int(_BI), "state": "running", "started": now(),
               "updated": None, "runs": runs}
         # scenario set from ut-admin (runner.py); ut-admin marks the session with it (a plain file: matched by labels)

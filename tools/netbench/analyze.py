@@ -96,6 +96,62 @@ def smooth_stats(line):
             "by_maneuver": man}
 
 
+def pooled_line(rows):
+    """Several NBSMOOTH lines as one: the counters are sums, so two directions of one duel simply add up."""
+    out = {k: str(sum(int(r.get(k, 0)) for r in rows)) for k in ("secs", "frames", "snaps", "snapsum", "tele")}
+    out["max"] = str(max(int(r.get("max", 0)) for r in rows))
+    out["bins"] = ",".join(str(sum(b)) for b in zip(*([int(x) for x in r["bins"].split(",")] for r in rows)))
+    out["man"] = ",".join("/".join(str(sum(p)) for p in zip(*(map(int, m.split("/")) for m in man)))
+                          for man in zip(*(r["man"].split(",") for r in rows)))
+    return out
+
+
+def view_stats(rows):
+    """NBANGLE lines (NBAngle: the opponent's jumps in the own view, degrees) -> pooled snaps per minute."""
+    secs, snaps = sum(int(r["secs"]) for r in rows), sum(int(r["snaps"]) for r in rows)
+    if not secs:
+        return None
+    lo, hi = poisson_ci(snaps)
+    return {"secs": secs, "snaps": snaps, "snaps_min": round(60 * snaps / secs, 2),
+            "snaps_ci": [round(60 * lo / secs, 2), round(60 * hi / secs, 2)],
+            "mean_deg": round(sum(float(r["snapsum"]) for r in rows) / snaps, 2) if snaps else None,
+            "max_deg": round(max(float(r["max"]) for r in rows), 2)}
+
+
+def duel_result(d):
+    """aim=duel, duel-wall: both players move and both clients measure. Headline: how each sees the other, both
+    directions pooled. Nothing without both clients' logs, since one direction alone is a different test."""
+    obs, own, view, mans = {}, {}, {}, {}
+    for who, log in (("shooter", "client.log"), ("target", "target.log")):
+        rows = lines(d / log, "NBSMOOTH")
+        for part, found in ((obs, [x for x in rows if x.get("role") == "obs"]), (own, [x for x in rows if x.get("role") == "self"]),
+                            (view, lines(d / log, "NBANGLE")), (mans, [x for x in lines(d / log, "NBMAN") if "okcount" in x])):
+            if found:
+                part[who] = found[-1]
+    out = {"shots": 0, "move_test": True, "smooth": None, "smooth_self": None}
+    if not all(len(part) == 2 for part in (obs, own, view, mans)):
+        return out
+    out["smooth"] = smooth_stats(pooled_line(list(obs.values())))
+    out["smooth_self"] = smooth_stats(pooled_line(list(own.values())))
+    if not out["smooth"]:
+        return out
+    out["snaps_min"], out["snaps_ci"] = out["smooth"]["snaps_min"], out["smooth"]["snaps_ci"]
+    duel = {"view": view_stats(list(view.values()))}
+    for who in ("shooter", "target"):
+        sides = smooth_stats(obs[who]), smooth_stats(own[who]), view_stats([view[who]])
+        duel[who] = dict(zip(("sees_min", "own_min", "view_min"), (s and s["snaps_min"] for s in sides)))
+    srv = lines(d / "server.log", "NBDUEL")
+    if srv and int(srv[-1]["ticks"]):
+        s = srv[-1]
+        duel["still_pct"] = [round(100 * int(s[k]) / int(s["ticks"]), 1) for k in ("sstill", "tstill")]
+        duel["dist_uu"] = [int(s["dmin"]), int(s["dmax"])]
+    out["duel"] = duel
+    counts = [[[int(n) for n in p.split("/")] for p in m["okcount"].split(",")] for m in mans.values()]
+    out["maneuvers"] = {n: {"ok": a[0] + b[0], "count": a[1] + b[1]} for n, a, b in zip(MANEUVERS, *counts)}
+    out["wall_side"] = int(mans["target"].get("wall", 0))
+    return out
+
+
 CALIBRATION_BUILDS = tuple(f"TRUNetBench_cal{i}" for i in range(1, 8))
 
 
@@ -181,7 +237,9 @@ def result(d):
     if excluded:
         out["excluded_hit_types"] = excluded
     obs = [x for x in lines(d / "client.log", "NBSMOOTH") if x.get("role") == "obs"]
-    if obs:
+    if lines(d / "client.log", "NBANGLE"):
+        out |= duel_result(d)
+    elif obs:
         # smoothness test (aim=move): how the watcher saw the moving player, and the mover's own corrections
         mine = [x for x in lines(d / "target.log", "NBSMOOTH") if x.get("role") == "self"]
         mans = lines(d / "target.log", "NBMAN")
@@ -311,6 +369,12 @@ def main(d):
                   f"mean {sm['mean_uu']} uu, max {sm['max_uu']} uu, p95 residual <= {sm['p95_uu']} uu, fps {sm['fps']}, teleports {sm['teleports']}")
             for k, v in sm["by_maneuver"].items():
                 print(f"  {k:16s} {v['snaps_min']}/min ({v['snaps']} in {v['secs']} s, mean {v['mean_uu']} uu)")
+        if r.get("duel"):
+            v, sides = r["duel"]["view"], r["duel"]
+            print(f"in the own view: {v['snaps_min']} jumps/min of 0.35 degrees or more (95% CI {v['snaps_ci'][0]}-{v['snaps_ci'][1]}), "
+                  f"mean {v['mean_deg']}, max {v['max_deg']} degrees")
+            print("per player (sees the other / own corrections / in view, per min):",
+                  {w: list(sides[w].values()) for w in ("shooter", "target")}, "still %", sides.get("still_pct"), "distance uu", sides.get("dist_uu"))
         if ss:
             print(f"own corrections of the moving player: {ss['snaps_min']}/min, mean {ss['mean_uu']} uu, max {ss['max_uu']} uu")
         print("maneuvers ok/count:", r.get("maneuvers"), "wall side", r.get("wall_side"))

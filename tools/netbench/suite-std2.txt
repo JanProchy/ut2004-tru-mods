@@ -1,0 +1,183 @@
+# NetBench standard suite std2: std1 on DM-NetBench with the duel as the main movement test (docs/netbench/retest-dm-netbench.md).
+# Same rows and seeds as std1 except the 26 movement runs, which stay 26 (both directions of a duel are measured at once):
+# lag-duel-*  both players move on open floor, each with its own seed, and each client measures the other (14 runs)
+# lag-wall-*  the same next to a wall: the target does wall dodges and wall dodge jumps only (6 runs)
+# lag-move-*  std1's movement test, shooter stands still: the reference (6 runs, seeds s1 and s2)
+# name: std2
+# map: DM-NetBench
+# secs: 240
+# short: std2
+# title: Standard suite on DM-NetBench
+# why: Re-test on an open arena where no target gets stuck on geometry, with movement measured while both players move.
+# id  aim  netem  seed  move  target  tick  weapon
+lag-body-0-s1  body  ""  120  ""  none  90  lg
+lag-body-jit-s1  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-s1  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  122  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-move-s1  body  'delay 25ms 8ms distribution normal loss 0.5%'  123  623  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-move-s1  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-bot-s1  body  'delay 25ms 8ms distribution normal loss 0.5%'  125  ""  bot  90  lg
+lag-head-jit-s1  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-s1  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  127  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-move-s1  head  'delay 25ms 8ms distribution normal loss 0.5%'  128  628  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-move-s1  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-bot-s1  head  'delay 25ms 8ms distribution normal loss 0.5%'  130  ""  bot  90  lg
+lag-miss-jit-s1  miss  'delay 25ms 8ms distribution normal loss 0.5%'  131  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-miss-bad-move-s1  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-move-0-s1  move  ""  410  ""  none  90  lg
+lag-move-jit-s1  move  'delay 25ms 8ms distribution normal loss 0.5%'  411  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-move-bad-s1  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-0-s2  body  ""  140  ""  none  90  lg
+lag-body-jit-s2  body  'delay 25ms 8ms distribution normal loss 0.5%'  141  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-s2  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  142  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-move-s2  body  'delay 25ms 8ms distribution normal loss 0.5%'  143  643  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-move-s2  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  644  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-bot-s2  body  'delay 25ms 8ms distribution normal loss 0.5%'  145  ""  bot  90  lg
+lag-head-jit-s2  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-s2  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-move-s2  head  'delay 25ms 8ms distribution normal loss 0.5%'  148  648  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-move-s2  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  649  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-bot-s2  head  'delay 25ms 8ms distribution normal loss 0.5%'  150  ""  bot  90  lg
+lag-miss-jit-s2  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-miss-bad-move-s2  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  652  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-move-0-s2  move  ""  420  ""  none  90  lg
+lag-move-jit-s2  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-move-bad-s2  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  422  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-0-s3  body  ""  160  ""  none  90  lg
+lag-body-jit-s3  body  'delay 25ms 8ms distribution normal loss 0.5%'  161  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-s3  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  162  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-move-s3  body  'delay 25ms 8ms distribution normal loss 0.5%'  163  663  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-move-s3  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  664  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-bot-s3  body  'delay 25ms 8ms distribution normal loss 0.5%'  165  ""  bot  90  lg
+lag-head-jit-s3  head  'delay 25ms 8ms distribution normal loss 0.5%'  166  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-s3  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  167  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-move-s3  head  'delay 25ms 8ms distribution normal loss 0.5%'  168  668  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-move-s3  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  669  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-bot-s3  head  'delay 25ms 8ms distribution normal loss 0.5%'  170  ""  bot  90  lg
+lag-miss-jit-s3  miss  'delay 25ms 8ms distribution normal loss 0.5%'  171  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-miss-bad-move-s3  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  672  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-0-s4  body  ""  180  ""  none  90  lg
+lag-body-jit-s4  body  'delay 25ms 8ms distribution normal loss 0.5%'  181  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-s4  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  182  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-move-s4  body  'delay 25ms 8ms distribution normal loss 0.5%'  183  683  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-body-bad-move-s4  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  184  684  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-body-jit-bot-s4  body  'delay 25ms 8ms distribution normal loss 0.5%'  185  ""  bot  90  lg
+lag-head-jit-s4  head  'delay 25ms 8ms distribution normal loss 0.5%'  186  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-s4  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  187  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-move-s4  head  'delay 25ms 8ms distribution normal loss 0.5%'  188  688  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-head-bad-move-s4  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  189  689  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-head-jit-bot-s4  head  'delay 25ms 8ms distribution normal loss 0.5%'  190  ""  bot  90  lg
+lag-miss-jit-s4  miss  'delay 25ms 8ms distribution normal loss 0.5%'  191  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-miss-bad-move-s4  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  192  692  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+# High-ping symmetric runs (~100 ms and ~150 ms RTT via eth0 egress + ifb0 ingress on top of ~17 ms real path)
+lag-body-100-s1  body  'delay 40ms 6ms distribution normal loss 0.25%'  193  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-head-100-s1  head  'delay 40ms 6ms distribution normal loss 0.25%'  194  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-miss-100-s1  miss  'delay 40ms 6ms distribution normal loss 0.25%'  195  ""  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-body-150-s1  body  'delay 65ms 8ms distribution normal loss 0.25%'  196  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-head-150-s1  head  'delay 65ms 8ms distribution normal loss 0.25%'  197  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-miss-150-s1  miss  'delay 65ms 8ms distribution normal loss 0.25%'  198  ""  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-duel-0-s1  duel  ""  510  1510  none  90  lg
+lag-duel-jit-s1  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-duel-bad-s1  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-duel-0-s2  duel  ""  520  1520  none  90  lg
+lag-duel-jit-s2  duel  'delay 25ms 8ms distribution normal loss 0.5%'  521  1521  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-duel-bad-s2  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-duel-0-s3  duel  ""  530  1530  none  90  lg
+lag-duel-jit-s3  duel  'delay 25ms 8ms distribution normal loss 0.5%'  531  1531  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-duel-bad-s3  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  532  1532  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-duel-0-s4  duel  ""  540  1540  none  90  lg
+lag-duel-jit-s4  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  1541  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-duel-bad-s4  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  542  1542  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-duel-100-s1  duel  'delay 40ms 6ms distribution normal loss 0.25%'  551  1551  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+lag-duel-150-s1  duel  'delay 65ms 8ms distribution normal loss 0.25%'  552  1552  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+lag-wall-0-s1  duel-wall  ""  610  1610  none  90  lg
+lag-wall-jit-s1  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-wall-bad-s1  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  612  1612  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-wall-0-s2  duel-wall  ""  620  1620  none  90  lg
+lag-wall-jit-s2  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  621  1621  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-wall-bad-s2  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  622  1622  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+w-lg-block-jit  block  'delay 25ms 8ms distribution normal loss 0.5%'  104  ""  bot  90  lg
+w-sniper-head-jit  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  ""  bot  90  sniper
+w-sniper-miss-jit  miss  'delay 25ms 8ms distribution normal loss 0.5%'  106  ""  bot  90  sniper
+w-shock-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  ""  bot  90  shock
+w-shock-miss-jit  miss  'delay 25ms 8ms distribution normal loss 0.5%'  108  ""  bot  90  shock
+w-combo-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  ""  bot  90  combo
+w-shock-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  110  ""  bot  90  shock-alt
+w-mini-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  ""  bot  90  mini
+w-mini-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  112  ""  bot  90  mini-alt
+w-ar-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  113  ""  bot  90  ar
+w-ar-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  ""  bot  90  ar-alt
+w-link-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  ""  bot  90  link
+w-link-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  116  ""  bot  90  link-alt
+w-flak-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  117  ""  bot  90  flak
+w-flak-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  118  ""  bot  90  flak-alt
+w-flak-alt-feet-jit  feet  'delay 25ms 8ms distribution normal loss 0.5%'  119  ""  bot  90  flak-alt
+w-flak-alt-self-jit  self  'delay 25ms 8ms distribution normal loss 0.5%'  120  ""  bot  90  flak-alt
+w-rocket-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  ""  bot  90  rocket
+w-rocket-feet-jit  feet  'delay 25ms 8ms distribution normal loss 0.5%'  122  ""  bot  90  rocket
+w-rocket-self-jit  self  'delay 25ms 8ms distribution normal loss 0.5%'  123  ""  bot  90  rocket
+w-rocket-knock-jit  knock  'delay 25ms 8ms distribution normal loss 0.5%'  124  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  rocket
+w-rocket-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  125  ""  bot  90  rocket-alt
+w-bio-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  ""  bot  90  bio
+w-bio-alt-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  127  ""  bot  90  bio-alt
+w-shield-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  128  ""  bot  90  shield
+w-shield-self-jit  self  'delay 25ms 8ms distribution normal loss 0.5%'  129  ""  bot  90  shield
+w-trans-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  130  ""  bot  90  trans
+w-mine-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  131  ""  bot  90  mine
+w-gl-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  132  ""  bot  90  gl
+w-avril-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  133  ""  bot  90  avril
+w-redeemer-body-jit  body  'delay 25ms 8ms distribution normal loss 0.5%'  134  ""  bot  90  redeemer
+w-lg-block-bad  block  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  ""  bot  90  lg
+w-sniper-head-bad  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  ""  bot  90  sniper
+w-sniper-miss-bad  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  146  ""  bot  90  sniper
+w-shock-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  ""  bot  90  shock
+w-shock-miss-bad  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  148  ""  bot  90  shock
+w-combo-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  149  ""  bot  90  combo
+w-shock-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  150  ""  bot  90  shock-alt
+w-mini-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  ""  bot  90  mini
+w-mini-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  ""  bot  90  mini-alt
+w-ar-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  153  ""  bot  90  ar
+w-ar-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  154  ""  bot  90  ar-alt
+w-link-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  ""  bot  90  link
+w-link-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  156  ""  bot  90  link-alt
+w-flak-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  157  ""  bot  90  flak
+w-flak-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  ""  bot  90  flak-alt
+w-flak-alt-feet-bad  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  159  ""  bot  90  flak-alt
+w-flak-alt-self-bad  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  160  ""  bot  90  flak-alt
+w-rocket-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  161  ""  bot  90  rocket
+w-rocket-feet-bad  feet  'delay 30ms 15ms distribution pareto loss 1% 25%'  162  ""  bot  90  rocket
+w-rocket-self-bad  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  163  ""  bot  90  rocket
+w-rocket-knock-bad  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket
+w-rocket-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  165  ""  bot  90  rocket-alt
+w-bio-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  166  ""  bot  90  bio
+w-bio-alt-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  167  ""  bot  90  bio-alt
+w-shield-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  ""  bot  90  shield
+w-shield-self-bad  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  ""  bot  90  shield
+w-trans-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  170  ""  bot  90  trans
+w-mine-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  171  ""  bot  90  mine
+w-gl-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  172  ""  bot  90  gl
+w-avril-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  173  ""  bot  90  avril
+w-redeemer-body-bad  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  174  ""  bot  90  redeemer
+# lie-*  Client trust (lying-client stress test: fake headshot, fake hit above, fake hit beside, wallbang), Lightning Gun
+lie-head-jit  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-high-jit  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-body-jit  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  lg
+lie-wall-jit  lie-wall  'delay 25ms 8ms distribution normal loss 0.5%'  3  ""  bot  90  lg
+# lie-*-shock/sniper  the same lies with shock primary and the classic sniper (seeds 1, 2; no fake headshot with shock:
+#        the beam has no headshot damage type). Shown in the Client trust tab's Other weapons table; the trust score
+#        stays Lightning Gun only (scoring.json).
+lie-body-shock-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-high-shock-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  shock  ""  ""
+lie-body-sniper-s1  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s1  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s1  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  ""  bot  90  sniper  ""  ""
+lie-body-shock-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-high-shock-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  shock  ""  ""
+lie-body-sniper-s2  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-high-sniper-s2  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+lie-head-sniper-s2  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  2  ""  bot  90  sniper  ""  ""
+# in-*   Inbound jitter & asymmetric path test (columns 9-10: netem_in, target_in via ifb0)
+in-body-const  body  'delay 15ms'  121  ""  'delay 15ms'  90  lg  'delay 30ms'  'delay 30ms'
+in-body-sym    body  'delay 12ms 4ms distribution normal loss 0.25%'  121  ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+in-body-asym   body  'delay 15ms 4ms distribution normal loss 0.25%'  121  ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'
+in-head-sym    head  'delay 12ms 4ms distribution normal loss 0.25%'  126  ""  'delay 12ms 4ms distribution normal loss 0.25%'  90  lg  'delay 12ms 4ms distribution normal loss 0.25%'  'delay 12ms 4ms distribution normal loss 0.25%'
+in-head-asym   head  'delay 15ms 4ms distribution normal loss 0.25%'  126  ""  'delay 15ms 4ms distribution normal loss 0.25%'  90  lg  'delay 30ms 8ms distribution normal loss 0.5%'   'delay 30ms 8ms distribution normal loss 0.5%'

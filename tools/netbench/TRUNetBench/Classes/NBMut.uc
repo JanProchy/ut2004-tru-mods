@@ -8,10 +8,12 @@
 // Options (TRUNetBench.ini [<package>.NBMut] or URL ?NBAim=head?NBSeed=7?NBWeapon=rocket …):
 //   BenchWeapon  bench weapon profile (URL NBWeapon), see ApplyWeapon: lg sniper shock shock-alt combo mini mini-alt
 //             ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer
-//   Aim       body | head | miss | feet | self | block | knock | move | lie-body | lie-head | lie-wall | lift-body | lift-head | lift-miss
+//   Aim       body | head | miss | feet | self | block | knock | move | duel | duel-wall | lie-body | lie-head | lie-wall | lift-body | lift-head | lift-miss
 //             what the shooter aims at (miss: beside the body, feet: floor in front of target (splash),
 //             self: floor next to itself (own knockback), block: target holds shield (protection angle),
 //             knock: hits push target (knockback corrections), move: smoothness test next to a wall,
+//             duel: both players move on open floor and each client measures the other, duel-wall: the target does
+//             wall dodges only (both need HumanTarget and MoveSeed),
 //             lie-body: aims beside target but spoofs local target onto ray, lie-head: aims at body but spoofs
 //             local head onto ray, lie-wall: target behind solid wall, spoofs local target in front of wall),
 //             lift-body/lift-head/lift-miss: target rides the map lift and jumps on it, lift-miss aims 2-130 uu above the head)
@@ -55,6 +57,8 @@ var int NFTShots;               // of those, counted from the next fire time (Co
 var float ShooterHidden;
 var byte CurMan;                // smoothness test: maneuver the moving player runs now
 var int ManStarts;
+var int DuelFrames, ShooterStill, TargetStill;   // duel: server ticks, and those a player hardly moved on the ground
+var float DuelMin, DuelMax;     // duel: distance between the players
 var float WallD;                // smoothness test: distance from the target spot to its wall
 
 // bench weapon profile (ApplyWeapon) and aim kind (NBClient constants)
@@ -235,6 +239,8 @@ function ApplyAim()
         case "lift-body": AimKind = 16; break;
         case "lift-head": AimKind = 17; break;
         case "lift-miss": AimKind = 18; break;
+        case "duel":      AimKind = 19; break;
+        case "duel-wall": AimKind = 20; break;
         default:         AimKind = 0;
     }
     ShooterLeash = 450;
@@ -242,6 +248,12 @@ function ApplyAim()
         ShooterLeash = 600;
     if (WStyle == 5)
         ShooterLeash = 1500;
+    if (DuelTest())
+    {
+        ShooterLeash = 1000;
+        if (!bHumanTarget || MoveSeed == 0)
+            Log("NBERR "$Aim$" needs NBHumanTarget=1 and a move seed");
+    }
 }
 
 // melee: the shooter stands right in front of the target's strafe line
@@ -252,6 +264,21 @@ function PickHome()
     if (TargetSpot == None)
         return;
     ShooterHome = ShooterSpot.Location;
+    if (AimKind == 20)
+    {
+        // the shooter's node can stand beside the target's wall: give it open floor on both sides
+        Dir = Perp;
+        if (WallAt(ShooterHome, -Perp) < WallAt(ShooterHome, Perp))
+            Dir = -Perp;
+        if (WallAt(ShooterHome, Dir) < 700)
+        {
+            L = ShooterHome - Dir * 400;
+            if (FastTrace(L, ShooterHome) && FastTrace(L, TargetSpot.Location) && Trace(HL, HN, L - vect(0,0,140), L, false) != None)
+                ShooterHome = L;
+            else
+                Log("NBERR no open floor for the shooter");
+        }
+    }
     if (!bMelee)
         return;
     Dir = Normal((ShooterSpot.Location - TargetSpot.Location) * vect(1,1,0));
@@ -416,7 +443,13 @@ function string LiftState()
 
 function bool MoveTest()
 {
-    return Aim ~= "move";
+    return Aim ~= "move" || DuelTest();
+}
+
+// smoothness with both players moving (duel, duel-wall)
+function bool DuelTest()
+{
+    return AimKind == 19 || AimKind == 20;
 }
 
 // distance to a wall along Dir (world geometry only), 9999 = none within 700 uu
@@ -429,10 +462,38 @@ function float WallAt(vector L, vector Dir)
     return VSize((HL - L) * vect(1,1,0));
 }
 
-function SetManeuver(byte Man)
+function SetManeuver(byte Man, NBClient From)
 {
-    CurMan = Man;
+    local int i;
+
     ManStarts++;
+    if (!DuelTest())
+    {
+        CurMan = Man;
+        return;
+    }
+    for (i = 0; i < Clients.Length; i++)
+        if (Clients[i] != None && Clients[i] != From)
+            Clients[i].CurMan = Man + 1;
+}
+
+// duel: is the test what it claims to be? Both players moving, neither stuck, at duel distance
+function CheckDuel()
+{
+    local float D;
+
+    if (ShooterPawn == None || TargetPawn == None || ShooterPawn.Health <= 0 || TargetPawn.Health <= 0)
+        return;
+    D = VSize(TargetPawn.Location - ShooterPawn.Location);
+    if (DuelFrames == 0)
+        DuelMin = D;
+    DuelFrames++;
+    DuelMin = FMin(DuelMin, D);
+    DuelMax = FMax(DuelMax, D);
+    if (ShooterPawn.Physics == PHYS_Walking && VSize(ShooterPawn.Velocity) < 40)
+        ShooterStill++;
+    if (TargetPawn.Physics == PHYS_Walking && VSize(TargetPawn.Velocity) < 40)
+        TargetStill++;
 }
 
 function PickSpots()
@@ -485,7 +546,11 @@ function PickSpots()
                 P = Dir cross vect(0,0,1);
                 Open = FMin(OpenSpace(B.Location, P, A.Location), OpenSpace(B.Location, -P, A.Location));
                 Score = FMin(Open, Leash) * 100 - Abs(D - PreferDist);
-                if (MoveTest())
+                if (AimKind == 19)
+                    // both players need open floor around them, not only the target
+                    Score = FMin(FMin(Open, FMin(OpenSpace(A.Location, P, B.Location), OpenSpace(A.Location, -P, B.Location))), Leash) * 100
+                        + FMin(FMin(WallAt(A.Location, -Dir), WallAt(B.Location, Dir)), 700) - Abs(D - PreferDist);
+                else if (MoveTest())
                 {
                     // a wall 150-450 uu to one side for wall dodges, open floor (visible) on the other
                     W1 = WallAt(B.Location, P);
@@ -543,6 +608,8 @@ function ModifyPlayer(Pawn Other)
         C.Home = TargetSpot.Location;
         C.bMoveTest = MoveTest();
         C.AimKind = AimKind;
+        if (DuelTest())
+            C.NetUpdateFrequency = 30;
         Log("NBCFG human target pawn="$Other.Class$" seed="$Seed);
         return;
     }
@@ -682,7 +749,7 @@ function KeepShooter(float DeltaTime)
     if (ShooterPawn == None || ShooterPawn.Health <= 0 || ShooterSpot == None || AimKind == 15)
         return;
     // the translocator, own-knockback, and lie-wall tests intentionally break normal LOS
-    if (TargetPawn != None && WStyle != 5 && AimKind != 4 && AimKind != 10 && !LiftTest() && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
+    if (TargetPawn != None && WStyle != 5 && !DuelTest() && AimKind != 4 && AimKind != 10 && !LiftTest() && !FastTrace(TargetPawn.Location, ShooterPawn.Location + ShooterPawn.EyePosition()))
         ShooterHidden += DeltaTime;
     else
         ShooterHidden = 0;
@@ -1179,6 +1246,13 @@ function CheckTeleport()
     LastShooterLoc = ShooterPawn.Location;
 }
 
+function float TargetLeash()
+{
+    if (DuelTest())
+        return 1000;
+    return 650;
+}
+
 // a player-controlled target must stay on its strafe line too
 function KeepHumanTarget()
 {
@@ -1193,7 +1267,7 @@ function KeepHumanTarget()
         Log("NBLANE t="$Level.TimeSeconds$" x="$int(D.X)$" y="$int(D.Y)$" z="$int(TargetPawn.Location.Z - TargetSpot.Location.Z)
             $" speed="$int(VSize(TargetPawn.Velocity * vect(1,1,0)))$" phys="$int(TargetPawn.Physics)$" reset="$TargetResets);
     }
-    if (VSize(D) > 650 || TargetPawn.Location.Z < TargetSpot.Location.Z - 200)
+    if (VSize(D) > TargetLeash() || TargetPawn.Location.Z < TargetSpot.Location.Z - 200)
     {
         TargetResets++;
         TargetPawn.SetLocation(TargetSpot.Location);
@@ -1212,7 +1286,9 @@ function Tick(float DeltaTime)
     CheckStuckState(Now);
     DeathTest(Now);
     TrackProjectiles(DeltaTime);
-    if (MoveTest())
+    if (DuelTest())
+        CheckDuel();
+    else if (MoveTest())
         PushManeuver();
     KeepShooter(DeltaTime);
     CheckTeleport();
@@ -1229,6 +1305,8 @@ function Tick(float DeltaTime)
         Log("NBSTAT t="$Now$" tick="$(Frames * Level.TimeDilation / (Now - StatStart))$" ping="$(4 * ShooterPawn.PlayerReplicationInfo.Ping)
             $" hits="$Hits$" head="$HeadHits$" shots="$ServerShots$" man="$ManStarts$" sresets="$ShooterResets$" tresets="$TargetResets$" tping="$TargetPing()
             $" presses="$TapPresses$" stuck="$StuckShots$" stuckruns="$StuckRuns$" stuckstates="$StuckStates$" deaths="$Deaths);
+    if (DuelFrames > 0)
+        Log("NBDUEL t="$Now$" ticks="$DuelFrames$" sstill="$ShooterStill$" tstill="$TargetStill$" dmin="$int(DuelMin)$" dmax="$int(DuelMax));
     LogNetcodeInfo();
     Frames = 0;
     StatStart = Now;

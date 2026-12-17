@@ -28,6 +28,7 @@ INK = "#0c0f17"
 TONES = {"blue": BLUE, "plain": DIM, "ok": GREEN, "bad": "#ff6965", "warn": GOLD}
 FONT = ("ChakraPetch-SemiBold.ttf", "JetBrainsMono-SemiBold.ttf")
 FPS = 4
+MOTION_TESTS = {"Movement": "Observer tracking", "Duel": "Both players move", "Wall dodges": "Both players move"}
 
 
 @lru_cache(maxsize=60)
@@ -176,8 +177,8 @@ def header(d, view, now):
     text(d, 453, 59, run.get("name", "NetBench"), 34, width=315)
     sub = run.get("weapon", "Benchmark suite")
     if run:
-        sub = ("Observer tracking" if run["aim"] == "Movement" else sub) + (
-            "  /  Moving shooter" if run["moving"] else ""
+        sub = (MOTION_TESTS.get(run["aim"]) or sub) + (
+            "  /  Moving shooter" if run["moving"] and run["aim"] not in MOTION_TESTS else ""
         )
     text(d, 454, 96, sub, 20, DIM, width=320)
     text(
@@ -257,7 +258,7 @@ def other_benches(d, peers):
             text(d, x + 86, top + 34, "Active  /  awaiting test data", 20, DIM)
             continue
         text(d, x + 85, top + 21, p["name"], 23, WHITE, width=222)
-        detail = p["aim"] + "   /   " + ("Observer tracking" if p["aim"] == "Movement" else p["weapon"])
+        detail = p["aim"] + "   /   " + (MOTION_TESTS.get(p["aim"]) or p["weapon"])
         text(d, x + 86, top + 47, detail, 18, DIM, width=270)
         text(d, x + w - 20, top + 21, f"{p['index']:02} / {p['total']:02}", 17, tone, True, True, width=127)
         text(d, x + w - 20, top + 47, "STARTING" if starting else "RUNNING", 15, tone, True, True)

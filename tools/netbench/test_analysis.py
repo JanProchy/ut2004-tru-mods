@@ -31,6 +31,37 @@ class ShotTelemetryTest(unittest.TestCase):
                 analyze.main(path)
             self.assertIn("shooter moving at 1/1 shots", output.getvalue())
 
+    def duel(self, path, target=True):
+        def log(obs, own, jumps, man):
+            line = "ScriptLog: NBSMOOTH t=9 role={} frames=6000 secs=60 snaps={} snapsum={} max={} tele=0 bins=5990,0,0,0,{},0,0 man={}\n"
+            m = lambda n: ",".join(["0/0/0"] * 4 + [f"{n}/6000/{20 * n}"] + ["0/0/0"] * 3)
+            return (line.format("self", own, 20 * own, 30, own, m(own)) + line.format("obs", obs, 20 * obs, 40, obs, m(obs))
+                    + f"ScriptLog: NBANGLE t=9 frames=6000 secs=60 snaps={jumps} snapsum={jumps / 2} max=1.5 tele=0 bins=0,0,0,0,0,0,0\n"
+                    + f"ScriptLog: NBMAN t=9 wall=0 okcount=0/0,0/0,0/0,0/0,{man}/10,0/0,0/0,0/0\n")
+        (path / "client.log").write_text(log(10, 4, 20, 7))
+        if target:
+            (path / "target.log").write_text(log(30, 8, 40, 9))
+        (path / "server.log").write_text("ScriptLog: NBDUEL t=9 ticks=1000 sstill=30 tstill=10 dmin=800 dmax=2000\n")
+        return analyze.result(path)
+
+    def test_duel_pools_both_directions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.duel(Path(tmp))
+            self.assertEqual((r["smooth"]["secs"], r["smooth"]["snaps"], r["snaps_min"]), (120, 40, 20.0))
+            self.assertEqual((r["smooth"]["mean_uu"], r["smooth"]["max_uu"]), (20, 40))
+            self.assertEqual(r["smooth"]["by_maneuver"]["dodge"]["snaps"], 40)
+            self.assertEqual(r["smooth_self"]["snaps"], 12)
+            self.assertEqual(r["duel"]["view"]["snaps_min"], 30.0)
+            self.assertEqual(r["duel"]["shooter"], {"sees_min": 10.0, "own_min": 4.0, "view_min": 20.0})
+            self.assertEqual((r["duel"]["still_pct"], r["duel"]["dist_uu"]), ([3.0, 1.0], [800, 2000]))
+            self.assertEqual(r["maneuvers"]["dodge"], {"ok": 16, "count": 20})
+
+    def test_duel_with_one_client_log_has_no_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.duel(Path(tmp), target=False)
+            self.assertIsNone(r["smooth"])
+            self.assertNotIn("snaps_min", r)
+
     def test_diagnostics_alone_cannot_provide_missing_client_observations(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)

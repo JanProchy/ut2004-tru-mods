@@ -32,7 +32,7 @@ URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instanc
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
 FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock|game"),
-          ("aim", r"body|head|miss|move|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye"),
+          ("aim", r"body|head|miss|move|duel|duel-wall|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye"),
           ("netem", r"[A-Za-z0-9 .%]{0,120}"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
           ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}"),
@@ -117,6 +117,15 @@ def scenario_file(rows: list[dict], title: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def suite_map(set_name: str) -> str:
+    """The map of a standard-suite job (<suite>-<slug>...); every other set runs on the default map."""
+    import suite
+    for name in sorted(suite.suite_names(), key=len, reverse=True):
+        if set_name.startswith(name + "-"):
+            return suite.load_suite(name)["map"]
+    return suite.DEFAULT_MAP
+
+
 def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
     secs = str(int(job["secs"]))
     if job["kind"] == "set":
@@ -124,11 +133,13 @@ def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
         if not 1 <= len(parts) <= 4:
             raise ValueError("a scenario set has 1-4 parts")
         out = []
+        bench_map = suite_map(str(job["set"]))
         for k, rows in enumerate(parts, 1):
             f = tmp / f"{job['set']}-{k}.txt"
             f.write_text(scenario_file(rows, f"{job['set']} part {k}/{len(parts)}"))
             env = dict(os.environ, BENCH_INSTANCE=str(k), NB_SCENARIO=str(job["set"]), NB_SCENARIO_PART=str(k),
-                       NB_SCENARIO_PARTS=str(len(parts)), NB_SCENARIO_REV=str(job.get("rev") or ""))
+                       NB_SCENARIO_PARTS=str(len(parts)), NB_SCENARIO_REV=str(job.get("rev") or ""),
+                       NB_MAP=bench_map)
             out.append((["bash", str(HERE / "matrix.sh"), secs, str(f)], env))
         return out
     env = dict(os.environ)

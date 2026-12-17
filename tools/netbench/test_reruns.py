@@ -32,6 +32,37 @@ class Reruns(unittest.TestCase):
             path.write_text(json.dumps(dict(runs=[run])))
             self.assertIn(("stock", "lag"), suite.index(sd, root))
 
+    def test_suite_counts_only_runs_on_its_map(self):
+        row = dict(id="lag", part="lag", aim="duel", netem="", target="none", tick=90, weapon="lg", seed=1, move="2")
+        run = dict(row, state="done", label="stock-lag", mode="stock", result={}, secs=240, dir="20261217-120000")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sets" / "sample" / "status.json"
+            path.parent.mkdir(parents=True)
+            for run_map, rankin, netbench in ((None, 1, 0), ("DM-Rankin", 1, 0), ("DM-NetBench", 0, 1)):
+                path.write_text(json.dumps(dict(runs=[dict(run, map=run_map)])))
+                self.assertEqual(len(suite.index(dict(rows=[row], secs=240, map="DM-Rankin"), Path(tmp))), rankin)
+                self.assertEqual(len(suite.index(dict(rows=[row], secs=240, map="DM-NetBench"), Path(tmp))), netbench)
+
+    def test_std2_is_std1_with_duels_on_the_new_map(self):
+        one, two = suite.load_suite("std1"), suite.load_suite("std2")
+        self.assertEqual((one["map"], two["map"]), ("DM-Rankin", "DM-NetBench"))
+        self.assertEqual(len(one["rows"]), len(two["rows"]))
+        self.assertEqual([r for r in one["rows"] if r["aim"] not in suite.MOVE_AIMS],
+                         [r for r in two["rows"] if r["aim"] not in suite.MOVE_AIMS])
+        duels = [r for r in two["rows"] if r["aim"].startswith("duel")]
+        seeds = [str(r["seed"]) for r in duels] + [r["move"] for r in duels]
+        self.assertEqual(Counter(r["aim"] for r in two["rows"] if r["aim"] in suite.MOVE_AIMS),
+                         {"duel": 14, "duel-wall": 6, "move": 6})
+        self.assertEqual(len(set(seeds)), len(seeds))   # every player has its own movement
+        self.assertTrue(all(r["move"] and r["target"] != "bot" for r in duels))
+
+    def test_runner_passes_the_suite_map(self):
+        with patch.dict(os.environ, UT_ADMIN_URL="http://localhost"):
+            runner = runpy.run_path(str(HERE / "runner.py"))
+        for name, expected in (("std2-trunet-all", "DM-NetBench"), ("std1-trunet-all", "DM-Rankin"),
+                               ("std1-120-trunet", "DM-Rankin"), ("weapons", "DM-Rankin")):
+            self.assertEqual(runner["suite_map"](name), expected)
+
     def test_missing_progress_does_not_confirm_shutdown(self):
         supervisor = runpy.run_path(str(HERE / "stream/utdv/supervise.py"))
         with patch("os.path.getmtime", side_effect=FileNotFoundError):

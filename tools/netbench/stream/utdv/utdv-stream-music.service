@@ -1,0 +1,17 @@
+[Unit]
+Description=UTDV stream: UT2004 soundtrack under the game sound
+After=utdv-stream-pulse.service utdv-stream.service
+Requires=utdv-stream-pulse.service
+# the gate switches utdv-stream on and off, the music follows it
+PartOf=utdv-stream.service
+
+[Service]
+User=ut
+Environment=MUSIC_LUFS=-24
+ExecStart=/mnt/data/stream/music.sh
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=utdv-stream.service

@@ -14,7 +14,7 @@ Older feeds recover the seed from run.txt. The newest such run of each row is th
 of it has a run. A lineup entry's "since" (run dir stamp, e.g. 20261205-1200: a new version under the same key) leaves
 older runs out; until the new runs are complete the page keeps the previous complete set (part_runs).
 
-Suite header lines: "# name:" and "# secs:" (required), "# short:" (bar label), "# title:" and "# why:" (what the suite measures
+Suite header lines: "# name:" and "# secs:" (required), "# map:" (default DM-Rankin; only runs on that map count), "# short:" (bar label), "# title:" and "# why:" (what the suite measures
 beyond the standard one; shown on /netcode/), "# netcodes:" (space-separated keys; default: every lineup netcode). A key may be a
 lineup.json "variants" entry (a lineup netcode's package under other server settings, e.g. UTCompv20__fleet); a
 variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is a study:
@@ -30,6 +30,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RESULTS = Path(os.environ.get("OUT", Path.home() / "netbench-results"))
 DEFAULT = "std1"
+DEFAULT_MAP = "DM-Rankin"   # a suite without "# map:", and every status feed older than the map field
+MOVE_AIMS = ("move", "duel", "duel-wall")
 PARTS = ("lag", "weapons", "trust", "inbound")
 
 
@@ -83,7 +85,7 @@ def load_suite(name: str = DEFAULT) -> dict:
     for line in path.read_text().splitlines():
         if line.startswith("#"):
             k, _, v = line[1:].partition(":")
-            if k.strip() in ("name", "secs", "short", "title", "why", "netcodes") and v.strip():
+            if k.strip() in ("name", "secs", "short", "title", "why", "netcodes", "map") and v.strip():
                 head[k.strip()] = v.strip()
             continue
         if not line.strip():
@@ -93,7 +95,7 @@ def load_suite(name: str = DEFAULT) -> dict:
                      "tick": int(f[6]), "weapon": f[7], "netem_in": f[8], "target_in": f[9], "part": row_part(f[0])})
     if head.get("name") != name or not head.get("secs"):
         raise SystemExit(f"{path}: header needs '# name: {name}' and '# secs: N'")
-    return {"name": name, "secs": int(head["secs"]), "rows": rows, "short": head.get("short", ""), "title": head.get("title", ""), "why": head.get("why", ""),
+    return {"name": name, "secs": int(head["secs"]), "rows": rows, "short": head.get("short", ""), "map": head.get("map", DEFAULT_MAP), "title": head.get("title", ""), "why": head.get("why", ""),
             "netcodes": head.get("netcodes", "").split()}
 
 
@@ -286,7 +288,7 @@ def direct_runs(suite, dirs, ids, since=""):
                     continue
                 if not all(info.get(k) for k in ("seed", "tick", "weapon", "target", "map", "fps", "netspeed")):
                     continue
-                if (info["map"], info["fps"], info["netspeed"]) != ("DM-Rankin", "120", "25000"):
+                if (info["map"], info["fps"], info["netspeed"]) != (suite.get("map", DEFAULT_MAP), "120", "25000"):
                     continue
                 if not matches(info, rows[rid], suite["secs"], check_bench=False):
                     continue
@@ -297,7 +299,7 @@ def direct_runs(suite, dirs, ids, since=""):
                 continue
             if info["aim"].startswith("lie-") and res.get("aim_lie") != info["aim"][4:]:
                 continue
-            if info["aim"] == "move":
+            if info["aim"] in MOVE_AIMS:
                 if not (res.get("smooth") or {}).get("secs"):
                     continue
             elif not res.get("shots"):
@@ -406,7 +408,7 @@ def index(suite: dict, results: Path = RESULTS) -> dict:
                 except (KeyError, OSError, TypeError, ValueError):
                     continue
                 r = {**r, "seed": seed}
-            if rid and matches(r, by_id[rid], suite["secs"]):
+            if rid and (r.get("map") or DEFAULT_MAP) == suite.get("map", DEFAULT_MAP) and matches(r, by_id[rid], suite["secs"]):
                 out.setdefault((run_key(r), rid), []).append({**r, "scenario_id": rid, "set_id": st.get("set_id"), "_when": Path(r.get("dir") or "").name[:15]})
     _scan_direct(suite, results, out, set_ids)
     for runs in out.values():
@@ -571,7 +573,7 @@ def main(argv: list[str]) -> int:
         p = Path(opt["--out"]) / f"{suite['name']}-{n['slug']}-{k}.txt"
         p.write_text(scenario_file(part, f"{suite['name']} {n['name']} ({opt['--only']}) part {k}/{len(parts)}"))
         print(p)
-    print(f"run: for k in 1..{len(parts)}: BENCH_INSTANCE=k bash matrix.sh {suite['secs']} <part k>  (all at the same time)",
+    print(f"run: for k in 1..{len(parts)}: BENCH_INSTANCE=k NB_MAP={suite['map']} bash matrix.sh {suite['secs']} <part k>  (all at the same time)",
           file=sys.stderr)
     return 0
 

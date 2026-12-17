@@ -15,7 +15,7 @@ from lag_metrics import valid_movement
 
 def verify_observations(row, res):
     aim, weapon = row["aim"], row["weapon"]
-    if aim == "move":
+    if aim in suite.MOVE_AIMS:
         if not valid_movement(res):
             raise ValueError("need a snap count and at least 60 seconds of movement")
         return
