@@ -5,10 +5,10 @@
 set -u
 FEED=${FEED:-http://192.168.0.117:8790}
 HERE=$(cd -- "$(dirname -- "$0")" && pwd)
-GRAPHICS=(python3 -I "$HERE/overlay.py" --feed "$FEED")
-# One transparent plane at 4 Hz over a 30 fps X11 capture. Wall clock timestamps
-# prevent a delayed graphics frame from accumulating drift relative to PulseAudio.
-PLANE=(-use_wallclock_as_timestamps 1 -f rawvideo -pixel_format rgba -video_size 1920x1080 -framerate 4 -i pipe:0)
+GRAPHICS=(python3 -I "$HERE/overlay.py" --stream --feed "$FEED")
+# FFmpeg 7 blocks X11 capture waiting for a slow secondary input. Feed cached
+# graphics at video rate and let the capture clock pace the pipe.
+PLANE=(-f rawvideo -pixel_format rgba -video_size 1920x1080 -framerate 30 -i pipe:0)
 if [[ -n ${PREVIEW:-} ]]; then
   # The preview branch never reads the key or connects to an ingest endpoint.
   INPUT=(-f x11grab -draw_mouse 0 -video_size 1920x1080 -i :1)
@@ -51,7 +51,7 @@ rm -f "$PROG"
 WATCH=$!
 trap 'kill $WATCH 2>/dev/null' EXIT
 "${GRAPHICS[@]}" | nice -n 5 ffmpeg -progress "$PROG" -stats_period 5 -hide_banner -loglevel warning -nostdin \
-  -thread_queue_size 64 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1920x1080 -i :1 \
+  -thread_queue_size 64 -probesize 32 -f x11grab -draw_mouse 0 -framerate 30 -video_size 1920x1080 -i :1 \
   -thread_queue_size 1024 -f pulse -server unix:/mnt/data/stream/run/pulse.sock -i stream.monitor \
   "${PLANE[@]}" -filter_complex '[0:v][2:v]overlay=shortest=1:format=yuv420[out]' -map '[out]' -map 1:a -r 30 -c:v h264_nvenc -preset p4 -tune ll -rc cbr -b:v 4500k -maxrate 4500k -bufsize 9000k -g 60 -pix_fmt yuv420p \
   -c:a aac -b:a 64k -shortest -f flv "rtmps://live.twitch.tv:443/app/$KEY"

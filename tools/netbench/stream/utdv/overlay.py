@@ -482,6 +482,9 @@ class Feed:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--stream", action="store_true", help="Repeat graphics at the capture rate, paced by FFmpeg"
+    )
     parser.add_argument("--feed", default=os.environ.get("FEED", "http://192.168.0.117:8790"))
     parser.add_argument(
         "--snapshot", type=Path, help="Render a saved public JSON snapshot instead of polling"
@@ -497,8 +500,12 @@ def main():
                 break
             time.sleep(0.05)
     next_frame = time.monotonic()
+    raw = None
     while True:
         now = time.monotonic()
+        if opts.stream and raw is not None and now < next_frame:
+            sys.stdout.buffer.write(raw)
+            continue
         try:
             frame = render(frozen or source.view(now), now)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
@@ -508,10 +515,12 @@ def main():
         if opts.png:
             frame.save(opts.png)
             return
-        sys.stdout.buffer.write(frame.tobytes())
+        raw = frame.tobytes()
+        sys.stdout.buffer.write(raw)
         sys.stdout.buffer.flush()
         next_frame = max(next_frame + 1 / FPS, time.monotonic())
-        time.sleep(max(0, next_frame - time.monotonic()))
+        if not opts.stream:
+            time.sleep(max(0, next_frame - time.monotonic()))
 
 
 if __name__ == "__main__":

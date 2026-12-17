@@ -86,8 +86,12 @@ def client_dir():
     return os.path.expanduser(f"~/ut2004-client-b{CUR}/System")
 
 
-def server_log(i):
-    return f"/opt/ut2004-bench{suf(i)}/System/bench.log"
+def server_command(i):
+    # The file buffers several seconds (sometimes a minute) of shots. The
+    # service writes each event immediately to stdout, without ScriptLog:.
+    if i not in INSTANCES:
+        raise ValueError("Invalid bench")
+    return f"sudo -n journalctl -u ut2004-bench{suf(i)} -n 0 -f -o cat --no-pager"
 
 
 def results_dirs():
@@ -167,7 +171,7 @@ def follow_server():
             sample_instance = inst
             measurements.clear()
         cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", a.host,
-               f"sudo tail -n 0 -F {server_log(inst)} 2>/dev/null"]
+               server_command(inst)]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace") as pr:
             def stop_on_switch():
                 while pr.poll() is None:
@@ -178,8 +182,8 @@ def follow_server():
             threading.Thread(target=stop_on_switch, daemon=True).start()
             for line in pr.stdout:
                 line = line.rstrip("\r\n")
-                server_tail.append(line)
-                if line and broadcast.EVENT.match(line):
+                if broadcast.EVENT.match(line):
+                    server_tail.append(line)
                     with sample_lock:
                         measurements.append((time.time(), line))
         time.sleep(2)

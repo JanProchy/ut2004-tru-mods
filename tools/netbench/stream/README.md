@@ -43,7 +43,8 @@ A spectator client on UTDV (CT 111) joins the selected bench instance, films the
 ## Broadcast graphics
 
 The renderer draws a transparent 1920×1080 plane four times per second. FFmpeg composites it over
-the 30 fps game capture. The top strip shows the current test, network profile, run index and timer.
+the 30 fps game capture. The pipe repeats cached graphics at video rate so waiting for a new
+overlay cannot stall X11 capture. The top strip shows the current test, network profile, run index and timer.
 The timer uses the client's log creation time where available, otherwise the runner's start time
 (which includes setup). The lower panels show the five latest events per side and the next three tests.
 The two logs use **independent game clocks**. The client writes in batches, so rows need not line up.
@@ -59,7 +60,9 @@ shows OFFLINE over the game. Between runs it shows the schedule and latest resul
 1. On the runner, install `runner/broadcast.py` as `~/broadcast.py` alongside
    `runner/feed.py` installed as `~/netbench-stream-feed.py` (Python 3.11+). Restart the user unit
    `netbench-stream-feed` and check `/overlay.json` on port 8790. Keep this service on the private LAN.
-   The renderer reads only the filtered snapshot. Legacy text endpoints can contain raw logs.
+   The renderer reads only the filtered snapshot. Legacy text endpoints can contain raw logs. The runner needs access to
+   the bench systemd journal over SSH via `sudo -n journalctl`. The server log file buffers events too long
+   for live alerts.
 2. On UTDV install `python3-pil` (tested with Pillow 11.1). Copy `utdv/overlay.py`, the complete
    `utdv/assets/` directory and executable `utdv/stream.sh` into `/mnt/data/stream/`, preserving the
    directory structure. Keep both machines' clocks synchronized. The renderer discards snapshots more than

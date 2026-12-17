@@ -29,6 +29,14 @@ def view(server=(), client=(), data=DATA, elapsed=115, up=True):
 
 
 class Telemetry(unittest.TestCase):
+    def test_journal_follows_only_selected_service_without_replay(self):
+        self.assertIn(" -u ut2004-bench -n 0 -f ", feed.server_command(1))
+        self.assertIn(" -u ut2004-bench3 -n 0 -f ", feed.server_command(3))
+        with self.assertRaises(ValueError):
+            feed.server_command("2 --all")
+        v = view([(114, UNREG.removeprefix("ScriptLog: "))])
+        self.assertEqual(v["alert"]["row"][1], "UNREG")
+
     def test_confirmed_issue_outlasts_rows_and_takes_priority(self):
         refire = UNREG.replace("new=1", "new=0")
         events = [(110, UNREG)] + [(111, refire)] * 8
