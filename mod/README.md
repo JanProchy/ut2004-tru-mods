@@ -23,6 +23,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
 | `patches/wsutcomp/0007-own-footsteps-off-by-default.patch` | `bPlayOwnFootsteps` defaults to off (stock UnrealPawn has it on: an extra own footstep every 0.35 s with weapon bob off). The F5 → Misc checkbox now saves it in the section of the pawn class you play as (`[TRUUTComp_vN.UTComp_xPawn]`, TAM `[TRUTAM_vN.Misc_Pawn]` in `User.ini`), through the live pawn like stock's weapon bob option; before, it was lost on the next map and never reached TAM. Also changes TAM: players who never saved it there get it off |
 | `patches/wsutcomp/0008-first-person-after-joining-from-spectator.patch` | A spectator who watched in 3rd person and then joined the match stayed in 3rd person on servers without `bAllowBehindView` (Duel, TDM). The server now sends the client back to 1st person on every on-foot possession where 3rd person isn't allowed (admins and vehicles excepted) |
+| `patches/wsutcomp/0009-keep-knockback-taken-in-own-move.patch` | TRUnet v15: a player who runs into a projectile in the own move keeps the knockback. The engine sets the velocity from the distance walked after such a move, so about half of the rocket hits on a player running towards the shot pushed nobody, with every netcode (NetBench `kb.other_srv_lost_pct`) |
 
 ## Rules
 
@@ -39,7 +40,7 @@ bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 
 Each release uses a new package name so clients can cache it alongside older builds. The package number and TRUnet version advance independently.
 
-Currently live: **`TRUTAM_v18` + `TRUUTComp_v18`** (V34 + TRUnet v14) on TAM (+ `TRUiTAM_v15`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v18`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v19`.
+Currently live: **`TRUTAM_v18` + `TRUUTComp_v18`** (V34 + TRUnet v14) on TAM (+ `TRUiTAM_v15`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v18`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v19` (TRUnet v15: patch 0009, also 0007 and 0008), built and measured on the bench on 2026-12-17, not deployed yet.
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 

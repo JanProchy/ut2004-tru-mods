@@ -1,0 +1,98 @@
+diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
+index 625b9c9..783799a 100644
+--- a/Classes/BS_xPlayer.uc
++++ b/Classes/BS_xPlayer.uc
+@@ -5886,6 +5886,19 @@ function ServerDrive(float InForward, float InStrafe, float aUp, bool InJump, in
+     ProcessDrive(InForward, InStrafe, aUp, InJump);
+ }
+ 
++// The server moves a player inside ServerMove. See UTComp_xPawn.EndOwnMove.
++function BeginOwnMove()
++{
++    if ( UTComp_xPawn(Pawn) != None )
++        UTComp_xPawn(Pawn).BeginOwnMove();
++}
++
++function EndOwnMove()
++{
++    if ( UTComp_xPawn(Pawn) != None )
++        UTComp_xPawn(Pawn).EndOwnMove();
++}
++
+ /* ServerMove()
+ - replicated function sent by client to server - contains client movement and firing info.
+ */
+@@ -5966,7 +5979,9 @@ function ServerMove
+             }
+             //log("Recovered move from "$OldTimeStamp$" acceleration "$Accel$" from "$OldAccel);
+             OldTimeStamp = FMin(OldTimeStamp, CurrentTimeStamp + MaxResponseTime);
++            BeginOwnMove();
+             MoveAutonomous(OldTimeStamp - CurrentTimeStamp, OldbRun, (bDuck == 1), NewbPressedJump, OldbDoubleJump, OldDoubleClickMove, Accel, rot(0,0,0));
++            EndOwnMove();
+ 			CurrentTimeStamp = OldTimeStamp;
+         }
+     }
+@@ -6038,7 +6053,11 @@ function ServerMove
+ 
+     // Perform actual movement
+     if ( (Level.Pauser == None) && (DeltaTime > 0) )
++    {
++        BeginOwnMove();
+         MoveAutonomous(DeltaTime, NewbRun, NewbDuck, NewbPressedJump, NewbDoubleJump, DoubleClickMove, Accel, DeltaRot);
++        EndOwnMove();
++    }
+ 
+     if (RepInfo==None)
+         foreach DynamicActors(Class'UTComp_ServerReplicationInfo', RepInfo)
+diff --git a/Classes/UTComp_xPawn.uc b/Classes/UTComp_xPawn.uc
+index f5c1662..8bd5989 100644
+--- a/Classes/UTComp_xPawn.uc
++++ b/Classes/UTComp_xPawn.uc
+@@ -12,6 +12,10 @@ var PlayerController LocalPC;
+ var PlayerController Pc;
+ var bool bWeaponsLocked;
+ 
++// server: pushes taken while this pawn's own move runs, see EndOwnMove
++var bool bInOwnMove;
++var vector OwnMovePush, OwnMoveOldVelocity;
++
+ 
+ var UTComp_ServerReplicationInfo RepInfo;
+ var color BrightSkinColors[8];
+@@ -1357,6 +1361,36 @@ function bool IsHeadshotDamageType(class<DamageType> damageType)
+     return DamageType == class'DamTypeSniperHeadShot' || DamageType == class'DamTypeClassicHeadShot';
+ }
+ 
++function BeginOwnMove()
++{
++    bInOwnMove = true;
++    OwnMovePush = vect(0,0,0);
++}
++
++function AddVelocity(vector NewVelocity)
++{
++    local vector PrevVelocity;
++
++    PrevVelocity = Velocity;
++    super.AddVelocity(NewVelocity);
++    if (!bInOwnMove)
++        return;
++    if (OwnMovePush == vect(0,0,0))
++        OwnMoveOldVelocity = PrevVelocity;
++    OwnMovePush += Velocity - PrevVelocity;
++}
++
++// A player who walks into a projectile is hit inside the own move. The engine then sets the
++// velocity from the distance walked, and the knockback is gone. Give it back after the move.
++function EndOwnMove()
++{
++    bInOwnMove = false;
++    if (OwnMovePush == vect(0,0,0) || Health <= 0 || Physics != PHYS_Falling)
++        return;
++    if (((Velocity - OwnMoveOldVelocity) Dot OwnMovePush) < 0.5 * (OwnMovePush Dot OwnMovePush))
++        Velocity += OwnMovePush;
++}
++
+ simulated function TakeDamage( int Damage, Pawn InstigatedBy, Vector Hitlocation, Vector Momentum, class<DamageType> damageType)
+ {
+     if (IsHeadshotDamageType(damageType) && BS_xPlayer(Controller) != None)

@@ -37,6 +37,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t57": "TRUnet v11 (old)", "TRUUTComp_v16": "TRUnet v12 (old)",
            "TRUUTComp_v17": "TRUnet v13",   # v12 + stuck-fire logging; review runs only
            "TRUUTComp_v18": "TRUnet v14",   # v13 + Lightning Gun stuck-fire guards (client fire guards, server stop guard)
+           "TRUUTComp_v19": "TRUnet v15",   # v14 + knockback taken inside the player's own move is kept (wsutcomp patch 0009)
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)

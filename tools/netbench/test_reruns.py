@@ -56,6 +56,19 @@ class Reruns(unittest.TestCase):
         self.assertEqual(len(set(seeds)), len(seeds))   # every player has its own movement
         self.assertTrue(all(r["move"] and r["target"] != "bot" for r in duels))
 
+    def test_interleaved_retest_keeps_rows_together_and_resumes(self):
+        sd = suite.load_suite("std2")
+        lineup = suite.suite_lineup(sd, suite.load_lineup())
+        blocks = suite.interleave(sd, lineup, {})
+        labels = [r["label"] for b in blocks for p in b for r in p]
+        self.assertEqual(len(set(labels)), len(sd["rows"]) * len(lineup))
+        first = {r["id"] for r in sd["rows"][:10]}
+        self.assertTrue(all(any(r["label"].endswith("-" + i) for i in first) for p in blocks[0] for r in p))
+        where = {k for b in blocks for k, p in enumerate(b) for r in p if r["label"].startswith("stock-")}
+        self.assertEqual(where, {0, 1, 2, 3})
+        done = {(lineup[0]["key"], r["id"]): [{"_when": "20261217-180000"}] for r in sd["rows"]}
+        self.assertEqual(sum(len(p) for b in suite.interleave(sd, lineup, done) for p in b), len(labels) - len(sd["rows"]))
+
     def test_runner_passes_the_suite_map(self):
         with patch.dict(os.environ, UT_ADMIN_URL="http://localhost"):
             runner = runpy.run_path(str(HERE / "runner.py"))

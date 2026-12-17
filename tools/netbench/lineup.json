@@ -311,8 +311,22 @@
       ]
     }
   ],
-  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage.",
+  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage.",
   "variants": [
+    {
+      "key": "TRUUTComp_v19",
+      "base": "TRUUTComp_v18",
+      "package": "TRUUTComp_v19",
+      "mode": "newnet",
+      "slug": "trunet19",
+      "name": "TRUnet v15",
+      "short": "TRUnet v15",
+      "principle": "Server rewind + tolerance",
+      "color": "#ef4444",
+      "author": "morte^",
+      "version": "v15 (TRUUTComp_v19, on WSUTComp V34)",
+      "source": "https://github.com/JanProchy/ut2004-tru-mods"
+    },
     {
       "key": "UTCompv20__fleet",
       "base": "UTCompv20__nn",

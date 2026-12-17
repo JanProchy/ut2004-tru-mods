@@ -1,6 +1,6 @@
 # Re-testing on DM-NetBench: complete data and live data
 
-Status: proposal, 16 December 2026. Nothing here runs until the TUS original-package suite is published and the pilot below passes.
+Status: approved by Morte on 17 December 2026, after the check of every std2 test type (bench t36). TRUnet runs as `TRUUTComp_v19` (v15), listed under `variants` in `lineup.json` until std2 replaces std1.
 
 ## Why re-test
 
@@ -39,7 +39,7 @@ Today ut-admin queues one netcode's whole suite after another, so a half-finishe
 
 At any moment all netcodes then have the same rows, apart from at most one row in flight. That is what makes the live comparison meaningful.
 
-Implementation: `suite.py files --interleave` writes four part files with rows in that order. Inside each block of netcodes the instance assignment rotates, so no netcode always runs on the same machine.
+Implementation: `suite.py files all --suite std2` writes the rows in that order, in blocks of 10 rows with four part files each. The instance moves on by one with every row, so no netcode always runs on the same machine. `retest.sh std2` runs the blocks one after another from a frozen copy of the bench; started again, it continues where it stopped.
 
 Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench time. Coarse live comparisons become possible after about a quarter of it.
 

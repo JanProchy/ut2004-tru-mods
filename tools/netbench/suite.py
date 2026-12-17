@@ -6,6 +6,10 @@
   suite.py studies [--results DIR]                           studies: coverage of every suite except std1
   suite.py files NETCODE [--only all|lag|weapons|missing] [--suite NAME] [--out DIR]
                                                              scenario files for matrix.sh (4 parts, run them at the same time)
+  suite.py files all [--block ROWS] [--suite NAME] [--out DIR]
+                                                             every netcode, row by row: all netcodes run a row before the next one
+                                                             starts, in blocks of 10 rows (4 parts each). Finished runs are left out,
+                                                             so the same command resumes a stopped re-test
 
 NETCODE = lineup key or slug. Runs come from <results>/sets/*/status.json (default ~/netbench-results). A run counts for
 a row when it is done with a result, its label ends with -<row id>, its netcode is the lineup key (package as status.py
@@ -492,6 +496,23 @@ def split(rows: list, parts: int = 4) -> list[list]:
     return [p for p in (rows[k::parts] for k in range(parts)) if p]
 
 
+def interleave(suite: dict, lineup: list[dict], idx: dict, block: int = 10, parts: int = 4) -> list[list[list[dict]]]:
+    """Blocks of matrix.sh parts with every missing run, row by row over all netcodes, so a half-finished re-test has
+    the same rows for everyone. The instance moves on by one with every row: no netcode always runs on the same one."""
+    out = []
+    ids = [r["id"] for r in suite["rows"]]
+    by_run = {(n["key"], rid): s for n in lineup for rid, s in zip(ids, scenario_rows(suite, n))}
+    for start in range(0, len(ids), block):
+        part = [[] for _ in range(parts)]
+        for i, rid in enumerate(ids[start:start + block], start):
+            for k, n in enumerate(lineup):
+                if not pick(idx, n, rid):
+                    part[(i + k) % parts].append(by_run[n["key"], rid])
+        if any(part):
+            out.append(part)
+    return out
+
+
 def scenario_file(rows: list[dict], title: str) -> str:
     q = lambda v: shlex.quote(str(v)) if str(v) else '""'  # noqa: E731
     cols = ("label", "mode", "aim", "netem", "seed", "package", "move", "target", "tick", "weapon", "netem_in", "target_in")
@@ -529,7 +550,7 @@ def sync_coverage(results: Path = RESULTS) -> int:
 
 
 def main(argv: list[str]) -> int:
-    opt, args, it = {"--suite": DEFAULT, "--only": "all", "--results": str(RESULTS), "--out": "."}, [], iter(argv[1:])
+    opt, args, it = {"--suite": DEFAULT, "--only": "all", "--results": str(RESULTS), "--out": ".", "--block": "10"}, [], iter(argv[1:])
     for a in it:
         if a in opt:
             opt[a] = next(it)
@@ -562,6 +583,14 @@ def main(argv: list[str]) -> int:
             cells = [f"{p} {c[p]['done']:>3}/{c[p]['total']:<3}" + (f" ({c[p]['first'][:8]}–{c[p]['last'][:8]})" if c[p]['last'] else "")
                      for p in PARTS]
             print(f"  {n['name']:<22} {'   '.join(cells)}")
+        return 0
+    if args[1] == "all":
+        blocks = interleave(suite, lineup, idx, int(opt["--block"]))
+        for b, parts in enumerate(blocks, 1):
+            for k, part in enumerate(parts, 1):
+                p = Path(opt["--out"]) / f"{suite['name']}-all-{b:02d}-{k}.txt"
+                p.write_text(scenario_file(part, f"{suite['name']} all netcodes, block {b}/{len(blocks)} part {k}/{len(parts)}"))
+        print(f"{len(blocks)} blocks, {sum(len(p) for b in blocks for p in b)} runs")
         return 0
     n = netcode(lineup, args[1])
     rows = scenario_rows(suite, n, opt["--only"], idx)
