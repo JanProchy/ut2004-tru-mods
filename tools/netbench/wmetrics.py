@@ -210,8 +210,30 @@ def align(c, s):
 
 CLIENT_TAGS = ("NBSHOT", "NBCCFG", "NBPROJ", "NBPEND", "NBACK", "NBKB", "NBKBT", "NBKSMOOTH", "NBCW", "NBDET", "NBCOMBO",
                "NBCOMBOV", "NBTELE", "NBCSTAT")
-SERVER_TAGS = ("NBCFG", "NBSSHOT", "NBDMG", "NBPROJ", "NBPEND", "NBSTELE", "NBSTAT", "NBHIT", "NBMOVE")
+SERVER_TAGS = ("NBCFG", "NBSSHOT", "NBDMG", "NBPROJ", "NBPEND", "NBSTELE", "NBSTAT", "NBHIT", "NBMOVE", "NBPUSH")
 TARGET_TAGS = ("NBKNOCK", "NBKBT", "NBKSMOOTH", "NBCSTAT")
+
+
+def server_pushes(rows):
+    """Push number -> did the server's own copy of the target take it. A target that runs into the projectile
+    in its own move loses the push in the engine, with every netcode; its client has nothing to see then."""
+    out = {}
+    for x in rows:
+        try:
+            pre, push, after = int(x["pre"]), int(x["push"]), int(x["v0"].split("/")[0])
+        except (KeyError, ValueError):
+            continue
+        if push > 0:
+            out[x["n"]] = after - pre > 0.5 * push
+    return out
+
+
+def push_unseen(x):
+    """The bench looks for half of the push in one frame. A target that turned around at the same moment shows a
+    little less, so a third counts as seen (a lost push stays below a quarter)."""
+    if f(x.get("ms"), 0) >= 0:
+        return False
+    return "best" not in x or f(x["best"]) < 0.7 * f(x["need"])
 
 
 def has_weapon_logs(d):
@@ -756,7 +778,12 @@ def extend(d, base):
         put("kb.other_pre_ms", m_quant([f(x["ago_ms"]) for x in pre], 0.5, "ms"))
         kt = [x for x in tgt["NBKBT"]]
         put("kb.other_after_ms", m_quant([f(x["ms"]) for x in kt if f(x.get("ms"), -1) >= 0], 0.5, "ms"))
-        put("kb.other_none_pct", m_rate(sum(1 for x in kt if f(x.get("ms"), 0) < 0), len(kn)))
+        pushes = server_pushes(srv["NBPUSH"])
+        if pushes and any("sn" in x for x in kn):   # t36
+            put("kb.other_srv_lost_pct", m_rate(sum(1 for kept in pushes.values() if not kept), len(pushes)))
+            kn = [x for x in kn if pushes.get(x.get("sn"))]
+            kt = [x for x in kt if pushes.get(x.get("sn"))]
+        put("kb.other_none_pct", m_rate(sum(1 for x in kt if push_unseen(x)), len(kn)))
     for who, logs in (("self", tgt if tgt["NBKSMOOTH"] else cli), ("view", cli)):
         rows = [x for x in logs["NBKSMOOTH"] if x.get("role") == ("kb" if who == "self" else "kbobs")]
         if rows:

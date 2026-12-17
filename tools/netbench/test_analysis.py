@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze
 import replay
+import wmetrics
 
 
 class ShotTelemetryTest(unittest.TestCase):
@@ -122,6 +123,24 @@ class HitAttributionTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(analyze.cli(self.path), 0)
         self.assertEqual(json.loads((self.path / "result.json").read_text())["hits"], 1)
+
+    def test_the_new_maps_build_has_the_lg_attribution_check(self):
+        (self.path / "run.txt").write_text("mode=newnet aim=body map=DM-NetBench pb=TRUNetBench_t36 weapon=lg\n")
+        (self.path / "server.log").write_text("ScriptLog: NBHIT type=DamTypeSniperShot head=0\n" * 2)
+        with self.assertRaisesRegex(ValueError, "exceed"):
+            analyze.result(self.path)
+
+    def test_a_run_that_stops_shooting_is_invalid(self):
+        (self.path / "run.txt").write_text("mode=newnet aim=body map=DM-NetBench pb=TRUNetBench_t36 weapon=trans\n")
+        (self.path / "server.log").write_text("")
+        for end, valid in ((35, True), (140, False)):
+            (self.path / "client.log").write_text(
+                f"ScriptLog: NBSHOT t=10.0 n=1 body=1\nScriptLog: NBSHOT t=12.5 n=2 body=1\nScriptLog: NBCSTAT t={end}.0 fps=250\n")
+            if valid:
+                self.assertEqual(analyze.result(self.path)["shots"], 2)
+            else:
+                with self.assertRaisesRegex(analyze.InvalidObservation, "no shot for"):
+                    analyze.result(self.path)
 
     def test_calibration_builds_share_the_lg_attribution_check(self):
         for version in range(1, 8):
@@ -240,6 +259,19 @@ class TusRoundTest(unittest.TestCase):
     def test_runs_without_the_probe_are_unchanged(self):
         self.write_server("NBHIT type=DamTypeSniperShot head=0")
         self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
+
+
+class ServerPushTest(unittest.TestCase):
+    def test_a_push_the_engine_dropped_is_told_from_one_the_server_kept(self):
+        rows = [{"n": "1", "pre": "-325", "push": "495", "v0": "-325/2"}, {"n": "2", "pre": "-18", "push": "492", "v0": "468/2"},
+                {"n": "3", "pre": "-18", "push": "492"}]  # cut off
+        self.assertEqual(wmetrics.server_pushes(rows), {"1": False, "2": True})
+
+    def test_a_push_seen_by_a_turning_target_is_not_missing(self):
+        self.assertTrue(wmetrics.push_unseen({"ms": "-1", "best": "115", "need": "245"}))
+        self.assertTrue(wmetrics.push_unseen({"ms": "-1"}))
+        self.assertFalse(wmetrics.push_unseen({"ms": "-1", "best": "206", "need": "246"}))
+        self.assertFalse(wmetrics.push_unseen({"ms": "19"}))
 
 
 class ReplayTest(unittest.TestCase):

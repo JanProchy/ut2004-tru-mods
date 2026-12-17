@@ -84,6 +84,7 @@ META = {
     "kb.other_pre_ms": ("Push lead", None, "how much earlier than the notice"),
     "kb.other_after_ms": ("Push after notice", "low", "pushes applied only after the notice: delay"),
     "kb.other_none_pct": ("Pushes never seen", "low", "pushes the target never saw"),
+    "kb.other_srv_lost_pct": ("Pushes the engine dropped", None, "pushes lost on the server because the target ran into the projectile"),
     "kb.view_snaps_min": ("Target snaps in view", "low", "snaps of the target in the shooter's view after a hit"),
     "kb.view_snap_uu": ("Target snap size", "low", "median size of those snaps"),
     "block.edge_deg": ("Block edge", None, "angle from the shield axis where half of the shots get through (stock ≈ 68°)"),

@@ -100,6 +100,13 @@ var array<SProj> Projs;
 var int ProjIds;
 var float LastTDmgT;
 var int LastTDmg;
+// knock test: the target's server speed along the push, at the next ticks and 50, 200 and 500 ms after it
+var float PushT;
+var vector PushDir;
+var vector LastTargetLoc; // the target at the end of the last bench tick, with the stamp of its last move
+var float LastTargetStamp, LastTickT;
+var int PushN, PushStage;
+var string PushLog;
 var float NextGive;
 var vector LastShooterLoc;
 var Pawn LastShooterPawn;
@@ -162,6 +169,17 @@ function ReadOptions()
     }
 }
 
+// weapons whose shots fly long or on an arc: a target that dodges and turns twice a second was hit by 2-10 % of them, too
+// few for a rate. Long straight strafes, no dodges or jumps: the lead is right for most shots.
+function SlowTarget()
+{
+    DodgeChance = 0;
+    JumpChance = 0;
+    MinSeg = 2.5;
+    MaxSeg = 4.0;
+    Leash = 900;
+}
+
 function SetDist(float Lo, float Hi, float Pref)
 {
     MinDist = Lo;
@@ -190,7 +208,7 @@ function ApplyWeapon()
         case "mini":       WClassName = "XWeapons.Minigun"; WStyle = 1; SetDist(500, 1300, 900); break;
         case "mini-alt":   WClassName = "XWeapons.Minigun"; WMode = 1; WStyle = 1; SetDist(500, 1300, 900); break;
         case "ar":         WClassName = "XWeapons.AssaultRifle"; WStyle = 1; SetDist(500, 1300, 900); break;
-        case "ar-alt":     WClassName = "XWeapons.AssaultRifle"; WMode = 1; WStyle = 2; WHold = 0.25; SetDist(600, 1400, 900); break;
+        case "ar-alt":     WClassName = "XWeapons.AssaultRifle"; WMode = 1; WStyle = 2; WHold = 1.05; SlowTarget(); SetDist(400, 1000, 700); break;   // held to full speed: a flat arc
         case "link":       WClassName = "XWeapons.LinkGun"; WStyle = 1; SetDist(500, 1300, 900); break;
         case "link-alt":   WClassName = "XWeapons.LinkGun"; WMode = 1; WStyle = 1; SetDist(400, 1000, 700); break;
         case "flak":       WClassName = "XWeapons.FlakCannon"; SetDist(400, 1100, 700); break;
@@ -198,14 +216,14 @@ function ApplyWeapon()
         case "rocket":     WClassName = "XWeapons.RocketLauncher"; SetDist(600, 1600, 1000); break;
         case "rocket-alt": WClassName = "XWeapons.RocketLauncher"; WMode = 1; WStyle = 2; WHold = 1.0; SetDist(600, 1600, 1000); break;
         case "bio":        WClassName = "XWeapons.BioRifle"; SetDist(500, 1300, 800); break;
-        case "bio-alt":    WClassName = "XWeapons.BioRifle"; WMode = 1; WStyle = 2; WHold = 1.0; SetDist(500, 1300, 800); break;
+        case "bio-alt":    WClassName = "XWeapons.BioRifle"; WMode = 1; WStyle = 2; WHold = 1.0; SlowTarget(); SetDist(500, 1300, 800); break;
         case "shield":     WClassName = "XWeapons.ShieldGun"; WStyle = 2; WHold = 0.6; bMelee = true;
                            Leash = 60; DodgeChance = 0; JumpChance = 0; SetDist(400, 1600, 900); break;
         case "trans":      WClassName = "XWeapons.TransLauncher"; WStyle = 5; SetDist(600, 1600, 1000); break;
         case "mine":       WClassName = "Onslaught.ONSMineLayer"; SetDist(400, 1100, 700); break;
-        case "gl":         WClassName = "Onslaught.ONSGrenadeLauncher"; WStyle = 3; SetDist(500, 1300, 800); break;
-        case "avril":      WClassName = "Onslaught.ONSAVRiL"; SetDist(600, 1600, 1000); break;
-        case "redeemer":   WClassName = "XWeapons.Redeemer"; SetDist(1200, 3500, 1600); break;
+        case "gl":         WClassName = "Onslaught.ONSGrenadeLauncher"; WStyle = 3; SlowTarget(); SetDist(500, 1300, 800); break;
+        case "avril":      WClassName = "Onslaught.ONSAVRiL"; SlowTarget(); SetDist(600, 1600, 1000); break;
+        case "redeemer":   WClassName = "XWeapons.Redeemer"; SlowTarget(); SetDist(1200, 3500, 1600); break;
         default:
             Log("NBERR unknown weapon "$BenchWeapon$", using lg");
             BenchWeapon = "lg";
@@ -225,7 +243,7 @@ function ApplyAim()
         case "miss":     AimKind = 2; break;
         case "feet":     AimKind = 3; break;
         case "self":     AimKind = 4; break;
-        case "block":    AimKind = 5; break;
+        case "block":    AimKind = 5; DodgeChance = 0; break;   // it dodges along its swept view, off its line
         case "knock":    AimKind = 6; break;
         case "move":     AimKind = 7; break;
         case "lie-body": AimKind = 8; break;
@@ -615,6 +633,8 @@ function ModifyPlayer(Pawn Other)
     }
 
     ShooterPawn = Other;
+    if (bHumanTarget)
+        Log("NBCFG teams shooter="$Other.GetTeamNum()$" target="$TeamOf(TargetPawn));
     if (AimKind == 15)
     {
         LogMap();
@@ -647,8 +667,7 @@ function ModifyPlayer(Pawn Other)
         C.AimKind = AimKind - 16;
     C.Home = ShooterHome;
     C.MoveSeed = MoveSeed;
-    if (Probe == 3)
-        C.LaneYaw = rotator(TargetSpot.Location - ShooterHome).Yaw;
+    C.LaneYaw = rotator(TargetSpot.Location - ShooterHome).Yaw;
     C.Probe = Probe;
     C.ProbePeriod = ProbePeriod;
     C.LieSeed = Seed;
@@ -719,6 +738,13 @@ function SpawnWaiting()
             Log("NBCFG spawning waiting player "$C.PlayerReplicationInfo.PlayerName);
             Level.Game.RestartPlayer(C);
         }
+}
+
+function int TeamOf(Pawn P)
+{
+    if (P == None)
+        return -1;
+    return P.GetTeamNum();
 }
 
 function int TargetPing()
@@ -1099,7 +1125,8 @@ function OnDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn InstigatedB
     Log("NBDMG t="$Level.TimeSeconds$" odmg="$OriginalDamage$" dmg="$Damage$" type="$TypeName$" head="$int(bHeadHit)$" who="$Who
         $" by="$int(InstigatedBy == ShooterPawn)$" mz="$int(VSize(Momentum))$" keep="$int(bKeep)$" hz="$int(HitLocation.Z - Injured.Location.Z)
         $" hd="$int(VSize((HitLocation - Injured.Location) * vect(1,1,0)))$" tv="$int(VSize(Injured.Velocity))$" bang="$BlockAngle());
-    if (Who == "t" && InstigatedBy == ShooterPawn)
+    // TUS asks the rules twice per hit, the second time with the zero damage returned here
+    if (Who == "t" && InstigatedBy == ShooterPawn && (OriginalDamage != 0 || LastTDmgT != Level.TimeSeconds))
     {
         LastTDmgT = Level.TimeSeconds;
         LastTDmg = OriginalDamage;
@@ -1107,12 +1134,42 @@ function OnDamage(int OriginalDamage, int Damage, Pawn Injured, Pawn InstigatedB
             if (Clients[i] != None && !Clients[i].bTargetRole && Clients[i].Owner == ShooterPawn.Controller)
                 Clients[i].ClientHitAck(Level.TimeSeconds, OriginalDamage);
         if (bKeep && bHumanTarget)
+        {
+            PushN++;
             for (i = 0; i < Clients.Length; i++)
                 if (Clients[i] != None && Clients[i].bTargetRole)
-                    Clients[i].ClientKnock(Momentum);
+                    Clients[i].ClientKnock(Momentum, PushN);
+            PushT = Level.TimeSeconds;
+            PushDir = Normal(Momentum * vect(1,1,0));
+            PushStage = 0;
+            // moved: the target moved since the last tick, so it ran into the projectile in its own move.
+            // The engine then sets the velocity from that move and the push is gone on the server itself.
+            PushLog = "pre="$int(TargetPawn.Velocity dot PushDir)$" push="$int(Momentum dot PushDir)$" moved="$VSize(TargetPawn.Location - LastTargetLoc)
+                $" phys="$int(TargetPawn.Physics)$" stamp="$int(PlayerController(TargetPawn.Controller) != None && PlayerController(TargetPawn.Controller).CurrentTimeStamp != LastTargetStamp)
+                $" ticked="$int(Level.TimeSeconds == LastTickT);
+        }
     }
     if (!bKeep)
         Momentum = vect(0,0,0);
+}
+
+function TrackPush()
+{
+    local float Age;
+
+    if (PushT <= 0 || TargetPawn == None)
+        return;
+    Age = (Level.TimeSeconds - PushT) / Level.TimeDilation;
+    if (PushStage == 0 || (PushStage == 1 && Age >= 0.05) || (PushStage == 2 && Age >= 0.2) || (PushStage == 3 && Age >= 0.5))
+    {
+        PushLog = PushLog$" v"$PushStage$"="$int(TargetPawn.Velocity dot PushDir)$"/"$int(TargetPawn.Physics);
+        PushStage++;
+        if (PushStage == 4)
+        {
+            Log("NBPUSH t="$PushT$" n="$PushN$" "$PushLog);
+            PushT = 0;
+        }
+    }
 }
 
 // the shooter's projectiles on the server: spawn (NBPROJ) and end (NBPEND), to compare with what the client saw
@@ -1215,6 +1272,12 @@ function KeepWeapon()
     }
     SingleRifle(AssaultRifle(Found));
     Found.SuperMaxOutAmmo();
+    // its recoil carried the still shooter off its spot
+    if (BenchWeapon == "avril")
+        Found.GetFireMode(0).SetPropertyText("KickMomentum", "(X=0,Y=0,Z=0)");
+    // the Redeemer ignores SuperMaxOutAmmo: one shot and the client never got it back in hand
+    if (!Found.HasAmmo())
+        Found.AddAmmo(1, WMode);
 }
 
 // UTComp warmup gives the weapons with Weapon.Loaded(), which makes the Assault Rifle dual; F51 then also fires
@@ -1246,11 +1309,11 @@ function CheckTeleport()
     LastShooterLoc = ShooterPawn.Location;
 }
 
+// Safety net only: a reset teleports the target in the middle of a measurement. 650 uu was within reach of its normal
+// movement on an open map (7-22 resets per run).
 function float TargetLeash()
 {
-    if (DuelTest())
-        return 1000;
-    return 650;
+    return 1000;
 }
 
 // a player-controlled target must stay on its strafe line too
@@ -1292,7 +1355,15 @@ function Tick(float DeltaTime)
         PushManeuver();
     KeepShooter(DeltaTime);
     CheckTeleport();
+    TrackPush();
     KeepHumanTarget();
+    LastTickT = Level.TimeSeconds;
+    if (TargetPawn != None)
+    {
+        LastTargetLoc = TargetPawn.Location;
+        if (PlayerController(TargetPawn.Controller) != None)
+            LastTargetStamp = PlayerController(TargetPawn.Controller).CurrentTimeStamp;
+    }
     KeepWeapon();
     if (StatStart == 0)
         StatStart = Now;

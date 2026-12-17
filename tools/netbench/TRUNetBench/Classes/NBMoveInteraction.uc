@@ -47,6 +47,10 @@ var vector LaneHome;
 var float NextProbe;
 var bool bShooterLane;
 var int DepthDir;
+var float DepthAxis;       // strength of the forward/back key in SteerShooter
+// Strafing while facing the other player drifts backwards (a dodge runs along the tangent, 400 uu sideways at 1600 uu add
+// 50 uu of distance), and a push goes the same way: hold the distance with the forward/back keys.
+var bool bHoldDepth;
 var float DepthReady;
 
 function Init(int Seed, float Delay)
@@ -65,6 +69,18 @@ function InitTarget(int Seed, float Delay)
     StopChance = 0.10;
     MinSeg = 0.25;
     MaxSeg = 1.0;
+}
+
+// knockback test: strafes without dodges or jumps, so rockets hit it and every push stands out, and walks back to its line
+function InitKnock(int Seed, float Delay)
+{
+    InitTarget(Seed, Delay);
+    DodgeChance = 0;
+    JumpChance = 0;
+    StopChance = 0;
+    MinSeg = 0.8;
+    MaxSeg = 1.8;
+    DepthAxis = 6000;
 }
 
 function InitMover(int Seed, float Delay, NBClient C)
@@ -104,8 +120,7 @@ function NextManeuver(PlayerController PC, float Now, float Off, float Fwd)
     else
         Man = int(R * 8);
     if (Man > 7) Man = 7;
-    // duel: the opponent moves too, so drift along the line of sight is not limited by a fixed watcher
-    if ((bOpenFloor || bWallOnly) && Abs(Fwd) > 250)
+    if (Abs(Fwd) > 250)     // back to the line, see bHoldDepth
         Man = M_RUN;
     if ((Man == M_WALLDODGE || Man == M_WALLDODGEJUMP) && WallSide == 0)
         Man = M_DODGE;
@@ -347,7 +362,7 @@ function SteerShooter(PlayerController PC, float Now, float Depth, bool bHeld)
         if (Depth > 0) DepthDir = -1;
         else DepthDir = 1;
     }
-    PC.aBaseY += DepthDir * 2700.0;
+    PC.aBaseY += DepthDir * DepthAxis;
 }
 
 function Tick(float DeltaTime)
@@ -358,6 +373,7 @@ function Tick(float DeltaTime)
     local rotator R;
     local vector D, HL, HN;
     local bool bBlocked;
+    local rotator LaneRot;
 
     PC = ViewportOwner.Actor;
     if (PC == None || PC.Pawn == None)
@@ -382,6 +398,7 @@ function Tick(float DeltaTime)
         MoverTick(PC, Now, X, Y);
         return;
     }
+    LaneRot.Yaw = LaneYaw;
     Off = (PC.Pawn.Location - Home) dot Y;
     if (Now >= SegEnd || Off * Dir > TurnBack)
         NextSegment(Now, Off);
@@ -416,17 +433,20 @@ function Tick(float DeltaTime)
     }
     if (Dir == 0 || (bDodgeTap && Since > 0.06 * PC.Level.TimeDilation && Since < 0.12 * PC.Level.TimeDilation))
     {
-        if (bShooterLane)
+        if (bShooterLane || bHoldDepth)
             SteerShooter(PC, Now, 0, false);
         return;
     }
     if (bShooterLane)
         SteerShooter(PC, Now, (PC.Pawn.Location - Home) dot X, true);
+    else if (bHoldDepth)
+        SteerShooter(PC, Now, (PC.Pawn.Location - Home) dot vector(LaneRot), true);
     PC.aStrafe += Dir * 6000.0;
 }
 
 defaultproperties
 {
+    DepthAxis=2700
     Center=100
     TurnBack=180
     DodgeChance=0.25

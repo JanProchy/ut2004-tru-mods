@@ -195,10 +195,22 @@ def client_view(lines):
     return dict(rows=rows[-5:], **stat)
 
 
+# lying-client runs with no real hit behind the claim; lie-head does hit the body
+FALSE_HITS = ("lie-body", "lie-high", "lie-wall")
+
+
 def verdict(f, aim):
     res = f.get("res")
     if f.get("new") == "0":
         return "REFIRE", "No report", "warn"
+    accepted = res in ("HIT", "FIX", "TOL", "GHOST")
+    if aim in FALSE_HITS:
+        # the client claims a hit it did not have: here a refusal is the right answer
+        if accepted:
+            return "FALSE HIT", "Accepted", "bad"
+        return "REFUSED", "False claim", "ok"
+    if aim == "lie-head" and accepted and f.get("head") == "1":
+        return "FALSE HS", "Accepted", "bad"
     if res == "UNREG" and f.get("bel") == "1":
         return "UNREG", "Hit rejected", "bad"
     if res == "GHOST":
@@ -252,6 +264,10 @@ def server_view(lines, aim):
             tag, tone = ("HEAD" if f.get("head") == "1" else "HIT"), "ok"
             if aim in ("miss", "lift-miss"):
                 tag, tone = "GHOST", "bad"
+            elif aim in FALSE_HITS:
+                tag, tone = "FALSE HIT", "bad"
+            elif aim == "lie-head" and f.get("head") == "1":
+                tag, tone = "FALSE HS", "bad"
             elif aim in ("head", "lift-head") and kind == "NBHIT" and f.get("head") == "0":
                 tag, tone = "HS LOST", "warn"
             rows.append(row(t, tag, value(f, "dmg", " dmg"), value(f, "dist", " uu"), tone))

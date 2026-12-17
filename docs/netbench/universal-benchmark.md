@@ -149,6 +149,16 @@ utc51-w-rocket-knock-jit  newnet  knock  'delay 25ms 8ms distribution normal los
 
 `run.sh` picks the bench package. Non-trust weapon runs (weapon set and not `lg`) and the aims `feet`, `self`, `block` and `knock` use `TRUNetBench_t21`, `move` uses t20, `duel` and `duel-wall` use t26, `lie-body` uses t24, other lying-client tests use t23, and remaining LG tests use t19. Set `PB=` to override.
 
+On DM-NetBench (suite std2) every test runs on `TRUNetBench_t36`. It differs from the older builds in what an open map and small samples showed (17 December review):
+
+- A live target may go 1000 uu from its spot before it is put back (650 uu before). Moving players also hold their distance with the forward and back keys. Strafing while facing the other player drifts backwards, and without walls that took the target out of bounds 7-22 times per run.
+- `knock`: the target strafes without dodges or jumps and walks back to its line after every push. TUS's game type turns pushing enemies off (`EnemyBoost=0`), so its earlier runs measured nothing; the bench now sets it to 1. Pushes the engine drops on the server are counted apart (`kb.other_srv_lost_pct`); before t36 they counted as never seen, and the share depended on how often the target happened to run towards the rocket.
+- `ar-alt`, `bio-alt`, `gl`, `avril`, `redeemer`: the bot target strafes 2.5-4.0 s in one direction, up to 900 uu from its spot, without dodges or jumps. Only 1-14 shots per run counted towards the headline before. The aim now follows the AVRiL's growing acceleration, measures the real pull on falling projectiles (about half of the zone's gravity, so grenades passed 180 uu above the target) and ignores the small blobs of a charged bio shot. `ar-alt` is held to full speed at 700 uu. The AVRiL's recoil is off, because it carried the still shooter away.
+- `block`: the target does not dodge. It dodged along its swept view and off its line.
+- The shooter waits 20 ms after the weapon is ready before it presses again. Pressing at once made its fire interval a few ms shorter than the server's, which fires on the next tick. Shots queued up, and after 4 minutes the server fired up to 1 s after the client (rockets). The walls of DM-Rankin broke the queue from time to time, an open map never does.
+- `trans`: the shooter keeps its aim until the teleport. It turned back to the target on the press, a frame before the beacon left, so every beacon flew at the target and now and then the teleport telefragged it, which ended the measurement. A run on this map with no shot for 30 s is now invalid.
+- `redeemer`: the weapon ignores `SuperMaxOutAmmo`, so the bench fired it once per run. It now gets a new round after every shot and waits until the last explosion is over.
+
 Ready-made sets:
 
 - `scen-weapons-smoke-{1..4}.txt` (one per bench instance): stock, WSUTComp, TRUnet and F51. 34 rows each (every profile and its main tests), clean network.
@@ -175,7 +185,8 @@ All lines are `key=value`. Times `t` are the logging side's `Level.TimeSeconds`.
 | `NBPEND` | client | `id age x y z direct sdmg td corr corrmax hid shot` (`hid=1`: hidden, not destroyed: a NewNet handoff or an F51 impact) |
 | `NBACK` | client | `st odmg n shot_ms pend_ms` (server confirmation of a hit) |
 | `NBKB` | client | `shot_ms end_ms dv [pre]` (own knockback, `dv=0` = none within 3 s; `pre=1`: applied in the release frame before the shot was counted, F51 shield) |
-| `NBKNOCK`, `NBKBT` | target | `n mz ago_ms`; `ms dv` (push from the shooter: seen before or after the server's notice) |
+| `NBKNOCK`, `NBKBT` | target | `n sn mz ago_ms`; `sn ms dv` (push from the shooter: seen before or after the server's notice; `sn` = the `n` of `NBPUSH`) |
+| `NBPUSH` | server | `n pre push moved phys stamp ticked v0..v3`: the target's speed along the push before it, and speed/physics right after, at 50, 200 and 500 ms. `moved` > 0: the hit came inside the target's own move |
 | `NBKSMOOTH` | client, target | snap summary after knockback (`role=kb` own pawn, `kbobs` the shooter's view of the target) |
 | `NBCOMBO`, `NBCOMBOV` | client | lost cores; `ms` from the combo beam to the visible explosion |
 | `NBTELE`, `NBSTELE` | client, server | `n ms jump`; `jump` |
@@ -252,7 +263,8 @@ The client tracks its own copy of each projectile to the end: did it hit the tar
 | `kb.self_dv`, `kb.self_server_mz` | velocity change on the client, momentum on the server |
 | `kb.self_snaps_min`, `kb.self_snap_uu` | position corrections ≥ 10 uu within 1.5 s after an own knockback |
 | `kb.other_pre_pct`, `kb.other_pre_ms` | (`knock`) pushes the target client applied before the server's notice, and by how much earlier |
-| `kb.other_after_ms`, `kb.other_none_pct` | pushes applied only after the notice; pushes never seen |
+| `kb.other_after_ms`, `kb.other_none_pct` | pushes applied only after the notice; pushes the target client never saw. Since t36 only pushes that the server itself kept count |
+| `kb.other_srv_lost_pct` | (t36) pushes the server's own copy of the target did not take. The engine moves a player inside its own move packet; when that move runs into the projectile, the engine sets the velocity from the move and the push is gone. It happens with every netcode, only to targets running towards the shot (about half of those hits), so it says nothing about the netcode |
 | `kb.view_snaps_min`, `kb.view_snap_uu` | snaps of the target in the shooter's view after a confirmed hit |
 
 ### Weapon-specific

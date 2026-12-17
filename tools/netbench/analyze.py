@@ -162,10 +162,10 @@ class InvalidObservation(ValueError):
 def hit_events(d, shots):
     hits = lines(d / "server.log", "NBHIT")
     info = wmetrics.run_info(d)
-    builds = ("TRUNetBench_t19", *CALIBRATION_BUILDS)
+    builds = ("TRUNetBench_t19", "TRUNetBench_t36", *CALIBRATION_BUILDS)
     if info.get("pb") not in builds or info.get("weapon") != "lg":
         return hits, {}
-    # t19 logs any sufficiently large damage event on the target. An unrelated
+    # these builds log any sufficiently large damage event on the target. An unrelated
     # rocket can arrive even after the first shot. Never trim by time or count.
     accepted, excluded = [], Counter()
     for hit in hits:
@@ -215,12 +215,30 @@ def tus_round_check(d):
             raise InvalidObservation("the TUS round time ran out during the run (overtime)")
 
 
+MAX_SHOT_GAP = 30   # s; the slowest weapon fires every 5 s
+
+
+def shooting_check(d, shots, cstat):
+    """A dead player ends the measurement, and the rest of the run measures nothing (the translocator test telefragged its
+    target). Only for suite std2's map: the runs on DM-Rankin are published as they are."""
+    if wmetrics.run_info(d).get("map") != "DM-NetBench":
+        return
+    times = [float(x["t"]) for x in shots if "t" in x]
+    if not times:
+        return
+    times += [float(x["t"]) for x in cstat[-1:] if "t" in x]
+    gap = max((b - a for a, b in zip(times, times[1:])), default=0)
+    if gap > MAX_SHOT_GAP:
+        raise InvalidObservation(f"no shot for {gap:.0f} s: shooter or target gone")
+
+
 def result(d):
     """The machine-readable summary (status feed "result" object)."""
     d = Path(d)
     tus_round_check(d)
     shots = lines(d / "client.log", "NBSHOT")
     cstat = lines(d / "client.log", "NBCSTAT")
+    shooting_check(d, shots, cstat)
     hits, excluded = hit_events(d, shots)
     sstat = lines(d / "server.log", "NBSTAT")
     tel = lines(d / "server.log", "TRUNET shot")

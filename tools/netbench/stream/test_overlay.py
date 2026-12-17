@@ -66,6 +66,19 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(broadcast.server_view([HIT], "miss")["rows"][0][1], "GHOST")
         self.assertEqual(view([(111, UNREG.replace("res=UNREG", "res=HIT"))])["alert"]["row"][1], "HS LOST")
 
+    def test_refused_false_claim_is_not_an_unregistered_hit(self):
+        def shot(aim, res, head="0"):
+            return broadcast.verdict({"new": "1", "bel": "1", "res": res, "head": head}, aim)
+
+        for aim in ("lie-body", "lie-high", "lie-wall"):
+            self.assertEqual(shot(aim, "UNREG"), ("REFUSED", "False claim", "ok"))
+            self.assertEqual(shot(aim, "TOL"), ("FALSE HIT", "Accepted", "bad"))
+            self.assertEqual(broadcast.server_view([HIT], aim)["rows"][0][1], "FALSE HIT")
+        self.assertEqual(shot("lie-head", "HIT")[0], "BODY")
+        self.assertEqual(shot("lie-head", "HIT", "1")[0], "FALSE HS")
+        self.assertEqual(shot("lie-head", "UNREG")[0], "UNREG")
+        self.assertEqual(shot("body", "UNREG")[0], "UNREG")
+
     def test_private_and_previous_run(self):
         for data in [dict(DATA, no_feed=True), dict(DATA, bench_instance=1)]:
             self.assertEqual(view([(115, UNREG)], data=data)["state"], "idle")

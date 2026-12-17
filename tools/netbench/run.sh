@@ -9,17 +9,21 @@
 #      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13),
 #      WEAPON (bench weapon profile, e.g. rocket, flak, shock, combo; empty = lg, see docs/netbench/universal-benchmark.md),
 #      PB (bench package; default TRUNetBench_t19, t20 for aim move, t21 for any other weapon and the aims feet/self/block/knock),
+#      all of them TRUNetBench_t36 on DM-NetBench,
 #      DUEL: the aims duel and duel-wall need TARGET and MOVE (both players move) and use t26,
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LABEL="$1"; MODE="$2"; AIM="$3"; SECS="$4"; NETEM="${5:-}"; SEED="${6:-1}"; TICK="${7:-90}"; MAP="${8:-DM-Rankin}"
 PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
+# DM-NetBench (suite std2) runs every test on t31; the older suites keep the builds their results were measured with:
 # lie-body needs t24, other lie-* needs t23, weapon profiles and the knockback/shield aims t21, move (smoothness) t20
-if [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
-elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then
-  PBDEF=TRUNetBench_t26
+if [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then
   [[ -n ${TARGET:-} && ${MOVE:-} =~ ^[1-9][0-9]*$ && ${WEAPON:-lg} == lg ]] || { echo "aim $AIM needs TARGET (a second client), MOVE (the shooter's movement seed) and no WEAPON" >&2; exit 1; }
+fi
+if [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
+elif [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
+elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then PBDEF=TRUNetBench_t26
 elif [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
 elif [[ "$AIM" =~ ^(lie-high|lie-head|lie-wall|lie-eye)$ ]]; then PBDEF=TRUNetBench_t23
 elif [[ -n "$WEAPON" && "$WEAPON" != lg ]] || [[ "$AIM" =~ ^(feet|self|block|knock)$ ]]; then PBDEF=TRUNetBench_t21

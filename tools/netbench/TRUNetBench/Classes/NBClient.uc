@@ -48,6 +48,7 @@ const AIM_DUELWALL = 20;      // same, the target does wall dodges only
 const AIM_DEATH = 15;         // stuck-fire test, taps; the server kills the shooter right after some presses (NBMut)
 
 const MAXPROJ = 64;
+const REST = 0.02;           // s from ready to the next press, more than a server tick: see Rested
 const KBDV = 60.0;           // velocity change in one frame that is a knockback (walking changes it by about 35 uu/s per frame)
 
 var bool bHead;
@@ -103,7 +104,7 @@ var int TransSide;
 
 // learned projectile speed (bench mode's projectile class)
 var class<Projectile> SpeedCls;
-var float LearnS;
+var float LearnS, LearnA, LearnG;
 var int LearnN;
 
 // own projectiles as this client sees them
@@ -114,7 +115,8 @@ struct CProj
     var int Id, Shot, Corr;
     var float T0, CorrMax, Dmg, Rad;
     var vector L, V, L0;
-    var bool bFall;
+    var bool bFall, bArc;
+    var float VZ0;
 };
 var array<CProj> CP;
 var int ProjIds, ProjShots;
@@ -123,6 +125,8 @@ var vector LastEndL, LastEndV;
 
 // knockback and server confirmations
 var vector LastVel, LastDv, KnockMom;
+var int KnockN; // the server's number of the push, as in NBPUSH
+var float KnockBest;         // largest velocity jump along the push while waiting for it
 var float KBShotT, LastKBT, KnockT, LastDvT, AckT;
 var float GrenMinD, DetGD;  // grenade launcher: closest approach of the flying grenade, its distance at the detonation press
 var string DetPh;
@@ -332,11 +336,12 @@ simulated function ClientHitAck(float ST, int ODmg)
 }
 
 // human target: the server pushed this pawn (Mom = velocity change)
-simulated function ClientKnock(vector Mom)
+simulated function ClientKnock(vector Mom, int ServerN)
 {
     local vector H;
 
     Knocks++;
+    KnockN = ServerN;
     KnockT = Level.TimeSeconds;
     KnockMom = Mom;
     H = Mom * vect(1,1,0);
@@ -344,12 +349,13 @@ simulated function ClientKnock(vector Mom)
     if (LastDvT > 0 && Level.TimeSeconds - LastDvT < 0.5 * Level.TimeDilation && (LastDv dot Normal(H)) > 0.5 * VSize(H))
     {
         bKnockWait = false;
-        Log("NBKNOCK t="$Level.TimeSeconds$" n="$Knocks$" mz="$int(VSize(Mom))$" ago_ms="$Ms(LastDvT));
+        Log("NBKNOCK t="$Level.TimeSeconds$" n="$Knocks$" sn="$KnockN$" mz="$int(VSize(Mom))$" ago_ms="$Ms(LastDvT));
     }
     else
     {
         bKnockWait = true;
-        Log("NBKNOCK t="$Level.TimeSeconds$" n="$Knocks$" mz="$int(VSize(Mom))$" ago_ms=-1");
+        KnockBest = 0;
+        Log("NBKNOCK t="$Level.TimeSeconds$" n="$Knocks$" sn="$KnockN$" mz="$int(VSize(Mom))$" ago_ms=-1");
     }
 }
 
@@ -442,14 +448,21 @@ simulated function SetFire(PlayerController PC, int M, bool B)
 }
 
 // the other mode's refire counts too where the modes exclude each other (shock beam and core)
+simulated function bool Rested(WeaponFire FM)
+{
+    // Pressing the moment the weapon is ready makes the client's fire interval a few ms shorter than the server's, which
+    // fires on its next tick. Without a pause the shots queue up: after 4 minutes the server fired up to 1 s late.
+    return FM.NextFireTime + REST * Level.TimeDilation <= Level.TimeSeconds;
+}
+
 simulated function bool ModeReady(Weapon W, int M)
 {
     local WeaponFire O;
 
-    if (W.GetFireMode(M) == None || W.GetFireMode(M).NextFireTime > Level.TimeSeconds || !W.ReadyToFire(M))
+    if (W.GetFireMode(M) == None || !Rested(W.GetFireMode(M)) || !W.ReadyToFire(M))
         return false;
     O = W.GetFireMode(1 - M);
-    return O == None || !O.bModeExclusive || O.NextFireTime <= Level.TimeSeconds;
+    return O == None || !O.bModeExclusive || Rested(O);
 }
 
 // a short press of fire mode M, released when the weapon fired (the timer jumped) or after a quarter second
@@ -542,6 +555,27 @@ simulated function float ProjSpeed(class<Projectile> C)
     if (C.default.MaxSpeed > 1.5 * C.default.Speed && C.default.Physics != PHYS_Falling)
         return 0.35 * (C.default.Speed + C.default.MaxSpeed);
     return FMax(100, C.default.Speed);
+}
+
+// time of flight over D. The AVRiL's acceleration grows with time, so it is slower over a short way than the average of its
+// last flights, which end far behind the target: distance = Speed * t + LearnA * t^3, with LearnA from the last flight.
+simulated function float FlightTime(class<Projectile> C, float D)
+{
+    local float Lo, Hi, Mid;
+    local int i;
+
+    if (LearnA <= 0 || C != SpeedCls || C.default.MaxSpeed <= 1.5 * C.default.Speed)
+        return D / ProjSpeed(C);
+    Hi = D / C.default.Speed;
+    for (i = 0; i < 16; i++)
+    {
+        Mid = 0.5 * (Lo + Hi);
+        if (C.default.Speed * Mid + LearnA * Mid * Mid * Mid < D)
+            Lo = Mid;
+        else
+            Hi = Mid;
+    }
+    return Hi;
 }
 
 simulated function Learn(float S)
@@ -815,6 +849,14 @@ simulated function vector AimPoint(Pawn P, xPawn T, vector Eye, Weapon W)
     return T.Location;
 }
 
+// the gravity falling projectiles really get, see TrackProj; half the zone's until the first shot has been measured
+simulated function float FallG(Pawn P)
+{
+    if (LearnG < 0)
+        return LearnG;
+    return 0.5 * P.PhysicsVolume.Gravity.Z;
+}
+
 // projectiles lead the target (its ground velocity times the time of flight), falling ones on a ballistic arc
 simulated function rotator AimRot(WeaponFire FM, Pawn P, xPawn T, vector Eye, vector AimAt)
 {
@@ -830,7 +872,7 @@ simulated function rotator AimRot(WeaponFire FM, Pawn P, xPawn T, vector Eye, ve
         return rotator(AimAt - Eye);
     S = ProjSpeed(C);
     bFall = C.default.Physics == PHYS_Falling;
-    G = P.PhysicsVolume.Gravity.Z;
+    G = FallG(P);
     HV = T.Velocity * vect(1,1,0);
     Lead = AimAt;
     for (i = 0; i < 3; i++)
@@ -838,7 +880,7 @@ simulated function rotator AimRot(WeaponFire FM, Pawn P, xPawn T, vector Eye, ve
         if (bFall)
             R = BallisticRot(Eye, Lead, S, C.default.TossZ, G, Tf);
         else
-            Tf = VSize(Lead - Eye) / S;
+            Tf = FlightTime(C, VSize(Lead - Eye));
         Lead = AimAt + HV * Tf;
     }
     if (bFall)
@@ -965,6 +1007,8 @@ simulated function TrackKnock(Pawn P, xPawn T, float DeltaTime)
         return;
     Dv = P.Velocity - LastVel;
     LastVel = P.Velocity;
+    if (bKnockWait)
+        KnockBest = FMax(KnockBest, Dv dot Normal(KnockMom * vect(1,1,0)));
     if (VSize(Dv) > KBDV)
     {
         LastDvT = Level.TimeSeconds;
@@ -979,7 +1023,7 @@ simulated function TrackKnock(Pawn P, xPawn T, float DeltaTime)
         if (bKnockWait && (Dv dot Normal(H)) > 0.5 * VSize(H))
         {
             bKnockWait = false;
-            Log("NBKBT t="$Level.TimeSeconds$" ms="$Ms(KnockT)$" dv="$int(VSize(Dv)));
+            Log("NBKBT t="$Level.TimeSeconds$" sn="$KnockN$" ms="$Ms(KnockT)$" dv="$int(VSize(Dv)));
         }
     }
     if (bKBWait && Level.TimeSeconds - KBShotT > 3.0 * Level.TimeDilation)
@@ -992,7 +1036,7 @@ simulated function TrackKnock(Pawn P, xPawn T, float DeltaTime)
     if (bKnockWait && Level.TimeSeconds - KnockT > 1.0 * Level.TimeDilation)
     {
         bKnockWait = false;
-        Log("NBKBT t="$Level.TimeSeconds$" ms=-1 dv=0");
+        Log("NBKBT t="$Level.TimeSeconds$" sn="$KnockN$" ms=-1 dv=0 best="$int(KnockBest)$" need="$int(0.5 * VSize(KnockMom * vect(1,1,0)))$" before="$int(LastDv dot Normal(KnockMom * vect(1,1,0)))$" before_ms="$int(1000 * (KnockT - LastDvT)));
     }
     if (KSmooth == None)
         KSmooth = new class'NBSmooth';
@@ -1059,6 +1103,8 @@ simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile>
     {
         SpeedCls = BenchCls;
         LearnN = 0;
+        LearnA = 0;
+        LearnG = 0;
     }
     for (i = CP.Length - 1; i >= 0; i--)
     {
@@ -1079,6 +1125,14 @@ simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile>
         }
         CP[i].L = Pr.Location;
         CP[i].V = Pr.Velocity;
+        // the engine pulls projectiles down with less than the zone's gravity: measure it on the first stretch of the flight
+        Dev = Level.TimeSeconds - CP[i].T0;
+        if (CP[i].bArc && Dev > 0.25)
+        {
+            CP[i].bArc = false;
+            if (Pr.Physics == PHYS_Falling && Pr.Velocity.Z < CP[i].VZ0)
+                LearnG = FClamp(2 * (Pr.Location.Z - CP[i].L0.Z - CP[i].VZ0 * Dev) / (Dev * Dev), 1.2 * Pr.PhysicsVolume.Gravity.Z, -100);
+        }
     }
     if (P == None)
         return;
@@ -1113,8 +1167,13 @@ simulated function TrackProj(Pawn P, xPawn T, float DeltaTime, class<Projectile>
         CP[n].bFall = Pr.Physics == PHYS_Falling;
         if (Pr.IsA('FlakChunk'))
             CP[n].Rad = 0;
-        if (CP[n].bFall && SameProj(Pr.Class, SpeedCls))
+        // at the muzzle only: the blobs a charged bio shot breaks into are slow and would spoil the learned speed
+        if (CP[n].bFall && SameProj(Pr.Class, SpeedCls) && VSize(Pr.Location - (P.Location + P.EyePosition())) < 200)
+        {
             Learn(VSize(Pr.Velocity - vect(0,0,1) * Pr.TossZ));
+            CP[n].bArc = true;
+            CP[n].VZ0 = Pr.Velocity.Z;
+        }
         // a netcode replacing its own copy by the server's (or the other way round) ends one track and starts another here
         Ho = 0;
         Jump = 0;
@@ -1158,7 +1217,10 @@ simulated function EndCProj(int i, xPawn T, float DeltaTime, bool bHid)
     }
     // straight flyers: average speed over the whole path (accelerating rockets included)
     if (!CP[i].bFall && Age > 0.15 && SameProj(CP[i].Cls, SpeedCls))
+    {
         Learn(VSize(E - CP[i].L0) / Age);
+        LearnA = (VSize(E - CP[i].L0) - SpeedCls.default.Speed * Age) / (Age * Age * Age);
+    }
     Log("NBPEND t="$Level.TimeSeconds$" id="$CP[i].Id$" age="$Age$" x="$int(E.X)$" y="$int(E.Y)$" z="$int(E.Z)
         $" direct="$int(bDirect)$" sdmg="$int(SDmg)$" td="$int(TD)$" corr="$CP[i].Corr$" corrmax="$int(CP[i].CorrMax)$" hid="$int(bHid)
         $" shot="$CP[i].Shot);
@@ -1290,7 +1352,10 @@ simulated function Tick(float DeltaTime)
             Mover.InitMover(MoveSeed, 1.0, self);
         else if (Mover != None && bTargetRole)
         {
-            Mover.InitTarget(MoveSeed, 1.0);
+            if (AimKind == AIM_KNOCK)
+                Mover.InitKnock(MoveSeed, 1.0);
+            else
+                Mover.InitTarget(MoveSeed, 1.0);
             Mover.Probe = Probe;
             if (Probe == 3)
             {
@@ -1300,15 +1365,17 @@ simulated function Tick(float DeltaTime)
             }
             Mover.LaneHome = Home;
             Mover.LaneYaw = LaneYaw;
+            Mover.bHoldDepth = Probe == 0;
         }
         else if (Mover != None)
         {
             Mover.Init(MoveSeed, 3.0);
+            Mover.LaneYaw = LaneYaw;
+            Mover.bHoldDepth = Probe == 0;
             if (Probe == 3)
             {
                 Mover.bShooterLane = true;
                 Mover.LaneHome = Home;
-                Mover.LaneYaw = LaneYaw;
             }
         }
         Log("NBCSTAT mover="$Mover$" seed="$MoveSeed$" target="$bTargetRole);
@@ -1405,6 +1472,8 @@ simulated function Tick(float DeltaTime)
     if (W != LastW)
     {
         LastW = W;
+        if (WId == "avril")
+            W.GetFireMode(0).SetPropertyText("KickMomentum", "(X=0,Y=0,Z=0)");   // as NBMut.KeepWeapon
         LastNFT = W.GetFireMode(WMode).NextFireTime;
         ModeNFT[0] = W.GetFireMode(0).NextFireTime;
         if (W.GetFireMode(1) != None)
@@ -1534,7 +1603,7 @@ simulated function Tick(float DeltaTime)
     if (bMiss)
     {
         // a clean miss that passes the target (not stopped by a wall in front of it)
-        if (A != T && (A == None || VSize(HL - Eye) > AimDist) && FM.NextFireTime <= Level.TimeSeconds && W.ReadyToFire(WMode))
+        if (A != T && (A == None || VSize(HL - Eye) > AimDist) && Rested(FM) && W.ReadyToFire(WMode))
         {
             ShotGap = MissGap;
             SetFire(PC, WMode, true);
@@ -1546,7 +1615,10 @@ simulated function Tick(float DeltaTime)
         bWant = Clear(P, T, Eye, AimAt);
     else
         bWant = bOnBody && (!bHead || bOnHead);
-    if (bWant && FM.NextFireTime <= Level.TimeSeconds && W.ReadyToFire(WMode))
+    // one Redeemer at a time: its explosion lasts 1 s and reaches 2000 uu, damage of two shots could not be told apart
+    if (WId == "redeemer" && Level.TimeSeconds - LastShotTime < 8.0 * Level.TimeDilation && (CP.Length > 0 || Level.TimeSeconds - LastPEndT < 2.0 * Level.TimeDilation))
+        bWant = false;
+    if (bWant && Rested(FM) && W.ReadyToFire(WMode))
     {
         if (Probe == 3 && ProbeStop == 0)
         {
@@ -1620,7 +1692,7 @@ simulated function FireLie(PlayerController PC, Pawn P, Weapon W, WeaponFire FM,
         LastNFT = FM.NextFireTime;
         return;
     }
-    if (FM.NextFireTime > Level.TimeSeconds || !W.ReadyToFire(WMode))
+    if (!Rested(FM) || !W.ReadyToFire(WMode))
         return;
 
     bReady = false;
@@ -1958,13 +2030,20 @@ simulated function rotator TransAim(Pawn P, xPawn T, vector Eye)
     local vector Dir, Dest;
     local float Tf;
 
-    if (Phase != 0)
-        return rotator(T.Location - Eye);
+    // the beacon leaves a frame after the press: keep the aim until the teleport, or it flies at the target
     if (TransSide == 0)
         TransSide = 1;
     Dir = Normal((T.Location - Home) * vect(1,1,0)) cross vect(0,0,1);
     Dest = Home + Dir * 250 * TransSide;
-    return BallisticRot(Eye, Dest, class'TransBeacon'.default.Speed, class'TransBeacon'.default.TossZ, P.PhysicsVolume.Gravity.Z, Tf);
+    return BallisticRot(Eye, Dest, class'TransBeacon'.default.Speed, class'TransBeacon'.default.TossZ, FallG(P), Tf);
+}
+
+// the next throw goes to the other side
+simulated function EndTrans()
+{
+    Phase = 0;
+    PhaseT = Level.TimeSeconds;
+    TransSide = -TransSide;
 }
 
 simulated function FireTrans(PlayerController PC, Pawn P, Weapon W, xPawn T, vector Eye, rotator R)
@@ -1985,14 +2064,12 @@ simulated function FireTrans(PlayerController PC, Pawn P, Weapon W, xPawn T, vec
         {
             Teles++;
             Log("NBTELE t="$Level.TimeSeconds$" n="$Teles$" ms="$Ms(PhaseT)$" jump="$int(VSize(P.Location - LastLoc)));
-            Phase = 0;
-            PhaseT = Level.TimeSeconds;
+            EndTrans();
         }
         else if (Level.TimeSeconds - PhaseT > 1.5 * Level.TimeDilation)
         {
             Log("NBTELE t="$Level.TimeSeconds$" n="$Teles$" ms=-1 jump=0");
-            Phase = 0;
-            PhaseT = Level.TimeSeconds;
+            EndTrans();
         }
         LastLoc = P.Location;
         return;
@@ -2008,7 +2085,6 @@ simulated function FireTrans(PlayerController PC, Pawn P, Weapon W, xPawn T, vec
             Phase = 1;
             PhaseT = Level.TimeSeconds;
             SettleT = 0;
-            TransSide = -TransSide;
         }
         return;
     }
@@ -2016,7 +2092,7 @@ simulated function FireTrans(PlayerController PC, Pawn P, Weapon W, xPawn T, vec
     if (B == None)
     {
         if (Level.TimeSeconds - PhaseT > 1.0 * Level.TimeDilation)
-            Phase = 0;
+            EndTrans();
         return;
     }
     if (B.Physics == PHYS_None && SettleT == 0)
