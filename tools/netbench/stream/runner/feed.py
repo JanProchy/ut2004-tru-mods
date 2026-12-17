@@ -24,6 +24,7 @@ import sys
 from functools import lru_cache
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import broadcast
+import chart
 
 p = argparse.ArgumentParser()
 p.add_argument("--instance", default="auto")
@@ -38,6 +39,10 @@ p.add_argument("--control-file", default=os.path.expanduser("~/.config/ut-netben
                help="the last stream settings from ut-admin, kept over feed restarts")
 p.add_argument("--status-from", default="192.168.0.118,127.0.0.1",
                help="addresses allowed to POST /utdv-status (the UTDV container)")
+p.add_argument("--lineup", default=os.path.expanduser("~/.t3/projects/ut2004-tru-mods/tools/netbench/lineup.json"),
+               help="the netcodes /netcode/ publishes; the chart shows no others")
+p.add_argument("--private", default=os.path.expanduser("~/.local/state/ut-netbench/private.txt"),
+               help="admin-only netcodes, written by publish.sh; without the file there is no chart")
 a = p.parse_args()
 AUTO = a.instance == "auto"
 CUR = 1 if AUTO else int(a.instance)   # the instance followed now
@@ -224,7 +229,7 @@ def latest_sets(instances):
             continue
         instance = d.get("bench_instance") if isinstance(d, dict) else None
         if instance in instances and instance not in found:
-            found[instance] = d
+            found[instance] = dict(d, root=os.path.dirname(os.path.dirname(os.path.dirname(s))))
             if len(found) == len(instances):
                 break
     return found
@@ -302,6 +307,15 @@ def client_started(path):
         return 0
 
 
+@lru_cache(maxsize=4)
+def chart_json(run, root, _tick):
+    try:
+        return chart.build(json.loads(run), root, chart.published(a.lineup, a.private), broadcast.title)
+    except (OSError, ValueError, KeyError, TypeError) as e:   # the stream goes on without the chart
+        print(f"chart: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+        return None
+
+
 def overlay():
     inst = CUR
     statuses = latest_sets(INSTANCES)
@@ -328,6 +342,12 @@ def overlay():
     up = tuple(RUNNING)
     view = broadcast.snapshot(data, inst, inst in up, time.time(), fresh_client, samples)
     view["peers"] = broadcast.other_benches(statuses, inst, up, view["sent"])
+    if view["state"] == "running" and data.get("root"):
+        run = next(r for r in data["runs"] if r.get("state") == "running")
+        # other benches finish runs meanwhile: look again every 15 s
+        comparison = chart_json(json.dumps(run), data["root"], int(view["sent"] / 15))
+        if comparison:
+            view["chart"] = comparison
     if timed_start:
         view["elapsed"] = max(0, view["sent"] - timed_start)
     return json.dumps(view, allow_nan=False, separators=(",", ":"))

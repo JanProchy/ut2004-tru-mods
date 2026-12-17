@@ -14,6 +14,7 @@ NAMES = {
     "UTCompv51": "F51 HitReg",
     "HexedNETv10": "HexedNET",
     "MiAHexedNET": "MiAHexedNET",
+    "NetcodePlus_WS34": "NetcodePlus",
 }
 AIMS = {
     "head": "Headshots",
@@ -43,6 +44,22 @@ WEAPONS = {
     "mini": "Minigun",
     "link": "Link Gun",
     "sniper": "Sniper Rifle",
+    "shock-alt": "Shock core",
+    "combo": "Shock combo",
+    "mini-alt": "Minigun alt",
+    "ar": "Assault Rifle",
+    "ar-alt": "AR grenade",
+    "link-alt": "Link beam",
+    "flak-alt": "Flak shell",
+    "rocket-alt": "Rocket volley",
+    "bio": "Bio Rifle",
+    "bio-alt": "Bio charged",
+    "shield": "Shield Gun",
+    "trans": "Translocator",
+    "mine": "Mine Layer",
+    "gl": "Grenade Launcher",
+    "avril": "AVRiL",
+    "redeemer": "Redeemer",
 }
 
 
@@ -83,7 +100,8 @@ def profile(netem):
 
 def title(run):
     pkg = (run.get("package") or "").split(".")[0].split("__")[0]
-    name = run.get("netcode") or NAMES.get(pkg) or pkg
+    name = run.get("netcode") or pkg
+    name = NAMES.get(name, name)
     if run.get("mode") == "stock":
         name = "Stock"
     if run.get("mode") == "game" and name in ("", "Stock", "TAMv45_Alpha"):
@@ -335,6 +353,9 @@ def snapshot(data, instance, running, now, client, server):
             out["client"] = client_view(client(start))
             samples = [(at, line) for at, line in server if at >= start]
             out["server"] = server_view((line for _, line in samples), run.get("aim", ""))
+            if (run.get("weapon") or "lg") != "lg":
+                # NBSTAT counts Lightning Gun hits only. The overlay shows the shots instead.
+                out["server"].pop("hits", None)
             if samples:
                 out["server"]["age"] = max(0, now - samples[-1][0])
                 # Keep the alert visible for six seconds even on rapid-fire runs.

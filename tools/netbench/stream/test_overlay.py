@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "runner"), str(ROOT / "utdv")]
 import broadcast
+import chart
 import overlay
 
 with patch.object(sys, "argv", ["feed.py", "--control-file", "/dev/null"]):
@@ -97,6 +98,68 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(v["server"]["rows"][0][1], "SAMPLE")
         overlay.render(v, 0)
 
+    def test_hit_counter_is_for_the_lightning_gun_only(self):
+        stat = [(114, "NBSTAT t=2 tick=90 ping=30 hits=0 shots=12 head=0")]
+        v = view(stat, data=dict(DATA, runs=[dict(RUN, weapon="bio-alt")]))
+        self.assertNotIn("hits", v["server"])
+        self.assertEqual(v["server"]["shots"], "12")
+        overlay.render(v, 0)
+        self.assertEqual(view(stat, data=dict(DATA, runs=[dict(RUN, weapon="lg")]))["server"]["hits"], "0")
+
+    def bench(self, root, name, result, stamp="20261217-100000", state="done", scenario=None, **fields):
+        """One finished run as matrix.sh leaves it: a run directory and the status of its set."""
+        run = Path(root, f"{stamp}-{name}")
+        run.mkdir()
+        i = dict(label=name, mode="newnet", aim="body", secs="240", netem="delay 25ms 8ms", seed="1", tick="90", map="DM-NetBench",
+                 fps="120", netspeed="25000", move="", target="bot", bench_instance="1", pu=name, pb="TRUNetBench_t30", weapon="lg")
+        i.update(fields)
+        (run / "run.txt").write_text(" ".join(f"{k}={v}" for k, v in i.items()) + "\n")
+        entry = dict(state=state, dir=str(run), aim=i["aim"], weapon=i["weapon"], result=result, package=name, mode=i["mode"])
+        out = Path(root, "sets", run.name)
+        out.mkdir(parents=True)
+        (out / "status.json").write_text(json.dumps({"runs": [entry], **({"scenario": {"name": scenario}} if scenario else {})}))
+        return entry
+
+    def test_chart_compares_equal_conditions_only(self):
+        hit = lambda pct, n=100: {"unreg_pct": pct, "shots": n}
+        public = {k: {"key": k} for k in ("A", "B", "C", "D", "E", "F", "stock")}
+        with tempfile.TemporaryDirectory() as root:
+            now = self.bench(root, "A", None, state="running")
+            self.bench(root, "B", hit(4), seed="9", secs="120")
+            self.bench(root, "B", hit(2), seed="8", stamp="20261217-110000")
+            self.bench(root, "B", hit(90), seed="8", stamp="20261217-090000")   # repeated later: the older run is out
+            self.bench(root, "stock", hit(1), mode="stock", pu="")
+            for name, other in (("C", {"map": "DM-Rankin"}), ("D", {"netem": "delay 50ms"}), ("E", {"pb": "TRUNetBench_t19"}),
+                                ("F", {"move": "623"})):
+                self.bench(root, name, hit(0), **other)
+            self.bench(root, "SECRET", hit(0))
+            self.bench(root, "D", hit(0), scenario="review-x", stamp="20261217-120000")
+            c = chart.build(now, root, public, broadcast.title)
+        self.assertEqual([(r["name"], r["v"]) for r in c["rows"]], [("Stock", 1), ("B", 3), ("A", None)])
+        self.assertTrue(c["rows"][-1]["current"])
+        v = dict(view([(114, HIT)]), chart=c)
+        for peers in ([], [{"instance": i, "state": "active"} for i in (1, 3, 4)]):
+            overlay.render(dict(v, peers=peers), 0)
+
+    def test_chart_metric_matches_the_test(self):
+        self.assertEqual(chart.metric("head", "sniper")[0], "Headshots lost")
+        self.assertEqual(chart.metric("miss", "lg")[0], "Ghost hits")
+        self.assertEqual(chart.metric("body", "flak")[0], "Hits lost")
+        snaps = {"smooth": {"snaps": 50, "secs": 120}}
+        self.assertEqual(chart.pool([chart.sample(snaps, chart.metric("duel", "lg")[3])])[0], 25)
+        ratio = {"w": {"metrics": {"hit.reg_ratio": {"v": 0.92, "lo": 0.9, "hi": 0.94, "n": 500, "unit": "ratio"}}}}
+        self.assertAlmostEqual(chart.pool([chart.sample(ratio, chart.metric("body", "mini")[3])])[0], -8)
+        self.assertIsNone(chart.sample({"unreg_pct": None, "shots": 5}, chart.metric("body", "lg")[3]))
+
+    def test_no_chart_without_the_list_of_private_netcodes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lineup = Path(tmp, "lineup.json")
+            lineup.write_text('{"netcodes": [{"key": "A"}, {"key": "B"}]}')
+            with self.assertRaises(OSError):
+                chart.published(lineup, Path(tmp, "private.txt"))
+            Path(tmp, "private.txt").write_text("B\n")
+            self.assertEqual(list(chart.published(lineup, Path(tmp, "private.txt"))), ["A"])
+
     def test_queue_and_results(self):
         runs = [
             {"state": "done", "result": {"unreg_pct": 0, "head_lost_pct": 2}},
@@ -169,7 +232,7 @@ class Graphics(unittest.TestCase):
         frame = overlay.render(example, 1)
         self.assertEqual(frame.size, (1920, 1080))
         self.assertEqual(frame.mode, "RGBA")
-        self.assertIsNone(frame.crop((300, 200, 1620, 700)).getchannel("A").getbbox())
+        self.assertIsNone(frame.crop((300, 230, 1620, 700)).getchannel("A").getbbox())
         self.assertGreater(frame.getpixel((780, 765))[3], 200)
         self.assertEqual(overlay.render(dict(example, alert=None), 1).getpixel((780, 765))[3], 0)
 

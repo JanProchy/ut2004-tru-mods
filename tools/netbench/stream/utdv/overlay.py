@@ -28,6 +28,7 @@ INK = "#0c0f17"
 TONES = {"blue": BLUE, "plain": DIM, "ok": GREEN, "bad": "#ff6965", "warn": GOLD}
 FONT = ("ChakraPetch-SemiBold.ttf", "JetBrainsMono-SemiBold.ttf")
 FPS = 4
+RESULTS_URL = "therealunreal.net/netcode"
 MOTION_TESTS = {"Movement": "Observer tracking", "Duel": "Both players move", "Wall dodges": "Both players move"}
 
 
@@ -189,7 +190,7 @@ def header(d, view, now):
         28,
         width=350,
     )
-    net = run.get("link", "therealunreal.net/netcode")
+    net = run.get("link", RESULTS_URL)
     if run.get("inbound"):
         net = "In: " + run["inbound"]
     text(d, 831, 96, net, 19, BLUE, True, width=350)
@@ -239,7 +240,7 @@ def other_benches(d, peers):
     active = [p for p in peers if p["state"] != "idle"]
     idle = [f"{p['instance']:02}" for p in peers if p["state"] == "idle"]
     x, y, w = 1412, 144, 476
-    h = 43 + 69 * len(active)
+    h = below_benches(peers) - y - 12
     d.polygon(cut(x, y, w, h), (10, 13, 21, 238), outline="#424857")
     d.line([(x, y + 28), (x, y + 13), (x + 13, y), (x + 115, y)], BLUE, 2)
     for k in range(3):
@@ -264,11 +265,16 @@ def other_benches(d, peers):
         text(d, x + w - 20, top + 47, "STARTING" if starting else "RUNNING", 15, tone, True, True)
 
 
+def below_benches(peers):
+    return 144 + (43 + 69 * sum(p["state"] != "idle" for p in peers) + 12 if peers else 0)
+
+
 def log_panel(d, x, data, client, active):
     if client:
         metrics = (("PING", data.get("ping", "–"), "ms"), ("FPS", data.get("fps", "–"), ""))
     else:
-        metrics = (("TICK", data.get("tick", "–"), "Hz"), ("HITS", data.get("hits", "–"), ""))
+        count = ("SHOTS", data["shots"]) if "hits" not in data and "shots" in data else ("HITS", data.get("hits", "–"))
+        metrics = (("TICK", data.get("tick", "–"), "Hz"), (*count, ""))
     for offset, (name, val, unit) in zip((339, 515), metrics):
         text(d, x + offset, 849, name, 14, DIM, True)
         text(
@@ -370,6 +376,58 @@ def alert(d, title, message, color, life):
     d.line((x + 1, y + 69, x + int(660 * life), y + 69), color, 3)
 
 
+def results_link(d):
+    """Where the results are, readable at first sight."""
+    x, y, w, h = 32, 144, 452, 74
+    d.polygon(cut(x, y, w, h), (10, 13, 21, 244), outline="#7b3036")
+    d.polygon([(x + 13, y), (x + 20, y), (x + 20, y + h), (x, y + h), (x, y + 13)], RED)
+    text(d, x + 39, y + 21, "ALL RESULTS AND COMPARISONS", 16, "#ff7b76", tracking=1)
+    text(d, x + 39, y + 50, RESULTS_URL, 31, WHITE, width=w - 58)
+
+
+def measured(value, unit, best):
+    sign = "+" if best == "zero" and value > 0 else ""
+    digits = 0 if abs(value) >= 100 or unit == " ms" else 1
+    return f"{sign}{value:.{digits}f}{unit}"
+
+
+def comparison(d, chart, y):
+    """The running test's metric for every netcode measured under the same conditions, the current one highlighted."""
+    x, w, rows = 1412, 476, chart["rows"]
+    step = min(26, (806 - y - 72) // len(rows))
+    h = 72 + step * len(rows)
+    d.polygon(cut(x, y, w, h), (10, 13, 21, 238), outline="#424857")
+    d.line([(x, y + 28), (x, y + 13), (x + 13, y), (x + 115, y)], RED, 2)
+    text(d, x + 20, y + 23, chart["title"].upper(), 18, WHITE, width=275, tracking=1)
+    hint = {"low": "LOWER IS BETTER", "high": "HIGHER IS BETTER", "zero": "0 IS BEST"}[chart["best"]]
+    text(d, x + w - 20, y + 23, hint, 14, DIM, True, True)
+    others = any(r["v"] is not None and not r.get("current") for r in rows)
+    text(d, x + 20, y + 47, "Same weapon, link, map and bench build" if others
+         else "No other netcode measured in this test yet", 15, MUTED)
+    left, span = x + 182, 186
+    top = max([abs(v) for r in rows for v in (r["v"], r.get("lo"), r.get("hi")) if v is not None] + [1e-9])
+    top = min(top, 1.6 * max([abs(r["v"]) for r in rows if r["v"] is not None] + [top / 1.6]))
+    scale = lambda v: left + round(span * min(1, abs(v) / top))
+    d.line((left - 1, y + 62, left - 1, y + h - 10), "#485162")
+    for i, r in enumerate(rows):
+        mid = y + 64 + step * i + step // 2
+        current = r.get("current")
+        if current:
+            d.rectangle((x + 2, mid - step // 2, x + w - 2, mid + step // 2 - 1), "#3a1a22")
+            d.rectangle((x + 2, mid - step // 2, x + 6, mid + step // 2 - 1), RED)
+        text(d, x + 20, mid, r["name"], 17, WHITE if current else DIM, width=154)
+        if r["v"] is None:
+            text(d, left + 10, mid, "MEASURING NOW", 15, "#ff7b76", True)
+            continue
+        d.rectangle((left, mid - 5, max(left + 2, scale(r["v"])), mid + 5), RED if current else "#51688c")
+        if r.get("lo") is not None and r["lo"] * r["hi"] >= 0:
+            a, b = sorted((scale(r["lo"]), scale(r["hi"])))
+            d.line((a, mid, b, mid), "#dfe5f0")
+            for edge in (a, b):
+                d.line((edge, mid - 3, edge, mid + 3), "#dfe5f0")
+        text(d, x + w - 16, mid, measured(r["v"], chart["unit"], chart["best"]), 16, WHITE if current else DIM, True, True, width=88)
+
+
 OFFLINE = {"schema": 1, "state": "offline", "client": {"rows": []}, "server": {"rows": []}}
 
 
@@ -380,7 +438,10 @@ def render(view, now):
     d = ImageDraw.Draw(im)
     header(d, view, now)
     other_benches(d, view.get("peers"))
+    results_link(d)
     active = view["state"] == "running"
+    if active and view.get("chart"):
+        comparison(d, view["chart"], below_benches(view.get("peers")))
     log_panel(d, 32, view["client"], True, active)
     log_panel(d, 722, view["server"], False, active)
     schedule(d, view)
@@ -477,7 +538,8 @@ def intermission(view, now):
         text(d, 1604, y, r["summary"], 18, RED if r.get("issue") else WHITE, True, True, width=226)
     if not results:
         text(d, 1004, 664, "No finished runs yet", 23, DIM)
-    centre(976, "THEREALUNREAL.NET / NETCODE", 19, DIM, 4)
+    centre(936, "ALL RESULTS AND COMPARISONS", 19, "#ff7b76", 4)
+    centre(982, RESULTS_URL, 44, WHITE, 1)
     return im
 
 

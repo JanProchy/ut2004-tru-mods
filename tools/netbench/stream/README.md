@@ -62,9 +62,15 @@ hit prediction. Amber warnings also flag lost headshots or delayed
 server data. After five seconds without a valid feed update the renderer clears the old run and
 shows OFFLINE over the game. Between runs it shows the schedule and latest results.
 
+The chart under the bench list shows the running test's metric for every netcode measured under the same
+conditions: every field of `run.txt` that shapes a result must be equal (bench build, map, weapon, aim, links, tick, fps,
+netspeed, moving shooter), only the random seeds and the run length may differ. Repeats are pooled with a 95 % range. A
+reference set is compared with reference sets, a review with the sets of its own review directory. Only netcodes from
+`lineup.json` that are not private in ut-admin appear. Without `private.txt` of the publisher there is no chart.
+
 ### Installation
 
-1. On the runner, install `runner/broadcast.py` as `~/broadcast.py` alongside
+1. On the runner, install `runner/broadcast.py` as `~/broadcast.py` and `runner/chart.py` as `~/chart.py` alongside
    `runner/feed.py` installed as `~/netbench-stream-feed.py` (Python 3.11+). Restart the user unit
    `netbench-stream-feed` and check `/overlay.json` on port 8790. Keep this service on the private LAN.
    The renderer reads only the filtered snapshot. Legacy text endpoints can contain raw logs. The runner needs access to
