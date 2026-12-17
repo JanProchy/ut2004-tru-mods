@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""NetBench stream feed: the text the UTDV stream overlays on the spectator picture.
+"""NetBench stream feed: telemetry for the UTDV spectator stream.
 
-Runs on the bench runner. Serves plain-text files over HTTP on the LAN:
+Runs on the bench runner. Serves JSON and text over HTTP on the LAN:
+  /overlay.json  one consistent public view of the schedule, current run and filtered logs
   /header.txt  what bench instance N is running now (netcode, scenario, progress)
   /result.txt  the last finished run of the set
   /client.txt  tail of the live shooter client log
@@ -17,6 +18,12 @@ one while it runs and for HOLD seconds after it stops (the server restarts betwe
 lowest running instance. So the stream shows whatever the bench is doing, on any instance.
 """
 import argparse, collections, glob, http.server, json, os, re, subprocess, threading, time, urllib.request
+
+# Installed alongside this script. The service runs Python in isolated mode.
+import sys
+from functools import lru_cache
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import broadcast
 
 p = argparse.ArgumentParser()
 p.add_argument("--instance", default="auto")
@@ -122,6 +129,9 @@ NETCODES = {
 NOISE = re.compile(r"^(Log: )?(NullDrv|Collecting garbage|Purging garbage|Garbage:|Bound to|Loaded |Precach|Allocating|Created FBO|Static mesh|Finished precaching)")
 
 server_tail = collections.deque(maxlen=200)
+measurements = collections.deque(maxlen=400)
+sample_lock = threading.Lock()
+sample_instance = None
 
 
 def report():
@@ -149,11 +159,15 @@ def control():
 
 
 def follow_server():
+    global sample_instance
     while True:
         inst = CUR
         server_tail.clear()
+        with sample_lock:
+            sample_instance = inst
+            measurements.clear()
         cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", a.host,
-               f"sudo tail -n 40 -F {server_log(inst)} 2>/dev/null"]
+               f"sudo tail -n 0 -F {server_log(inst)} 2>/dev/null"]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace") as pr:
             def stop_on_switch():
                 while pr.poll() is None:
@@ -163,7 +177,11 @@ def follow_server():
                     time.sleep(2)
             threading.Thread(target=stop_on_switch, daemon=True).start()
             for line in pr.stdout:
-                server_tail.append(line.rstrip("\r\n"))
+                line = line.rstrip("\r\n")
+                server_tail.append(line)
+                if line and broadcast.EVENT.match(line):
+                    with sample_lock:
+                        measurements.append((time.time(), line))
         time.sleep(2)
 
 
@@ -178,20 +196,29 @@ def tail_file(path, n=400):
         with open(path, "rb") as f:
             f.seek(0, 2)
             f.seek(max(0, f.tell() - 64 * 1024))
-            return f.read().decode("latin-1").splitlines()[-n:]
+            # Unreal flushes partial lines at the end of its log buffer.
+            lines = f.read().decode("latin-1").split("\n")
+            return [line.rstrip("\r") for line in lines[:-1][-n:]]
     except OSError:
         return []
 
 
-def status():
+def status(instance=None):
+    instance = CUR if instance is None else instance
     sets = [f for d in results_dirs() for f in glob.glob(f"{d}/sets/*/status.json")]
-    sets = sorted(sets, key=os.path.getmtime, reverse=True)
+    def modified(path):
+        try:
+            return os.path.getmtime(path)
+        except OSError:
+            return 0
+    sets = sorted(sets, key=modified, reverse=True)
     for s in sets[:24]:
         try:
-            d = json.load(open(s))
+            with open(s) as source:
+                d = json.load(source)
         except (OSError, ValueError):
             continue
-        if d.get("bench_instance") == CUR:
+        if d.get("bench_instance") == instance:
             return d
     return None
 
@@ -252,7 +279,46 @@ def client():
     return clip(tail_file(newest))
 
 
-ROUTES = {"/header.txt": header, "/result.txt": result, "/client.txt": client, "/instance.txt": lambda: str(CUR),
+@lru_cache(maxsize=16)
+def client_started(path):
+    # client-session.sh creates a unique log at the start of its timed loop.
+    # Linux exposes birth time via statx (GNU stat), but not os.stat().
+    try:
+        return int(subprocess.check_output(["stat", "-c", "%W", "--", path],
+                                           stderr=subprocess.DEVNULL, timeout=1))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
+def overlay():
+    inst = CUR
+    data = status(inst)
+    timed_start = 0
+
+    def fresh_client(start):
+        nonlocal timed_start
+        files = glob.glob(os.path.expanduser(f"~/ut2004-client-b{inst}/System/bench-client-*.log"))
+        try:
+            newest = max(files, key=os.path.getmtime)
+            if os.path.getmtime(newest) >= max(start, time.time() - 60):
+                created = client_started(newest)
+                if created and created < start:
+                    return []
+                timed_start = created
+                return tail_file(newest)
+        except (ValueError, OSError):
+            pass
+        return []
+
+    with sample_lock:
+        samples = list(measurements) if inst == sample_instance else []
+    view = broadcast.snapshot(data, inst, inst in RUNNING, time.time(), fresh_client, samples)
+    if timed_start:
+        view["elapsed"] = max(0, view["sent"] - timed_start)
+    return json.dumps(view, allow_nan=False, separators=(",", ":"))
+
+
+ROUTES = {"/overlay.json": overlay, "/header.txt": header, "/result.txt": result, "/client.txt": client, "/instance.txt": lambda: str(CUR),
           "/control.json": control,
           "/server.txt": lambda: clip(list(server_tail))}
 
@@ -266,9 +332,13 @@ class H(http.server.BaseHTTPRequestHandler):
         try:
             body = f().encode("utf-8", "replace")
         except Exception as e:  # never break the stream over one bad read
+            if self.path == "/overlay.json":
+                self.send_error(503, "Telemetry unavailable")
+                return
             body = ("feed error: %s" % e).encode()
         self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Type", "application/json" if self.path.endswith(".json") else "text/plain; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -305,7 +375,8 @@ class H(http.server.BaseHTTPRequestHandler):
         pass
 
 
-threading.Thread(target=pick_instance, daemon=True).start()
-threading.Thread(target=report, daemon=True).start()
-threading.Thread(target=follow_server, daemon=True).start()
-http.server.ThreadingHTTPServer((a.bind, a.port), H).serve_forever()
+if __name__ == "__main__":
+    threading.Thread(target=pick_instance, daemon=True).start()
+    threading.Thread(target=report, daemon=True).start()
+    threading.Thread(target=follow_server, daemon=True).start()
+    http.server.ThreadingHTTPServer((a.bind, a.port), H).serve_forever()

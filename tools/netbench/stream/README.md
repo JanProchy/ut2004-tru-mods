@@ -1,6 +1,6 @@
 # NetBench Twitch stream
 
-A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter and the target with a director camera, and streams to Twitch. It is off by default. Start and stop it by hand with the systemd units below.
+A spectator client on UTDV (CT 111) joins the selected bench instance, films the shooter and the target with a director camera, and streams to Twitch. It is off by default. Start and stop it by hand with the systemd units below.
 
 ## Parts
 
@@ -17,7 +17,7 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
   - draws the view with `Canvas.DrawPortal`.
 
   Build it on UTDV in `/mnt/data/stream/build`.
-- `runner/feed.py` and `runner/netbench-stream-feed.service` (t3prox user unit): serve the current run, from the status feeds and the run logs, as overlay text over the LAN.
+- `runner/feed.py` and `runner/netbench-stream-feed.service` (t3prox user unit): serve the current run, schedule and filtered log events as a single JSON snapshot over the LAN.
 - `utdv/`, installed as root in `/mnt/data/stream` and `/etc/systemd/system`:
   - `utdv-stream-xvfb.service`: display :1 in a unit of its own, so a client restart never replaces the display that
     ffmpeg captures (a replaced display left ffmpeg sending the last frame, "Connection Lost", forever);
@@ -31,14 +31,57 @@ A spectator client on UTDV (CT 111) joins bench instance 1, films the shooter an
   - `supervise.py`: restarts the client when it exits, its heartbeat stops for 45 s, it stays disconnected for 5 min, or
     it views someone else than the shooter for 90 s;
   - `stream.sh`: runs ffmpeg with x11grab plus the pulseaudio monitor, output fixed at 30 fps (`-r 30`; left to its
-    estimate, ffmpeg started on an idle display chose a few fps and dropped most frames: a choppy stream), draws the
-    overlay text. A watchdog restarts ffmpeg when frames stop for 30 s, the output stays under 20 fps for 30 s, or
+    estimate, ffmpeg started on an idle display chose a few fps and dropped most frames: a choppy stream), composites the
+    transparent graphics from `overlay.py` over the game. A watchdog restarts ffmpeg when frames stop for 30 s, the output stays under 20 fps for 30 s, or
     display :1 changes;
   - the units `utdv-stream-pulse`, `utdv-stream-xvfb`, `utdv-stream-client` and `utdv-stream` (it BindsTo the display).
     They are not enabled: `gate.py` (`utdv-stream-gate.service`, root, the only enabled unit) starts all four while the
     stream is on in ut-admin and stops all four while it is off, so a switched-off stream runs no game, display or
     ffmpeg. It keeps the last answer when the feed is down (`run/stream-enabled`) and, while off, reports
     `live=false` to the feed so ut-admin shows the stream as off.
+
+## Broadcast graphics
+
+The renderer draws a transparent 1920×1080 plane four times per second. FFmpeg composites it over
+the 30 fps game capture. The top strip shows the current test, network profile, run index and timer.
+The timer uses the client's log creation time where available, otherwise the runner's start time
+(which includes setup). The lower panels show the five latest events per side and the next three tests.
+The two logs use **independent game clocks**. The client writes in batches, so rows need not line up.
+
+A red six-second banner marks UNREG or GHOST. UNREG requires an explicit TRUNET rejection with
+`bel=1`. A missing report (`new=0`) is labelled REFIRE. Other netcodes can show server hits and
+end-of-run rates without live UNREG detection. Amber warnings also flag lost headshots or delayed
+server data. After five seconds without a valid feed update the renderer clears the old run and
+shows OFFLINE over the game. Between runs it shows the schedule and latest results.
+
+### Installation
+
+1. On the runner, install `runner/broadcast.py` as `~/broadcast.py` alongside
+   `runner/feed.py` installed as `~/netbench-stream-feed.py` (Python 3.11+). Restart the user unit
+   `netbench-stream-feed` and check `/overlay.json` on port 8790. Keep this service on the private LAN.
+   The renderer reads only the filtered snapshot. Legacy text endpoints can contain raw logs.
+2. On UTDV install `python3-pil` (tested with Pillow 11.1). Copy `utdv/overlay.py`, the complete
+   `utdv/assets/` directory and executable `utdv/stream.sh` into `/mnt/data/stream/`, preserving the
+   directory structure. Keep both machines' clocks synchronized. The renderer discards snapshots more than
+   ten seconds away from its clock.
+3. Check a local preview before switching on the stream in ut-admin. An already running encoder
+   needs to restart to pick up a new renderer. The camera and stream gate need no changes.
+
+### Offline checks
+
+Run from this directory. The supplied snapshot contains only public display fields. With both
+preview inputs set, the composite uses no display, network, GPU or Twitch key. Supply a 1080p still.
+
+```bash
+python3 -B -m unittest -v test_overlay
+python3 -I utdv/overlay.py --snapshot examples/unreg.json --png /tmp/overlay.png
+PREVIEW=/tmp/composite.png PREVIEW_BG=/path/to/spectator.png \
+  PREVIEW_DATA=examples/unreg.json bash utdv/stream.sh
+```
+
+With a live feed and display, `PREVIEW=/tmp/live.png bash utdv/stream.sh` captures one frame and exits
+before the stream control and key handling. Chakra Petch and JetBrains Mono ship with their OFL
+licenses in `utdv/assets/`. The emblem comes from the TRU brand assets.
 
 ## Control (ut-admin)
 

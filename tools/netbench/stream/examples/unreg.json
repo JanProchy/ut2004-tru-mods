@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "instance": 2,
+  "state": "running",
+  "total": 41,
+  "done": 14,
+  "failed": 0,
+  "queue": [
+    {
+      "name": "TRUnet v14",
+      "index": 16,
+      "aim": "Movement",
+      "weapon": "Lightning Gun",
+      "link": "Clean link",
+      "inbound": "",
+      "moving": false,
+      "tick": "90",
+      "secs": 240.0
+    },
+    {
+      "name": "TRUnet v14",
+      "index": 17,
+      "aim": "Movement",
+      "weapon": "Lightning Gun",
+      "link": "25 ± 8 ms  /  0.5% loss",
+      "inbound": "",
+      "moving": false,
+      "tick": "90",
+      "secs": 240.0
+    },
+    {
+      "name": "TRUnet v14",
+      "index": 18,
+      "aim": "Movement",
+      "weapon": "Lightning Gun",
+      "link": "30 ± 15 ms  /  1% loss",
+      "inbound": "",
+      "moving": false,
+      "tick": "90",
+      "secs": 240.0
+    },
+    {
+      "name": "TRUnet v14",
+      "index": 19,
+      "aim": "Movement",
+      "weapon": "Lightning Gun",
+      "link": "Clean link",
+      "inbound": "",
+      "moving": false,
+      "tick": "90",
+      "secs": 240.0
+    }
+  ],
+  "client": {
+    "rows": [
+      [
+        86.29,
+        "HEAD",
+        "#52",
+        "Grounded  /  1967 uu",
+        "blue"
+      ],
+      [
+        87.89,
+        "HEAD",
+        "#53",
+        "Grounded  /  1909 uu",
+        "blue"
+      ],
+      [
+        89.49,
+        "HEAD",
+        "#54",
+        "Grounded  /  1972 uu",
+        "blue"
+      ],
+      [
+        91.08,
+        "HEAD",
+        "#55",
+        "Grounded  /  2043 uu",
+        "blue"
+      ],
+      [
+        92.69,
+        "HEAD",
+        "#56",
+        "Grounded  /  2060 uu",
+        "blue"
+      ]
+    ],
+    "fps": "249.29",
+    "ping": "52",
+    "shots": "54"
+  },
+  "server": {
+    "rows": [
+      [
+        103.46,
+        "HEAD",
+        "Registered",
+        "52 ms  /  1947 uu",
+        "ok"
+      ],
+      [
+        105.06,
+        "HEAD",
+        "Registered",
+        "52 ms  /  1891 uu",
+        "ok"
+      ],
+      [
+        106.67,
+        "HEAD",
+        "Registered",
+        "52 ms  /  1953 uu",
+        "ok"
+      ],
+      [
+        108.27,
+        "HEAD",
+        "Registered",
+        "52 ms  /  2025 uu",
+        "ok"
+      ],
+      [
+        109.87,
+        "UNREG",
+        "Hit rejected",
+        "52 ms  /  2954 uu",
+        "bad"
+      ]
+    ],
+    "tick": "89.81",
+    "hits": "55",
+    "shots": "56",
+    "heads": "54",
+    "ping": "52",
+    "age": 0.5899999141693115
+  },
+  "sent": 1797303904.75,
+  "results": [
+    {
+      "index": 14,
+      "name": "TRUnet v14",
+      "aim": "Body hits",
+      "summary": "0.0% unreg",
+      "issue": false
+    },
+    {
+      "index": 13,
+      "name": "TRUnet v14",
+      "aim": "Body hits",
+      "summary": "0.0% unreg",
+      "issue": false
+    },
+    {
+      "index": 12,
+      "name": "TRUnet v14",
+      "aim": "Movement",
+      "summary": "51.6 snaps/min",
+      "issue": false
+    },
+    {
+      "index": 11,
+      "name": "TRUnet v14",
+      "aim": "Headshots",
+      "summary": "1.9% HS lost",
+      "issue": true
+    },
+    {
+      "index": 10,
+      "name": "TRUnet v14",
+      "aim": "Body hits",
+      "summary": "0.6% unreg",
+      "issue": true
+    }
+  ],
+  "last": "TRUnet v14  /  0.0% unreg",
+  "current": {
+    "name": "TRUnet v14",
+    "index": 15,
+    "aim": "Headshots",
+    "weapon": "Lightning Gun",
+    "link": "30 ± 15 ms  /  1% loss",
+    "inbound": "",
+    "moving": true,
+    "tick": "90",
+    "secs": 240.0
+  },
+  "elapsed": 115.75,
+  "alert": {
+    "row": [
+      109.87,
+      "UNREG",
+      "Hit rejected",
+      "52 ms  /  2954 uu",
+      "bad"
+    ],
+    "life": 0.853333314259847
+  }
+}
