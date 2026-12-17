@@ -207,8 +207,8 @@ def tail_file(path, n=400):
         return []
 
 
-def status(instance=None):
-    instance = CUR if instance is None else instance
+def latest_sets(instances):
+    found = {}
     sets = [f for d in results_dirs() for f in glob.glob(f"{d}/sets/*/status.json")]
     def modified(path):
         try:
@@ -222,9 +222,17 @@ def status(instance=None):
                 d = json.load(source)
         except (OSError, ValueError):
             continue
-        if d.get("bench_instance") == instance:
-            return d
-    return None
+        instance = d.get("bench_instance") if isinstance(d, dict) else None
+        if instance in instances and instance not in found:
+            found[instance] = d
+            if len(found) == len(instances):
+                break
+    return found
+
+
+def status():
+    inst = CUR
+    return latest_sets((inst,)).get(inst)
 
 
 def netcode(label):
@@ -296,7 +304,8 @@ def client_started(path):
 
 def overlay():
     inst = CUR
-    data = status(inst)
+    statuses = latest_sets(INSTANCES)
+    data = statuses.get(inst)
     timed_start = 0
 
     def fresh_client(start):
@@ -316,7 +325,9 @@ def overlay():
 
     with sample_lock:
         samples = list(measurements) if inst == sample_instance else []
-    view = broadcast.snapshot(data, inst, inst in RUNNING, time.time(), fresh_client, samples)
+    up = tuple(RUNNING)
+    view = broadcast.snapshot(data, inst, inst in up, time.time(), fresh_client, samples)
+    view["peers"] = broadcast.other_benches(statuses, inst, up, view["sent"])
     if timed_start:
         view["elapsed"] = max(0, view["sent"] - timed_start)
     return json.dumps(view, allow_nan=False, separators=(",", ":"))

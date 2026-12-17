@@ -237,6 +237,42 @@ def server_view(lines, aim):
     return dict(rows=rows[-5:], **stat)
 
 
+def other_benches(statuses, selected, running, now):
+    """Expose the current scenario only. Never copy a peer's raw run or logs."""
+    peers = []
+    for instance in range(1, 5):
+        if instance == selected:
+            continue
+        up = instance in running
+        entry = {"instance": instance, "state": "active" if up else "idle"}
+        peers.append(entry)
+        data = statuses.get(instance)
+        if data and data.get("no_feed"):
+            entry["state"] = "idle"
+            continue
+        if not data or data.get("state") != "running":
+            continue
+        runs = data.get("runs") or []
+        for i, run in enumerate(runs, 1):
+            if run.get("state") != "running":
+                continue
+            start = stamp(run)
+            duration = number(run.get("secs")) or 0
+            if not start or now < start or now - start > (duration or 3600) + 180:
+                break
+            info = describe(run, i)
+            entry.update(
+                state="running" if up else "starting",
+                name=info["name"],
+                aim=info["aim"],
+                weapon=info["weapon"],
+                index=i,
+                total=len(runs),
+            )
+            break
+    return peers
+
+
 def snapshot(data, instance, running, now, client, server):
     out = {
         "schema": 1,

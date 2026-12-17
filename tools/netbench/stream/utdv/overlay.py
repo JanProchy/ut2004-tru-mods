@@ -232,6 +232,37 @@ def header(d, view, now):
     )
 
 
+def other_benches(d, peers):
+    if not peers:
+        return
+    active = [p for p in peers if p["state"] != "idle"]
+    idle = [f"{p['instance']:02}" for p in peers if p["state"] == "idle"]
+    x, y, w = 1412, 144, 476
+    h = 43 + 69 * len(active)
+    d.polygon(cut(x, y, w, h), (10, 13, 21, 238), outline="#424857")
+    d.line([(x, y + 28), (x, y + 13), (x + 13, y), (x + 115, y)], BLUE, 2)
+    for k in range(3):
+        rail(d, x + 20 + k * 9, y + 16, 9, 11, BLUE if k < len(active) else "#485162")
+    text(d, x + 59, y + 22, "OTHER BENCHES", 18, WHITE, tracking=1)
+    if idle:
+        text(d, x + w - 20, y + 22, "IDLE  " + " / ".join(idle), 16, DIM, True, True)
+    for i, p in enumerate(active):
+        top = y + 43 + i * 69
+        d.line((x + 14, top, x + w - 14, top), HAIR)
+        starting = p["state"] == "starting"
+        tone = GOLD if starting else GREEN
+        d.polygon(cut(x + 17, top + 13, 51, 42, 7), ("#302716" if starting else "#122a29"), outline=tone)
+        text(d, x + 28, top + 34, f"{p['instance']:02}", 23, tone, True)
+        if "index" not in p:
+            text(d, x + 86, top + 34, "Active  /  awaiting test data", 20, DIM)
+            continue
+        text(d, x + 85, top + 21, p["name"], 23, WHITE, width=222)
+        detail = p["aim"] + "   /   " + ("Observer tracking" if p["aim"] == "Movement" else p["weapon"])
+        text(d, x + 86, top + 47, detail, 18, DIM, width=270)
+        text(d, x + w - 20, top + 21, f"{p['index']:02} / {p['total']:02}", 17, tone, True, True, width=127)
+        text(d, x + w - 20, top + 47, "STARTING" if starting else "RUNNING", 15, tone, True, True)
+
+
 def log_panel(d, x, data, client, active):
     if client:
         metrics = (("PING", data.get("ping", "–"), "ms"), ("FPS", data.get("fps", "–"), ""))
@@ -347,6 +378,7 @@ def render(view, now):
     im = base().copy()
     d = ImageDraw.Draw(im)
     header(d, view, now)
+    other_benches(d, view.get("peers"))
     active = view["state"] == "running"
     log_panel(d, 32, view["client"], True, active)
     log_panel(d, 722, view["server"], False, active)
@@ -391,6 +423,7 @@ def intermission(view, now):
     im.alpha_composite(base().crop((0, 0, 1920, 156)))
     d = ImageDraw.Draw(im)
     header(d, view, now)
+    other_benches(d, view.get("peers"))
     state = view["state"]
     titles = {
         "starting": "BENCH WARMUP",

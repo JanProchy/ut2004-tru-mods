@@ -47,11 +47,15 @@ the 30 fps game capture. The pipe repeats cached graphics at video rate so waiti
 overlay cannot stall X11 capture. The top strip shows the current test, network profile, run index and timer.
 The timer uses the client's log creation time where available, otherwise the runner's start time
 (which includes setup). The lower panels show the five latest events per side and the next three tests.
+The upper right lists the other three benches, with the current netcode, scenario, weapon and
+run number for each active test. A bench without a public test is never shown with a previous result.
 The two logs use **independent game clocks**. The client writes in batches, so rows need not line up.
 
 A red six-second banner marks UNREG or GHOST. UNREG requires an explicit TRUNET rejection with
 `bel=1`. A missing report (`new=0`) is labelled REFIRE. Other netcodes can show server hits and
-end-of-run rates without live UNREG detection. Amber warnings also flag lost headshots or delayed
+end-of-run rates without live UNREG detection. REV is a corrected miss (Hit revoked) and raises no warning. In director mode the TRUnet v14
+LG trail projects the replicated bolt endpoints into the camera for 240 ms. It uses no log timing or
+hit prediction. Amber warnings also flag lost headshots or delayed
 server data. After five seconds without a valid feed update the renderer clears the old run and
 shows OFFLINE over the game. Between runs it shows the schedule and latest results.
 

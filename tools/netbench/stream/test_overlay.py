@@ -110,7 +110,7 @@ class Telemetry(unittest.TestCase):
                 patch.object(feed, "RUNNING", [2]),
                 patch.object(feed, "sample_instance", 1),
                 patch.object(feed, "measurements", [(START + 115, UNREG)]),
-                patch.object(feed, "status", return_value=DATA),
+                patch.object(feed, "latest_sets", return_value={2: DATA}),
                 patch.object(feed.glob, "glob", return_value=[str(path)]),
                 patch.object(feed.time, "time", return_value=START + 115),
                 patch.object(feed.os.path, "getmtime", return_value=START + 110),
@@ -122,6 +122,28 @@ class Telemetry(unittest.TestCase):
 
 
 class Graphics(unittest.TestCase):
+    def test_peers_follow_selection_without_exposing_other_logs(self):
+        statuses = {i: dict(DATA, bench_instance=i, runs=[dict(RUN, dir="/private")]) for i in range(1, 5)}
+        for selected in statuses:
+            peers = broadcast.other_benches(statuses, selected, [1, 2, 3, 4], START + 90)
+            self.assertEqual([p["instance"] for p in peers], [i for i in statuses if i != selected])
+            self.assertNotIn("private", json.dumps(peers))
+            self.assertTrue(all(p["state"] == "running" for p in peers))
+            for state in ("running", "between"):
+                frame = overlay.render(dict(view(), state=state, peers=peers), 0)
+                self.assertGreater(frame.getpixel((1440, 260))[3], 200)
+                if state == "running":
+                    self.assertEqual(frame.getpixel((960, 540))[3], 0)
+
+    def test_peer_start_idle_hidden_and_expired(self):
+        private = dict(DATA, no_feed=True, bench_instance=1)
+        old = dict(DATA, bench_instance=4, runs=[dict(RUN, started="2025-01-01T00:00:00Z")])
+        peers = broadcast.other_benches({1: private, 2: DATA, 4: old}, 3, [1], START + 5)
+        self.assertEqual([p["state"] for p in peers], ["idle", "starting", "idle"])
+        self.assertEqual(peers[1]["name"], "TRUnet")
+        self.assertNotIn("name", peers[0])
+        self.assertNotIn("name", peers[2])
+
     def test_disconnect_and_interpolation(self):
         source = overlay.Feed("unused")
         source.latest = (10, view([(111, UNREG)]))
