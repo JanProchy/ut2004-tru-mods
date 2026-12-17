@@ -121,6 +121,8 @@ pu=$PU pb=$PB weapon=${WEAPON:-lg} date=$(date -Is)${NETEM_IN:+ netem_in=$NETEM_
 INFO
 
 set +e
+python3 -I "$HERE/linkwatch.py" "$IP" 80 "$DIR/link.txt" 2>/dev/null &
+LINK=$!
 TCID=""
 if [[ -n "${TARGET:-}" ]]; then
   TNETEM="$TARGET"; [[ "$TNETEM" == none ]] && TNETEM=""
@@ -131,6 +133,7 @@ fi
 docker run --rm --cap-add NET_ADMIN -v "$UT":/ut -v "$DIR":/out -v "$HERE":/scripts:ro --shm-size=512m \
   ut2004-netbench bash /scripts/client-session.sh "$SECS" "$IP:$PORT?password=$PASS?Name=Bench" "$NETEM" client "${NETEM_IN:-}"
 if [[ -n "$TCID" ]]; then docker stop -t 5 "$TCID" >/dev/null 2>&1; fi
+kill "$LINK" 2>/dev/null; wait "$LINK" 2>/dev/null
 set -e
 
 # fetch the server log; retried, because a lost log loses the whole run

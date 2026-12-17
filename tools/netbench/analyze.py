@@ -232,9 +232,29 @@ def shooting_check(d, shots, cstat):
         raise InvalidObservation(f"no shot for {gap:.0f} s: shooter or target gone")
 
 
+MAX_LINK_TROUBLE = 3.0   # s of a run
+LINK_SLOW_MS = 100       # above the run's median
+
+
+def link_check(d):
+    """The line between the runner and the bench host, measured next to the run (linkwatch.py; older runs have no file).
+    On 17 December two stalls of up to 1.3 s hit all four instances at once and cost netcodes up to 35 % of their hits."""
+    p = Path(d) / "link.txt"
+    if not p.exists():
+        return
+    ms = [float(x.split()[1]) for x in p.read_text().splitlines() if len(x.split()) == 2]
+    if len(ms) < 100:
+        raise InvalidObservation("the line to the bench host was not measured")
+    usual = sorted(m for m in ms if m >= 0)[len([m for m in ms if m >= 0]) // 2] if any(m >= 0 for m in ms) else 0
+    trouble = sum(max(0.25, (m if m >= 0 else 2000) / 1000) for m in ms if m < 0 or m > usual + LINK_SLOW_MS)
+    if trouble > MAX_LINK_TROUBLE:
+        raise InvalidObservation(f"the line to the bench host was disturbed for {trouble:.0f} s")
+
+
 def result(d):
     """The machine-readable summary (status feed "result" object)."""
     d = Path(d)
+    link_check(d)
     tus_round_check(d)
     shots = lines(d / "client.log", "NBSHOT")
     cstat = lines(d / "client.log", "NBCSTAT")

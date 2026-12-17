@@ -261,6 +261,21 @@ class TusRoundTest(unittest.TestCase):
         self.assertEqual(analyze.result(self.path)["unreg_pct"], 0)
 
 
+class LinkTest(unittest.TestCase):
+    def check(self, ms):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "link.txt").write_text("".join(f"{i / 4} {m}\n" for i, m in enumerate(ms)) + "12")
+            analyze.link_check(tmp)
+
+    def test_a_disturbed_line_throws_the_run_away(self):
+        self.check([20.0] * 900 + [1020.0] * 2)   # two lost packets
+        for ms in ([20.0] * 900 + [800.0] * 10, [20.0] * 900 + [-1] * 2, [20.0] * 50):
+            with self.assertRaisesRegex(analyze.InvalidObservation, "the line to the bench host"):
+                self.check(ms)
+        with tempfile.TemporaryDirectory() as tmp:
+            analyze.link_check(tmp)   # a run from before the line was measured
+
+
 class ServerPushTest(unittest.TestCase):
     def test_a_push_the_engine_dropped_is_told_from_one_the_server_kept(self):
         rows = [{"n": "1", "pre": "-325", "push": "495", "v0": "-325/2"}, {"n": "2", "pre": "-18", "push": "492", "v0": "468/2"},

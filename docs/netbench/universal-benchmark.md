@@ -157,6 +157,7 @@ On DM-NetBench (suite std2) every test runs on `TRUNetBench_t36`. It differs fro
 - `block`: the target does not dodge. It dodged along its swept view and off its line.
 - The shooter waits 20 ms after the weapon is ready before it presses again. Pressing at once made its fire interval a few ms shorter than the server's, which fires on the next tick. Shots queued up, and after 4 minutes the server fired up to 1 s after the client (rockets). The walls of DM-Rankin broke the queue from time to time, an open map never does.
 - `trans`: the shooter keeps its aim until the teleport. It turned back to the target on the press, a frame before the beacon left, so every beacon flew at the target and now and then the teleport telefragged it, which ended the measurement. A run on this map with no shot for 30 s is now invalid.
+- Every run also measures the line between the runner and the bench host (`link.txt`, one TCP connect every 0.25 s outside the game). More than 3 s of it slower than the run's median + 100 ms make the run invalid, and `retest.sh` repeats it.
 - `redeemer`: the weapon ignores `SuperMaxOutAmmo`, so the bench fired it once per run. It now gets a new round after every shot and waits until the last explosion is over.
 
 Ready-made sets:
