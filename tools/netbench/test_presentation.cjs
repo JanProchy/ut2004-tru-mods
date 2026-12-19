@@ -33,11 +33,14 @@ const original = charts.ALL_RUNS.splice(0);
 const head = {nk:keys[0], aim:'head', tick:90, target:'bot', netem:'', move:0,
   head_shots:161, shots:161, head_lost_pct:0.6, unreg_pct:0};
 // 20 x 0.6% of 161 would round to 19 if reconstructed after pooling.
-charts.ALL_RUNS.push(...Array(20).fill(head), {...head, move:1, head_lost_pct:0});
+charts.ALL_RUNS.push(...Array(20).fill(head), {...head, move:1, target:'none', head_lost_pct:0});
 charts.renderScenarios();
 assert.equal(nodes['scen-title'].textContent, 'Scenario by scenario: Dropped Headshots');
 assert.equal(nodes['scen-total'].textContent, '20 / 3,381 · 0.59%');
-assert.match(nodes['scen-conditions'].innerHTML, /still shooter.*20 \/ 3,220/);
+assert.match(nodes['scen-conditions'].innerHTML, /still shooter · moving bot target.*20 \/ 3,220/);
+assert.match(nodes['scen-conditions'].innerHTML, /moving shooter · moving client target/);
+assert.match(nodes['scen-grid'].innerHTML, /moving bot target/);
+assert.match(nodes['scen-grid'].innerHTML, /moving client target/);
 assert.match(nodes['scen-grid'].innerHTML, /0 \/ 161/);
 charts.state.scenMetric = 'dmg';
 charts.renderScenarios();
