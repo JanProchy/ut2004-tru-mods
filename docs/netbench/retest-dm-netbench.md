@@ -65,7 +65,8 @@ Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench t
    - Instances as in cal7: a profile's draw always runs on the same bench instance, whatever the netcode and aim, and the four draws of a cell on four different ones (column 11 of the row, ut-admin's `bench`).
    - Queue the rows one draw at a time for all netcodes, four jobs (`net-*-d1` … `net-*-d4`), each using all four instances. Every netcode is then measured in every part of the session, so a change of the host or the route during it does not land on one netcode. Queued netcode by netcode, one netcode's 32 runs would share 36 minutes.
    - What differs from cal7: the rows run on the suite's bench (t36) under the suite's validity rules, without cal7's probe build and trace replay. Within a draw the netcodes run in lineup order, where cal7 shuffled the order per draw. They count under the `inbound` part, which is the only Network part ut-admin knows.
-   - Cost: 32 rows × 14 netcodes × ~4.5 min ÷ 4 instances ≈ 8.4 hours. Until the publisher reads these rows, the std2 page keeps Network pending.
+   - Cost: 32 rows × 14 netcodes × ~4.5 min ÷ 4 instances ≈ 8.4 hours.
+   - Publication: `network_publish.py --suite std2` (the std2 stage of `publish.sh`) gives every netcode with all 32 runs its Network inputs, resampling ranges and place, like the cal7 overlay does for std1. A netcode without them keeps no scored Network entry and is not ranked; the suite's single-connection rows never stand in. The scales are still anchored to Stock on DM-Rankin (step 6).
    - std1 keeps cal7 as its Network source and gets no such rows.
 6. **Switch.** When std2 is complete for every lineup netcode and cal8 is validated:
    - re-anchor the Stock references in a new scoring version, because the map moves Stock's numbers too;
