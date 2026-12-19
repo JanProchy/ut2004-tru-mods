@@ -415,6 +415,8 @@ def _scan_direct(suite: dict, results: Path, out: dict, set_ids: dict) -> None:
 
 
 def index(suite: dict, results: Path = RESULTS) -> dict:
+    if not suite.get('name'):
+        return ordinary_index(suite, results)
     return published_index(suite,results)
 
 
