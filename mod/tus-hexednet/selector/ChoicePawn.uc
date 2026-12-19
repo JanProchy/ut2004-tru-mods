@@ -14,11 +14,19 @@ function AddDefaultInventory()
     Super.AddDefaultInventory();
 }
 
+// Every way a weapon reaches a HexedNET player gives the HexedNET one.
 function CreateInventory(string InventoryClassName)
 {
     if (Hex != None)
         InventoryClassName = Hex.HexWeapon(InventoryClassName);
     Super.CreateInventory(InventoryClassName);
+}
+
+function GiveWeapon(string aClassName)
+{
+    if (Hex != None)
+        aClassName = Hex.HexWeapon(aClassName);
+    Super.GiveWeapon(aClassName);
 }
 
 function MutTUSChoice ChosenHex()
@@ -35,10 +43,14 @@ function MutTUSChoice ChosenHex()
     return None;
 }
 
-// The first choice of a new player can arrive after the spawn: swap the weapons once.
+// The first choice of a new player can arrive after the spawn: swap the weapons once, keeping their ammo.
 function LateChoice()
 {
     local Inventory Inv, Next;
+    local Weapon W;
+    local array<string> Names;
+    local array<int> Ammo;
+    local string HexName;
     local int i;
 
     if (Hex != None || Health <= 0)
@@ -49,13 +61,28 @@ function LateChoice()
     for (Inv = Inventory; Inv != None; Inv = Next)
     {
         Next = Inv.Inventory;
-        // HexedNET has no shield gun: CreateInventory keeps TAM's.
-        if (Weapon(Inv) != None && ShieldGun(Inv) == None)
-            Inv.Destroy();
+        W = Weapon(Inv);
+        if (W == None)
+            continue;
+        HexName = Hex.HexWeapon(string(W.Class));
+        if (HexName ~= string(W.Class))   // no HexedNET version (Shield Gun): keep it
+            continue;
+        i = Names.Length;
+        Names[i] = HexName;
+        Ammo[2 * i] = W.AmmoCharge[0];
+        Ammo[2 * i + 1] = W.AmmoCharge[1];
+        W.Destroy();
     }
-    for (i = 0; i < ArrayCount(RequiredEquipment); ++i)
-        if (RequiredEquipment[i] != "")
-            CreateInventory(RequiredEquipment[i]);
+    for (i = 0; i < Names.Length; ++i)
+    {
+        GiveWeapon(Names[i]);
+        W = Weapon(FindInventoryType(class<Weapon>(DynamicLoadObject(Names[i], class'Class'))));
+        if (W != None)
+        {
+            W.AmmoCharge[0] = Ammo[2 * i];
+            W.AmmoCharge[1] = Ammo[2 * i + 1];
+        }
+    }
     if (Controller != None)
         Controller.ClientSwitchToBestWeapon();
 }

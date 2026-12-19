@@ -66,9 +66,29 @@ function string GetInventoryClassOverride(string InventoryClassName)
     return Super(Mutator).GetInventoryClassOverride(InventoryClassName);
 }
 
+// The HexedNET weapon for a weapon class name, or the name unchanged when HexedNET has none.
 function string HexWeapon(string InventoryClassName)
 {
-    return Super.GetInventoryClassOverride(InventoryClassName);
+    local class<Weapon> W;
+    local string Direct;
+    local int i;
+
+    Direct = Super.GetInventoryClassOverride(InventoryClassName);
+    if (!(Direct ~= InventoryClassName))
+        return Direct;
+    // TAM hands out its own subclasses of the stock weapons (NewNet_*): match those by parent class.
+    W = class<Weapon>(DynamicLoadObject(InventoryClassName, class'Class', true));
+    if (W == None)
+        return InventoryClassName;
+    // Backwards: a derived target (SuperShockRifle) comes after its parent (ShockRifle) in the list.
+    for (i = ClassOverrides.Length - 1; i >= 0; --i)
+        if (ClassOverrides[i].NETClass != None && ClassIsChildOf(W, ClassOverrides[i].TargetClass))
+        {
+            if (!ClassIsChildOf(W, ClassOverrides[i].NETClass) && IsWeaponEnabled(ClassOverrides[i].TargetClass))
+                return string(ClassOverrides[i].NETClass);
+            break;
+        }
+    return InventoryClassName;
 }
 
 defaultproperties
