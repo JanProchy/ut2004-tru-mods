@@ -68,7 +68,7 @@ class RunSelection(unittest.TestCase):
 
     def test_studies_ignore_unpublished_reference(self):
         rid = 'lie-body-jit'
-        sd = dict(SUITE, name='study', rows=[ROWS[rid]])
+        sd = dict(SUITE, name='study', rows=[ROWS[rid]], netcodes=['stock'])
         self.write('20261201-010000',rid)
         path = self.root/'published/study.json'
         path.parent.mkdir()

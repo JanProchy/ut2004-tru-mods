@@ -56,6 +56,14 @@ class Reruns(unittest.TestCase):
         self.assertEqual(len(set(seeds)), len(seeds))   # every player has its own movement
         self.assertTrue(all(r["move"] and r["target"] != "bot" for r in duels))
 
+    def test_tushex_is_runnable_in_both_standard_suites(self):
+        for sd in suite.catalogs():
+            if sd['name'] in ('std1', 'std2'):
+                entry = suite.netcode(sd['lineup'], 'tushex')
+                rows = suite.scenario_rows(sd, entry)
+                self.assertEqual(len(rows), len(sd['rows']))
+                self.assertEqual({r['package'] for r in rows}, {'TAMv45_Alpha.ReTAM__tushex'})
+
     def test_interleaved_retest_keeps_rows_together_and_resumes(self):
         sd = suite.load_suite("std2")
         lineup = suite.suite_lineup(sd, suite.load_lineup())
@@ -170,8 +178,9 @@ class Reruns(unittest.TestCase):
 
     def test_network_seeds(self):
         draws = set()
+        lineup = suite.suite_lineup(suite.load_suite('std1'), suite.load_lineup())
         for part in reruns.paired("network"):
-            self.assertEqual(len(part), 8 * len(suite.load_lineup()))
+            self.assertEqual(len(part), 8 * len(lineup))
             for r in part:
                 seeds = [r[field].split(" seed ")[1] for field in ("netem", "netem_in", "target", "target_in")]
                 draws.update(seeds)
