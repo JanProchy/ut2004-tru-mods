@@ -23,11 +23,14 @@ import subprocess
 import tempfile
 import sys
 import time
+import threading
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from job_client import Client, owned
+
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
 # matrix.sh evals every scenario line: each field is checked again here (ut-admin validates too) and shell-quoted
@@ -37,6 +40,7 @@ FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock|game"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
           ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}"),
           ("netem_in", r"[A-Za-z0-9 .%]{0,120}"), ("target_in", r"[A-Za-z0-9 .%]{0,120}")]
+HEARTBEAT_INTERVAL = 60
 STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
 
 
@@ -48,8 +52,18 @@ def call(path: str, body: dict) -> dict:
 
 
 def bench_busy() -> bool:
-    """A matrix.sh or run.sh is running (jobs run one after the other, so not one of ours)."""
-    return subprocess.run(["pgrep", "-f", r"(^|[ /])(matrix|run)\.sh( |$)"], stdout=subprocess.DEVNULL).returncode == 0
+    """Only pgrep's no-match status establishes an empty bench."""
+    result = subprocess.run(['pgrep', '-f', r'(^|[ /])(matrix|run)\.sh( |$)'], stdout=subprocess.DEVNULL)
+    return result.returncode != 1
+
+
+def report_idle() -> bool:
+    try:
+        idle = not bench_busy()
+    except OSError:
+        idle = False
+    reply = call('/api/runner/ping', {'maintenance_idle': idle})
+    return idle and reply.get('maintenance_idle') is True
 
 
 def manual_sessions() -> list[dict]:
@@ -126,20 +140,49 @@ def suite_map(set_name: str) -> str:
     return suite.DEFAULT_MAP
 
 
+def frozen_set(grant: dict) -> dict:
+    runs = grant["runs"]
+    benches = grant["allocation"]
+    if not runs or benches != sorted({r["part"] for r in runs}) or any(
+            type(b) is not int or not 1 <= b <= 4 for b in benches):
+        raise ValueError("invalid allocation")
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,64}", grant["id"]) or not grant["attempt"]:
+        raise ValueError("invalid grant")
+    bench_map, secs = runs[0]["map"], runs[0]["secs"]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", bench_map) or type(secs) is not int or not 30 <= secs <= 1800:
+        raise ValueError("invalid map or duration")
+    if any(r["map"] != bench_map or r["secs"] != secs or r.get("depends_on") for r in runs):
+        raise ValueError("incompatible runs")
+    groups = [[r for r in runs if r["part"] == b] for b in benches]
+    review = grant.get('review')
+    return dict(id=grant["id"], attempt=grant["attempt"], kind="set", review=review, rev=review,
+                set=("review-job-" if review else "job-") + grant["id"],
+                secs=secs, map=bench_map, allocation=benches,
+                parts=[[r["settings"] for r in part] for part in groups],
+                ids=[[r["id"] for r in part] for part in groups])
+
+
 def commands(job: dict, tmp: Path) -> list[tuple[list[str], dict]]:
+    if "runs" in job:
+        job = frozen_set(job)
     secs = str(int(job["secs"]))
     if job["kind"] == "set":
         parts = job.get("parts") or []
         if not 1 <= len(parts) <= 4:
             raise ValueError("a scenario set has 1-4 parts")
         out = []
-        bench_map = suite_map(str(job["set"]))
+        bench_map = job["map"] if "attempt" in job else suite_map(str(job["set"]))
         for k, rows in enumerate(parts, 1):
             f = tmp / f"{job['set']}-{k}.txt"
             f.write_text(scenario_file(rows, f"{job['set']} part {k}/{len(parts)}"))
             env = dict(os.environ, BENCH_INSTANCE=str(k), NB_SCENARIO=str(job["set"]), NB_SCENARIO_PART=str(k),
                        NB_SCENARIO_PARTS=str(len(parts)), NB_SCENARIO_REV=str(job.get("rev") or ""),
                        NB_MAP=bench_map)
+            if "attempt" in job:
+                # Large suites can exceed the per-environment-variable size limit.
+                manifest = tmp / f"part-{k}.json"
+                manifest.write_text(json.dumps(dict(id=job["id"], attempt=job["attempt"], ids=job["ids"][k - 1])))
+                env.update(BENCH_INSTANCE=str(job["allocation"][k - 1]), NB_MANIFEST=str(manifest.resolve()))
             out.append((["bash", str(HERE / "matrix.sh"), secs, str(f)], env))
         return out
     env = dict(os.environ)
@@ -165,6 +208,14 @@ def review_plan(job: dict, parts: list, root: Path) -> tuple[Path, str] | None:
         if any(re.fullmatch(r"timing-i[23]-d[23]-r[12]-p[0-3]", str(r.get("label", "")))
                for part in job.get("parts", []) for r in part):
             raise ValueError("timing rows require a dated review-timing set")
+    if job.get('review') and job.get('attempt'):
+        if not all(re.fullmatch(r'[A-Za-z0-9-]{1,64}', job[k]) for k in ('id','attempt')):
+            raise ValueError('invalid review identity')
+        archive = root / job['id'] / job['attempt']
+        archive.mkdir(parents=True, exist_ok=False)
+        for _, env in parts:
+            env.update(OUT=str(archive), FPS='120', NETSPEED='25000')
+        return None
     if not m:
         return None
     if not re.fullmatch(r"[a-f0-9]{8}", job["id"]) or job["secs"] != 240:
@@ -194,16 +245,21 @@ def review_plan(job: dict, parts: list, root: Path) -> tuple[Path, str] | None:
     return plan, batch
 
 
-def run_job(job: dict) -> tuple[bool, str]:
+def run_job(job: dict, client: Client | None = None) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory(prefix="netbench-job-") as tmp:
         procs = []
         # each part writes to its own file: with pipes read one after the other, the parts not read yet
         # filled their pipe and stopped (26. 10. 2026: parts 3 and 4 of "final" hung for hours)
-        parts = commands(job, Path(tmp))
-        review = review_plan(job, parts, Path.home() / "netbench-reviews")
+        plan = frozen_set(job) if client else job
+        parts = commands(plan, Path(tmp))
+        review = review_plan(plan, parts, Path.home() / "netbench-reviews")
         for i, (args, env) in enumerate(parts):
+            if client:
+                env["NB_EVENT_SPOOL"] = str(client.spool.resolve())
             if i:
                 time.sleep(STAGGER)
+            if client and not owned(client.spool, job["attempt"]):
+                break
             log = open(Path(tmp) / f"part-{i + 1}.log", "w+")
             procs.append((subprocess.Popen(args, env=env, cwd=HERE.parent.parent, stdout=log, stderr=subprocess.STDOUT), log))
         ok, details = True, []
@@ -218,9 +274,14 @@ def run_job(job: dict) -> tuple[bool, str]:
                         p.wait()
                         break
                     try:
-                        call("/api/runner/ping", {"busy": []})
+                        if client and job.get("boundaries"):
+                            continue  # Each worker flushes its own rows at boundaries.
+                        if client:
+                            client.flush(defer=(job["attempt"], job["runs"][-1]["id"]))
+                        else:
+                            call("/api/runner/ping", {"busy": []})
                     except Exception as e:
-                        print(f"runner: heartbeat failed: {e}", file=sys.stderr, flush=True)
+                        print(f"runner: progress failed: {e}", file=sys.stderr, flush=True)
             log.seek(0)
             out = log.read()
             log.close()
@@ -272,7 +333,42 @@ def reload_if_changed(started_rev: str) -> None:
     os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
+def maintain_contact(client: Client, job: dict, stop: threading.Event) -> None:
+    # Child waits, staggered launches and event backlog must not delay lease renewal.
+    while not stop.wait(HEARTBEAT_INTERVAL):
+        try:
+            if not client.heartbeat(job):
+                print("runner: ownership lost; draining active rows", file=sys.stderr, flush=True)
+                return
+        except Exception as e:
+            print(f"runner: heartbeat failed: {e}", file=sys.stderr, flush=True)
+
+
+def run_registered(client: Client) -> bool:
+    job = client.claim(boundaries=True)
+    if not job:
+        return False
+    # Never fall back to legacy dispatch or invent outcomes on launch/worker failure.
+    stop = threading.Event()
+    worker = threading.Thread(target=maintain_contact, args=(client, job, stop))
+    worker.start()
+    try:
+        ok, detail = run_job(job, client)
+        if ok and job.get('boundaries'):
+            client.finish(job)
+    finally:
+        stop.set()
+        worker.join()
+    if not ok:
+        print(f"runner: registered job {job['id']} failed: {detail}", file=sys.stderr, flush=True)
+    client.flush()
+    return True
+
+
 def main() -> None:
+    client = None
+    if os.environ.get("UT_BENCH_DISPATCH") == "1":
+        client = Client(call, Path.home() / ".local/state/ut-netbench/events.db")
     started_rev = code_rev()
     waiting = False
     while True:
@@ -289,6 +385,10 @@ def main() -> None:
             continue
         waiting = False
         try:
+            if client:
+                if not run_registered(client):
+                    time.sleep(30)
+                continue
             job = call("/api/runner/next", {}).get("job")
         except Exception as e:  # ut-admin down, token missing: try again later
             print(f"runner: {e}", file=sys.stderr, flush=True)
@@ -311,4 +411,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ['--report-idle']:
+        raise SystemExit(0 if report_idle() else 1)
+    if sys.argv[1:]:
+        raise SystemExit('usage: runner.py [--report-idle]')
     main()

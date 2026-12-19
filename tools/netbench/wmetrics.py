@@ -14,6 +14,8 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from suite import bench_version
+
 KV = re.compile(r"(\w+)=(\S*)")
 TAG = re.compile(r"(?<![\w.])(NB[A-Z0-9]+) ")
 
@@ -168,7 +170,7 @@ def eff_dmg(e):
 
 
 def body_pairs(client, server):
-    """t24 holds each trial until the server counts it, including misses."""
+    """Since t24 each trial waits for the server to count it, including misses."""
     slots = {(str(g), side) for g in (5, 8, 13, 25, 50, 100) for side in ("-1", "1")}
     if len(client) - len(server) not in (0, 1):
         raise ValueError("lie-body server/client count mismatch")
@@ -461,7 +463,7 @@ def extend(d, base):
     sshots = [s for s in srv["NBSSHOT"] if int(s.get("mode", -1)) == wm]
     ct = [f(s["t"]) for s in cshots]
     st = [f(s["t"]) for s in sshots]
-    acknowledged = aim == "lie-body" and cond["bench"] == "TRUNetBench_t24"
+    acknowledged = aim == "lie-body" and bench_version(cond["bench"]) >= 24
     if acknowledged:
         pairs = body_pairs(cshots, sshots)
         res, win = [st[j] - ct[i] for i, j in pairs], None

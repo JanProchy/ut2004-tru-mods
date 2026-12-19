@@ -269,5 +269,26 @@ class Graphics(unittest.TestCase):
                 self.assertEqual(frame.getpixel((960, 540))[3], 0 if v["state"] == "offline" else 255)
 
 
+class StreamConfirmation(unittest.TestCase):
+    def test_feed_preserves_original_progress_time(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        import supervise
+        with tempfile.TemporaryDirectory(dir='.') as root:
+            progress = Path(root)/'progress'
+            progress.write_text('fps=30\n')
+            with (patch.object(supervise, 'PROGRESS', str(progress)),
+                  patch.object(supervise.os.path, 'getmtime', return_value=100),
+                  patch.object(supervise.time, 'time', return_value=105),
+                  patch.object(supervise.urllib.request, 'urlopen') as transport):
+                supervise.report(Mock(inst=1, connected=True, view='ok'), {'camera': 'director'})
+        data = transport.call_args.args[0].data
+        request = Mock(path='/utdv-status', client_address=('127.0.0.1', 1),
+                       headers={'Content-Length': str(len(data))}, rfile=BytesIO(data))
+        with patch.object(feed, 'UTDV', {}), patch.object(feed.time, 'time', return_value=116):
+            feed.H.do_POST(request)
+            self.assertEqual(feed.UTDV['data']['source_ts'], 100)
+
+
 if __name__ == "__main__":
     unittest.main()

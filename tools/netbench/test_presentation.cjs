@@ -14,15 +14,44 @@ const charts = new Function('document', [
   section('const RAW =', 'const REDUCED_MOTION'),
   section('// names, colours and descriptions', '// every chart starts'),
   section('const esc =', '\n'),
+  section('function selectNc(', '\n'),
+  'function renderOverview() {}',
+  section('function selectLagNetcode(', '// ==================== TAB 1: UNREG SIMULATOR'),
   section('function trustMeta(', 'function trustTone('),
   section('function renderTrustScatter(', '// Network diagram tooltip'),
   section('const NC_LIST =', '\n'),
   section('const OPEN =', '\n'),
   section('function renderTickStudy()', "document.getElementById('tick-sample').addEventListener"),
-  'return {renderTickStudy, state, getFilteredRuns, RAW, LIE, HIGHPING, ALL_RUNS, renderIngress, renderHighPing, renderTrustScatter, ncHidden};'
+  'return {renderScenarios, renderTickStudy, state, getFilteredRuns, RAW, LIE, HIGHPING, ALL_RUNS, renderIngress, renderHighPing, renderTrustScatter, ncHidden};'
 ].join('\n'))(document);
 const keys = Object.keys(charts.HIGHPING.netcodes);
 assert(keys.length);
+nodes['dotplot-wrap'] = {querySelectorAll: () => []};
+nodes['scen-total'] = {style:{}};
+const original = charts.ALL_RUNS.splice(0);
+const head = {nk:keys[0], aim:'head', tick:90, target:'bot', netem:'', move:0,
+  head_shots:161, shots:161, head_lost_pct:0.6, unreg_pct:0};
+// 20 x 0.6% of 161 would round to 19 if reconstructed after pooling.
+charts.ALL_RUNS.push(...Array(20).fill(head), {...head, move:1, head_lost_pct:0});
+charts.renderScenarios();
+assert.equal(nodes['scen-title'].textContent, 'Scenario by scenario: Dropped Headshots');
+assert.equal(nodes['scen-total'].textContent, '20 / 3,381 · 0.59%');
+assert.match(nodes['scen-conditions'].innerHTML, /still shooter.*20 \/ 3,220/);
+assert.match(nodes['scen-grid'].innerHTML, /0 \/ 161/);
+charts.state.scenMetric = 'dmg';
+charts.renderScenarios();
+assert.match(nodes['scen-total'].textContent, /^1,400 \/ 473,340/);
+charts.state.scenMetric = 'head';
+charts.ALL_RUNS.push({...head, head_shots:2000});
+charts.renderScenarios();
+assert.equal(nodes['scen-total'].textContent, 'Exact count unavailable');
+charts.ALL_RUNS.splice(0, charts.ALL_RUNS.length, ...original);
+charts.renderScenarios();
+nodes['scen-netcode'].value = keys[1];
+nodes['scen-netcode'].onchange();
+assert.equal(charts.state.selectedNc, keys[1]);
+assert.equal(nodes['scen-breakdown'].open, true);
+assert.match(nodes['scen-conditions'].innerHTML, /moving shooter/);
 charts.renderIngress();
 charts.renderHighPing();
 charts.renderTrustScatter(charts.LIE.netcodes, keys);

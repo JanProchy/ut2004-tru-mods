@@ -392,7 +392,7 @@ class H(http.server.BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n) or b"{}")
             if not isinstance(d, dict):
                 raise ValueError
-            types = {"live": bool, "fps": (int, float), "connected": bool, "view": str, "camera": str, "instance": int}
+            types = {"live": bool, "source_ts": (int, float), "fps": (int, float), "connected": bool, "view": str, "camera": str, "instance": int}
             data = {k: d[k] for k, t in types.items() if k in d and isinstance(d[k], t)}
             if isinstance(data.get("fps"), bool) or isinstance(data.get("instance"), bool):
                 raise ValueError

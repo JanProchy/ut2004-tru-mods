@@ -224,3 +224,104 @@ The isolated cal7 package extends cal6 mode 3 to head aim. Run `python3 -I wide.
 `focus.py` follows up the two wide-study exceptions, HexedNET head and Stock body under the asymmetric profile. Each cell has 32 connections: four fresh network draws crossed with the four instances, every combination twice. Run `python3 -I focus.py` to print the 64-row plan, launch into `mktemp -d "$HOME/netbench-reviews/focus.XXXXXXXX"` with `--launch` (about 75 minutes), then read `--audit` and `--summary`. The summary compares the spread between connections with binomial sampling noise (Pearson chi-square, 5% level) and, when the spread is larger, tests network draw and instance against the remaining spread (F test, 5% level). Waves 9 to 16 repeat waves 1 to 8, so a repeat pair is about 37 minutes apart and includes any slow drift. Connections with a review flag are left out and never rerun; a cell with fewer than 28 valid connections has no reading. Events within a connection share one network draw, so the test is a screen, not proof of independence.
 
 Use `python3 -I wide.py --audit <directory>` and `python3 -I wide.py --pairs <directory>` for read-only CSV output. Both exit nonzero if any pair needs review. Head rates use all head-aim attempts as the denominator. The head difference limit is ten percentage points in addition to the prior repeatability checks. The secondary sensitivity column counts distinct server event timestamps with any matching damage, including records below the primary 50-point cutoff. It does not affect the review flags.
+
+### Registered attempts (v2, off by default)
+
+`UT_BENCH_DISPATCH=1` selects v2 **instead of** legacy `/next` polling on the
+runner and disables legacy grants on the admin backend. Both ends must agree;
+there is no fallback. Registration has its own `UT_BENCH_REGISTER` gate. Do not
+change modes while work is active. A running legacy job, a fresh busy report or
+an unresolved v2 allocation blocks dispatch. Check locally for external work as
+well: an unregistered `matrix.sh` or `run.sh` means **unknown author and plan**,
+not a registered job. Wait for it to drain; never infer run IDs from labels.
+
+The runner posts `{}` to `/api/runner/v2/claim` with its normal runner identity.
+A grant contains `id`, `attempt`, `allocation` (bench numbers) and frozen `runs`.
+Only local validated matrix commands run, not commands supplied by the API.
+Each part receives the frozen map and an ordinal ID manifest, including repeated
+labels. Status queues events in `~/.local/state/ut-netbench/events.db`; the runner
+replays unacknowledged events before claiming more work. Its heartbeat runs
+independently of launches and process waits. A rejected heartbeat or 180 seconds
+without confirmed renewal fences the attempt locally: active rows can finish but
+new ones cannot start. Each part checks the shared outbox's Linux `CLOCK_BOOTTIME`
+deadline, which includes suspend time and works even when transport is blocked.
+A delayed reply cannot revive an expired grant. The first upgrade fences all
+older monotonic-clock leases for reconciliation rather than mixing time bases.
+Use `Client.unresolved()` to inspect retained rejected events (including possible
+duplicates) and fenced outcomes after flushing. Compare them with server state
+and local evidence; do not treat them as verified results. Legacy specialized
+review jobs retain their existing validators and are not v2 suite submissions.
+
+**External script contract** (one trusted script identity, separate from the
+runner and registration service):
+
+1. Supply `job_client.Client(post, spool_path)` with a private durable SQLite
+   path per script and a transport `post(path, body, headers=None)` returning
+   decoded JSON, raising on HTTP/transport errors. Use the dedicated
+   `UT_BENCH_SCRIPT_TOKEN` bearer, never a browser cookie. Preview the selection
+   at `/api/netbench/v2/preview` with this identity.
+2. Call `wait_for_grant(request, key, busy=local_busy)` with `selection`,
+   `revision`, `purpose`, `start: ready` and a unique stable registration key.
+   The client registers once per call and polls only for that receipt's ID while
+   idle. Never start on registration alone, an ambiguous response or timeout.
+3. Run only the granted rows on the allocated benches. Call `heartbeat(grant)`
+   every 60 seconds and `report(grant, run_id, seq, state)` with increasing
+   positive integers per run: `running`, then `done`, `failed`, `skipped` or
+   `cancelled`. Send the last terminal outcome only after all processes exit.
+   Retry `flush()` after connection failure; duplicates are safe. Stop starting
+   work on loss of ownership. Never resubmit an uncertain job under a new key.
+4. After backend restart or 180 seconds without contact the allocation requires
+   reconciliation. Check processes and evidence first. An authenticated admin
+   with CSRF protection can inspect `/api/netbench/v2/jobs/{id}` and POST a JSON
+   object mapping **every** run ID to a verified terminal outcome to
+   `/api/netbench/v2/attempts/{attempt}/reconcile`. Prior outcomes cannot change.
+   No timeout, mode switch or late event releases a reconciling allocation.
+
+### Dispatcher handoff rehearsal (offline)
+
+Use a separate checkout, never the one watched by `reload_if_changed`. Run
+`TMPDIR=$PWD python -m unittest test_job_client test_study_export test_showcase`
+with fixtures only. Check v2 `executor_protocol` (attempt IDs, boundaries,
+heartbeat fencing and durable replay) separately from admin `registry`,
+`reference_revisions` and builder `publication`. No sync, polling or reload.
+
+A denied row boundary (exit 10) ends the local set and final feed as `aborted`.
+Unstarted rows stay pending without skip events; the supervisor confirms the
+drain to the registry after all parts exit. Publication requires fresh admin
+visibility even for suite-only updates. A failed fetch leaves prior publication
+inputs untouched and stops deployment; cached lists never authorize a build.
+
+For a future operator-approved handoff follow the admin README. Freeze claims
+first, prohibit manual starts and drain the current executor with its existing
+gates. Match every claimed/completed ID to local evidence and the outbox,
+including rejected events and `Client.unresolved()`. A stale heartbeat, missing
+response or empty discovery list does not prove idle. Independently verify
+process exit on every bench and provide a fresh idle report. Compare maps,
+lineup, defaults and parts against copied legacy jobs; drain specialized work
+on the original executor. Do not change modes until operator sign-off.
+
+Enable `UT_BENCH_DISPATCH=1` only for the registry owner; never run a second
+poller or translate v2 attempts into legacy `/done`. For rollback freeze and
+drain again; disable v2 only after reconciliation. Resume one legacy poller
+only after admin verifies the unclaimed export and commits legacy ownership.
+Otherwise stay frozen. Keep the spool and archives; never replay old queue JSON.
+
+**One-shot idle evidence (future maintenance only).** After admin has run
+`python3 -m ut_admin.bench_maintenance freeze`, drain active work, stop all
+pollers and independently verify idle processes, scripts and outbox. As the
+runner user in `tools/netbench`, with the service's `UT_ADMIN_URL` and
+`RUNNER_TOKEN_FILE` (defaults to `~/.config/ut-netbench/runner_token`), run:
+
+```sh
+python3 runner.py --report-idle
+```
+
+This command does not enter the dispatch/reload loop. Only a no-match process
+probe plus explicit authenticated admin confirmation succeeds. Nonzero exit,
+unknown or busy means **no-go**. The server stores the observation in SQLite;
+failed probes, ordinary pings, another freeze, a switch or 180 seconds invalidate it.
+Maintenance reports never send an empty busy list. Require the updated admin
+first: it rejects both positive and negative maintenance reports outside a freeze. Repeat
+this check for rollback or after any delay, and have admin compare inventory
+again. Never send an empty ordinary ping as proof of idle. The local probe
+cannot rule out work on other hosts or processes outside its visibility.

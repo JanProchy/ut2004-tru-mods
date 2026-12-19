@@ -55,11 +55,11 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
         key = (r["aim"], r["netem"], int(bool(r["move"])), r["target"], r["tick"])
         manifest[key] = manifest.get(key, 0) + 1
     raw["ranked_lag"] = [[*key, repeats] for key, repeats in manifest.items()]
-    idx = S.index(suite, results)
+    idx = S.published_index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]
     suite120 = S.load_suite("std1-120") if suite_name == "std1" and (S.HERE / "suite-std1-120.txt").exists() else None
-    idx120 = S.index(suite120, results) if suite120 else {}
+    idx120 = S.published_index(suite120, results) if suite120 else {}
     lag120 = {row["id"]: row for row in suite120["rows"] if row["part"] == "lag"} if suite120 else {}
     runs, src, log, tel_runs = [], {}, [], None
     for n in lineup:
@@ -75,6 +75,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
                 src[k]["outdated"] = n["outdated"]   # lineup "outdated": these results are marked outdated as they are
             if n.get("slug", "").startswith("trunet"):
                 tel_runs = [r["result"].get("tel") or {} for r in mine]
+                tru_key = k
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
                        f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
         else:
@@ -97,10 +98,13 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
                 runs += [[k, *tuple_of(r, raw)[1:]] for r in rows120]
                 log.append(f"  + {n['name']}: {len(rows120)} runs at 120 Hz (std1-120)")
     raw["runs"] = runs
+    # Never attribute telemetry carried in an old page to today's lineup.
+    for field in ("telV7", "v7Runs", "v7Source"):
+        raw.pop(field, None)
     if tel_runs is not None:
+        raw["v7Source"] = tru_key
         raw["telV7"] = {t: sum(int(x.get(t) or 0) for x in tel_runs) for t in TEL}
-    tru_key = next((n["key"] for n in lineup if n.get("slug", "").startswith("trunet")), "TRUUTComp_t35")
-    raw["v7Runs"] = sum(1 for t in runs if t[0] == tru_key)
+        raw["v7Runs"] = sum(1 for t in runs if t[0] == tru_key)
     raw["totalShots"] = sum(t[7] or 0 for t in runs)
     raw["totalRuns"] = len(runs)
     raw["src"] = src

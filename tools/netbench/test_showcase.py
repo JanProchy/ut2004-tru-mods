@@ -1,5 +1,7 @@
 """Offline publication regressions. Run python3 -I tools/netbench/test_showcase.py."""
 import json
+import os
+from unittest.mock import patch
 from pathlib import Path
 import runpy
 import subprocess
@@ -54,6 +56,125 @@ class RunSelection(unittest.TestCase):
                                      for g in ("5", "8", "13", "25", "50", "100")}}
         (d / "result.json").write_text(json.dumps(res))
         return d
+
+    def test_catalogs_ignore_presentation_metadata(self):
+        canonical = suite.load_lineup()[0]
+        meta = self.root/'meta.json'
+        meta.write_text(json.dumps({canonical['key']:dict(version='display override')}))
+        with patch.dict(os.environ, NETCODE_META_FILE=str(meta)):
+            self.assertEqual(suite.load_lineup()[0]['version'],'display override')
+            catalog = next(s for s in suite.catalogs() if s['name'] == 'std1')
+            self.assertEqual(catalog['lineup'][0],canonical)
+
+    def test_studies_ignore_unpublished_reference(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, name='study', rows=[ROWS[rid]], netcodes=['stock'])
+        self.write('20261201-010000',rid)
+        path = self.root/'published/study.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps(dict(revision='public',slots={})))
+        with patch.object(suite,'suite_names',return_value=['study']), patch.object(suite,'load_suite',return_value=sd):
+            self.assertEqual(suite.studies(STOCK,self.root)[0]['done'],0)
+
+    def test_isolated_review(self):
+        self.assertTrue(suite.review_status({'review': True}))
+        self.assertEqual(suite.reference_slots({'a':'old'}, {'a':'new'}), {'a':'new'})
+        with patch.dict(os.environ, UT_ADMIN_URL='https://fixture.invalid'):
+            runner = script('runner')
+        grant = dict(id='job1', attempt='attempt1', allocation=[1], review='source', runs=[
+            dict(id='stock:one:1', part=1, secs=240, map='DM-Rankin',
+                 settings=dict(label='stock-one', mode='stock', aim='body', seed=1, tick=90))])
+        plan = runner['frozen_set'](grant)
+        parts = runner['commands'](plan,self.root)
+        runner['review_plan'](plan,parts,self.root/'private')
+        env = parts[0][1]
+        self.assertEqual(Path(env['OUT']), self.root/'private/job1/attempt1')
+        self.assertTrue(suite.review_status(dict(scenario=dict(name=env['NB_SCENARIO']))))
+        self.assertEqual(env['NB_SCENARIO_REV'],'source')
+
+    def test_validation_failures_are_not_missing_or_publishable(self):
+        rid = 'lag-body-jit-bot-s1'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        d = self.write('20261219-010000',rid)
+        status = self.root/'sets/test/status.json'
+        status.parent.mkdir(parents=True)
+        status.write_text(json.dumps(dict(set_id='test',runs=[dict(dir=str(d),state='done',
+            mode='stock',label='stock-'+rid,**{k:v for k,v in ROWS[rid].items() if k not in ('id','part')},
+            secs=240,map='DM-Rankin',bench='TRUNetBench_t23')])))
+        (d/'result.json').write_text('{}')
+        records = suite.archive_evidence(sd,self.root,self.root/'empty')
+        self.assertEqual(len(records),1)
+        self.assertTrue(records[0]['error'])
+        with self.assertRaises(ValueError):
+            suite.selected_index(sd,self.root,self.root/'empty',{'revision':'bad',
+                'slots':{'stock:'+rid:suite.contribution(records[0])}})
+
+    def test_study_archive_is_verifiable_but_never_selectable(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        ordinary = self.root/'ordinary'
+        reviews = self.root/'netbench-reviews'
+        archive = reviews/'job'/'attempt'
+        with patch.dict(os.environ, UT_ADMIN_URL='https://fixture.invalid'):
+            runner = script('runner')
+        grant = dict(id='job', attempt='attempt', allocation=[1], review='study-' + 'a'*32, runs=[
+            dict(id='stock:'+rid+':1', part=1, secs=240, map='DM-Rankin',
+                 settings=dict(label='stock-'+rid, mode='stock', aim='lie-body', seed=1, tick=90))])
+        plan = runner['frozen_set'](grant)
+        parts = runner['commands'](plan,self.root)
+        runner['review_plan'](plan,parts,reviews)
+        env = parts[0][1]
+        self.assertEqual(Path(env['OUT']),archive)
+        with patch.object(self,'root',archive):
+            d = self.write('20261201-010001',rid,hits=2)
+        f = archive/'sets/test/status.json'
+        f.parent.mkdir(parents=True)
+        f.write_text(json.dumps(dict(job='job',attempt='attempt',set_id='test',
+            scenario=dict(name=env['NB_SCENARIO'],rev=env['NB_SCENARIO_REV']),
+            runs=[dict(dir=str(d),state='done',run='stock:'+rid+':1')])))
+        record, = suite.archive_evidence(sd,ordinary,reviews)
+        self.assertTrue(record['review'])
+        self.assertFalse(record['error'])
+        self.assertEqual(suite.published_index(sd,ordinary,reviews),{})
+        selection = {'revision':'bad','slots':{'stock:'+rid:suite.contribution(record)}}
+        for folder,index in [('published',suite.published_index),('references',suite.reference_index)]:
+            path = ordinary/folder/'std1.json'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(selection))
+            with self.assertRaisesRegex(ValueError, 'missing or changed'):
+                index(sd,ordinary,reviews)
+
+    def test_verified_revision_is_not_publication(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        ordinary = self.root/'ordinary'
+        reviews = self.root/'netbench-reviews'
+        for i, root in enumerate([ordinary, reviews/'job'/'attempt']):
+            root.mkdir(parents=True)
+            with patch.object(self,'root',root):
+                d = self.write('20261201-01000'+str(i),rid,hits=1+i)
+            if i:
+                f = root/'sets/test/status.json'
+                f.parent.mkdir(parents=True)
+                f.write_text(json.dumps(dict(job='job',attempt='attempt',review=True,set_id='test',runs=[
+                    dict(dir=str(d),state='done',run='stock:'+rid+':1')])))
+        records = suite.archive_evidence(sd,ordinary,reviews)
+        self.assertEqual(len(records),2)
+        selected = {'revision':'accepted','slots':{'stock:'+rid:suite.contribution(records[1])}}
+        self.assertEqual(suite.selected_index(sd,ordinary,reviews,selected)['stock',rid][-1]['result']['hits'],2)
+        ref = ordinary/'references/std1.json'
+        ref.parent.mkdir()
+        ref.write_text(json.dumps(selected))
+        self.assertEqual(suite.reference_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],2)
+        self.assertEqual(suite.published_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],1)
+        path = ordinary/'published/std1.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps(selected))
+        self.assertEqual(suite.published_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],2)
+        self.assertEqual(suite.selected_runs([ordinary],[rid],'',STOCK,suite=sd)['stock',rid][2]['hits'],2)
+        (d/'result.json').write_text('{}')
+        with self.assertRaises(ValueError):
+            suite.published_index(sd,ordinary,reviews)
 
     def test_replacement_waits_for_all_parts_and_pins_direct_results(self):
         n = dict(key="new", was="old")
@@ -112,6 +233,21 @@ class RunSelection(unittest.TestCase):
         cell = script("showcase-lie")["scan"]([self.root], "", STOCK)["netcodes"]["stock"]["body"]
         self.assertIn("50 to 100", cell["warning"])
         self.assertEqual((cell["count"], cell["shots"], cell["ver"]), (16, 156, None))
+
+    def test_std2_body_ack_survives_analysis(self):
+        d = self.write("20261219-010000", "lie-body-jit", pb="TRUNetBench_t36", map="DM-NetBench")
+        trials = [(g, side) for g in (5, 8, 13, 25, 50, 100) for side in (-1, 1)] * 10
+        (d / "client.log").write_text("".join(
+            f"ScriptLog: NBSHOT t={i} n={i} ack={i-1} gap={g} side={side} mode=0 lie=body\n"
+            for i, (g, side) in enumerate(trials, 1)))
+        (d / "server.log").write_text("ScriptLog: NBCFG weapon id=lg mode=0 aimkind=8\n" + "".join(
+            f"ScriptLog: NBSSHOT t={i+6} mode=0 n={i}\n" for i in range(1, len(trials)+1)))
+        result = wmetrics.extend(d, {})
+        self.assertTrue(suite.paired_lie(dict(result, aim_lie="body")))
+        log = d / "client.log"
+        log.write_text(log.read_text().replace("ack=119 ", "ack=118 "))
+        with self.assertRaisesRegex(ValueError, "missing prior shot"):
+            wmetrics.extend(d, {})
 
     def test_body_ack_and_balanced_trials(self):
         client = [dict(gap=str(g), side=side) for side in ("1", "-1") for g in (5, 8, 13, 25, 50, 100)]

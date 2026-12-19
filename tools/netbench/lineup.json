@@ -311,7 +311,7 @@
       ]
     }
   ],
-  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage. Without base: a netcode measured only in the suites that name it (TUSHexedNET: std2), shown on those suites' pages.",
+  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by suites that name it (suite-*.txt with '# netcodes:'). base = the lineup key whose page row shows the variant's coverage. Without base: a netcode measured only in the suites that name it (TUSHexedNET: std1 and std2), shown on those suites' pages.",
   "variants": [
     {
       "key": "TRUUTComp_v19",
@@ -319,8 +319,8 @@
       "package": "TRUUTComp_v19",
       "mode": "newnet",
       "slug": "trunet19",
-      "name": "TRUnet v15",
-      "short": "TRUnet v15",
+      "name": "TRUnet",
+      "short": "TRUnet",
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",

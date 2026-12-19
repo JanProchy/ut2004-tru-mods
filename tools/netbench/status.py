@@ -4,6 +4,7 @@
 
   status.py init   <set dir> <scenario file> <secs>     all runs pending, state running
   status.py run    <set dir> <index> running|done|failed|skipped [run dir]   (done: reads <run dir>/result.json)
+  status.py drain  <set dir>                            abort set, keep pending rows for the registry
   status.py finish <set dir> done|aborted               open runs become skipped
 
 Format: tools/netbench/README.md (status feed)."""
@@ -112,6 +113,17 @@ def bench_default():
     return m.group(1) if m else ""
 
 
+def report(st, row):
+    if not os.environ.get("NB_MANIFEST"):
+        return
+    # matrix.sh invokes status.py in isolated (-I) mode.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from job_client import enqueue, envelope
+    grant = dict(id=st["job"], attempt=st["attempt"])
+    seq = 1 if row["state"] == "running" else 2
+    enqueue(Path(os.environ["NB_EVENT_SPOOL"]), envelope(grant, row["run"], seq, row["state"]))
+
+
 def main(argv):
     cmd, setdir = argv[1], Path(argv[2])
     if cmd == "init":
@@ -123,6 +135,11 @@ def main(argv):
             r["map"] = os.environ.get("NB_MAP") or "DM-Rankin"
         st = {"schema": 1, "set_id": setdir.name, "bench_instance": int(_BI), "state": "running", "started": now(),
               "updated": None, "runs": runs}
+        if manifest := os.environ.get("NB_MANIFEST"):
+            grant = json.loads(Path(manifest).read_text())
+            st.update(job=grant["id"], attempt=grant["attempt"])
+            for row, run in zip(runs, grant["ids"], strict=True):
+                row["run"] = run
         # scenario set from ut-admin (runner.py); ut-admin marks the session with it (a plain file: matched by labels)
         if os.environ.get("NB_SCENARIO"):
             st["scenario"] = {"name": os.environ["NB_SCENARIO"],
@@ -149,12 +166,21 @@ def main(argv):
                         r["bench"] = tok[3:]
             if argv[4] == "done" and res.exists():
                 r["result"] = json.loads(res.read_text())
+        report(st, r)
+    elif cmd == "drain":
+        st["state"] = "aborted"
     elif cmd == "finish":
         st["state"] = argv[3]
         for r in st["runs"]:
             if r["state"] in ("pending", "running"):
                 r["state"] = "skipped"
+                report(st, r)
     save(setdir, st)
+    # The feed push may block for 30 seconds before matrix.sh starts the row.
+    if cmd == "run" and argv[4] == "running" and os.environ.get("NB_MANIFEST"):
+        from job_client import owned
+        if not owned(Path(os.environ["NB_EVENT_SPOOL"]), st["attempt"]):
+            raise RuntimeError("ownership lost before row start")
 
 
 if __name__ == "__main__":
