@@ -1,4 +1,12 @@
+import csv
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+
+import network_study
+import suite
+import tus_study
 
 from study_export import curated
 
@@ -9,47 +17,76 @@ class Export(unittest.TestCase):
                          [{'name': 'v20-fleet'}])
 
     def test_offline_ledger_uses_frozen_plan_and_preserves_exclusions(self):
-        from tempfile import TemporaryDirectory
-        from pathlib import Path
         from study_export import ledger_export
-        root = Path(self.enterContext(TemporaryDirectory(dir='.')))
-        (root / 'netbench-network-plan-2026-12-15.csv').write_text('label,slug,seed\na,x,1\nb,x,2\nc,x,3\nd,x,4\n')
-        (root / 'netbench-network-ledger-2026-12-15.csv').write_text(
-            'label,slug,game_seed,run,review\na,x,1,r1,\nb,x,2,r2,bad\nc,y,3,r3,\ne,y,5,r4,\n')
-        report = root / 'netbench-network-2026-12-15.md'
-        report.write_text('# Network\nLimits')
-        (root / 'netbench-network-cells-2026-12-15.csv').write_text('netcode,shots\nx,123\n')
-        first = ledger_export('network', root)
-        self.assertEqual(first, ledger_export('network', root))
-        doc = first['payload']
-        self.assertEqual(doc['slots'], list('abcd'))
-        self.assertEqual([e['valid'] for e in doc['evidence']], [True, False, False, False])
-        self.assertEqual(doc['analysis']['cells'][0]['shots'], '123')
-        self.assertEqual(doc['report'], report.read_text())
-        self.assertIn(report.name, doc['provenance'])
-        report.write_text('# Network\nRevision')
-        self.assertNotEqual(first['revision'], ledger_export('network', root)['revision'])
+        for name, design in [('network', network_study.design), ('tus-original', tus_study.design)]:
+            with self.subTest(name=name):
+                root = Path(self.enterContext(TemporaryDirectory(dir='.')))
+                report = root / f'netbench-{name}-2026-12-15.md'
+                report.write_text('# Study\nLimits')
+                plan = list(design())[:8]
+                ledger = []
+                for target in plan[:-1]:
+                    row = {k: target[k] for k in ('label', 'slug', 'wave', 'bench_instance', 'aim', 'draw', 'network', 'move')}
+                    ledger.append(dict(row, run='20261215-010101-' + row['label'], review='', build='TRUNetBench_cal7',
+                                       game_seed=target['seed'], shots=100, hits=80, head_hits=10, any_damage_events=81,
+                                       below_cutoff_records=1, missed=20, body_hits=70, registered_pct=80,
+                                       fps=250, tick=90, total_resets=0, still_pct=5, longest_still_s=0.3,
+                                       median_speed=420, max_depth_uu=30, resets=0, probe=3, period=2,
+                                       shooter_total_resets=0, shooter_hidden_s=0, shooter_radius_uu=300,
+                                       shooter_median_speed=400, shooter_still_pct=5, shooter_longest_still_s=0.2,
+                                       shooter_moving_events=100))
+                ledger[1]['build'] = 'TRUNetBench_cal6'
+                ledger[2]['hits'] = 120
+                ledger[3]['below_cutoff_records'] = 0
+                ledger[4].update(run='', review='missing')
+                ledger[5]['slug'] = 'mismatch'
+                ledger.append(dict(ledger[6], run='20261215-010102-' + ledger[6]['label']))
+                for kind, rows in [('plan', plan), ('ledger', ledger), ('cells', [{'shots': 123}])]:
+                    with (root / f'netbench-{name}-{kind}-2026-12-15.csv').open('w') as stream:
+                        writer = csv.DictWriter(stream, fieldnames=rows[0])
+                        writer.writeheader()
+                        writer.writerows(rows)
+                first = ledger_export(name, root)
+                self.assertEqual(first, ledger_export(name, root))
+                doc = first['payload']
+                self.assertEqual(doc['slots'], [r['label'] for r in plan])
+                self.assertEqual([e['valid'] for e in doc['evidence']], [True] + [False] * 7)
+                identities = {e['record'] for e in doc['evidence']}
+                self.assertNotIn('', identities)
+                self.assertEqual(len(identities), 8)
+                self.assertEqual(doc['analysis']['cells'][0]['shots'], '123')
+                self.assertEqual(doc['report'], report.read_text())
+                self.assertIn(report.name, doc['provenance'])
+                report.write_text('# Study\nRevision')
+                self.assertNotEqual(first['revision'], ledger_export(name, root)['revision'])
 
     def test_suite_export_keeps_coverage_and_paired_120hz_analysis(self):
-        from tempfile import TemporaryDirectory
-        from pathlib import Path
-        from unittest.mock import patch
-        import suite
         from study_export import suite_exports
-        root = Path(self.enterContext(TemporaryDirectory(dir='.')))
-        (root / 'netbench-120hz-2026-12-14.md').write_text('# Pilot')
-        (root / 'netbench-120hz-2026-12-14.csv').write_text('key,scenario,nominal_hz,set_id\nx,a,90,set1\nx,a,120,set2\n')
-        lineup = [dict(key='x')]
-        suites = [dict(name=n, title=n, short='', why='Divergent control', secs=240,
-                       rows=[dict(id='a', part='lag')]) for n in ('std1-120', 'v20-fleet', 'std2')]
-        self.enterContext(patch.object(suite, 'suite_names', return_value=[s['name'] for s in suites]))
-        self.enterContext(patch.object(suite, 'load_suite', side_effect=lambda n: next((s for s in suites if s['name'] == n), {})))
-        self.enterContext(patch.object(suite, 'canonical_lineup', return_value=lineup))
-        self.enterContext(patch.object(suite, 'published_index', return_value={('x','a'): [dict(
-            _when='20261215-010203', set_id='set', dir='archive/d1', result={'shots': 123})]}))
-        tick, fleet = [entry['payload'] for entry in suite_exports(root, root)]
+        docs = Path(self.enterContext(TemporaryDirectory(dir='.')))
+        (docs / 'netbench-120hz-2026-12-14.md').write_text('# Pilot')
+        (docs / 'netbench-120hz-2026-12-14.csv').write_text('key,scenario,nominal_hz,set_id\nx,a,90,set1\nx,a,120,set2\n')
+        root = docs / 'results'
+        status = root / 'sets' / 'example'
+        status.mkdir(parents=True)
+        sd = suite.load_suite('v20-fleet')
+        variant = suite.suite_lineup(sd, suite.canonical_lineup())[0]
+        runs = []
+        for i, row in enumerate(sd['rows'][:3]):
+            directory = root / f'20261215-01020{i}-fleet'
+            run = dict(row, label='fleet-' + row['id'], mode='newnet', package=variant['key'],
+                       state='done', dir=str(directory), secs=240, result={'shots': 123, 'hits': 90})
+            runs.append(run)
+            if i:
+                directory.mkdir()
+                info = dict(run, pb='TRUNetBench_t36', pu=variant['package'], fps=120, netspeed=25000, map=sd['map'])
+                (directory / 'run.txt').write_text(' '.join(f'{k}={v}' for k, v in info.items() if k != 'result'))
+                (directory / 'result.json').write_text(json.dumps(run['result']))
+        runs[2]['result']['hits'] = 91
+        (status / 'status.json').write_text(json.dumps(dict(set_id='s', runs=runs)))
+        tick, fleet = [entry['payload'] for entry in suite_exports(root, docs)]
         self.assertEqual(len(tick['analysis']['pairs']), 2)
-        self.assertEqual(fleet['evidence'][0]['record'], 'd1')
-        self.assertEqual(fleet['slots'], ['v20-fleet:x:a:1'])
-        self.assertEqual(fleet['coverage']['done'], 1)
-        self.assertIn('Divergent control', fleet['limitations'])
+        self.assertEqual(fleet['coverage']['done'], 3)
+        self.assertEqual([row['valid'] for row in fleet['evidence']], [False, True, False])
+        self.assertIn('raw', fleet['evidence'][0]['error'])
+        self.assertTrue(fleet['evidence'][1]['archive']['raw'])
+        self.assertIn('Shock', fleet['limitations'])
