@@ -58,6 +58,7 @@ s = new.read_text()
 m = re.search(r"^const RAW = (\{.*\});$", s, re.M)
 raw = json.loads(m.group(1))
 raw["runs"], raw["src"] = [], {}
+raw.pop("telV7", None)   # TRUnet's rewind counters of std1: showcase-lag.py writes this suite's once it has the runs
 new.write_text(s[:m.start()] + "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";" + s[m.end():])
 EOF
 fi
@@ -164,8 +165,16 @@ if [[ -n "$PUB_SHA" && -n "$LIVE_JSON" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
 fi
 SAME2=1
 if [[ -n "$HTML2" && "$HTML2" == "$NEW2" ]] && ! cmp -s "$NEW2" "$PUB2"; then SAME2=""; fi
-# the public switch of the second page (std2.public) changed since the last deploy
-[[ "$STD2_PUBLIC" == "$(cat "$STATE/std2.public.deployed" 2>/dev/null || true)" ]] || SAME2=""
+# The second page as it is live (deploy.json): another copy, none at all, or another public switch than std2.public
+# is redeployed too. An ssh error (LIVE_JSON empty) is not.
+if [[ -n "$LIVE_JSON" ]]; then
+  LIVE2="$(printf '%s' "$LIVE_JSON" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("std2_sha256") or "", "1" if d.get("std2_public") else "")' 2>/dev/null || true)"
+  WANT2="$([[ -s "$PUB2" ]] && sha256sum "$PUB2" | cut -d' ' -f1 || true)"
+  if [[ "$LIVE2" != "$WANT2 $STD2_PUBLIC" ]]; then
+    SAME2=""
+    echo "publish: the live $SUITE2 page or its public switch differs from this publisher's, redeploying"
+  fi
+fi
 if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -n "$SAME2" && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
   # STD2 advances independently of the published STD1 ranking.
   if [[ -f "$SERVER/public-web/comparison.py" ]]; then
@@ -188,6 +197,5 @@ if [[ -s "$PUB" ]] && ! cmp -s "$NEW" "$PUB"; then
 fi
 mv "$NEW" "$PUB"
 if [[ -n "$HTML2" && "$HTML2" == "$NEW2" ]]; then mv "$NEW2" "$PUB2"; fi
-printf '%s\n' "$STD2_PUBLIC" > "$STATE/std2.public.deployed"
 mv "$PRIV_NEW" "$PRIV_FILE"
 echo "publish: deployed $(date -u +%FT%TZ)"
