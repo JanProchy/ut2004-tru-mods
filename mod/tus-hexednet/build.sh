@@ -29,10 +29,14 @@ if [[ ! -v HEXEDNET_REPO ]]; then
     git init -q "$repo"
     git -C "$repo" fetch -q --depth=1 https://github.com/MariosK145/HexedNET.git "$rev"
 fi
-mkdir -p "$work/TUSHexedNET" "$work/TUSNetSelect/Classes" "$out"
+# The release is put together in $stage and copied to dist/ only when every step worked.
+stage=$work/dist
+mkdir -p "$work/TUSHexedNET" "$work/TUSNetSelect/Classes" "$stage"
 git -C "$repo" archive --format=tar.gz "$rev" Classes LICENSE > "$work/HexedNET.tar.gz"
 tar -xzf "$work/HexedNET.tar.gz" -C "$work/TUSHexedNET"
 # A patch that no longer applies stops the build: upstream changed that code, review the patch.
+# Its own repository: inside another checkout (TMPDIR in a work tree) git apply would skip the files silently.
+git init -q "$work/TUSHexedNET"
 for patch in patches/*.patch; do
     git -C "$work/TUSHexedNET" apply --verbose "$here/$patch"
 done
@@ -79,14 +83,16 @@ if grep -aq TAMv45_Alpha TUSHexedNET.u; then echo 'TUSHexedNET.u must not depend
 for package in TUSHexedNET TUSNetSelect; do
     ./ucc-bin compress "$package.u" -nohomedir > /dev/null
     test -s "$package.u.uz2"
-    cp "$package.u" "$package.u.uz2" "$out/"
+    cp "$package.u" "$package.u.uz2" "$stage/"
 done
-cp TUSNetSelect.ucl "$out/"
+cp TUSNetSelect.ucl "$stage/"
 
 # GPLv3: the binary travels with HexedNET's source, its license and everything needed to rebuild it.
-cp ../TUSHexedNET/LICENSE ../HexedNET.tar.gz "$here/TUSHexedNET.ini" "$out/"
+cp ../TUSHexedNET/LICENSE ../HexedNET.tar.gz "$here/TUSHexedNET.ini" "$stage/"
 cd "$here"
-tar -czf "$out/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh upstream.rev patches selector test \
-    -C "$out" LICENSE HexedNET.tar.gz TUSHexedNET.ini \
+tar -czf "$stage/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh upstream.rev patches selector test \
+    -C "$stage" LICENSE HexedNET.tar.gz TUSHexedNET.ini \
     TUSHexedNET.u TUSHexedNET.u.uz2 TUSNetSelect.u TUSNetSelect.u.uz2 TUSNetSelect.ucl
+mkdir -p "$out"
+cp "$stage"/* "$out/"
 sha256sum "$out"/TUSHexedNET.u "$out"/TUSNetSelect.u

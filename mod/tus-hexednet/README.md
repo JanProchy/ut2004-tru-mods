@@ -83,6 +83,9 @@ could miss. Worth sending upstream.
 
 - Reconstructed from public HexedNET code and the settings seen on MiA. Their own integration is not public.
 - HexedNET weapons use the stock damage types and effects, so some TUS-specific effects differ.
+- Dedicated servers only: HexedNET does not start in a standalone game, and a listen server's host gets no menu entry.
+- Only weapons a player spawns with or is handed are HexedNET's. Weapon bases, pickups and lockers of a map stay
+  as they are for everyone, so a weapon picked up there uses the TUS netcode.
 - Measured with two players only. Server load with a full server, awards, damage statistics and spectators were
   not tested in real play.
 

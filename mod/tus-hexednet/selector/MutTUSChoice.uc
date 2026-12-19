@@ -66,6 +66,13 @@ function string GetInventoryClassOverride(string InventoryClassName)
     return Super(Mutator).GetInventoryClassOverride(InventoryClassName);
 }
 
+// The same for the other places HexedNET swaps weapons for everyone: other mutators'
+// default weapon, weapon bases, pickups and lockers stay as the map and TAM have them.
+function ApplyClassOverridesToMutator(Mutator M);
+function ApplyClassOverridesToWeaponBase(xWeaponBase B);
+function ApplyClassOverridesToWeaponPickup(WeaponPickup P);
+function ApplyClassOverridesToWeaponLocker(WeaponLocker L);
+
 // The HexedNET weapon for a weapon class name, or the name unchanged when HexedNET has none.
 function string HexWeapon(string InventoryClassName)
 {
