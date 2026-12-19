@@ -90,3 +90,32 @@ class Export(unittest.TestCase):
         self.assertIn('raw', fleet['evidence'][0]['error'])
         self.assertTrue(fleet['evidence'][1]['archive']['raw'])
         self.assertIn('Shock', fleet['limitations'])
+
+
+class PublicationFeed(unittest.TestCase):
+    def test_visibility_and_withdrawal_travel_together_without_stale_fallback(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        import publication_feed
+
+        root = Path(self.enterContext(TemporaryDirectory(dir='.')))
+        old, private, feed, token = [root / f for f in ('prior', 'private', 'feed', 'token')]
+        token.write_text('fixture')
+        old.write_text('prior-key')
+        self.enterContext(patch.dict('os.environ', UT_ADMIN_URL='https://fixture.invalid', RUNNER_TOKEN_FILE=str(token)))
+        snapshots = [{'slug': 'study-example', 'approved': True}]
+        fetch = self.enterContext(patch('urllib.request.urlopen', side_effect=[
+            BytesIO(json.dumps(dict(private=['restricted'], studies=snapshots)).encode()),
+            BytesIO(b'{"private":[],"studies":[]}'), OSError('offline')]))
+        publication_feed.stage(old, private, feed)
+        request = fetch.call_args.args[0]
+        self.assertEqual(request.full_url, 'https://fixture.invalid/api/runner/visibility')
+        self.assertEqual(request.headers['Authorization'], 'Bearer fixture')
+        self.assertEqual(private.read_text().strip(), 'restricted')
+        self.assertEqual(json.loads(feed.read_text()), snapshots)
+        publication_feed.stage(old, private, feed)
+        self.assertEqual(json.loads(feed.read_text()), [])
+        feed.write_text(json.dumps(snapshots))
+        publication_feed.stage(old, private, feed)
+        self.assertEqual(json.loads(feed.read_text()), [])
+        self.assertEqual(private.read_text().strip(), 'prior-key')

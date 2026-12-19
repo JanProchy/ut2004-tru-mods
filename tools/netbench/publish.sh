@@ -134,23 +134,9 @@ python3 -I "$HERE/suite.py" sync || true
 # Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
 PRIV_FILE="$STATE/private.txt"
 PRIV_NEW="$STATE/private.new.txt"
-python3 -I - "$PRIV_FILE" "$PRIV_NEW" <<'EOF'
-import json, os, sys, urllib.request
-from pathlib import Path
-old_f, new_f = Path(sys.argv[1]), Path(sys.argv[2])
-url = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
-tok_f = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
-val = old_f.read_text().strip() if old_f.exists() else ""
-if url and tok_f.exists():
-    try:
-        req = urllib.request.Request(f"{url}/api/runner/visibility", headers={"Authorization": f"Bearer {tok_f.read_text().strip()}"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            keys = json.loads(r.read().decode()).get("private") or []
-            val = ",".join(sorted(str(k) for k in keys if k))
-    except Exception as e:
-        print(f"publish: visibility fetch failed (keeping previous list): {e}", file=sys.stderr)
-new_f.write_text(val + "\n")
-EOF
+STUDIES_FILE="$STATE/studies.json"
+STUDIES_NEW="$STATE/studies.new.json"
+python3 -I "$HERE/publication_feed.py" "$PRIV_FILE" "$PRIV_NEW" "$STUDIES_NEW"
 # Is the live /netcode/ the page this publisher last deployed? A public-web deploy of another copy (the git file, an
 # old state file) would otherwise stay live until the data changes: deploy.sh records the source page's sha256.
 # No deploy.json live (a deploy.sh without it) counts as stale too; an ssh error (LIVE_JSON empty) does not.
@@ -159,6 +145,10 @@ LIVE_JSON="$(ssh -n "${DEPLOY_HOST:-web}" "if [ -f $F ]; then cat $F; else print
 LIVE_SHA="$(printf '%s' "$LIVE_JSON" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("source_sha256") or "")' 2>/dev/null || true)"
 PUB_SHA="$([[ -s "$PUB" ]] && sha256sum "$PUB" | cut -d' ' -f1 || true)"
 STALE_LIVE=""
+LIVE_STUDIES="$(printf '%s' "$LIVE_JSON" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("studies_sha256") or "")' 2>/dev/null || true)"
+if [[ -n "$LIVE_JSON" && "$LIVE_STUDIES" != "$(sha256sum "$STUDIES_NEW" | cut -d' ' -f1)" ]]; then
+  STALE_LIVE=1
+fi
 if [[ -n "$PUB_SHA" && -n "$LIVE_JSON" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
   STALE_LIVE=1
   echo "publish: the live /netcode/ was not built from the last published page (another deploy?), redeploying"
@@ -175,7 +165,7 @@ if [[ -n "$LIVE_JSON" ]]; then
     echo "publish: the live $SUITE2 page or its public switch differs from this publisher's, redeploying"
   fi
 fi
-if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -n "$SAME2" && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
+if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -n "$SAME2" && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE" && cmp -s "$STUDIES_NEW" "$STUDIES_FILE"; then
   # STD2 advances independently of the published STD1 ranking.
   if [[ -f "$SERVER/public-web/comparison.py" ]]; then
     TRU_MODS_DIR="$REPO" python3 -I "$SERVER/public-web/comparison.py" > "$STATE/comparison.json"
@@ -183,11 +173,11 @@ if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -n "$SAME2" && -s "$PUB" && -f 
       cat > .results.new && chmod 644 .results.new && mv .results.new results.json' < "$STATE/comparison.json"
   fi
   echo "publish: no change"
-  rm -f "$NEW" "$NEW2" "$PRIV_NEW"
+  rm -f "$NEW" "$NEW2" "$PRIV_NEW" "$STUDIES_NEW"
   exit 0
 fi
 # deploy.sh refuses a page with less data than the live one (netcode-guard.py); then nothing changes here either
-DEPLOY_VIA=publish NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" NETCODE_HTML_STD2="$HTML2" NETCODE_STD2_PUBLIC="$STD2_PUBLIC" \
+DEPLOY_VIA=publish NETCODE_STUDIES="$STUDIES_NEW" NETCODE_PRIVATE="$(tr -d '\n' < "$PRIV_NEW")" NETCODE_HTML="$NEW" NETCODE_HTML_STD2="$HTML2" NETCODE_STD2_PUBLIC="$STD2_PUBLIC" \
   bash "$SERVER/public-web/deploy/deploy.sh"
 # history of published pages (the /netcode/ data lives only in them): last 60, restore = copy one back to $PUB
 if [[ -s "$PUB" ]] && ! cmp -s "$NEW" "$PUB"; then
@@ -198,4 +188,5 @@ fi
 mv "$NEW" "$PUB"
 if [[ -n "$HTML2" && "$HTML2" == "$NEW2" ]]; then mv "$NEW2" "$PUB2"; fi
 mv "$PRIV_NEW" "$PRIV_FILE"
+mv "$STUDIES_NEW" "$STUDIES_FILE"
 echo "publish: deployed $(date -u +%FT%TZ)"
