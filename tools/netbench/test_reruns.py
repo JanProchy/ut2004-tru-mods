@@ -46,15 +46,40 @@ class Reruns(unittest.TestCase):
     def test_std2_is_std1_with_duels_on_the_new_map(self):
         one, two = suite.load_suite("std1"), suite.load_suite("std2")
         self.assertEqual((one["map"], two["map"]), ("DM-Rankin", "DM-NetBench"))
-        self.assertEqual(len(one["rows"]), len(two["rows"]))
+        network = [r for r in two["rows"] if r["id"].startswith("net-")]
+        self.assertEqual(len(one["rows"]) + len(network), len(two["rows"]))
         self.assertEqual([r for r in one["rows"] if r["aim"] not in suite.MOVE_AIMS],
-                         [r for r in two["rows"] if r["aim"] not in suite.MOVE_AIMS])
+                         [r for r in two["rows"] if r["aim"] not in suite.MOVE_AIMS and r not in network])
         duels = [r for r in two["rows"] if r["aim"].startswith("duel")]
         seeds = [str(r["seed"]) for r in duels] + [r["move"] for r in duels]
         self.assertEqual(Counter(r["aim"] for r in two["rows"] if r["aim"] in suite.MOVE_AIMS),
                          {"duel": 14, "duel-wall": 6, "move": 6})
         self.assertEqual(len(set(seeds)), len(seeds))   # every player has its own movement
         self.assertTrue(all(r["move"] and r["target"] != "bot" for r in duels))
+
+    def test_std2_network_rows_are_the_generated_matched_draws(self):
+        import network_rows
+        two = suite.load_suite("std2")
+        rows = [r for r in two["rows"] if r["id"].startswith("net-")]
+        self.assertEqual(rows, [{k: r.get(k, "") for k in rows[0]} for r in network_rows.rows("std2")])
+        self.assertEqual(len(rows), 32)
+        self.assertEqual({r["part"] for r in rows}, {"inbound"})   # ut-admin knows four parts
+        by_id = {r["id"]: r for r in two["rows"]}
+        for r in rows:
+            _, aim, profile, draw = r["id"].split("-")
+            base = by_id[network_rows.shape_of(profile, aim)]
+            other = by_id[network_rows.row_id("head" if aim == "body" else "body", profile, draw[1:])]
+            for d in network_rows.DIRECTIONS:
+                shape, seed = r[d].rsplit(" seed ", 1)
+                self.assertEqual(shape, base[d])
+                self.assertEqual(r[d].rsplit(" seed ", 1)[1], other[d].rsplit(" seed ", 1)[1])   # a draw is shared by both aims
+                self.assertLessEqual(len(r[d]), 120)   # ut-admin's limit for a netem string
+            self.assertEqual((r["seed"], r["move"], r["weapon"], r["aim"]), (431, "887", "lg", aim))
+            self.assertNotEqual(r["target"], "bot")
+        seeds = {r[d].rsplit(" seed ", 1)[1] for r in rows for d in network_rows.DIRECTIONS}
+        self.assertEqual(len(seeds), 4 * 4 * 4)   # profile x draw x direction
+        ids = [r["id"] for r in two["rows"]]
+        self.assertFalse([a for a in ids for b in ids if a != b and a.endswith("-" + b)])   # labels match one row only
 
     def test_tushex_is_runnable_in_both_standard_suites(self):
         for sd in suite.catalogs():

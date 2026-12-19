@@ -458,7 +458,7 @@ Files in `tools/netbench`:
 | `trust` | 14 | Four Lightning Gun tests plus ten Shock and classic sniper runs. |
 | `inbound` | 5 | Inbound jitter and asymmetric delay. |
 
-`suite-std2.txt` is std1 on DM-NetBench (`# map:`) with 14 `duel`, 6 `duel-wall` and 6 `move` runs in place of std1's 26 `move` runs. It is a study until it replaces std1, see [retest-dm-netbench.md](retest-dm-netbench.md).
+`suite-std2.txt` is std1 on DM-NetBench (`# map:`) with 14 `duel`, 6 `duel-wall` and 6 `move` runs in place of std1's 26 `move` runs. It is a study until it replaces std1, see [retest-dm-netbench.md](retest-dm-netbench.md). It also holds 32 `net-*` runs, the Network study as part of the suite (four matched connections per scored cell, `network_rows.py`, see [the re-test plan](retest-dm-netbench.md)): 197 runs per netcode.
 
 All runs are 240 s at 90 Hz. Cost: about 4.5 min per run with setup, so 165 runs take about 3.1 hours on four instances.
 

@@ -79,7 +79,7 @@ def row_part(rid: str) -> str:
         return "lag"
     if rid.startswith("lie-"):
         return "trust"
-    if rid.startswith("in-"):
+    if rid.startswith(("in-", "net-")):   # net-*: the four matched connections per Network cell (network_rows.py)
         return "inbound"
     return "weapons"
 

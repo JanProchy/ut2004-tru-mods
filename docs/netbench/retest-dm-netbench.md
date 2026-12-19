@@ -61,6 +61,10 @@ Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench t
    - A netcode shows once its part of the suite is complete, so every shown netcode has the same rows. Network has no inputs (`network_publish.py --pending`) and nothing is ranked until cal8.
    - TUSHexedNET (`TAMv45_Alpha__tushex`, a variant without `base`) is measured in std2 only and shows on this page only.
 5. **Network study on the new map (cal8).** This repeats the cal7 protocol with four draws per cell for every lineup package and TUS's own package, about 8 hours. It is the only Network source the complete ranking accepts (`network_publish.py`).
+   - Decided 19 December: the study is part of the suite instead of a separate launch, so a netcode added later gets its Network score from the same runs as everything else. `suite-std2.txt` holds 32 `net-*` rows per netcode (`network_rows.py std2`): body and head aim under the four Network profiles, four draws each. A draw is one connection with its own tc netem seeds for the four shaped directions, the same for both aims and every netcode. Target seed 431 and shooter movement seed 887 are cal7's.
+   - What differs from cal7: the rows run on the suite's bench (t36) under the suite's validity rules, without cal7's probe build and trace replay, and ut-admin spreads them over the instances (the four draws of a cell normally land on four different ones). They count under the `inbound` part, which is the only Network part ut-admin knows.
+   - Cost: 32 rows × 14 netcodes × ~4.5 min ÷ 4 instances ≈ 8.4 hours. Until the publisher reads these rows, the std2 page keeps Network pending.
+   - std1 keeps cal7 as its Network source and gets no such rows.
 6. **Switch.** When std2 is complete for every lineup netcode and cal8 is validated:
    - re-anchor the Stock references in a new scoring version, because the map moves Stock's numbers too;
    - score smoothness from the `duel` rows (`lag_metrics.py` counts `move` only, which is what std1 has) with a Stock reference measured on them;
