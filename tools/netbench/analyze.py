@@ -242,7 +242,9 @@ def link_stalls(probes):
     """Seconds the line stalled: probes [(start, ms)], ms < 0 = no answer. One slow probe between normal ones is a
     single lost packet (0.1 % of them on 18 and 19 December, hitting one of four parallel benches at a time, with
     no effect on the results of 99 re-measured runs) and counts nothing. Slow probes in a row are a stall as long as
-    the time they span. A probe that lost two packets in a row saw at least a second of it."""
+    the time they span, at least a quarter second each. A probe that lost two packets in a row saw at least a second
+    of it. Files of the first linkwatch.py, where a probe waited for the one before, cannot tell a one second stall
+    from one lost packet, and two lost packets in a row read as a stall there."""
     probes = sorted(probes)
     answered = sorted(ms for _, ms in probes if ms >= 0)
     usual = answered[len(answered) // 2] if answered else 0
@@ -253,7 +255,7 @@ def link_stalls(probes):
             row.append((start, ms))
             continue
         if row:
-            span = row[-1][0] - row[0][0] + LINK_EVERY if len(row) > 1 else 0.0
+            span = max(row[-1][0] - row[0][0] + LINK_EVERY, len(row) * LINK_EVERY) if len(row) > 1 else 0.0
             total += max(span, 1.0) if any(twice(m) for _, m in row) else span
             row = []
     return total
@@ -265,7 +267,13 @@ def link_check(d):
     p = Path(d) / "link.txt"
     if not p.exists():
         return
-    probes = [(float(x.split()[0]), float(x.split()[1])) for x in p.read_text().splitlines() if len(x.split()) == 2]
+    probes = []
+    for x in p.read_text().splitlines():
+        try:
+            start, ms = x.split()
+            probes.append((float(start), float(ms)))
+        except ValueError:
+            pass   # a line cut off when the probe was stopped
     if len(probes) < 100:
         raise InvalidObservation("the line to the bench host was not measured")
     stalled = link_stalls(probes)
