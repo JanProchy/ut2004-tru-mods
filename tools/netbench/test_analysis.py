@@ -267,13 +267,22 @@ class LinkTest(unittest.TestCase):
             (Path(tmp) / "link.txt").write_text("".join(f"{i / 4} {m}\n" for i, m in enumerate(ms)) + "12")
             analyze.link_check(tmp)
 
-    def test_a_disturbed_line_throws_the_run_away(self):
-        self.check([20.0] * 900 + [1020.0] * 2)   # two lost packets
-        for ms in ([20.0] * 900 + [800.0] * 10, [20.0] * 900 + [-1] * 2, [20.0] * 50):
+    def test_a_stalled_line_throws_the_run_away(self):
+        self.check([20.0] * 900 + [1020.0] * 2)   # half a second
+        self.check(([20.0] * 150 + [1020.0]) * 6)   # six single lost packets are no stall
+        for ms in ([20.0] * 900 + [800.0] * 10, [20.0] * 900 + [-1], [20.0] * 900 + [3030.0] + [20.0] * 9, [20.0] * 50,
+                   ([20.0] * 300 + [1020.0] * 2) * 2):
             with self.assertRaisesRegex(analyze.InvalidObservation, "the line to the bench host"):
                 self.check(ms)
         with tempfile.TemporaryDirectory() as tmp:
             analyze.link_check(tmp)   # a run from before the line was measured
+
+    def test_probes_that_waited_for_each_other_and_unordered_lines(self):
+        # the first linkwatch.py started a probe only when the one before had answered
+        blocking = [(i / 4, 20.0) for i in range(400)] + [(100.0, 1020.0), (101.02, 1030.0)] + [(102.05 + i / 4, 20.0) for i in range(400)]
+        self.assertAlmostEqual(analyze.link_stalls(blocking), 1.27)
+        self.assertEqual(analyze.link_stalls(blocking[::-1]), analyze.link_stalls(blocking))
+        self.assertEqual(analyze.link_stalls([(i / 4, 20.0) for i in range(400)] + [(100.0, 1020.0)] + [(101.02 + i / 4, 20.0) for i in range(400)]), 0)
 
 
 class ServerPushTest(unittest.TestCase):
