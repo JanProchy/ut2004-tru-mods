@@ -131,7 +131,7 @@ if [[ -n "$SUITE2" ]]; then
 fi
 STD2_PUBLIC=""; [[ -e "$STATE/std2.public" ]] && STD2_PUBLIC=1
 python3 -I "$HERE/suite.py" sync || true
-# Admin-only netcodes from ut-admin (falls back to last known list on transient errors so nothing leaks publicly)
+# Require fresh visibility for every deployment, including suite-only changes.
 PRIV_FILE="$STATE/private.txt"
 PRIV_NEW="$STATE/private.new.txt"
 STUDIES_FILE="$STATE/studies.json"

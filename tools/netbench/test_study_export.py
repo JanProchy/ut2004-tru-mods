@@ -142,9 +142,11 @@ class PublicationFeed(unittest.TestCase):
         publication_feed.stage(old, private, feed)
         self.assertEqual(json.loads(feed.read_text()), [])
         feed.write_text(json.dumps(snapshots))
-        publication_feed.stage(old, private, feed)
-        self.assertEqual(json.loads(feed.read_text()), [])
-        self.assertEqual(private.read_text().strip(), 'prior-key')
+        with self.assertRaises(ValueError):
+            publication_feed.stage(old, private, feed)
+        self.assertEqual(json.loads(feed.read_text()), snapshots)
+        self.assertEqual(private.read_text(), '\n')
+        self.assertEqual(old.read_text(), 'prior-key')
 
     def test_unknown_visibility_aborts_without_overwriting_inputs(self):
         from io import BytesIO

@@ -285,6 +285,12 @@ with fixtures only. Check v2 `executor_protocol` (attempt IDs, boundaries,
 heartbeat fencing and durable replay) separately from admin `registry`,
 `reference_revisions` and builder `publication`. No sync, polling or reload.
 
+A denied row boundary (exit 10) ends the local set and final feed as `aborted`.
+Unstarted rows stay pending without skip events; the supervisor confirms the
+drain to the registry after all parts exit. Publication requires fresh admin
+visibility even for suite-only updates. A failed fetch leaves prior publication
+inputs untouched and stops deployment; cached lists never authorize a build.
+
 For a future operator-approved handoff follow the admin README. Freeze claims
 first, prohibit manual starts and drain the current executor with its existing
 gates. Match every claimed/completed ID to local evidence and the outbox,

@@ -17,13 +17,14 @@ status() {
 status init "$SET" "$FILE" "$SECS"
 trap 'status finish "$SET" aborted; exit 130' INT TERM
 i=0
+drained=0
 while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   if [[ -n ${NB_MANIFEST:-} ]]; then
     python3 -I "$HERE/job_client.py" "$i"
     case $? in
       0) ;;
-      10) exit 0 ;;  # Draining: leave unstarted rows pending, not skipped.
+      10) drained=1; break ;;  # Draining: leave unstarted rows pending, not skipped.
       *) exit 1 ;;
     esac
   fi
@@ -43,10 +44,14 @@ while IFS= read -r line; do
   fi
   i=$((i + 1))
 done < "$FILE"
-if [[ -n ${NB_MANIFEST:-} && $i -gt 0 ]]; then
-  python3 -I "$HERE/job_client.py" "$((i - 1))" flush || exit 1
+if (( drained )); then
+  status drain "$SET"
+else
+  if [[ -n ${NB_MANIFEST:-} && $i -gt 0 ]]; then
+    python3 -I "$HERE/job_client.py" "$((i - 1))" flush || exit 1
+  fi
+  status finish "$SET" done
 fi
-status finish "$SET" done
 # ut-admin reads the feed every 20 s and the next set on this instance overwrites it: keep the final state up long
 # enough to be stored (1. 12.: two sets stayed "running" in ut-admin without their last run)
 [[ -z "${NB_NO_FEED:-}" ]] && sleep 60

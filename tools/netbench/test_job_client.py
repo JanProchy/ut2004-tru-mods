@@ -83,7 +83,13 @@ class ClientTests(unittest.TestCase):
                     status.main(['status', 'init', root, args[-1], '240'])
                     status.main(['status', 'run', root, '1', 'running'])
                     status.main(['status', 'run', root, '1', 'done'])
-                rows = json.loads((tmp / 'status.json').read_text())['runs']
+                    with patch.dict(os.environ, NB_NO_FEED=''), patch.object(status.subprocess, 'run') as push:
+                        status.main(['status', 'drain', root])
+                    final = json.loads((tmp / 'status.json').read_text())
+                    self.assertEqual(final, json.loads(push.call_args.kwargs['input']))
+                    self.assertEqual(final['state'], 'aborted')
+                    self.assertEqual([r['state'] for r in final['runs']], ['pending', 'done'])
+                rows = final['runs']
                 self.assertEqual([r['run'] for r in rows], ['r1', 'r3'])
                 events = []
                 Client(lambda path, body: events.append(body) or {'accepted': True}, spool).flush()

@@ -4,6 +4,7 @@
 
   status.py init   <set dir> <scenario file> <secs>     all runs pending, state running
   status.py run    <set dir> <index> running|done|failed|skipped [run dir]   (done: reads <run dir>/result.json)
+  status.py drain  <set dir>                            abort set, keep pending rows for the registry
   status.py finish <set dir> done|aborted               open runs become skipped
 
 Format: tools/netbench/README.md (status feed)."""
@@ -166,6 +167,8 @@ def main(argv):
             if argv[4] == "done" and res.exists():
                 r["result"] = json.loads(res.read_text())
         report(st, r)
+    elif cmd == "drain":
+        st["state"] = "aborted"
     elif cmd == "finish":
         st["state"] = argv[3]
         for r in st["runs"]:
