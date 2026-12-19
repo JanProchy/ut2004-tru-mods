@@ -95,9 +95,11 @@ def load_suite(name: str = DEFAULT) -> dict:
             continue
         if not line.strip():
             continue
-        f = shlex.split(line) + ["", ""]
+        f = shlex.split(line) + ["", "", ""]
         rows.append({"id": f[0], "aim": f[1], "netem": f[2], "seed": int(f[3]), "move": f[4], "target": f[5],
                      "tick": int(f[6]), "weapon": f[7], "netem_in": f[8], "target_in": f[9], "part": row_part(f[0])})
+        if f[10]:   # column 11: the bench instance this row always runs on (ut-admin SuiteRow.bench)
+            rows[-1]["bench"] = int(f[10])
     if head.get("name") != name or not head.get("secs"):
         raise SystemExit(f"{path}: header needs '# name: {name}' and '# secs: N'")
     return {"name": name, "secs": int(head["secs"]), "rows": rows, "short": head.get("short", ""), "map": head.get("map", DEFAULT_MAP), "title": head.get("title", ""), "why": head.get("why", ""),

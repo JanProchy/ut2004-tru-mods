@@ -4,7 +4,10 @@ The cal7 study measured the Network score outside the suite (docs/netbench/netwo
 had no score. From std2 on the same design is part of the suite: body and head aim under the four Network profiles
 (symmetric inbound, asymmetric inbound, nominal 100 and 150 ms), four draws each. A draw is one connection with its
 own tc netem seeds for the four shaped directions, shared by both aims and every netcode, so the netcodes are compared
-on the same random delays and losses. Target seed 431 and shooter movement seed 887 are those of cal7.
+on the same random delays and losses. Target seed 431 and shooter movement seed 887 are those of cal7. So is the bench
+instance: a profile's draw always runs on the same one (column 11), whatever the netcode, and the four draws of a cell
+on four different ones. Queue the rows one draw at a time for all netcodes (four jobs), so every netcode is measured in
+every part of the session; cal7 also shuffled the netcode order per draw, which a queue in lineup order does not.
 
   network_rows.py std2      print the rows (suite-std2.txt holds exactly these, test_showcase.py checks it)
 """
@@ -42,18 +45,19 @@ def rows(suite):
     """The 32 Network rows of a suite as load_suite rows, from the suite's own shapes of the same profiles."""
     shapes = {r["id"]: r for r in S.load_suite(suite)["rows"]}
     out = []
-    for profile in PROFILES:
+    for slot, profile in enumerate(PROFILES):
         for aim in AIMS:
             base = shapes[shape_of(profile, aim)]
             for draw in DRAWS:
                 shaped = {d: f"{base[d]} seed {netem_seed(suite, profile, draw, d)}" for d in DIRECTIONS}
                 out.append({"id": row_id(aim, profile, draw), "aim": aim, "seed": SEED, "move": str(MOVE), "tick": base["tick"],
-                            "weapon": "lg", "part": S.row_part(row_id(aim, profile, draw)), **shaped})
+                            "weapon": "lg", "part": S.row_part(row_id(aim, profile, draw)), **shaped,
+                            "bench": 1 + (slot + draw - 1) % 4})
     return out
 
 
 def line(r):
-    cols = (r["id"], r["aim"], r["netem"], r["seed"], r["move"], r["target"], r["tick"], r["weapon"], r["netem_in"], r["target_in"])
+    cols = (r["id"], r["aim"], r["netem"], r["seed"], r["move"], r["target"], r["tick"], r["weapon"], r["netem_in"], r["target_in"], r["bench"])
     return "  ".join(shlex.quote(str(c)) for c in cols)
 
 
