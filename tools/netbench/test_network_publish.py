@@ -95,6 +95,9 @@ def synthetic_study(spec, samples=40):
 
 class LiveOverlay(unittest.TestCase):
     def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
         self.spec = scoring.load()
         raw = dict(runs=[], netems=[], targets=[], ranked_lag=[],
                    lineup=[dict(key="stock", version="a"), dict(key="x", version="b")])
@@ -151,6 +154,97 @@ class LiveOverlay(unittest.TestCase):
             self.assertEqual(extra[block]["netcodes"], {})
             self.assertNotIn("cal7", extra[block])
             self.assertTrue(extra[block]["pending"])
+
+    def suite_cells(self, *keys):
+        return {key: {(p, aim): {i: dict(shots=120, hits=base + 2 * i, **({"head_hits": (base + 2 * i) // 2} if aim == "head" else {}))
+                                 for i in range(4)} for p in pub.network_study.PROFILES for aim in ("body", "head")}
+                for key, base in (("stock", 60), ("x", 110)) if key in keys}
+
+    def test_suite_rows_score_like_the_study_they_copy(self):
+        html = self.html.replace('{"control": {"runs": 1, "shots": 50}}',
+                                 '{"control": {"runs": 1, "shots": 50}, "in-body-sym": {"runs": 1, "shots": 9, "unreg": 1.0}}')
+        html = html.replace("const RAW = {", 'const RAW = {"suite": {"name": "std2", "map": "DM-NetBench"}, ', 1)
+        _, _, extra = pub.export["load"](pub.apply_suite(html, self.suite_cells("stock", "x"), "std2", samples=40, seed=7))
+        ing, hp = extra["INGRESS"], extra["HIGHPING"]
+        for key in ("stock", "x"):
+            stored = self.study["network"][key]
+            for name, cell in stored["inbound"].items():   # the same counts as the synthetic study: the same numbers
+                for field in ("runs", "shots", "unreg", "ci", "hl", "hl_ci"):
+                    self.assertEqual(ing["netcodes"][key][name].get(field), cell.get(field), (key, name, field))
+                self.assertNotIn("below_cutoff_records", ing["netcodes"][key][name])
+                self.assertEqual(len(ing["netcodes"][key][name]["connections"]), 4)
+            self.assertEqual(set(hp["netcodes"][key]), {"body100", "head100", "body150", "head150"})
+            self.assertEqual(ing["netcodes"][key]["cal7"]["bootstrap"], stored["bootstrap"])
+            self.assertEqual(ing["netcodes"][key]["cal7"]["finite_count"], stored["finite_count"])
+            self.assertEqual(set(ing["netcodes"][key]["cal7"]["presets"]), set(self.spec["presets"]))
+        self.assertEqual(ing["netcodes"]["stock"]["control"], {"runs": 1, "shots": 50})   # unscored rows stay
+        self.assertEqual(ing["netcodes"]["stock"]["in-body-sym"]["runs"], 4)   # the single connection is replaced
+        self.assertEqual({k: ing["cal7"][k] for k in ("source", "suite", "map", "packages")},
+                         dict(source="suite", suite="std2", map="DM-NetBench", packages=2))
+        self.assertEqual(hp["cal7"], dict(source="suite", suite="std2", map="DM-NetBench", samples=40, seed=7))
+        self.assertNotIn("pending", ing)
+
+    def test_suite_netcode_without_all_connections_is_not_scored(self):
+        html = self.html.replace('"x": {}}', '"x": {"in-body-sym": {"runs": 1, "shots": 9, "unreg": 1.0}, "in-body-const": {"runs": 1}}}', 1)
+        _, _, extra = pub.export["load"](pub.apply_suite(html, self.suite_cells("stock"), "std2", samples=40, seed=7))
+        self.assertEqual(extra["INGRESS"]["netcodes"]["x"], {"in-body-const": {"runs": 1}})   # no single connection stands in
+        self.assertEqual(extra["HIGHPING"]["netcodes"]["x"], {})
+        self.assertNotIn("x", [p[f] for pairs in extra["INGRESS"]["cal7"]["differences"].values() for p in pairs for f in "ab"])
+        self.assertEqual(extra["INGRESS"]["cal7"]["packages"], 1)
+        self.assertFalse(scoring.network(extra["INGRESS"]["netcodes"]["x"], extra["HIGHPING"]["netcodes"]["x"], self.spec)["complete"])
+        self.assertTrue(scoring.network(extra["INGRESS"]["netcodes"]["stock"], extra["HIGHPING"]["netcodes"]["stock"], self.spec)["complete"])
+        # nobody complete: the page as pending leaves it
+        _, _, extra = pub.export["load"](pub.apply_suite(html, {}, "std2"))
+        self.assertTrue(extra["INGRESS"]["pending"] and extra["HIGHPING"]["pending"])
+        self.assertEqual(extra["INGRESS"]["netcodes"], {})
+
+    def test_suite_cells_need_every_connection(self):
+        import network_rows
+        ids = [network_rows.row_id(a, p, d) for p in network_rows.PROFILES for a in network_rows.AIMS for d in network_rows.DRAWS]
+        def runs(keys_ids):
+            return {(k, i): ("d", {}, dict(shots=150, hits=100, **({"head_shots": 150, "head_lost_pct": 80.0} if "-head-" in i else {})))
+                    for k, i in keys_ids}
+        picked = runs([("stock", i) for i in ids] + [("x", i) for i in ids[:-1]])
+        with patch.object(pub.suite, "selected_runs", return_value=picked), \
+                patch.object(pub.suite, "publication_lineup", return_value=[]):
+            cells = pub.suite_cells(Path("page.html"), "std2", [Path("results")])
+        self.assertEqual(set(cells), {"stock"})   # x lacks one connection
+        self.assertEqual(cells["stock"]["150", "head"][3], dict(shots=150, hits=100, head_hits=30))
+        self.assertEqual(cells["stock"]["sym", "body"][0], dict(shots=150, hits=100))
+        with patch.object(pub.suite, "selected_runs", return_value=picked), \
+                patch.object(pub.suite, "publication_lineup", return_value=[]):
+            self.assertEqual(pub.suite_cells(Path("page.html"), "std1", [Path("results")]), {})   # std1 has no such rows
+
+    def test_suite_cells_take_a_draw_only_from_its_bench_instance(self):
+        import network_rows
+        rows = {r["id"]: r for r in pub.suite.load_suite("std2")["rows"] if r["id"].startswith("net-")}
+        page = self.root / "page.html"
+        page.write_text('const RAW = {"src": {}};\n')
+
+        def write(stamp, rid, instance, hits=100):
+            row = rows[rid]
+            fields = dict(label="stock-" + rid, mode="stock", aim=row["aim"], secs=240, netem=row["netem"], seed=row["seed"],
+                          tick=row["tick"], map="DM-NetBench", fps=120, netspeed=25000, move=row["move"], target=row["target"],
+                          bench_instance=instance, pu="TRUUTComp_t23", pb="TRUNetBench_t36", weapon="lg", date="today",
+                          netem_in=row["netem_in"], target_in=row["target_in"])
+            d = self.root / "results" / f"{stamp}-stock-{rid}"
+            d.mkdir(parents=True)
+            (d / "run.txt").write_text(" ".join(f"{k}={v}" for k, v in fields.items()).replace(" pu=", "\npu="))
+            (d / "result.json").write_text(json.dumps(dict(shots=150, hits=hits, head_shots=150, head_lost_pct=80.0)))
+
+        for i, (rid, row) in enumerate(rows.items()):
+            write(f"20261220-{i:06d}", rid, row["bench"])
+        cells = pub.suite_cells(page, "std2", [self.root / "results"])
+        self.assertEqual(set(cells), {"stock"})
+        self.assertEqual(cells["stock"]["sym", "body"][0], dict(shots=150, hits=100))
+        # a newer run of the same draw on another instance is no matched draw: the one on its own instance stays
+        wrong = 1 + rows["net-body-sym-d1"]["bench"] % 4
+        write("20261221-000000", "net-body-sym-d1", wrong, hits=7)
+        self.assertEqual(pub.suite_cells(page, "std2", [self.root / "results"])["stock"]["sym", "body"][0]["hits"], 100)
+        # and alone it does not complete the netcode
+        import shutil
+        shutil.rmtree(next((self.root / "results").glob("20261220-*-stock-net-body-sym-d1")))
+        self.assertEqual(pub.suite_cells(page, "std2", [self.root / "results"]), {})
 
     def test_previous_composite_takes_the_old_package_study(self):
         html = self.html.replace('dict_marker', '')

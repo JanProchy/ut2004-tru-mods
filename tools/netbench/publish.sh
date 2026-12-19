@@ -67,16 +67,16 @@ python3 -I "$HERE/showcase-weapons.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-ingress.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-highping.py" --suite "$suite" --html "$NEW"
-# Network comes only from the matched-connection studies (network-study.json); without them nothing is published.
-# The studies were measured on std1's map: another suite's page has no Network inputs, and so no ranking, until its
-# own study exists (docs/netbench/retest-dm-netbench.md).
+# Network comes only from matched connections; without them nothing is ranked. std1: the studies measured on its map
+# (network-study.json). Another suite: its own net-* rows (docs/netbench/retest-dm-netbench.md), never std1's studies.
 if [[ "$suite" == std1 ]]; then
   if ! python3 -I "$HERE/network_publish.py" --html "$NEW"; then
     logger -p user.err -t ut-netbench-publish "Publication blocked. A netcode lacks a paired Network study, changed version, or the Network scoring changed (network_publish.py)." || true
     exit 1
   fi
 else
-  python3 -I "$HERE/network_publish.py" --pending --html "$NEW"
+  # a suite that measures Network itself (net-* rows): the netcodes with all four connections per cell get it
+  python3 -I "$HERE/network_publish.py" --suite "$suite" --html "$NEW"
   # every data block must be this suite's: a step that left the page code's std1 data in place stops the page
   python3 -I - "$NEW" "$suite" <<'EOF'
 import json, re, sys

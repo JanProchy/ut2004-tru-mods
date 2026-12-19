@@ -608,6 +608,19 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "The score sensitivity range also includes finite-count uncertainty."
         if cal7 else "Each scored Network profile uses one connection per netcode. Shot ranges omit variation between connections."
     )
+    if cal7 and cal7.get("source") == "suite":
+        network_note = (
+            f"Network uses four matched connections per scored cell on {cal7.get('map') or 'the suite map'} at 90 Hz: rows of "
+            f"the suite {cal7['suite']} itself (net-*), with the same four shaping seeds for every netcode and a fixed bench "
+            "instance per draw. A netcode without all 32 of these runs has no Network score and is not ranked by a preset "
+            "that weights Network. "
+            "Only Network varies in the 20,000 resamples. The other components are the published ones. "
+            "Head loss counts all head attempts without a registered headshot, including misses. "
+            "The central 95% of resamples have uncertain coverage with four draws. "
+            "Pairwise differences are exploratory with no multiplicity adjustment. "
+            "The score sensitivity range also includes finite-count uncertainty. "
+            "The score scales are anchored to Stock on DM-Rankin."
+        )
     if (extra.get("INGRESS") or {}).get("pending"):
         network_note = ("Network has no inputs on this page: the matched-connection study on this suite's map is not "
                         "measured yet, so no netcode is ranked.")
@@ -658,7 +671,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
 
     md += score_md(spec, per, ranks, nm, lie)
     if cal7:
-        md += ["### Network draws and supplemental damage", "",
+        in_suite = cal7.get("source") == "suite"
+        md += ["### Network draws" if in_suite else "### Network draws and supplemental damage", "",
+               "Rates follow draw order." if in_suite else
                "Rates follow draw order. Records below 50 never score. Distinct damage times include all qualifying damage.", ""]
         observations = []
         for block in ("INGRESS", "HIGHPING"):
@@ -668,10 +683,10 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                         continue
                     def rates(field):
                         return ", ".join(f"{100 * (1 - c[field] / c['shots']):.1f}" for c in entry["connections"])
-                    observations.append([nm(key), label, rates("hits"), rates("head_hits") if "hl" in entry else "–",
-                                         str(entry["below_cutoff_records"]), str(entry["any_damage_events"])])
-        md += [md_table(["Package", "Cell", "Missed %", "Head loss %", "Records below 50", "Distinct damage times"],
-                        observations), ""]
+                    observations.append([nm(key), label, rates("hits"), rates("head_hits") if "hl" in entry else "–"]
+                                        + ([] if in_suite else [str(entry["below_cutoff_records"]), str(entry["any_damage_events"])]))
+        md += [md_table(["Package", "Cell", "Missed %", "Head loss %"]
+                        + ([] if in_suite else ["Records below 50", "Distinct damage times"]), observations), ""]
         for preset, pairs in cal7["differences"].items():
             md += [f"### {spec['presets'][preset]['label']} paired score differences", "",
                    md_table(["A", "B", "A − B", "Network-only resample range"],
@@ -785,7 +800,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "rankings": {k: ranking_json(k) for k in spec["presets"]},
         **({"network_study": {**cal7, "points_by_netcode": {
             k: {field: row["cal7"][field] for field in ("bootstrap", "finite_count")}
-            for k, row in extra["INGRESS"]["netcodes"].items() if k in lineup
+            for k, row in extra["INGRESS"]["netcodes"].items() if k in lineup and "cal7" in row
         }}} if cal7 else {}),
         "metrics_by_netcode": per,
         "network_inputs": {name: {k: {p: v for p, v in row.items() if p != "cal7"} for k, row in ((extra.get(block) or {}).get("netcodes") or {}).items() if k in lineup}

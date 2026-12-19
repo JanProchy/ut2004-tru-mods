@@ -314,6 +314,9 @@ def direct_runs(suite, dirs, ids, since="", *, isolated=False):
                     continue
                 if not matches(info, rows[rid], suite["secs"], check_bench=False):
                     continue
+                # a row with a fixed bench instance (Network draws) counts only when it ran there
+                if rows[rid].get("bench") and info.get("bench_instance") != str(rows[rid]["bench"]):
+                    continue
                 res = json.loads(rp.read_text())
             except (OSError, ValueError):
                 continue

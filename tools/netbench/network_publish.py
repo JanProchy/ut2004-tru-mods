@@ -4,8 +4,12 @@ The Network inputs come from network-study.json. Every other score component com
 the Network-only resampling of the rankings is recomputed for each publication. Publication stops when a netcode has
 no paired study, changed version since it, or the Network scoring rules changed.
 
---pending (with --html; the page of a suite on a map that has no matched study yet, std2 until cal8): no Network inputs
-at all, so no netcode is ranked. The suite's own single-connection rows never stand in for a study."""
+--suite NAME (with --html; a suite that measures Network itself, std2's net-* rows): the four connections per cell of
+every netcode that has all 32 replace its single-connection rows; the others keep no scored Network entry and are not
+ranked. Without any complete netcode the page is as --pending leaves it.
+
+--pending (with --html): no Network inputs at all, so no netcode is ranked. A suite's single-connection rows never
+stand in for matched connections."""
 
 import argparse
 import hashlib
@@ -278,6 +282,118 @@ def apply(html, study):
     return html
 
 
+SUITE_SAMPLES, SUITE_SEED = 20_000, 20261219
+SCORED = {"INGRESS": ("in-body-sym", "in-body-asym", "in-head-sym", "in-head-asym"),
+          "HIGHPING": ("body100", "head100", "body150", "head150")}
+
+
+def suite_cells(html, name, dirs):
+    """The Network rows a suite measured itself (network_rows.py): {lineup key: {(profile, aim): {draw index: counts}}},
+    only netcodes with every one of the 32 connections. The runs are picked as the page's other parts pick theirs."""
+    import network_rows
+    sd = suite.load_suite(name)
+    ids = {network_rows.row_id(aim, profile, draw): (profile, aim, draw - 1)
+           for profile in network_rows.PROFILES for aim in network_rows.AIMS for draw in network_rows.DRAWS}
+    if not ids.keys() <= {r["id"] for r in sd["rows"]}:
+        return {}
+    cells = {}
+    for (key, rid), (_, _, res) in suite.selected_runs(dirs, tuple(ids), "", suite.publication_lineup(html, sd), suite=sd).items():
+        profile, aim, draw = ids[rid]
+        shots = int(res.get("shots") or 0)
+        hits = min(int(res.get("hits") or 0), shots)
+        counts = dict(shots=shots, hits=hits)
+        if aim == "head":
+            seen = int(res.get("head_shots") or 0)
+            # headshots the server registered: the client's head hits minus the ones it lost
+            counts["head_hits"] = min(hits, seen - round(seen * float(res.get("head_lost_pct") or 0) / 100))
+        if shots > 0:
+            cells.setdefault(key, {}).setdefault((profile, aim), {})[draw] = counts
+    return {k: c for k, c in cells.items() if sum(len(d) for d in c.values()) == len(ids)}
+
+
+def suite_rows(cells):
+    """INGRESS and HIGHPING entries of one netcode from its four connections per cell, as the studies store them
+    (network_results.entry) without the cal7 bench's damage records, which a suite run does not log."""
+    import analyze
+    rows = ({}, {})
+    for profile in network_study.PROFILES:
+        for aim in ("body", "head"):
+            runs = [cells[profile, aim][i] for i in DRAWS]
+            n = sum(r["shots"] for r in runs)
+            missed = n - sum(r["hits"] for r in runs)
+            e = dict(runs=len(runs), shots=n, unreg=100 * missed / n, ci=[100 * x for x in analyze.wilson(missed, n)],
+                     connections=runs)
+            if aim == "head":
+                lost = n - sum(r["head_hits"] for r in runs)
+                e.update(hl=100 * lost / n, hl_ci=[100 * x for x in analyze.wilson(lost, n)])
+            if profile.isdigit():
+                rows[1][aim + profile] = e
+            else:
+                rows[0][network_study.scenario(profile, aim)] = e
+    return rows
+
+
+def apply_suite(html, cells, name, samples=SUITE_SAMPLES, seed=SUITE_SEED):
+    """The page of a suite that measures Network itself: its four connections per cell replace the single-connection
+    rows of every netcode that has them all. A netcode without them keeps no scored Network entry, so it is not
+    ranked. No netcode with them: the page as pending() leaves it."""
+    raw, weapons, extra = export["load"](html)
+    spec = extra["SCORING"]
+    keys = [n["key"] for n in raw["lineup"] if n["key"] in cells]
+    if not keys:
+        return pending(html)
+    rows = {k: suite_rows(cells[k]) for k in keys}
+    for i, block in enumerate(("INGRESS", "HIGHPING")):
+        data = extra[block]
+        for field in ("cal7", "pending"):
+            data.pop(field, None)
+        old = data.get("netcodes") or {}
+        data["netcodes"] = {}
+        for n in raw["lineup"]:
+            row = {k: v for k, v in (old.get(n["key"]) or {}).items() if k != "cal7" and k not in SCORED[block]}
+            if n["key"] in rows:
+                row.update(rows[n["key"]][i])
+            data["netcodes"][n["key"]] = row   # in both blocks, measured or not: the page reads them side by side
+        for field in ("runs", "shots"):
+            data["total_" + field] = sum(e.get(field, 0) for row in data["netcodes"].values() for e in row.values()
+                                         if isinstance(e, dict))
+    draws = resample({k: cells[k] for k in keys}, spec, samples, seed)
+    nets = {k: scoring.network(*rows[k], spec) for k in keys}
+    _, built = export["build"](raw, weapons, extra, spec)
+    metrics = built["metrics_by_netcode"]
+    presets, differences = {k: {} for k in keys}, {}
+    for preset, cfg in spec["presets"].items():
+        weights = cfg["weights"]
+        w = weights["net"] / sum(weights.values())
+        scores = {r["netcode"]: r["score"] for r in scoring.score_rows(metrics, weights)
+                  if r["complete"] and r["netcode"] in keys}
+        simulated = {k: [score + w * (x - nets[k]["points"]) for x in draws[k]] for k, score in scores.items()}
+        for k, values in simulated.items():
+            places = [1 + sum(other[i] > value for other in simulated.values()) for i, value in enumerate(values)]
+            presets[k][preset] = dict(score=scores[k], network_only_range=network_results.interval(values),
+                                      rank_range=network_results.interval(places),
+                                      first_share=places.count(1) / samples)
+        differences[preset] = [
+            dict(a=a, b=b, difference=scores[a] - scores[b],
+                 network_only_range=network_results.interval(x - y for x, y in zip(simulated[a], simulated[b])))
+            for a, b in itertools.combinations(scores, 2)
+        ]
+    for block in ("INGRESS", "HIGHPING"):
+        data = extra[block]
+        data["cal7"] = dict(source="suite", suite=name, map=(raw.get("suite") or {}).get("map", ""), samples=samples, seed=seed)
+        if block == "INGRESS":
+            for key in keys:
+                data["netcodes"][key]["cal7"] = dict(bootstrap=network_results.interval(draws[key]),
+                                                     finite_count=nets[key]["points_range"], presets=presets[key])
+            data["cal7"].update(differences=differences, packages=len(keys),
+                                ranked={preset: sum(preset in presets[k] for k in keys) for preset in differences})
+        encoded = json.dumps(data, separators=(",", ":"), allow_nan=False)
+        html, count = re.subn(rf"^const {block} = \{{.*\}};$", lambda _: f"const {block} = {encoded};", html, flags=re.M)
+        if count != 1:
+            raise ValueError(f"expected exactly one {block} block")
+    return html
+
+
 def pending(html):
     """The page without Network inputs: INGRESS and HIGHPING keep no netcode rows and say why."""
     _, _, extra = export["load"](html)
@@ -302,6 +418,9 @@ if __name__ == "__main__":
     action.add_argument("--rescore", action="store_true",
                         help="rewrite network-study.json's points and bootstraps under the current scoring.json")
     parser.add_argument("--pending", action="store_true", help="with --html: publish no Network inputs (no study on this map yet)")
+    parser.add_argument("--suite", help="with --html: Network from this suite's own net-* rows (four connections per "
+                                        "cell), for the netcodes that have them all")
+    parser.add_argument("--results", type=Path, default=suite.RESULTS)
     args = parser.parse_args()
     if args.prepare:
         print(json.dumps(prepare(args.prepare), indent=2, allow_nan=False))
@@ -313,7 +432,10 @@ if __name__ == "__main__":
     else:
         study = json.loads(STUDY.read_text())
         try:
-            updated = pending(args.html.read_text()) if args.pending else apply(args.html.read_text(), study)
+            if args.suite:
+                updated = apply_suite(args.html.read_text(), suite_cells(args.html, args.suite, [args.results]), args.suite)
+            else:
+                updated = pending(args.html.read_text()) if args.pending else apply(args.html.read_text(), study)
         except (ValueError, KeyError) as exc:
             sys.exit(f"NetBench publication blocked. Live data retained. Review the Network study: {exc}")
         args.html.write_text(updated)
