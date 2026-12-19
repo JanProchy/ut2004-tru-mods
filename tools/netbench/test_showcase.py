@@ -113,6 +113,21 @@ class RunSelection(unittest.TestCase):
         self.assertIn("50 to 100", cell["warning"])
         self.assertEqual((cell["count"], cell["shots"], cell["ver"]), (16, 156, None))
 
+    def test_std2_body_ack_survives_analysis(self):
+        d = self.write("20261219-010000", "lie-body-jit", pb="TRUNetBench_t36", map="DM-NetBench")
+        trials = [(g, side) for g in (5, 8, 13, 25, 50, 100) for side in (-1, 1)] * 10
+        (d / "client.log").write_text("".join(
+            f"ScriptLog: NBSHOT t={i} n={i} ack={i-1} gap={g} side={side} mode=0 lie=body\n"
+            for i, (g, side) in enumerate(trials, 1)))
+        (d / "server.log").write_text("ScriptLog: NBCFG weapon id=lg mode=0 aimkind=8\n" + "".join(
+            f"ScriptLog: NBSSHOT t={i+6} mode=0 n={i}\n" for i in range(1, len(trials)+1)))
+        result = wmetrics.extend(d, {})
+        self.assertTrue(suite.paired_lie(dict(result, aim_lie="body")))
+        log = d / "client.log"
+        log.write_text(log.read_text().replace("ack=119 ", "ack=118 "))
+        with self.assertRaisesRegex(ValueError, "missing prior shot"):
+            wmetrics.extend(d, {})
+
     def test_body_ack_and_balanced_trials(self):
         client = [dict(gap=str(g), side=side) for side in ("1", "-1") for g in (5, 8, 13, 25, 50, 100)]
         for i, row in enumerate(client):
