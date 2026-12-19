@@ -23,12 +23,13 @@ import subprocess
 import tempfile
 import sys
 import time
+import threading
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from job_client import Client
+from job_client import Client, owned
 
 URL = os.environ["UT_ADMIN_URL"].rstrip("/")  # base URL of the ut-admin instance that queues jobs
 TOKEN_FILE = Path(os.environ.get("RUNNER_TOKEN_FILE", Path.home() / ".config/ut-netbench/runner_token"))
@@ -39,6 +40,7 @@ FIELDS = [("label", r"[A-Za-z0-9_.-]{1,60}"), ("mode", r"newnet|stock|game"),
           ("seed", r"\d{1,6}"), ("package", r"[A-Za-z0-9_.]{0,60}"), ("move", r"\d{0,6}"), ("target", r"[A-Za-z0-9 .%]{0,120}"),
           ("tick", r"\d{2,3}"), ("weapon", r"[a-z-]{0,20}"),
           ("netem_in", r"[A-Za-z0-9 .%]{0,120}"), ("target_in", r"[A-Za-z0-9 .%]{0,120}")]
+HEARTBEAT_INTERVAL = 60
 STAGGER = 15  # s between parallel parts (set ids differ, benches do not start at the same second)
 
 
@@ -236,6 +238,8 @@ def run_job(job: dict, client: Client | None = None) -> tuple[bool, str]:
                 env["NB_EVENT_SPOOL"] = str(client.spool.resolve())
             if i:
                 time.sleep(STAGGER)
+            if client and not owned(client.spool, job["attempt"]):
+                break
             log = open(Path(tmp) / f"part-{i + 1}.log", "w+")
             procs.append((subprocess.Popen(args, env=env, cwd=HERE.parent.parent, stdout=log, stderr=subprocess.STDOUT), log))
         ok, details = True, []
@@ -251,12 +255,11 @@ def run_job(job: dict, client: Client | None = None) -> tuple[bool, str]:
                         break
                     try:
                         if client:
-                            client.heartbeat(job)
                             client.flush(defer=(job["attempt"], job["runs"][-1]["id"]))
                         else:
                             call("/api/runner/ping", {"busy": []})
                     except Exception as e:
-                        print(f"runner: heartbeat failed: {e}", file=sys.stderr, flush=True)
+                        print(f"runner: progress failed: {e}", file=sys.stderr, flush=True)
             log.seek(0)
             out = log.read()
             log.close()
@@ -308,12 +311,30 @@ def reload_if_changed(started_rev: str) -> None:
     os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
+def maintain_contact(client: Client, job: dict, stop: threading.Event) -> None:
+    # Child waits, staggered launches and event backlog must not delay lease renewal.
+    while not stop.wait(HEARTBEAT_INTERVAL):
+        try:
+            if not client.heartbeat(job):
+                print("runner: ownership lost; draining active rows", file=sys.stderr, flush=True)
+                return
+        except Exception as e:
+            print(f"runner: heartbeat failed: {e}", file=sys.stderr, flush=True)
+
+
 def run_registered(client: Client) -> bool:
     job = client.claim()
     if not job:
         return False
     # Never fall back to legacy dispatch or invent outcomes on launch/worker failure.
-    ok, detail = run_job(job, client)
+    stop = threading.Event()
+    worker = threading.Thread(target=maintain_contact, args=(client, job, stop))
+    worker.start()
+    try:
+        ok, detail = run_job(job, client)
+    finally:
+        stop.set()
+        worker.join()
     if not ok:
         print(f"runner: registered job {job['id']} failed: {detail}", file=sys.stderr, flush=True)
     client.flush()

@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from threading import Event
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -38,6 +39,7 @@ class ClientTests(unittest.TestCase):
             client = Client(transport, spool)
             self.assertIsNone(client.claim())
             client.flush()
+            self.assertEqual(client.unresolved(), [event])
             self.assertEqual(sent, [('/api/runner/v2/events', event)] * 2 + [('/api/runner/v2/claim', {})])
 
     def test_script_waits_for_exact_grant_and_reports_its_run(self):
@@ -91,9 +93,12 @@ class ClientTests(unittest.TestCase):
             dict(id='r', part=2, map='DM-Rankin', secs=240,
                  settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90))])
         calls = []
+        pulse = Event()
 
         def post(path, body):
             calls.append((path, body))
+            if path.endswith('heartbeat'):
+                pulse.set()
             return {'job': grant, 'accepted': True}
 
         class Process:
@@ -103,7 +108,10 @@ class ClientTests(unittest.TestCase):
                 return self.returncode
 
             def wait(self, timeout):
-                if not any(path.endswith('heartbeat') for path, _ in calls):
+                if not hasattr(self, 'waited'):
+                    self.waited = True
+                    if not pulse.wait(2):
+                        raise AssertionError('no heartbeat')
                     raise runner.subprocess.TimeoutExpired('fake', timeout)
                 calls.append(('exit', {}))
                 self.returncode = 0
@@ -115,14 +123,75 @@ class ClientTests(unittest.TestCase):
             enqueue(spool, envelope(grant, 'r', 2, 'done'))
             return Process()
 
+        self.enterContext(patch.object(runner, 'HEARTBEAT_INTERVAL', 0.01))
         with TemporaryDirectory(dir='.') as root, patch.object(runner.subprocess, 'Popen', launch):
             client = Client(post, Path(root) / 'pending.db')
             runner.run_registered(client)
-        self.assertEqual([body.get('state', p.rsplit('/', 1)[-1]) for p, body in calls],
-                         ['claim', 'heartbeat', 'running', 'exit', 'done'])
+        self.assertEqual([body.get('state', p.rsplit('/', 1)[-1]) for p, body in calls if not p.endswith('heartbeat')],
+                         ['claim', 'running', 'exit', 'done'])
 
     def test_malformed_grant_cannot_enter_legacy_command_path(self):
         with TemporaryDirectory(dir='.') as root, patch.object(runner, 'commands', side_effect=AssertionError):
             client = Client(lambda *_: {'job': {'kind': 'run', 'secs': 30}}, Path(root) / 'pending.db')
             with self.assertRaises((KeyError, ValueError)):
                 runner.run_registered(client)
+
+    def test_heartbeat_during_four_short_waits(self):
+        grant = dict(id='a', attempt='b', allocation=[1, 2, 3, 4], runs=[
+            dict(id=str(i), part=i, map='DM-Rankin', secs=240,
+                 settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90)) for i in range(1, 5)])
+        pulse = Event()
+        clock = [0]
+        beats = []
+
+        def post(path, body):
+            if path.endswith('heartbeat'):
+                beats.append(clock[0])
+                pulse.set()
+            return {'job': grant, 'accepted': True}
+
+        class Child:
+            returncode = None
+            def poll(self):
+                return self.returncode
+            def wait(self, timeout):
+                clock[0] += 50
+                if not pulse.wait(2):
+                    raise AssertionError('missing heartbeat during short wait')
+                pulse.clear()
+                self.returncode = 0
+
+        with TemporaryDirectory(dir='.') as root, patch.object(runner.subprocess, 'Popen', side_effect=lambda *a, **kw: Child()), \
+                patch.object(runner.time, 'sleep', side_effect=lambda n: clock.__setitem__(0, clock[0]+n)), \
+                patch.object(runner, 'HEARTBEAT_INTERVAL', 0.01):
+            runner.run_registered(Client(post, Path(root) / 'events.db'))
+        self.assertGreaterEqual(len(beats), 4)
+        self.assertLess(max(b-a for a, b in zip([0] + beats, beats + clock)), 180)
+
+    def test_rejected_heartbeat_stops_next_row_and_preserves_active_result(self):
+        with TemporaryDirectory(dir='.') as root:
+            spool = Path(root) / 'events.db'
+            client = Client(lambda *_: {'accepted': False}, spool)
+            grant = dict(id='a', attempt='b')
+            start = envelope(grant, 'r1', 1, 'running')
+            done = envelope(grant, 'r1', 2, 'done')
+            enqueue(spool, start)
+            self.assertFalse(client.heartbeat(grant))
+            enqueue(spool, done)
+            with self.assertRaises(RuntimeError):
+                enqueue(spool, envelope(grant, 'r2', 1, 'running'))
+            client.flush()
+            self.assertEqual(Client(None, spool).unresolved(), [start, done])
+
+    def test_ownership_lost_during_status_push_does_not_start_row(self):
+        grant = dict(id='a', attempt='b', allocation=[1], runs=[
+            dict(id='r', part=1, map='DM-Rankin', secs=240,
+                 settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90))])
+        with TemporaryDirectory(dir='.') as root:
+            args, env = runner.commands(grant, Path(root))[0]
+            client = Client(lambda *_: {'accepted': False}, Path(root) / 'outbox.db')
+            with patch.dict(os.environ, env, NB_EVENT_SPOOL=str(client.spool), NB_NO_FEED='1', PB='synthetic'):
+                status.main(['status', 'init', root, args[-1], '240'])
+                with patch.object(status, 'save', side_effect=lambda *_: client.heartbeat(grant)):
+                    with self.assertRaises(RuntimeError):
+                        status.main(['status', 'run', root, '0', 'running'])

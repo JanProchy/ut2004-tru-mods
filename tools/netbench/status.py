@@ -173,6 +173,11 @@ def main(argv):
                 r["state"] = "skipped"
                 report(st, r)
     save(setdir, st)
+    # The feed push may block for 30 seconds before matrix.sh starts the row.
+    if cmd == "run" and argv[4] == "running" and os.environ.get("NB_MANIFEST"):
+        from job_client import owned
+        if not owned(Path(os.environ["NB_EVENT_SPOOL"]), st["attempt"]):
+            raise RuntimeError("ownership lost before row start")
 
 
 if __name__ == "__main__":
