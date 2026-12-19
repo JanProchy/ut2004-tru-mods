@@ -313,7 +313,9 @@ python3 runner.py --report-idle
 This command does not enter the dispatch/reload loop. Only a no-match process
 probe plus explicit authenticated admin confirmation succeeds. Nonzero exit,
 unknown or busy means **no-go**. The server stores the observation in SQLite;
-ordinary pings, another freeze, a switch or 180 seconds invalidate it. Repeat
+failed probes, ordinary pings, another freeze, a switch or 180 seconds invalidate it.
+Maintenance reports never send an empty busy list. Require the updated admin
+first: it rejects both positive and negative maintenance reports outside a freeze. Repeat
 this check for rollback or after any delay, and have admin compare inventory
 again. Never send an empty ordinary ping as proof of idle. The local probe
 cannot rule out work on other hosts or processes outside its visibility.

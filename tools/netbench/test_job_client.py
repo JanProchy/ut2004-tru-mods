@@ -339,8 +339,14 @@ class MaintenanceTests(unittest.TestCase):
                     patch.object(runner, 'call', return_value={'maintenance_idle': True}) as call:
                 probe.return_value.returncode = status
                 self.assertEqual(runner.report_idle(), status == 1)
-                call.assert_called_once_with('/api/runner/ping', {'busy': [], 'maintenance_idle': status == 1})
+                call.assert_called_once_with('/api/runner/ping', {'maintenance_idle': status == 1})
 
     def test_legacy_ping_ack_is_not_confirmation(self):
         with patch.object(runner, 'bench_busy', return_value=False), patch.object(runner, 'call', return_value={'ok': True}):
             self.assertFalse(runner.report_idle())
+
+    def test_probe_error_sends_only_negative_maintenance_evidence(self):
+        with patch.object(runner, 'bench_busy', side_effect=OSError('missing process probe')), \
+                patch.object(runner, 'call', return_value={'maintenance_idle': False}) as call:
+            self.assertFalse(runner.report_idle())
+            call.assert_called_once_with('/api/runner/ping', {'maintenance_idle': False})

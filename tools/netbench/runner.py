@@ -62,7 +62,7 @@ def report_idle() -> bool:
         idle = not bench_busy()
     except OSError:
         idle = False
-    reply = call('/api/runner/ping', {'busy': [], 'maintenance_idle': idle})
+    reply = call('/api/runner/ping', {'maintenance_idle': idle})
     return idle and reply.get('maintenance_idle') is True
 
 
