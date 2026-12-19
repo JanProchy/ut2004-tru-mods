@@ -268,3 +268,65 @@ class ClientTests(unittest.TestCase):
             self.assertFalse(Client(None, spool).heartbeat(dict(id='a', attempt='old')))
             Client(lambda *_: {'job': dict(id='a', attempt='new')}, spool).claim()
             self.assertTrue(owned(spool, 'new'))
+
+    def test_boundary_requires_explicit_permission_and_finishes_after_exit(self):
+        from job_client import may_start
+        self.assertFalse(may_start('pausing'))
+        grant = dict(id='abc', attempt='def', boundaries=True, allocation=[1], runs=[
+            dict(id='r', part=1, map='DM-Rankin', secs=240,
+                 settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90))])
+        calls = []
+
+        def post(path, body):
+            calls.append(path.split('/')[-1])
+            if path.endswith('claim'):
+                self.assertTrue(body['boundaries'])
+                return {'job': grant}
+            if path.endswith('boundary'):
+                self.assertEqual(body, dict(job='abc', attempt='def', run='r'))
+                return {'state': 'pausing'}
+            return {'accepted': True}
+
+        def launch(args, **kwargs):
+            env = kwargs['env']
+            manifest = json.loads(Path(env['NB_MANIFEST']).read_text())
+            self.assertFalse(client.boundary(manifest, 0))
+            calls.append('exit')
+            from unittest.mock import Mock
+            return Mock(returncode=0)
+
+        with TemporaryDirectory(dir='.') as root, patch.object(runner.subprocess, 'Popen', launch):
+            client = Client(post, Path(root) / 'outbox.db')
+            runner.run_registered(client)
+        self.assertEqual(calls, ['claim', 'boundary', 'exit', 'finish'])
+
+    def test_boundary_flushes_only_own_part_and_fails_closed(self):
+        grant = dict(id='j', attempt='a', ids=['one', 'two'])
+        calls = []
+
+        def post(path, body):
+            calls.append(body.get('run'))
+            if path.endswith('claim'):
+                return {'job': grant}
+            return {'accepted': True}
+
+        with TemporaryDirectory(dir='.') as root:
+            client = Client(post, Path(root) / 'pending.db')
+            client.claim()
+            for key in ('one', 'other'):
+                enqueue(client.spool, envelope(grant, key, 2, 'done'))
+            with self.assertRaises(RuntimeError):
+                client.boundary(grant, 1)
+            self.assertEqual(calls, [None, 'one', 'two'])
+            enqueue(client.spool, envelope(grant, 'two', 2, 'done'))
+            client.flush_row(grant, 1)
+            self.assertEqual(calls[-2:], ['two', 'two'])
+            client.flush()
+            self.assertEqual(calls[-1], 'other')
+
+    def test_script_reports_explicit_validation_independent_of_completion(self):
+        with TemporaryDirectory(dir='.') as root:
+            sent = []
+            client = Client(lambda path, body: sent.append(body) or {'accepted': True}, Path(root) / 'events.db')
+            client.report(dict(id='a', attempt='b'), 'r', 2, 'done', valid=False)
+            self.assertIs(sent[-1]['valid'], False)

@@ -254,6 +254,8 @@ def run_job(job: dict, client: Client | None = None) -> tuple[bool, str]:
                         p.wait()
                         break
                     try:
+                        if client and job.get("boundaries"):
+                            continue  # Each worker flushes its own rows at boundaries.
                         if client:
                             client.flush(defer=(job["attempt"], job["runs"][-1]["id"]))
                         else:
@@ -323,7 +325,7 @@ def maintain_contact(client: Client, job: dict, stop: threading.Event) -> None:
 
 
 def run_registered(client: Client) -> bool:
-    job = client.claim()
+    job = client.claim(boundaries=True)
     if not job:
         return False
     # Never fall back to legacy dispatch or invent outcomes on launch/worker failure.
@@ -332,6 +334,8 @@ def run_registered(client: Client) -> bool:
     worker.start()
     try:
         ok, detail = run_job(job, client)
+        if ok and job.get('boundaries'):
+            client.finish(job)
     finally:
         stop.set()
         worker.join()

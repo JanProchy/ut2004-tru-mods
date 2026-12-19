@@ -8,6 +8,10 @@ from pathlib import Path
 LEASE_SECONDS = 180
 
 
+def may_start(state):
+    return state == 'running'
+
+
 def _lease_clock():
     return time.clock_gettime(time.CLOCK_BOOTTIME)
 
@@ -71,12 +75,14 @@ class Client:
         self.post = post
         self.spool = spool
 
-    def flush(self, defer=None):
+    def flush(self, defer=None, only=None):
         with closing(_open(self.spool)) as conn:
             after = 0
             while row := conn.execute('SELECT id,payload FROM pending WHERE id>? ORDER BY id LIMIT 1', (after,)).fetchone():
                 after, payload = row
                 event = json.loads(payload)
+                if only and only != (event['attempt'], event['run']):
+                    continue
                 # Keep one terminal outcome until every parallel part has exited.
                 if defer == (event['attempt'], event['run']) and event['state'] != 'running':
                     continue
@@ -94,10 +100,13 @@ class Client:
         with closing(_open(self.spool)) as conn:
             return [json.loads(r[0]) for r in conn.execute('SELECT payload FROM unresolved ORDER BY id')]
 
-    def claim(self, job=None):
+    def claim(self, job=None, *, boundaries=False):
         self.flush()
         sent = _lease_clock()
-        grant = self.post('/api/runner/v2/claim', {'job': job} if job else {})['job']
+        request = {'job': job} if job else {}
+        if boundaries:
+            request['boundaries'] = True
+        grant = self.post('/api/runner/v2/claim', request)['job']
         if grant and not _confirm(self.spool, grant['attempt'], sent, True):
             raise RuntimeError('grant expired before delivery')
         return grant
@@ -116,8 +125,13 @@ class Client:
                     return grant
             sleep(30)
 
-    def report(self, grant, run, seq, state):
-        enqueue(self.spool, envelope(grant, run, seq, state))
+    def report(self, grant, run, seq, state, *, valid=None):
+        event = envelope(grant, run, seq, state)
+        if valid is not None:
+            if state != 'done' or type(valid) is not bool:
+                raise ValueError('validation requires a completed run and boolean result')
+            event['valid'] = valid
+        enqueue(self.spool, event)
         self.flush()
 
     def heartbeat(self, grant):
@@ -127,3 +141,40 @@ class Client:
             return False
         accepted = self.post('/api/runner/v2/heartbeat', contact).get('accepted') is True
         return _confirm(self.spool, grant['attempt'], sent, accepted)
+
+    def flush_row(self, manifest, index):
+        self.flush(only=(manifest['attempt'], manifest['ids'][index]))
+
+    def boundary(self, manifest, index):
+        attempt = manifest['attempt']
+        if index:
+            self.flush_row(manifest, index - 1)
+        if not owned(self.spool, attempt):
+            raise RuntimeError('lease lost before boundary')
+        body = dict(job=manifest['id'], attempt=attempt, run=manifest['ids'][index])
+        state = self.post('/api/runner/v2/boundary', body).get('state')
+        if state == 'pausing':
+            return False
+        if not may_start(state) or not owned(self.spool, attempt):
+            raise RuntimeError('row not authorized')
+        return True
+
+    def finish(self, grant):
+        self.flush()
+        contact = dict(job=grant['id'], attempt=grant['attempt'])
+        if not owned(self.spool, grant['attempt']) or self.post('/api/runner/v2/finish', contact).get('accepted') is not True:
+            raise RuntimeError('completion not confirmed; reconcile attempt')
+
+
+if __name__ == '__main__':
+    import os
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from runner import call
+    client = Client(call, Path(os.environ['NB_EVENT_SPOOL']))
+    manifest = json.loads(Path(os.environ['NB_MANIFEST']).read_text())
+    index = int(sys.argv[1])
+    if sys.argv[2:] == ['flush']:
+        client.flush_row(manifest, index)
+    else:
+        raise SystemExit(0 if client.boundary(manifest, index) else 10)
