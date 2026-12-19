@@ -78,6 +78,7 @@ class ClientTests(unittest.TestCase):
                 args, env = commands[0]
                 self.assertEqual(env['NB_MAP'], 'DM-NetBench')
                 spool = tmp / 'events.db'
+                Client(lambda *_: {'job': grant}, spool).claim()
                 with patch.dict(os.environ, env, NB_EVENT_SPOOL=str(spool)):
                     status.main(['status', 'init', root, args[-1], '240'])
                     status.main(['status', 'run', root, '1', 'running'])
@@ -171,8 +172,9 @@ class ClientTests(unittest.TestCase):
     def test_rejected_heartbeat_stops_next_row_and_preserves_active_result(self):
         with TemporaryDirectory(dir='.') as root:
             spool = Path(root) / 'events.db'
-            client = Client(lambda *_: {'accepted': False}, spool)
             grant = dict(id='a', attempt='b')
+            client = Client(lambda *_: {'job': grant, 'accepted': False}, spool)
+            client.claim()
             start = envelope(grant, 'r1', 1, 'running')
             done = envelope(grant, 'r1', 2, 'done')
             enqueue(spool, start)
@@ -189,9 +191,46 @@ class ClientTests(unittest.TestCase):
                  settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90))])
         with TemporaryDirectory(dir='.') as root:
             args, env = runner.commands(grant, Path(root))[0]
-            client = Client(lambda *_: {'accepted': False}, Path(root) / 'outbox.db')
+            client = Client(lambda *_: {'job': grant, 'accepted': False}, Path(root) / 'outbox.db')
+            client.claim()
             with patch.dict(os.environ, env, NB_EVENT_SPOOL=str(client.spool), NB_NO_FEED='1', PB='synthetic'):
                 status.main(['status', 'init', root, args[-1], '240'])
                 with patch.object(status, 'save', side_effect=lambda *_: client.heartbeat(grant)):
                     with self.assertRaises(RuntimeError):
                         status.main(['status', 'run', root, '0', 'running'])
+
+    def test_blocked_heartbeat_cannot_extend_expired_lease_or_discard_evidence(self):
+        from job_client import owned
+        with TemporaryDirectory(dir='.') as root, patch('job_client.time.monotonic', return_value=10) as clock:
+            spool = Path(root) / 'events.db'
+            grant = dict(id='a', attempt='b')
+            client = Client(lambda *_: {'job': grant, 'accepted': True}, spool)
+            self.assertEqual(client.claim(), grant)
+            clock.return_value = 70
+            self.assertTrue(client.heartbeat(grant))
+            start = envelope(grant, 'r1', 1, 'running')
+            done = envelope(grant, 'r1', 2, 'done')
+            enqueue(spool, start)
+            clock.return_value = 130
+            client.post = lambda *_: self.fail('unexpected transport')
+            with patch.object(client, 'post', side_effect=OSError('offline')):
+                with self.assertRaises(OSError):
+                    client.heartbeat(grant)
+
+            def delayed_reply(path, body):
+                # Simulate a separate status process checking while renewal is still in flight.
+                clock.return_value = 249
+                self.assertTrue(owned(spool, 'b'))
+                clock.return_value = 250
+                self.assertFalse(owned(spool, 'b'))
+                with self.assertRaises(RuntimeError):
+                    enqueue(spool, envelope(grant, 'r2', 1, 'running'))
+                enqueue(spool, done)
+                return {'accepted': True}
+
+            clock.return_value = 190
+            with patch.object(client, 'post', delayed_reply):
+                self.assertFalse(client.heartbeat(grant))
+            self.assertFalse(owned(spool, 'b'))
+            client.flush()
+            self.assertEqual(Client(None, spool).unresolved(), [start, done])

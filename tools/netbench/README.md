@@ -241,8 +241,10 @@ Only local validated matrix commands run, not commands supplied by the API.
 Each part receives the frozen map and an ordinal ID manifest, including repeated
 labels. Status queues events in `~/.local/state/ut-netbench/events.db`; the runner
 replays unacknowledged events before claiming more work. Its heartbeat runs
-independently of launches and process waits. A rejected heartbeat fences that
-attempt in the shared outbox: active rows can finish but new ones cannot start.
+independently of launches and process waits. A rejected heartbeat or 180 seconds
+without confirmed renewal fences the attempt locally: active rows can finish but
+new ones cannot start. Each part checks the shared outbox's monotonic deadline,
+even when transport is blocked. A delayed reply cannot revive an expired grant.
 Use `Client.unresolved()` to inspect retained rejected events (including possible
 duplicates) and fenced outcomes after flushing. Compare them with server state
 and local evidence; do not treat them as verified results. Legacy specialized
