@@ -57,6 +57,9 @@ Cost: 13 netcodes × 165 rows × ~4.5 min ÷ 4 instances ≈ 40 hours of bench t
    - ut-admin imports std2 as a study, so it shows under Studies with coverage and never enters the ranking.
    - Before queueing TUS rows, `netcodes/TAMv45_Alpha.with` must name `TRUNetBenchTusProbe4` (rounds that start within one tick on this map).
 4. **Live view.** `publish.sh` builds a second data set from std2 (same showcase scripts with `--suite std2`) into a `LIVE` block. The page switch picks which data the tabs render.
+   - Built on 19 December as a page of its own instead of a `LIVE` block: `publish.sh` stages `netbench-showcase.std2.html` from the same page code with std2's runs only, and `public-web/build.py` serves it as `/netcode/admin/std2/` with a suite switch above the tabs. It becomes the public `/netcode/std2/` once `std2.public` exists in the publisher's state directory.
+   - A netcode shows once its part of the suite is complete, so every shown netcode has the same rows. Network has no inputs (`network_publish.py --pending`) and nothing is ranked until cal8.
+   - TUSHexedNET (`TAMv45_Alpha__tushex`, a variant without `base`) is measured in std2 only and shows on this page only.
 5. **Network study on the new map (cal8).** This repeats the cal7 protocol with four draws per cell for every lineup package and TUS's own package, about 8 hours. It is the only Network source the complete ranking accepts (`network_publish.py`).
 6. **Switch.** When std2 is complete for every lineup netcode and cal8 is validated:
    - re-anchor the Stock references in a new scoring version, because the map moves Stock's numbers too;

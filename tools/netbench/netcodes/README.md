@@ -17,10 +17,13 @@ Each file starts with the marker line `; netbench variant`; server-bench.sh remo
 `netcodes/<Package>.with` lists mutators (`Package.Class`, one per line, `#` comments) that a netcode needs next to
 it, e.g. the UTComp it is built on. server-bench.sh installs their packages (same lookup as the netcode's), adds
 them to ServerPackages before it and puts them in front of it in the mutator list; run.sh copies them to the client.
+A bare `Package` line is a package they need without a mutator of its own. A variant can have its own list,
+`netcodes/<Package>__<variant>.with`, used instead of the package's.
 
 | File | Netcode |
 |---|---|
 | `NetcodePlus_WS34.with` | NetcodePlus (UFC servers), built from source against WSUTComp V34 (`mod/netcodeplus/build.sh`), runs next to `WSUTComp_V34.MutUTComp` and turns its NewNet off |
+| `TAMv45_Alpha__tushex.with`, `TAMv45_Alpha__tushex.ini` | TUSHexedNET (`mod/tus-hexednet`): HexedNET as a fifth choice in TUS TAM's netcode menu. The list loads the package `TUSHexedNET` and the mutator `TUSNetSelect.MutTUSChoice` next to the TUS probe; the variant file sets the client's saved choice (`[TUSNetSelect.NetChoice] bPreferHex=True`). The bench hands out weapons with `GiveWeapon`, which the module maps to HexedNET's. Measured in std2 only |
 
 ## Game-type netcodes (`mode game`)
 

@@ -4594,7 +4594,7 @@ function renderIngress() {
 
   const tb = document.getElementById('ing-body');
   if (!keys.length) {
-    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;opacity:.6;padding:24px">No inbound/asymmetric runs published yet.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;opacity:.6;padding:24px">' + (INGRESS.pending ? 'The Network study on this map is not measured yet. Network is not scored until it is.' : 'No inbound/asymmetric runs published yet.') + '</td></tr>';
     return;
   }
 
@@ -4649,7 +4649,7 @@ function renderHighPing() {
   const tb = document.getElementById('hp-body');
   const curveEl = document.getElementById('hp-curve-wrap');
   if (!keys.length) {
-    tb.innerHTML = '<tr><td colspan="12" style="text-align:center;opacity:.6;padding:24px">No high-ping runs (~100 ms / ~150 ms) published yet.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="12" style="text-align:center;opacity:.6;padding:24px">' + (HIGHPING.pending ? 'The Network study on this map is not measured yet. Network is not scored until it is.' : 'No high-ping runs (~100 ms / ~150 ms) published yet.') + '</td></tr>';
     if (curveEl) curveEl.innerHTML = '<div style="text-align:center;opacity:.6;padding:24px;font-size:15.5px">Chart will appear once high-ping runs finish.</div>';
     const legEl = document.getElementById('hp-curve-legend');
     if (legEl) legEl.innerHTML = '';
@@ -5035,7 +5035,7 @@ const PAGE_DOCS = {
     title: 'About Hitreg & Move (Lightning Gun)',
     sections: [
       { h: 'How the server & clients run', ul: [
-        '<b>Server (netcup VPS):</b> runs DM-Rankin with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; the benchmark records server hits. Detailed rewind logs are available for TRUnet.',
+        '<b>Server (netcup VPS):</b> runs ' + esc((SUITE && SUITE.map) || 'DM-Rankin') + ' with <code>TRUNetBench</code> + the tested netcode mutator at 90 Hz (plus 120 Hz runs). Damage is zeroed so targets never die; the benchmark records server hits. Detailed rewind logs are available for TRUnet.',
         '<b>Shooter client (Docker, home):</b> connects over the real ~17 ms path with <code>tc netem</code> shaping, tracks the target\'s body or animated head bone each frame, and fires only when its own local client trace hits.',
         '<b>Target:</b> either a <b>live second UT2004 client</b> (<code>BenchTarget</code> in its own Docker container with the same netem profile) or a scripted server-side bot (<code>NBTarget</code>), both executing deterministic seeded strafe/dodge/jump patterns.',
         '<b>Duration &amp; seeds:</b> 240 seconds per run (~160 Lightning Gun shots per run), 4 seeds per core hit scenario and 8 per core movement scenario. See the Network tab for the connection counts and pacing of the scored profiles.'

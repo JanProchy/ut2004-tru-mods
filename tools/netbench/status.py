@@ -52,7 +52,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t32": "TUS Clamp Mode", "TRUUTComp_t33": "TUS Clamp Mode + search",
            "TRUUTComp_t91": "TUS Clamp Mode Ultra", "TRUUTComp_t92": "TUS Softmax Buffer",
            # TUS's own game type (mode game, TAMv45_Alpha.u of 19 Nov 2026); the variant is the player's NetcodeMode
-           "TAMv45_Alpha.ReTAM__legacy": "TUS Legacy", "TAMv45_Alpha.ReTAM__softmax": "TUS Softmax",
+           "TAMv45_Alpha.ReTAM__tushex": "TUSHexedNET", "TAMv45_Alpha.ReTAM__legacy": "TUS Legacy", "TAMv45_Alpha.ReTAM__softmax": "TUS Softmax",
            "TAMv45_Alpha.ReTAM__clamp": "TUS Clamp", "TAMv45_Alpha.ReTAM__clampultra": "TUS Clamp Ultra"}
 
 

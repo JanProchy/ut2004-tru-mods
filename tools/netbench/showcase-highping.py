@@ -3,7 +3,7 @@
 and writes the HIGHPING data block into docs/netbench-showcase.html for the High Ping tab
 and the Results ranking.
 
-  showcase-highping.py [--results DIR] [--html FILE] [--since YYYYMMDD-HHMM] [--dry]
+  showcase-highping.py [--suite NAME] [--results DIR] [--html FILE] [--since YYYYMMDD-HHMM] [--dry]
 """
 import argparse
 import json
@@ -59,8 +59,8 @@ def poisson_rate(k: float, mins: float, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, k + (z * z) / 2.0 - h) / mins, (k + (z * z) / 2.0 + h) / mins)
 
 
-def scan(dirs: list[Path], since: str, lineup: list[dict]) -> dict:
-    latest = S.selected_runs(dirs, PROFILES, since, lineup)
+def scan(dirs: list[Path], since: str, lineup: list[dict], suite: dict | None = None) -> dict:
+    latest = S.selected_runs(dirs, PROFILES, since, lineup, suite=suite)
     agg = defaultdict(lambda: {
         "runs": 0, "shots": 0, "unreg": 0.0, "head_shots": 0, "head_lost": 0.0,
         "ghost": 0.0, "snaps": 0, "secs": 0.0, "pings": [],
@@ -159,6 +159,7 @@ def scan(dirs: list[Path], since: str, lineup: list[dict]) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--suite", default=S.DEFAULT)
     ap.add_argument("--results", default=str(S.RESULTS))
     ap.add_argument("--html", default=str(HTML))
     ap.add_argument("--since", default="")
@@ -166,9 +167,10 @@ def main():
     ap.add_argument("extra", nargs="*")
     args = ap.parse_args()
 
-    lineup = S.publication_lineup(Path(args.html))
+    suite = S.load_suite(args.suite)
+    lineup = S.publication_lineup(Path(args.html), suite)
     dirs = [Path(args.results)] + [Path(x) for x in args.extra]
-    data = scan(dirs, args.since, lineup)
+    data = scan(dirs, args.since, lineup, suite)
 
     print(f"showcase-highping: {len(data['netcodes'])} netcodes, {data['total_runs']} runs, {data['total_shots']} shots")
     for k, row in data["netcodes"].items():
@@ -185,7 +187,7 @@ def main():
         return
 
     if not data["total_runs"]:
-        sys.exit("No eligible std1 highping data. Refusing to publish.")
+        sys.exit(f"No eligible {args.suite} highping data. Refusing to publish.")
     hp = Path(args.html)
     html = hp.read_text()
     block = (
