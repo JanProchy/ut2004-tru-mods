@@ -224,3 +224,46 @@ The isolated cal7 package extends cal6 mode 3 to head aim. Run `python3 -I wide.
 `focus.py` follows up the two wide-study exceptions, HexedNET head and Stock body under the asymmetric profile. Each cell has 32 connections: four fresh network draws crossed with the four instances, every combination twice. Run `python3 -I focus.py` to print the 64-row plan, launch into `mktemp -d "$HOME/netbench-reviews/focus.XXXXXXXX"` with `--launch` (about 75 minutes), then read `--audit` and `--summary`. The summary compares the spread between connections with binomial sampling noise (Pearson chi-square, 5% level) and, when the spread is larger, tests network draw and instance against the remaining spread (F test, 5% level). Waves 9 to 16 repeat waves 1 to 8, so a repeat pair is about 37 minutes apart and includes any slow drift. Connections with a review flag are left out and never rerun; a cell with fewer than 28 valid connections has no reading. Events within a connection share one network draw, so the test is a screen, not proof of independence.
 
 Use `python3 -I wide.py --audit <directory>` and `python3 -I wide.py --pairs <directory>` for read-only CSV output. Both exit nonzero if any pair needs review. Head rates use all head-aim attempts as the denominator. The head difference limit is ten percentage points in addition to the prior repeatability checks. The secondary sensitivity column counts distinct server event timestamps with any matching damage, including records below the primary 50-point cutoff. It does not affect the review flags.
+
+### Registered attempts (v2, off by default)
+
+`UT_BENCH_DISPATCH=1` selects v2 **instead of** legacy `/next` polling on the
+runner and disables legacy grants on the admin backend. Both ends must agree;
+there is no fallback. Registration has its own `UT_BENCH_REGISTER` gate. Do not
+change modes while work is active. A running legacy job, a fresh busy report or
+an unresolved v2 allocation blocks dispatch. Check locally for external work as
+well: an unregistered `matrix.sh` or `run.sh` means **unknown author and plan**,
+not a registered job. Wait for it to drain; never infer run IDs from labels.
+
+The runner posts `{}` to `/api/runner/v2/claim` with its normal runner identity.
+A grant contains `id`, `attempt`, `allocation` (bench numbers) and frozen `runs`.
+Only local validated matrix commands run, not commands supplied by the API.
+Each part receives the frozen map and an ordinal ID manifest, including repeated
+labels. Status queues events in `~/.local/state/ut-netbench/events.db`; the runner
+replays unacknowledged events before claiming more work. Legacy specialized
+review jobs retain their existing validators and are not v2 suite submissions.
+
+**External script contract** (one trusted script identity, separate from the
+runner and registration service):
+
+1. Supply `job_client.Client(post, spool_path)` with a private durable SQLite
+   path per script and a transport `post(path, body, headers=None)` returning
+   decoded JSON, raising on HTTP/transport errors. Use the dedicated
+   `UT_BENCH_SCRIPT_TOKEN` bearer, never a browser cookie. Preview the selection
+   at `/api/netbench/v2/preview` with this identity.
+2. Call `wait_for_grant(request, key, busy=local_busy)` with `selection`,
+   `revision`, `purpose`, `start: ready` and a unique stable registration key.
+   The client registers once per call and polls only for that receipt's ID while
+   idle. Never start on registration alone, an ambiguous response or timeout.
+3. Run only the granted rows on the allocated benches. Call `heartbeat(grant)`
+   every 60 seconds and `report(grant, run_id, seq, state)` with increasing
+   positive integers per run: `running`, then `done`, `failed`, `skipped` or
+   `cancelled`. Send the last terminal outcome only after all processes exit.
+   Retry `flush()` after connection failure; duplicates are safe. Stop starting
+   work on loss of ownership. Never resubmit an uncertain job under a new key.
+4. After backend restart or 180 seconds without contact the allocation requires
+   reconciliation. Check processes and evidence first. An authenticated admin
+   with CSRF protection can inspect `/api/netbench/v2/jobs/{id}` and POST a JSON
+   object mapping **every** run ID to a verified terminal outcome to
+   `/api/netbench/v2/attempts/{attempt}/reconcile`. Prior outcomes cannot change.
+   No timeout, mode switch or late event releases a reconciling allocation.

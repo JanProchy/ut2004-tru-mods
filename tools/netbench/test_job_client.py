@@ -1,0 +1,128 @@
+import json
+import os
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from job_client import Client, enqueue, envelope
+import status
+
+with patch.dict(os.environ, UT_ADMIN_URL='https://invalid.test'):
+    import runner
+
+
+class ClientTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(runner, 'call', side_effect=AssertionError('unexpected HTTP')))
+        self.enterContext(patch.object(runner.subprocess, 'Popen', side_effect=AssertionError('unexpected launch')))
+
+    def test_envelope(self):
+        self.assertEqual(envelope({'id': 'a', 'attempt': 'b'}, 'r', 1, 'running')['attempt'], 'b')
+
+    def test_restart_replays_unacknowledged_event_before_new_claim(self):
+        with TemporaryDirectory(dir='.') as root:
+            spool = Path(root) / 'events.db'
+            sent = []
+
+            def transport(path, body):
+                sent.append((path, body))
+                if len(sent) == 1:
+                    raise OSError('ack dropped')
+                return {'accepted': False} if path.endswith('events') else {'job': None}
+
+            event = envelope({'id': 'a', 'attempt': 'b'}, 'r', 2, 'done')
+            enqueue(spool, event)
+            with self.assertRaises(OSError):
+                Client(transport, spool).claim()
+            client = Client(transport, spool)
+            self.assertIsNone(client.claim())
+            client.flush()
+            self.assertEqual(sent, [('/api/runner/v2/events', event)] * 2 + [('/api/runner/v2/claim', {})])
+
+    def test_script_waits_for_exact_grant_and_reports_its_run(self):
+        with TemporaryDirectory(dir='.') as root:
+            sleeps, calls = [], []
+            grant = dict(id='mine', attempt='b', runs=[dict(id='r')], allocation=[1])
+            replies = iter([{'id': 'mine'}, {'job': None}, {'job': grant}, {'accepted': True}, {'accepted': True}])
+
+            def post(path, body, **kwargs):
+                calls.append((path, body, kwargs))
+                return next(replies)
+
+            client = Client(post, Path(root) / 'events.db')
+            j = client.wait_for_grant({'revision': 'x'}, 'k', busy=lambda: False, sleep=sleeps.append)
+            self.assertEqual(j, grant)
+            self.assertEqual(sleeps, [30])
+            self.assertEqual(calls[0], ('/api/netbench/v2/jobs', {'revision': 'x'}, {'headers': {'Idempotency-Key': 'k'}}))
+            self.assertEqual(calls[1:3], [('/api/runner/v2/claim', {'job': 'mine'}, {})] * 2)
+            client.report(j, 'r', 1, 'running')
+            client.report(j, 'r', 2, 'done')
+            self.assertEqual(calls[-1][1], envelope(j, 'r', 2, 'done'))
+            client.post = lambda *a, **kw: {'id': 'mine', 'job': dict(grant, id='other')}
+            with self.assertRaises(ValueError):
+                client.wait_for_grant({}, 'k', busy=lambda: False, sleep=sleeps.append)
+
+    def test_frozen_map_and_sparse_parallel_parts_use_row_ordinal(self):
+        with patch.dict(os.environ, UT_ADMIN_URL='https://invalid.test', NB_NO_FEED='1', PB='synthetic'):
+            with TemporaryDirectory(dir='.') as root:
+                tmp = Path(root)
+                settings = dict(label='repeated', mode='stock', aim='body', seed=1, tick=90)
+                grant = dict(id='abc', attempt='def', allocation=[2, 4], runs=[
+                    dict(id=rid, part=part, settings=settings, map='DM-NetBench', secs=240)
+                    for rid, part in [('r1', 2), ('r2', 4), ('r3', 2)]])
+                commands = runner.commands(grant, tmp)
+                self.assertEqual([env['BENCH_INSTANCE'] for args, env in commands], ['2', '4'])
+                args, env = commands[0]
+                self.assertEqual(env['NB_MAP'], 'DM-NetBench')
+                spool = tmp / 'events.db'
+                with patch.dict(os.environ, env, NB_EVENT_SPOOL=str(spool)):
+                    status.main(['status', 'init', root, args[-1], '240'])
+                    status.main(['status', 'run', root, '1', 'running'])
+                    status.main(['status', 'run', root, '1', 'done'])
+                rows = json.loads((tmp / 'status.json').read_text())['runs']
+                self.assertEqual([r['run'] for r in rows], ['r1', 'r3'])
+                events = []
+                Client(lambda path, body: events.append(body) or {'accepted': True}, spool).flush()
+                self.assertEqual(events, [envelope(grant, 'r3', 1, 'running'), envelope(grant, 'r3', 2, 'done')])
+
+    def test_registered_loop_launches_only_validated_matrix_and_waits_for_exit(self):
+        grant = dict(id='abc', attempt='def', allocation=[2], command='not-an-executable', runs=[
+            dict(id='r', part=2, map='DM-Rankin', secs=240,
+                 settings=dict(label='x', mode='stock', aim='body', seed=1, tick=90))])
+        calls = []
+
+        def post(path, body):
+            calls.append((path, body))
+            return {'job': grant, 'accepted': True}
+
+        class Process:
+            returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout):
+                if not any(path.endswith('heartbeat') for path, _ in calls):
+                    raise runner.subprocess.TimeoutExpired('fake', timeout)
+                calls.append(('exit', {}))
+                self.returncode = 0
+
+        def launch(args, **kwargs):
+            self.assertEqual(args[:3], ['bash', str(runner.HERE / 'matrix.sh'), '240'])
+            spool = Path(kwargs['env']['NB_EVENT_SPOOL'])
+            enqueue(spool, envelope(grant, 'r', 1, 'running'))
+            enqueue(spool, envelope(grant, 'r', 2, 'done'))
+            return Process()
+
+        with TemporaryDirectory(dir='.') as root, patch.object(runner.subprocess, 'Popen', launch):
+            client = Client(post, Path(root) / 'pending.db')
+            runner.run_registered(client)
+        self.assertEqual([body.get('state', p.rsplit('/', 1)[-1]) for p, body in calls],
+                         ['claim', 'heartbeat', 'running', 'exit', 'done'])
+
+    def test_malformed_grant_cannot_enter_legacy_command_path(self):
+        with TemporaryDirectory(dir='.') as root, patch.object(runner, 'commands', side_effect=AssertionError):
+            client = Client(lambda *_: {'job': {'kind': 'run', 'secs': 30}}, Path(root) / 'pending.db')
+            with self.assertRaises((KeyError, ValueError)):
+                runner.run_registered(client)

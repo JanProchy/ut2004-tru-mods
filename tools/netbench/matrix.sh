@@ -10,28 +10,32 @@ SECS="${1:-300}"; FILE="${2:-$HERE/scenarios.txt}"
 OUTDIR="${OUT:-$HOME/netbench-results}"
 SET="$OUTDIR/sets/$(date -u +%Y%m%d-%H%M%S)"
 [[ "${BENCH_INSTANCE:-1}" != 1 ]] && SET="$SET-i$BENCH_INSTANCE"   # parallel benches: one set per instance
-python3 -I "$HERE/status.py" init "$SET" "$FILE" "$SECS"
-trap 'python3 -I "$HERE/status.py" finish "$SET" aborted; exit 130' INT TERM
+# Never run an untracked registered row after a manifest or spool failure.
+status() {
+  python3 -I "$HERE/status.py" "$@" || { [[ -z ${NB_MANIFEST:-} ]] || exit 1; }
+}
+status init "$SET" "$FILE" "$SECS"
+trap 'status finish "$SET" aborted; exit 130' INT TERM
 i=0
 while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   eval "set -- $line"
   echo "=== $1"
   RUN="$OUTDIR/$(date +%Y%m%d-%H%M%S)-$1"
-  python3 -I "$HERE/status.py" run "$SET" "$i" running "$RUN"
+  status run "$SET" "$i" running "$RUN"
   TGT="${8:-bot}"; [[ "$TGT" == bot ]] && TGT=""
   RUN_DIR="$RUN" PU="${6:-${PU:-TRUUTComp_t23}}" MOVE="${7:-}" TARGET="$TGT" WEAPON="${10:-}" NETEM_IN="${11:-}" TARGET_IN="${12:-}" \
     bash "$HERE/run.sh" "$1" "$2" "$3" "$SECS" "${4:-}" "${5:-1}" "${9:-90}" "${NB_MAP:-DM-Rankin}" </dev/null 2>&1 \
     | timeout $((SECS + 900)) sed -n '/^label=/,$p'   # a leftover child of run.sh could keep the pipe open (26. 10.: two parts hung 1-2 h)
   if [[ -s "$RUN/result.json" ]]; then st=done; else st=failed; fi
-  python3 -I "$HERE/status.py" run "$SET" "$i" "$st" "$RUN"
+  status run "$SET" "$i" "$st" "$RUN"
   if [[ ${NB_TIMING:-0} == 1 && $st != done ]]; then
-    python3 -I "$HERE/status.py" finish "$SET" aborted
+    status finish "$SET" aborted
     exit 1
   fi
   i=$((i + 1))
 done < "$FILE"
-python3 -I "$HERE/status.py" finish "$SET" done
+status finish "$SET" done
 # ut-admin reads the feed every 20 s and the next set on this instance overwrites it: keep the final state up long
 # enough to be stored (1. 12.: two sets stayed "running" in ut-admin without their last run)
 [[ -z "${NB_NO_FEED:-}" ]] && sleep 60
