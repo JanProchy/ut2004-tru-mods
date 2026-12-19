@@ -12,6 +12,32 @@ from study_export import curated
 
 
 class Export(unittest.TestCase):
+    def test_legacy_study_preserves_source_keys_after_aggregation(self):
+        from unittest.mock import patch
+        base, variant = 'UTCompv20__nn', 'UTCompv20__fleet'
+        sd = dict(name='synthetic', short='', title='', why='Fleet', secs=60, rows=[dict(id='one', part='lag')])
+        with patch.object(suite, 'suite_names', return_value=['synthetic']), patch.object(suite, 'load_suite', return_value=sd), \
+                patch.object(suite, 'published_index', return_value={}):
+            study, = suite.studies([dict(key=base), dict(key=variant, base=base)])
+        self.assertEqual(study['netcodes'][base]['total'], 2)
+        self.assertEqual(set(study['requires']), {base, variant})
+
+    def test_telemetry_tracks_only_the_measured_source(self):
+        from runpy import run_path
+        from unittest.mock import patch
+        build = run_path(str(Path(__file__).with_name('showcase-lag.py')))['build']
+        page = 'const RAW = {"runs":[],"netems":[],"targets":[],"telV7":{"FIX":999},"v7Runs":10};'
+        run = dict(aim='body', set_id='fixture', _when='20261101', result=dict(tel=dict(FIX=2)))
+        lineup = [dict(key='synthetic', slug='trunet-test', name='Synthetic')]
+        self.enterContext(patch.object(suite, 'load_lineup', return_value=lineup))
+        self.enterContext(patch.object(suite, 'load_suite', return_value=dict(name='test', rows=[], secs=20)))
+        self.enterContext(patch.object(suite, 'published_index', return_value={}))
+        self.enterContext(patch.object(suite, 'part_runs', side_effect=[([run], 'current'), (None, '')]))
+        raw, _ = build(page, 'test', Path('.'))
+        self.assertEqual((raw['v7Source'], raw['v7Runs'], raw['telV7']['FIX']), ('synthetic', 1, 2))
+        old, _ = build(page, 'test', Path('.'))
+        self.assertFalse({'v7Source','telV7','v7Runs'} & old.keys())
+
     def test_only_selected_suites(self):
         self.assertEqual(curated([{'name': 'std1'}, {'name': 'v20-fleet'}], {'v20-fleet'}),
                          [{'name': 'v20-fleet'}])
@@ -119,3 +145,24 @@ class PublicationFeed(unittest.TestCase):
         publication_feed.stage(old, private, feed)
         self.assertEqual(json.loads(feed.read_text()), [])
         self.assertEqual(private.read_text().strip(), 'prior-key')
+
+    def test_unknown_visibility_aborts_without_overwriting_inputs(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        import publication_feed
+
+        root = Path(self.enterContext(TemporaryDirectory(dir='.')))
+        old, private, feed, token = [root / f for f in ('prior', 'private', 'feed', 'token')]
+        token.write_text('fixture')
+        self.enterContext(patch.dict('os.environ', UT_ADMIN_URL='https://fixture.invalid', RUNNER_TOKEN_FILE=str(token)))
+        for response in [OSError('offline'), BytesIO(b'{}'), BytesIO(b'{"private":[""]}'),
+                         BytesIO(b'{"private":["a,b"]}'), BytesIO(b'{"private":[],"studies":{}}')]:
+            with self.subTest(response=response), patch('urllib.request.urlopen', side_effect=[response]):
+                with self.assertRaises(ValueError):
+                    publication_feed.stage(old, private, feed)
+                self.assertFalse(private.exists())
+                self.assertFalse(feed.exists())
+        for invalid in ('', '\n', 'x,,y', 'x\ny', 'x y'):
+            old.write_text(invalid)
+            with patch('urllib.request.urlopen', side_effect=OSError('offline')), self.assertRaises(ValueError):
+                publication_feed.stage(old, private, feed)

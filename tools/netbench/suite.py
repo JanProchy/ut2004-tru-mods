@@ -177,7 +177,7 @@ def catalogs() -> list[dict]:
 
 def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
     """Every suite except the standard one, with its coverage per lineup netcode (a variant counts towards its base):
-    [{name, short, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py studies."""
+    [{name, short, title, why, secs, runs, done, requires, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py studies."""
     out = []
     for name in suite_names():
         if name == DEFAULT:
@@ -196,7 +196,7 @@ def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
                     c["last"] = pc["last"]
         out.append({"name": name, "short": suite["short"] or name, "title": suite["title"] or name, "why": suite["why"], "secs": suite["secs"],
                     "runs": sum(c["total"] for c in per.values()), "done": sum(c["done"] for c in per.values()),
-                    "netcodes": per})
+                    "requires": sorted(set(per).union(n["key"] for n in ncs)), "netcodes": per})
     return out
 
 

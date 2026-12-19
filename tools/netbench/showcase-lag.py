@@ -75,6 +75,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
                 src[k]["outdated"] = n["outdated"]   # lineup "outdated": these results are marked outdated as they are
             if n.get("slug", "").startswith("trunet"):
                 tel_runs = [r["result"].get("tel") or {} for r in mine]
+                tru_key = k
             log.append(f"{n['name']}: {suite['name']}{' (previous version)' if which == 'previous' else ''} ({len(mine)} runs,"
                        f" now {cov[k]['lag']['done']}/{cov[k]['lag']['total']})")
         else:
@@ -97,10 +98,13 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
                 runs += [[k, *tuple_of(r, raw)[1:]] for r in rows120]
                 log.append(f"  + {n['name']}: {len(rows120)} runs at 120 Hz (std1-120)")
     raw["runs"] = runs
+    # Never attribute telemetry carried in an old page to today's lineup.
+    for field in ("telV7", "v7Runs", "v7Source"):
+        raw.pop(field, None)
     if tel_runs is not None:
+        raw["v7Source"] = tru_key
         raw["telV7"] = {t: sum(int(x.get(t) or 0) for x in tel_runs) for t in TEL}
-    tru_key = next((n["key"] for n in lineup if n.get("slug", "").startswith("trunet")), "TRUUTComp_t35")
-    raw["v7Runs"] = sum(1 for t in runs if t[0] == tru_key)
+        raw["v7Runs"] = sum(1 for t in runs if t[0] == tru_key)
     raw["totalShots"] = sum(t[7] or 0 for t in runs)
     raw["totalRuns"] = len(runs)
     raw["src"] = src
