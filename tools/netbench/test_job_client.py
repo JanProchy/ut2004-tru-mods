@@ -201,7 +201,7 @@ class ClientTests(unittest.TestCase):
 
     def test_blocked_heartbeat_cannot_extend_expired_lease_or_discard_evidence(self):
         from job_client import owned
-        with TemporaryDirectory(dir='.') as root, patch('job_client.time.monotonic', return_value=10) as clock:
+        with TemporaryDirectory(dir='.') as root, patch('job_client.time.clock_gettime', return_value=10) as clock:
             spool = Path(root) / 'events.db'
             grant = dict(id='a', attempt='b')
             client = Client(lambda *_: {'job': grant, 'accepted': True}, spool)
@@ -234,3 +234,37 @@ class ClientTests(unittest.TestCase):
             self.assertFalse(owned(spool, 'b'))
             client.flush()
             self.assertEqual(Client(None, spool).unresolved(), [start, done])
+
+    def test_suspend_consumes_lease_while_monotonic_is_stopped(self):
+        import time
+        from job_client import owned
+        grant = dict(id='a', attempt='b')
+        with TemporaryDirectory(dir='.') as root, patch('job_client.time.monotonic', return_value=10), \
+                patch('job_client.time.clock_gettime', return_value=50) as clock:
+            spool = Path(root) / 'events.db'
+            client = Client(lambda *_: {'job': grant, 'accepted': True}, spool)
+            client.claim()
+            clock.return_value = 90
+            self.assertTrue(client.heartbeat(grant))
+            clock.return_value = 269
+            self.assertTrue(owned(spool, 'b'))
+            clock.return_value = 270
+            self.assertFalse(owned(spool, 'b'))
+            with self.assertRaises(RuntimeError):
+                enqueue(spool, envelope(grant, 'r', 1, 'running'))
+            self.assertTrue(all(call.args == (time.CLOCK_BOOTTIME,) for call in clock.call_args_list))
+
+    def test_old_monotonic_lease_is_fenced_on_upgrade(self):
+        import sqlite3
+        from contextlib import closing
+        from job_client import owned
+        with TemporaryDirectory(dir='.') as root, patch('job_client.time.monotonic', return_value=10), \
+                patch('job_client.time.clock_gettime', return_value=10):
+            spool = Path(root) / 'events.db'
+            with closing(sqlite3.connect(spool)) as conn, conn:
+                conn.execute('CREATE TABLE leases(attempt TEXT PRIMARY KEY, renewed REAL NOT NULL)')
+                conn.execute("INSERT INTO leases VALUES ('old', 9)")
+            self.assertFalse(owned(spool, 'old'))
+            self.assertFalse(Client(None, spool).heartbeat(dict(id='a', attempt='old')))
+            Client(lambda *_: {'job': dict(id='a', attempt='new')}, spool).claim()
+            self.assertTrue(owned(spool, 'new'))

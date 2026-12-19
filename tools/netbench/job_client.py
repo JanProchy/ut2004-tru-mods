@@ -8,6 +8,10 @@ from pathlib import Path
 LEASE_SECONDS = 180
 
 
+def _lease_clock():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
 def envelope(job: dict, run: str, seq: int, state: str) -> dict:
     return dict(job=job['id'], attempt=job['attempt'], run=run, seq=seq, state=state)
 
@@ -19,6 +23,13 @@ def _open(path: Path):
     conn.execute('CREATE TABLE IF NOT EXISTS leases(attempt TEXT PRIMARY KEY, renewed REAL NOT NULL)')
     conn.execute('CREATE TABLE IF NOT EXISTS fenced(attempt TEXT PRIMARY KEY)')
     conn.execute('CREATE TABLE IF NOT EXISTS unresolved(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
+    # Version 0 timestamps excluded suspend; never interpret them as boot time.
+    if conn.execute('PRAGMA user_version').fetchone()[0] == 0:
+        with conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if conn.execute('PRAGMA user_version').fetchone()[0] == 0:
+                conn.execute('INSERT OR IGNORE INTO fenced SELECT attempt FROM leases')
+                conn.execute('PRAGMA user_version = 1')
     return conn
 
 
@@ -28,7 +39,7 @@ def _fenced(conn, attempt, *, require_lease=False):
     row = conn.execute('SELECT renewed FROM leases WHERE attempt=?', (attempt,)).fetchone()
     if not row:
         return require_lease  # Pre-upgrade pending events may still be replayed.
-    return not 0 <= time.monotonic() - row[0] < LEASE_SECONDS
+    return not 0 <= _lease_clock() - row[0] < LEASE_SECONDS
 
 
 def owned(path, attempt):
@@ -40,7 +51,7 @@ def _confirm(path, attempt, sent, accepted):
     # Time from request start, not reply: transport delay must never extend a lease.
     with closing(_open(path)) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
-        if accepted and not _fenced(conn, attempt) and time.monotonic() - sent < LEASE_SECONDS:
+        if accepted and not _fenced(conn, attempt) and _lease_clock() - sent < LEASE_SECONDS:
             conn.execute('INSERT OR REPLACE INTO leases VALUES (?, ?)', (attempt, sent))
             return True
         conn.execute('INSERT OR IGNORE INTO fenced VALUES (?)', (attempt,))
@@ -85,7 +96,7 @@ class Client:
 
     def claim(self, job=None):
         self.flush()
-        sent = time.monotonic()
+        sent = _lease_clock()
         grant = self.post('/api/runner/v2/claim', {'job': job} if job else {})['job']
         if grant and not _confirm(self.spool, grant['attempt'], sent, True):
             raise RuntimeError('grant expired before delivery')
@@ -111,7 +122,7 @@ class Client:
 
     def heartbeat(self, grant):
         contact = {'job': grant['id'], 'attempt': grant['attempt']}
-        sent = time.monotonic()
+        sent = _lease_clock()
         if not owned(self.spool, grant['attempt']):
             return False
         accepted = self.post('/api/runner/v2/heartbeat', contact).get('accepted') is True

@@ -243,8 +243,10 @@ labels. Status queues events in `~/.local/state/ut-netbench/events.db`; the runn
 replays unacknowledged events before claiming more work. Its heartbeat runs
 independently of launches and process waits. A rejected heartbeat or 180 seconds
 without confirmed renewal fences the attempt locally: active rows can finish but
-new ones cannot start. Each part checks the shared outbox's monotonic deadline,
-even when transport is blocked. A delayed reply cannot revive an expired grant.
+new ones cannot start. Each part checks the shared outbox's Linux `CLOCK_BOOTTIME`
+deadline, which includes suspend time and works even when transport is blocked.
+A delayed reply cannot revive an expired grant. The first upgrade fences all
+older monotonic-clock leases for reconciliation rather than mixing time bases.
 Use `Client.unresolved()` to inspect retained rejected events (including possible
 duplicates) and fenced outcomes after flushing. Compare them with server state
 and local evidence; do not treat them as verified results. Legacy specialized
