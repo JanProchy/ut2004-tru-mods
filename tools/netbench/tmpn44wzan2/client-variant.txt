@@ -1,2 +1,0 @@
-[TAMv45_Alpha.RePlayer]
-NetcodeMode=0

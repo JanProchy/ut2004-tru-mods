@@ -612,7 +612,8 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         network_note = (
             f"Network uses four matched connections per scored cell on {cal7.get('map') or 'the suite map'} at 90 Hz: rows of "
             f"the suite {cal7['suite']} itself (net-*), with the same four shaping seeds for every netcode and a fixed bench "
-            "instance per draw. A netcode without all 32 of these runs has no Network score and is not ranked. "
+            "instance per draw. A netcode without all 32 of these runs has no Network score and is not ranked by a preset "
+            "that weights Network. "
             "Only Network varies in the 20,000 resamples. The other components are the published ones. "
             "Head loss counts all head attempts without a registered headshot, including misses. "
             "The central 95% of resamples have uncertain coverage with four draws. "

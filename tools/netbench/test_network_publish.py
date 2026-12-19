@@ -95,6 +95,9 @@ def synthetic_study(spec, samples=40):
 
 class LiveOverlay(unittest.TestCase):
     def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
         self.spec = scoring.load()
         raw = dict(runs=[], netems=[], targets=[], ranked_lag=[],
                    lineup=[dict(key="stock", version="a"), dict(key="x", version="b")])
@@ -211,6 +214,37 @@ class LiveOverlay(unittest.TestCase):
         with patch.object(pub.suite, "selected_runs", return_value=picked), \
                 patch.object(pub.suite, "publication_lineup", return_value=[]):
             self.assertEqual(pub.suite_cells(Path("page.html"), "std1", [Path("results")]), {})   # std1 has no such rows
+
+    def test_suite_cells_take_a_draw_only_from_its_bench_instance(self):
+        import network_rows
+        rows = {r["id"]: r for r in pub.suite.load_suite("std2")["rows"] if r["id"].startswith("net-")}
+        page = self.root / "page.html"
+        page.write_text('const RAW = {"src": {}};\n')
+
+        def write(stamp, rid, instance, hits=100):
+            row = rows[rid]
+            fields = dict(label="stock-" + rid, mode="stock", aim=row["aim"], secs=240, netem=row["netem"], seed=row["seed"],
+                          tick=row["tick"], map="DM-NetBench", fps=120, netspeed=25000, move=row["move"], target=row["target"],
+                          bench_instance=instance, pu="TRUUTComp_t23", pb="TRUNetBench_t36", weapon="lg", date="today",
+                          netem_in=row["netem_in"], target_in=row["target_in"])
+            d = self.root / "results" / f"{stamp}-stock-{rid}"
+            d.mkdir(parents=True)
+            (d / "run.txt").write_text(" ".join(f"{k}={v}" for k, v in fields.items()).replace(" pu=", "\npu="))
+            (d / "result.json").write_text(json.dumps(dict(shots=150, hits=hits, head_shots=150, head_lost_pct=80.0)))
+
+        for i, (rid, row) in enumerate(rows.items()):
+            write(f"20261220-{i:06d}", rid, row["bench"])
+        cells = pub.suite_cells(page, "std2", [self.root / "results"])
+        self.assertEqual(set(cells), {"stock"})
+        self.assertEqual(cells["stock"]["sym", "body"][0], dict(shots=150, hits=100))
+        # a newer run of the same draw on another instance is no matched draw: the one on its own instance stays
+        wrong = 1 + rows["net-body-sym-d1"]["bench"] % 4
+        write("20261221-000000", "net-body-sym-d1", wrong, hits=7)
+        self.assertEqual(pub.suite_cells(page, "std2", [self.root / "results"])["stock"]["sym", "body"][0]["hits"], 100)
+        # and alone it does not complete the netcode
+        import shutil
+        shutil.rmtree(next((self.root / "results").glob("20261220-*-stock-net-body-sym-d1")))
+        self.assertEqual(pub.suite_cells(page, "std2", [self.root / "results"]), {})
 
     def test_previous_composite_takes_the_old_package_study(self):
         html = self.html.replace('dict_marker', '')
