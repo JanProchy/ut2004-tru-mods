@@ -232,8 +232,33 @@ def shooting_check(d, shots, cstat):
         raise InvalidObservation(f"no shot for {gap:.0f} s: shooter or target gone")
 
 
-MAX_LINK_TROUBLE = 3.0   # s of a run
+MAX_LINK_STALL = 1.0     # s of a run
 LINK_SLOW_MS = 100       # above the run's median
+LINK_TWICE_MS = 2500     # a connect is sent again after 1 s, then after 2 more: this slow, two in a row were lost
+LINK_EVERY = 0.25        # s between probes (linkwatch.py)
+
+
+def link_stalls(probes):
+    """Seconds the line stalled: probes [(start, ms)], ms < 0 = no answer. One slow probe between normal ones is a
+    single lost packet (0.1 % of them on 18 and 19 December, hitting one of four parallel benches at a time, with
+    no effect on the results of 99 re-measured runs) and counts nothing. Slow probes in a row are a stall as long as
+    the time they span, at least a quarter second each. A probe that lost two packets in a row saw at least a second
+    of it. Files of the first linkwatch.py, where a probe waited for the one before, cannot tell a one second stall
+    from one lost packet, and two lost packets in a row read as a stall there."""
+    probes = sorted(probes)
+    answered = sorted(ms for _, ms in probes if ms >= 0)
+    usual = answered[len(answered) // 2] if answered else 0
+    twice = lambda ms: ms < 0 or ms > usual + LINK_TWICE_MS   # noqa: E731
+    total, row = 0.0, []
+    for start, ms in probes + [(None, usual)]:
+        if start is not None and (ms < 0 or ms > usual + LINK_SLOW_MS):
+            row.append((start, ms))
+            continue
+        if row:
+            span = max(row[-1][0] - row[0][0] + LINK_EVERY, len(row) * LINK_EVERY) if len(row) > 1 else 0.0
+            total += max(span, 1.0) if any(twice(m) for _, m in row) else span
+            row = []
+    return total
 
 
 def link_check(d):
@@ -242,13 +267,18 @@ def link_check(d):
     p = Path(d) / "link.txt"
     if not p.exists():
         return
-    ms = [float(x.split()[1]) for x in p.read_text().splitlines() if len(x.split()) == 2]
-    if len(ms) < 100:
+    probes = []
+    for x in p.read_text().splitlines():
+        try:
+            start, ms = x.split()
+            probes.append((float(start), float(ms)))
+        except ValueError:
+            pass   # a line cut off when the probe was stopped
+    if len(probes) < 100:
         raise InvalidObservation("the line to the bench host was not measured")
-    usual = sorted(m for m in ms if m >= 0)[len([m for m in ms if m >= 0]) // 2] if any(m >= 0 for m in ms) else 0
-    trouble = sum(max(0.25, (m if m >= 0 else 2000) / 1000) for m in ms if m < 0 or m > usual + LINK_SLOW_MS)
-    if trouble > MAX_LINK_TROUBLE:
-        raise InvalidObservation(f"the line to the bench host was disturbed for {trouble:.0f} s")
+    stalled = link_stalls(probes)
+    if stalled >= MAX_LINK_STALL:
+        raise InvalidObservation(f"the line to the bench host stalled for {stalled:.1f} s")
 
 
 def result(d):
