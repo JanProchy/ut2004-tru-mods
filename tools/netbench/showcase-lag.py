@@ -55,11 +55,11 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
         key = (r["aim"], r["netem"], int(bool(r["move"])), r["target"], r["tick"])
         manifest[key] = manifest.get(key, 0) + 1
     raw["ranked_lag"] = [[*key, repeats] for key, repeats in manifest.items()]
-    idx = S.index(suite, results)
+    idx = S.published_index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     lag = [row["id"] for row in suite["rows"] if row["part"] == "lag"]
     suite120 = S.load_suite("std1-120") if suite_name == "std1" and (S.HERE / "suite-std1-120.txt").exists() else None
-    idx120 = S.index(suite120, results) if suite120 else {}
+    idx120 = S.published_index(suite120, results) if suite120 else {}
     lag120 = {row["id"]: row for row in suite120["rows"] if row["part"] == "lag"} if suite120 else {}
     runs, src, log, tel_runs = [], {}, [], None
     for n in lineup:

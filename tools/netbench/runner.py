@@ -144,7 +144,9 @@ def frozen_set(grant: dict) -> dict:
     if any(r["map"] != bench_map or r["secs"] != secs or r.get("depends_on") for r in runs):
         raise ValueError("incompatible runs")
     groups = [[r for r in runs if r["part"] == b] for b in benches]
-    return dict(id=grant["id"], attempt=grant["attempt"], kind="set", set="job-" + grant["id"],
+    review = grant.get('review')
+    return dict(id=grant["id"], attempt=grant["attempt"], kind="set", review=review, rev=review,
+                set=("review-job-" if review else "job-") + grant["id"],
                 secs=secs, map=bench_map, allocation=benches,
                 parts=[[r["settings"] for r in part] for part in groups],
                 ids=[[r["id"] for r in part] for part in groups])
@@ -196,6 +198,14 @@ def review_plan(job: dict, parts: list, root: Path) -> tuple[Path, str] | None:
         if any(re.fullmatch(r"timing-i[23]-d[23]-r[12]-p[0-3]", str(r.get("label", "")))
                for part in job.get("parts", []) for r in part):
             raise ValueError("timing rows require a dated review-timing set")
+    if job.get('review') and job.get('attempt'):
+        if not all(re.fullmatch(r'[A-Za-z0-9-]{1,64}', job[k]) for k in ('id','attempt')):
+            raise ValueError('invalid review identity')
+        archive = root / job['id'] / job['attempt']
+        archive.mkdir(parents=True, exist_ok=False)
+        for _, env in parts:
+            env.update(OUT=str(archive), FPS='120', NETSPEED='25000')
+        return None
     if not m:
         return None
     if not re.fullmatch(r"[a-f0-9]{8}", job["id"]) or job["secs"] != 240:

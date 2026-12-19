@@ -23,6 +23,7 @@ beyond the standard one; shown on /netcode/), "# netcodes:" (space-separated key
 lineup.json "variants" entry (a lineup netcode's package under other server settings, e.g. UTCompv20__fleet); a
 variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is a study:
 tracked and shown on /netcode/ (Studies) with what is still missing, never part of the published ranking."""
+import hashlib
 import json
 import os
 import re
@@ -172,7 +173,7 @@ def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
             continue
         suite = load_suite(name)
         ncs = suite_lineup(suite, lineup)
-        cov = coverage(suite, ncs, index(suite, results))
+        cov = coverage(suite, ncs, reference_index(suite, results))
         per = {}
         for n in ncs:
             c = per.setdefault(n.get("base") or n["key"], {"done": 0, "total": 0, "last": None})
@@ -252,6 +253,10 @@ def key_from_info(info: dict) -> str:
     return pu
 
 
+def reference_slots(base, accepted):
+    return {**base, **accepted}
+
+
 def review_status(status: dict) -> bool:
     """A review or private set: shown on its own, never pooled into references, coverage or comparisons.
     Only original feed metadata can classify a review. Label guesses can change after edits. Any scenario name
@@ -261,7 +266,7 @@ def review_status(status: dict) -> bool:
     return bool(status.get("review") or status.get("no_feed") or name.strip().lower().startswith("review-"))
 
 
-def direct_runs(suite, dirs, ids, since=""):
+def direct_runs(suite, dirs, ids, since="", *, isolated=False):
     """Read only manifest-matching disk runs. Yield obsolete benches too, for pending notices."""
     rows = {r["id"]: r for r in suite["rows"] if r["id"] in ids}
     if not rows:
@@ -273,7 +278,7 @@ def direct_runs(suite, dirs, ids, since=""):
                 st = json.loads(status.read_text())
             except (OSError, ValueError):
                 continue
-            if review_status(st):
+            if review_status(st) and not isolated:
                 excluded.update(Path(r["dir"]).name for r in st.get("runs", []) if isinstance(r, dict) and r.get("dir"))
         for rp in sorted(root.rglob("result.json")):
             d = rp.parent
@@ -345,13 +350,26 @@ def paired_lie(res):
     return 0 < total <= res["shots"]
 
 
+def publication_runs(sd, dirs, ids, since):
+    pinned = [root for root in dirs if (root/'published'/(sd['name']+'.json')).exists()]
+    if not pinned:
+        yield from direct_runs(sd, dirs, ids, since)
+        return
+    if len(dirs) != 1:
+        raise ValueError('cannot mix a pinned publication with other archives')
+    for (key,rid),runs in published_index(sd,pinned[0]).items():
+        run = runs[-1]
+        if rid in ids and run['_when'] >= since:
+            yield key,rid,Path(run['dir']),run,run['result']
+
+
 def selected_runs(dirs, ids, since, lineup, old=None, suite=None):
     """Newest eligible result of the suite (default std1) per netcode and row, respecting the version cutoff."""
     aliases = {n.get("display_key", n["key"]): n["key"] for n in lineup}
     cutoffs = {n["key"]: "" if n.get("display_key") or n.get("display_before") else n.get("since", "") for n in lineup}
     before = {n["key"]: n["display_before"] for n in lineup if n.get("display_before")}
     latest = {}
-    for key, rid, d, info, res in direct_runs(suite or load_suite(), dirs, ids, since):
+    for key, rid, d, info, res in publication_runs(suite or load_suite(), dirs, ids, since):
         key = aliases.get(key)
         if key not in cutoffs or d.name < cutoffs[key] or (key in before and d.name >= before[key]):
             continue
@@ -386,6 +404,10 @@ def _scan_direct(suite: dict, results: Path, out: dict, set_ids: dict) -> None:
 
 
 def index(suite: dict, results: Path = RESULTS) -> dict:
+    return published_index(suite,results)
+
+
+def ordinary_index(suite: dict, results: Path) -> dict:
     """Core lag and weapons from sets, trust and network from validated disk records, oldest first."""
     by_id = {row["id"]: row for row in suite["rows"]}
     out, set_ids = {}, {}
@@ -519,6 +541,103 @@ def scenario_file(rows: list[dict], title: str) -> str:
     return "\n".join([f"# {title}", "# " + "  ".join(cols)] + ["  ".join(q(r.get(c, "")) for c in cols) for r in rows]) + "\n"
 
 
+def contribution(record):
+    return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+
+
+def verified_runs(sd, results, reviews):
+    rows = {r['id']:r for r in sd['rows']}
+    lineup = {n['key']: n for n in suite_lineup(sd,load_lineup())}
+    for root in [results, *sorted(reviews.glob('*/*'))]:
+        private = root != results
+        if private and not (root/'sets').is_dir():
+            continue
+        status = {}
+        for f in sorted((root/'sets').glob('*/status.json')):
+            try:
+                st = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            if review_status(st) != private or st.get('no_feed'):
+                continue
+            if private and (st.get('job'),st.get('attempt')) != (root.parent.name,root.name):
+                continue
+            for r in st.get('runs',[]):
+                if isinstance(r,dict) and r.get('dir'):
+                    status[Path(r['dir']).name] = st,r
+        for key,rid,d,info,res in direct_runs(sd,[root],rows,isolated=private):
+            st,r = status.pop(d.name, ({},{}))
+            if (private or not direct_row(rows[rid])) and not st:
+                continue
+            error = None
+            n = lineup.get(key)
+            if (not n or info['mode'] != n['mode'] or (key != 'stock' and info.get('pu') != n['package'])):
+                error = 'package or mode mismatch'
+            elif st and r.get('state') != 'done':
+                error = 'run not completed'
+            elif not bench_version(info.get('pb')):
+                error = 'missing bench methodology'
+            elif info['aim'].startswith('lie-') and (not lie_bench_ok(res['aim_lie'],info['pb']) or not paired_lie(res)):
+                error = 'unverified trust trials'
+            when = d.name[:15]
+            if not re.fullmatch(r'\d{8}-\d{6}',when):
+                continue
+            set_id = st.get('set_id') or when
+            record = dict(netcode=key,row=rid,stamp=when,directory=d.name,set_id=set_id,
+                          bench=info.get('pb',''),result=res,job=st.get('job'),attempt=st.get('attempt'),
+                          run=r.get('run'),review=private,error=error,raw=contribution(info),
+                          profile={k:info.get(k,'') for k in ('fps','netspeed','nb_url','utc_extra')})
+            yield record, dict(info,package=key if key != 'stock' else '',dir=str(d),result=res,set_id=set_id,
+                               _when=when,scenario_id=rid,seed=int(info['seed']))
+
+        # A finished feed row can explain a rejected slot, never prove a valid one.
+        for directory,(st,r) in status.items():
+            if r.get('state') not in ('done','failed') or not re.fullmatch(r'\d{8}-\d{6}',directory[:15]):
+                continue
+            if (r.get('map') or DEFAULT_MAP) != sd['map']:
+                continue
+            rid = next((rid for rid,row in rows.items() if matches(r,row,sd['secs'],check_bench=False)),None)
+            if rid:
+                yield dict(netcode=run_key(r),row=rid,stamp=directory[:15],directory=directory,
+                           set_id=st.get('set_id') or directory[:15],bench=r.get('bench') or '',result={},
+                           job=st.get('job'),attempt=st.get('attempt'),run=r.get('run'),review=private,
+                           error='missing or invalid raw evidence',raw='',profile={}), None
+
+
+def archive_evidence(sd, results, reviews):
+    return [record for record,_ in verified_runs(sd,results,reviews)]
+
+
+def selected_index(sd, results, reviews, selection):
+    if not selection.get('revision') or not isinstance(selection.get('slots'),dict):
+        raise ValueError('missing selection revision')
+    base, accepted = {}, {}
+    for record,run in verified_runs(sd,results,reviews):
+        pair = record['netcode'],record['row']
+        key = ':'.join(pair)
+        if not record['error'] and selection['slots'].get(key) == contribution(record):
+            selected = accepted if record['review'] else base
+            selected[pair] = [run]
+    chosen = reference_slots(base, accepted)
+    if len(chosen) != len(selection['slots']):
+        raise ValueError('missing or changed selected evidence')
+    return chosen
+
+
+def reference_index(sd, results, reviews=None):
+    manifest = results/'references'/(sd['name']+'.json')
+    if not manifest.exists():
+        return ordinary_index(sd,results)
+    return selected_index(sd,results,reviews or results.parent/'netbench-reviews',json.loads(manifest.read_text()))
+
+
+def published_index(sd, results, reviews=None):
+    manifest = results/'published'/(sd['name']+'.json')
+    if not manifest.exists():
+        return ordinary_index(sd,results)
+    return selected_index(sd,results,reviews or results.parent/'netbench-reviews',json.loads(manifest.read_text()))
+
+
 def sync_coverage(results: Path = RESULTS) -> int:
     """Push authoritative runner coverage for all suite-*.txt to ut-admin (/api/runner/coverage)."""
     url = os.environ.get("UT_ADMIN_URL", "").rstrip("/")
@@ -526,17 +645,15 @@ def sync_coverage(results: Path = RESULTS) -> int:
     if not url or not tok_f.exists():
         print("suite sync: UT_ADMIN_URL or runner_token not configured, skipping", file=sys.stderr)
         return 0
-    payload = {}
-    for p in sorted(HERE.glob("suite-*.txt")):
-        sname = p.stem.removeprefix("suite-")
-        sd = load_suite(sname)
-        idx = index(sd, results)
-        smap: dict[str, dict[str, str]] = {}
-        for (nk, rid), runs in idx.items():
-            if runs:
-                smap.setdefault(nk, {})[rid] = runs[-1]["_when"]
-        payload[sname] = smap
-    data = json.dumps({"suites": payload, "excludes_reviews": True}).encode()
+    payload, evidence, catalogs = {}, {}, []
+    lineup = load_lineup()
+    for name in suite_names():
+        sd = load_suite(name)
+        catalogs.append(dict(sd,lineup=suite_lineup(sd,lineup),lie_min_bench=LIE_MIN_BENCH))
+        payload[name] = {}
+        evidence[name] = archive_evidence(sd,results,results.parent/'netbench-reviews')
+    data = json.dumps(dict(suites=payload,catalogs=catalogs,evidence=evidence,excludes_reviews=True),
+                      allow_nan=False).encode()
     req = urllib.request.Request(
         f"{url}/api/runner/coverage",
         data=data,
@@ -545,6 +662,13 @@ def sync_coverage(results: Path = RESULTS) -> int:
     )
     with urllib.request.urlopen(req, timeout=20) as r:
         res = json.loads(r.read().decode())
+    for name in payload:
+        selection = res['references'][name]
+        path = results/'references'/(name+'.json')
+        path.parent.mkdir(exist_ok=True)
+        pending = path.with_suffix('.pending')
+        pending.write_text(json.dumps(selection))
+        pending.replace(path)
     print(f"suite sync: pushed {', '.join(res.get('suites') or [])} to {url}")
     return 0
 
@@ -574,7 +698,7 @@ def main(argv: list[str]) -> int:
         return 0
     suite = load_suite(opt["--suite"])
     lineup = suite_lineup(suite, load_lineup())
-    idx = index(suite, Path(opt["--results"]))
+    idx = reference_index(suite, Path(opt["--results"]))
     if args[0] == "status":
         cov = coverage(suite, lineup, idx)
         print(f"suite {suite['name']}: {len(suite['rows'])} runs of {suite['secs']} s per netcode")

@@ -1,5 +1,7 @@
 """Offline publication regressions. Run python3 -I tools/netbench/test_showcase.py."""
 import json
+import os
+from unittest.mock import patch
 from pathlib import Path
 import runpy
 import subprocess
@@ -54,6 +56,71 @@ class RunSelection(unittest.TestCase):
                                      for g in ("5", "8", "13", "25", "50", "100")}}
         (d / "result.json").write_text(json.dumps(res))
         return d
+
+    def test_isolated_review(self):
+        self.assertTrue(suite.review_status({'review': True}))
+        self.assertEqual(suite.reference_slots({'a':'old'}, {'a':'new'}), {'a':'new'})
+        with patch.dict(os.environ, UT_ADMIN_URL='https://fixture.invalid'):
+            runner = script('runner')
+        grant = dict(id='job1', attempt='attempt1', allocation=[1], review='source', runs=[
+            dict(id='stock:one:1', part=1, secs=240, map='DM-Rankin',
+                 settings=dict(label='stock-one', mode='stock', aim='body', seed=1, tick=90))])
+        plan = runner['frozen_set'](grant)
+        parts = runner['commands'](plan,self.root)
+        runner['review_plan'](plan,parts,self.root/'private')
+        env = parts[0][1]
+        self.assertEqual(Path(env['OUT']), self.root/'private/job1/attempt1')
+        self.assertTrue(suite.review_status(dict(scenario=dict(name=env['NB_SCENARIO']))))
+        self.assertEqual(env['NB_SCENARIO_REV'],'source')
+
+    def test_validation_failures_are_not_missing_or_publishable(self):
+        rid = 'lag-body-jit-bot-s1'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        d = self.write('20261219-010000',rid)
+        status = self.root/'sets/test/status.json'
+        status.parent.mkdir(parents=True)
+        status.write_text(json.dumps(dict(set_id='test',runs=[dict(dir=str(d),state='done',
+            mode='stock',label='stock-'+rid,**{k:v for k,v in ROWS[rid].items() if k not in ('id','part')},
+            secs=240,map='DM-Rankin',bench='TRUNetBench_t23')])))
+        (d/'result.json').write_text('{}')
+        records = suite.archive_evidence(sd,self.root,self.root/'empty')
+        self.assertEqual(len(records),1)
+        self.assertTrue(records[0]['error'])
+        with self.assertRaises(ValueError):
+            suite.selected_index(sd,self.root,self.root/'empty',{'revision':'bad',
+                'slots':{'stock:'+rid:suite.contribution(records[0])}})
+
+    def test_verified_revision_is_not_publication(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        ordinary = self.root/'ordinary'
+        reviews = self.root/'netbench-reviews'
+        for i, root in enumerate([ordinary, reviews/'job'/'attempt']):
+            root.mkdir(parents=True)
+            with patch.object(self,'root',root):
+                d = self.write('20261201-01000'+str(i),rid,hits=1+i)
+            if i:
+                f = root/'sets/test/status.json'
+                f.parent.mkdir(parents=True)
+                f.write_text(json.dumps(dict(job='job',attempt='attempt',review=True,set_id='test',runs=[
+                    dict(dir=str(d),state='done',run='stock:'+rid+':1')])))
+        records = suite.archive_evidence(sd,ordinary,reviews)
+        self.assertEqual(len(records),2)
+        selected = {'revision':'accepted','slots':{'stock:'+rid:suite.contribution(records[1])}}
+        self.assertEqual(suite.selected_index(sd,ordinary,reviews,selected)['stock',rid][-1]['result']['hits'],2)
+        ref = ordinary/'references/std1.json'
+        ref.parent.mkdir()
+        ref.write_text(json.dumps(selected))
+        self.assertEqual(suite.reference_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],2)
+        self.assertEqual(suite.published_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],1)
+        path = ordinary/'published/std1.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps(selected))
+        self.assertEqual(suite.published_index(sd,ordinary,reviews)['stock',rid][-1]['result']['hits'],2)
+        self.assertEqual(suite.selected_runs([ordinary],[rid],'',STOCK,suite=sd)['stock',rid][2]['hits'],2)
+        (d/'result.json').write_text('{}')
+        with self.assertRaises(ValueError):
+            suite.published_index(sd,ordinary,reviews)
 
     def test_replacement_waits_for_all_parts_and_pins_direct_results(self):
         n = dict(key="new", was="old")
