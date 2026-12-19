@@ -267,10 +267,27 @@
   .footnote { margin-top: 12px; font-size: 14px; color: var(--text-faint); line-height: 1.5; }
   .footnote b { color: var(--text-dim); }
 
-  /* Scenario Cards (fit 5 across on 1440px+, never overflow narrow phones) */
-  .scen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+  .scen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(336px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
   .scen-card { background: rgba(11, 13, 19, 0.92); border: 1px solid var(--border); border-radius: 10px; padding: 14px 15px; }
-  .scen-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin-bottom: 10px; min-height: 24px; align-items: center; }
+  .scen-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; align-items: center; }
+  .scen-card { min-width:0; container-type:inline-size }
+  .scen-row { display:grid; grid-template-columns:minmax(104px,1fr) minmax(14px,1fr) auto 54px; align-items:center; gap:8px; padding:4px 0; color:var(--text-dim); font-size:13px }
+  .scen-row.selected { color:#fff; font-weight:700 }
+  .scen-row i { height:6px; background:rgba(255,255,255,.06); border-radius:4px }
+  .scen-row i b { display:block; height:100%; border-radius:inherit }
+  .scen-row span { font:12px var(--mono); text-align:right }
+  .scen-row strong { font:600 13px var(--mono); text-align:right; color:var(--text) }
+  .scen-row .best { color:#34d399 }
+  @container (max-width:290px) {
+    .scen-row { grid-template-columns:1fr auto 52px; overflow-wrap:anywhere }
+    .scen-row i { display:none }
+  }
+  .scen-focus { display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap; margin-top:14px }
+  .scen-focus select { max-width:100%; background:#171a24; color:var(--text); border:1px solid var(--border-strong); border-radius:7px; padding:8px 12px; font:inherit }
+  .scen-focus strong, .scen-condition b { font-family:var(--mono); color:var(--text) }
+  #scen-breakdown { margin:12px 0; font-size:14px; color:var(--text-dim) }
+  #scen-breakdown summary { cursor:pointer; padding:6px 0 }
+  .scen-condition { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; border-top:1px solid var(--border); padding:9px 0 }
   .chip { font-family: var(--mono); font-size: 12.5px; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); color: var(--text-dim); border: 1px solid rgba(255,255,255,0.07); white-space: nowrap; }
   .chip.hi { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
 
@@ -1317,10 +1334,21 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title-row">
-          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Scenario by scenario</div>
-          <span class="pill" id="scen-count-pill">5 scenarios</span>
+          <div class="card-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span id="scen-title">Scenario by scenario</span></div>
+          <span class="pill" id="scen-count-pill"></span>
         </div>
         
+      </div>
+      <div id="scen-focus" hidden>
+        <div class="scen-focus">
+          <select id="scen-netcode" aria-label="Netcode to inspect"></select>
+          <strong id="scen-total"></strong>
+          <span class="card-sub" id="scen-unit"></span>
+        </div>
+        <details id="scen-breakdown">
+          <summary>Break down by network, shooter and target</summary>
+          <div id="scen-conditions"></div>
+        </details>
       </div>
       <div class="scen-grid" id="scen-grid"></div>
     </div>
@@ -1999,10 +2027,10 @@ function poissonRate(k, mins, z = 1.96) {
 }
 const scenKey = r => `${r.aim}|${r.netem}|${r.move}|${r.target}|${r.tick}`;
 // scenario -> { meta: a run of it, map: netcode -> {k, n, runs} }: every run of a netcode in a scenario adds up (seeds, repeats)
-function byScenario(runs, m) {
+function byScenario(runs, m, count = countsOf) {
   const out = new Map();
   for (const r of runs) {
-    const c = countsOf(r, m); if (!c) continue;
+    const c = count(r, m); if (!c) continue;
     const sk = scenKey(r);
     if (!out.has(sk)) out.set(sk, { meta: r, map: new Map() });
     const a = out.get(sk).map.get(r.nk) || { k: 0, n: 0, runs: [] };
@@ -2854,7 +2882,7 @@ function renderOverview() {
     }).join('');
   });
 
-  tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { selectNc(tr.dataset.nk); renderOverview(); }));
+  tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => selectLagNetcode(tr.dataset.nk)));
 
   const sel = rows.find(r => r.nk === state.selectedNc) || rows[0];
   if (sel) {
@@ -3012,7 +3040,7 @@ function renderScatter(rows) {
       <div class="tt-row"><span>Smoothness:</span><b>${p.stats.snaps ? fmt(p.stats.snaps.v) + '/min' : '–'}</b></div>
     `));
     el.addEventListener('mouseleave', hideTip);
-    el.addEventListener('click', () => { selectNc(p.nk); renderOverview(); });
+    el.addEventListener('click', () => selectLagNetcode(p.nk));
   });
 }
 
@@ -3057,15 +3085,51 @@ function renderBars(rows) {
 }
 
 // ==================== RENDER SCENARIOS ====================
+function selectLagNetcode(nk) {
+  selectNc(nk);
+  renderOverview();
+  renderScenarios();
+}
+
+// analyze.py rounds each run to 0.1 percentage points. Below 1,000 shots
+// at most one integer fits. Never round the pooled rate or guess larger samples.
+function scenarioCounts(r, m) {
+  const c = countsOf(r, m);
+  if (!c) return null;
+  const units = m === 'dmg' && r.aim === 'head' ? 2 : 1;
+  const k = c.k * units, n = c.n * units;
+  const exact = n < 1000 && Math.abs(k - Math.round(k)) <= n / 2000 + 1e-9;
+  return {k: (exact ? Math.round(k) : k) / units, n: c.n};
+}
+
+function scenarioPair(a, m, aim) {
+  const units = m === 'dmg' && aim === 'head' ? 2 : 1;
+  if (a.runs.some(([k, n]) => n * units >= 1000 || !Number.isInteger(k * units))) return null;
+  const scale = m === 'dmg' ? (aim === 'head' ? 140 : 70) : 1;
+  return [a.k * scale, a.n * scale];
+}
+
+function scenarioLabel(r) {
+  return [shortNetem(r.netem), r.move ? 'moving shooter' : 'still shooter',
+    r.target === 'bot' ? 'bot' : 'client', r.aim + ' aim', r.tick + ' Hz'].join(' · ');
+}
+
+const scenNumber = n => n.toLocaleString('en-US');
+const scenRatio = pair => pair ? pair.map(scenNumber).join(' / ') : '–';
+
 function renderScenarios() {
   const m = state.scenMetric;
-  document.getElementById('dot-title').textContent = `Behind the Best: ${{ head: 'Dropped Headshots', dmg: 'Damage Lost', unreg: 'Unreg', ghost: 'Ghost Hits' }[m]}`;
+  const metric = { head: 'Dropped Headshots', dmg: 'Damage Lost', unreg: 'Unreg', ghost: 'Ghost Hits' }[m];
+  const unit = {head:'dropped / client headshots', dmg:'lost / possible HP', unreg:'unregistered / client hits', ghost:'ghost hits / client misses'}[m];
+  document.getElementById('dot-title').textContent = `Behind the Best: ${metric}`;
+  document.getElementById('scen-title').textContent = `Scenario by scenario: ${metric}`;
   const runs = selectedTickRuns();
-  const byScen = byScenario(runs, m);
-  for (const o of byScen.values()) for (const [nk, a] of o.map) o.map.set(nk, { v: (100 * a.k) / a.n, ci: wilson(a.k, a.n), n: a.n });
+  const byScen = byScenario(runs, m, scenarioCounts);
+  for (const o of byScen.values()) for (const [nk, a] of o.map) o.map.set(nk, { v: (100 * a.k) / a.n, ci: wilson(a.k, a.n), n: a.n, pair: scenarioPair(a, m, o.meta.aim) });
   const allNks = [...new Set(runs.map(r => r.nk))];
   const scens = [...byScen.entries()].filter(([, obj]) => allNks.every(nk => obj.map.has(nk)));
   document.getElementById('scen-count-pill').textContent = `${scens.length} compared scenarios`;
+  document.getElementById('scen-focus').hidden = !scens.length;
 
   if (!scens.length) {
     document.getElementById('dotplot-wrap').textContent = 'No common scenarios at this tick rate.';
@@ -3078,7 +3142,7 @@ function renderScenarios() {
       const vals = allNks.map(k => ({ k, ...obj.map.get(k) }));
       const best = vals.reduce((a, b) => a.v < b.v ? a : b);
       const me = obj.map.get(nk);
-      diffs.push({ sk, diff: Math.max(0, me.v - best.v), v: me.v, ci: me.ci, n: me.n, bestV: best.v, meta: obj.meta });
+      diffs.push({ sk, diff: Math.max(0, me.v - best.v), v: me.v, ci: me.ci, pair: me.pair, bestV: best.v, meta: obj.meta });
       if (me.ci[0] <= best.ci[1]) withinCI++;
       for (const o of vals) { if (o.k === nk) continue; if (me.ci[1] < o.ci[0]) wins++; else if (me.ci[0] > o.ci[1]) losses++; }
     }
@@ -3130,7 +3194,7 @@ function renderScenarios() {
         <div style="font-size:13.5px;color:#b4b2c0;margin-bottom:5px;">${shortNetem(d.meta.netem)} · ${d.meta.move ? 'moving shooter' : 'still shooter'} · ${d.meta.target === 'bot' ? 'bot' : 'client'} · ${d.meta.tick} Hz</div>
         <div class="tt-row"><span>Measured:</span><b>${fmt(d.v)}% (${fmt(d.ci[0])}–${fmt(d.ci[1])})</b></div>
         <div class="tt-row"><span>Behind best:</span><b>+${d.diff.toFixed(1)} pp (best ${fmt(d.bestV)}%)</b></div>
-        <div class="tt-row"><span>Sample size:</span><b>${Math.round(d.n)} shots</b></div>
+        <div class="tt-row"><span>${unit}:</span><b>${scenRatio(d.pair)}</b></div>
       `);
     });
     el.addEventListener('mouseleave', () => {
@@ -3139,16 +3203,33 @@ function renderScenarios() {
     });
   });
 
+  const picker = document.getElementById('scen-netcode');
+  picker.innerHTML = ncStats.map(nc => `<option value="${esc(nc.nk)}">${esc(nc.short)}</option>`).join('');
+  picker.value = allNks.includes(state.selectedNc) ? state.selectedNc : ncStats[0].nk;
+  picker.onchange = () => {
+    selectLagNetcode(picker.value);
+    document.getElementById('scen-breakdown').open = true;
+  };
+  const focus = ncStats.find(nc => nc.nk === picker.value);
+  const total = focus.diffs.reduce((sum, d) => sum && d.pair
+    ? [sum[0] + d.pair[0], sum[1] + d.pair[1]] : null, [0, 0]);
+  document.getElementById('scen-total').textContent = total
+    ? `${scenRatio(total)} · ${fmt(100 * total[0] / total[1])}%` : 'Exact count unavailable';
+  document.getElementById('scen-total').style.color = focus.color;
+  document.getElementById('scen-unit').textContent = `${unit} · pooled across compared scenarios`;
+  document.getElementById('scen-conditions').innerHTML = focus.diffs.map(d =>
+    `<div class="scen-condition">${esc(scenarioLabel(d.meta))}<b>${scenRatio(d.pair)} · ${fmt(d.v)}%</b></div>`).join('');
   document.getElementById('scen-grid').innerHTML = scens.map(([, obj]) => {
     const r = obj.meta, list = allNks.map(nk => ({ nk, ...NETCODE_META[nk], ...obj.map.get(nk) })).sort((a, b) => a.v - b.v);
     const maxV = Math.max(...list.map(x => x.v), 5);
     return `<div class="scen-card">
-      <div class="scen-chips"><span class="chip hi">${shortNetem(r.netem).split(' · ')[0]}</span><span class="chip">${r.move ? 'moving' : 'still'}</span><span class="chip">${r.target === 'bot' ? 'bot' : 'client'}</span><span class="chip">${r.tick} Hz</span></div>
-      ${list.map((it, i) => `
-        <div style="display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;margin-bottom:4px;font-size:13.5px;">
-          <span style="color:${it.nk===state.selectedNc?'#fff':'var(--text-dim)'};font-weight:${it.nk===state.selectedNc?700:400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.short}</span>
-          <div style="height:7px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${Math.max(2,(it.v/maxV)*100)}%;background:${it.color};border-radius:4px;"></div></div>
-          <span style="font-family:var(--mono);text-align:right;color:${i===0?'#34d399':'var(--text)'};font-weight:${i===0?700:400};">${fmt(it.v)}%</span>
+      <div class="scen-chips"><span class="chip hi">${esc(shortNetem(r.netem))}</span><span class="chip">${r.move ? 'moving' : 'still'}</span><span class="chip">${r.target === 'bot' ? 'bot' : 'client'}</span><span class="chip">${r.tick} Hz</span>${m === 'dmg' || m === 'unreg' ? `<span class="chip">${esc(r.aim)} aim</span>` : ''}</div>
+      ${list.map(it => `
+        <div class="scen-row${it.nk === focus.nk ? ' selected' : ''}">
+          ${esc(it.short)}
+          <i><b style="width:${it.v/maxV*100}%;background:${it.color}"></b></i>
+          <span>${scenRatio(it.pair)}</span>
+          <strong class="${it.v === list[0].v ? 'best' : ''}">${fmt(it.v)}%</strong>
         </div>`).join('')}
     </div>`;
   }).join('');
@@ -5433,7 +5514,7 @@ document.addEventListener('click', e => {
   const wp = e.target.closest('[data-wp-go]');
   if (wp) { e.preventDefault(); openWeaponTest(wp.dataset.wpGo); return; }
   const el = e.target.closest('[data-pick-nc]');
-  if (el) { selectNc(el.dataset.pickNc); renderOverview(); }
+  if (el) selectLagNetcode(el.dataset.pickNc);
 });
 </script>
 </body>
