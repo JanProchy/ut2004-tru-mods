@@ -556,7 +556,7 @@ def contribution(record):
     return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
-def verified_runs(sd, results, reviews):
+def verified_runs(sd, results, reviews, *, selectable=False):
     rows = {r['id']:r for r in sd['rows']}
     lineup = {n['key']: n for n in suite_lineup(sd, canonical_lineup())}
     for root in [results, *sorted(reviews.glob('*/*'))]:
@@ -568,6 +568,10 @@ def verified_runs(sd, results, reviews):
             try:
                 st = json.loads(f.read_text())
             except (OSError, ValueError):
+                continue
+            # Study grants reuse the review archive. Only real reference reviews can be selected.
+            scenario = st.get('scenario')
+            if private and selectable and isinstance(scenario, dict) and str(scenario.get('rev')).startswith('study-'):
                 continue
             if review_status(st) != private or st.get('no_feed'):
                 continue
@@ -623,7 +627,7 @@ def selected_index(sd, results, reviews, selection):
     if not selection.get('revision') or not isinstance(selection.get('slots'),dict):
         raise ValueError('missing selection revision')
     base, accepted = {}, {}
-    for record,run in verified_runs(sd,results,reviews):
+    for record,run in verified_runs(sd,results,reviews,selectable=True):
         pair = record['netcode'],record['row']
         key = ':'.join(pair)
         if not record['error'] and selection['slots'].get(key) == contribution(record):

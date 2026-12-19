@@ -109,6 +109,41 @@ class RunSelection(unittest.TestCase):
             suite.selected_index(sd,self.root,self.root/'empty',{'revision':'bad',
                 'slots':{'stock:'+rid:suite.contribution(records[0])}})
 
+    def test_study_archive_is_verifiable_but_never_selectable(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, rows=[ROWS[rid]])
+        ordinary = self.root/'ordinary'
+        reviews = self.root/'netbench-reviews'
+        archive = reviews/'job'/'attempt'
+        with patch.dict(os.environ, UT_ADMIN_URL='https://fixture.invalid'):
+            runner = script('runner')
+        grant = dict(id='job', attempt='attempt', allocation=[1], review='study-' + 'a'*32, runs=[
+            dict(id='stock:'+rid+':1', part=1, secs=240, map='DM-Rankin',
+                 settings=dict(label='stock-'+rid, mode='stock', aim='lie-body', seed=1, tick=90))])
+        plan = runner['frozen_set'](grant)
+        parts = runner['commands'](plan,self.root)
+        runner['review_plan'](plan,parts,reviews)
+        env = parts[0][1]
+        self.assertEqual(Path(env['OUT']),archive)
+        with patch.object(self,'root',archive):
+            d = self.write('20261201-010001',rid,hits=2)
+        f = archive/'sets/test/status.json'
+        f.parent.mkdir(parents=True)
+        f.write_text(json.dumps(dict(job='job',attempt='attempt',set_id='test',
+            scenario=dict(name=env['NB_SCENARIO'],rev=env['NB_SCENARIO_REV']),
+            runs=[dict(dir=str(d),state='done',run='stock:'+rid+':1')])))
+        record, = suite.archive_evidence(sd,ordinary,reviews)
+        self.assertTrue(record['review'])
+        self.assertFalse(record['error'])
+        self.assertEqual(suite.published_index(sd,ordinary,reviews),{})
+        selection = {'revision':'bad','slots':{'stock:'+rid:suite.contribution(record)}}
+        for folder,index in [('published',suite.published_index),('references',suite.reference_index)]:
+            path = ordinary/folder/'std1.json'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(selection))
+            with self.assertRaisesRegex(ValueError, 'missing or changed'):
+                index(sd,ordinary,reviews)
+
     def test_verified_revision_is_not_publication(self):
         rid = 'lie-body-jit'
         sd = dict(SUITE, rows=[ROWS[rid]])
