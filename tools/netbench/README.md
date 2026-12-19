@@ -276,3 +276,26 @@ runner and registration service):
    object mapping **every** run ID to a verified terminal outcome to
    `/api/netbench/v2/attempts/{attempt}/reconcile`. Prior outcomes cannot change.
    No timeout, mode switch or late event releases a reconciling allocation.
+
+### Dispatcher handoff rehearsal (offline)
+
+Use a separate checkout, never the one watched by `reload_if_changed`. Run
+`TMPDIR=$PWD python -m unittest test_job_client test_study_export test_showcase`
+with fixtures only. Check v2 `executor_protocol` (attempt IDs, boundaries,
+heartbeat fencing and durable replay) separately from admin `registry`,
+`reference_revisions` and builder `publication`. No sync, polling or reload.
+
+For a future operator-approved handoff follow the admin README. Freeze claims
+first, prohibit manual starts and drain the current executor with its existing
+gates. Match every claimed/completed ID to local evidence and the outbox,
+including rejected events and `Client.unresolved()`. A stale heartbeat, missing
+response or empty discovery list does not prove idle. Independently verify
+process exit on every bench and provide a fresh idle report. Compare maps,
+lineup, defaults and parts against copied legacy jobs; drain specialized work
+on the original executor. Do not change modes until operator sign-off.
+
+Enable `UT_BENCH_DISPATCH=1` only for the registry owner; never run a second
+poller or translate v2 attempts into legacy `/done`. For rollback freeze and
+drain again; disable v2 only after reconciliation. Resume one legacy poller
+only after admin verifies the unclaimed export and commits legacy ownership.
+Otherwise stay frozen. Keep the spool and archives; never replay old queue JSON.
