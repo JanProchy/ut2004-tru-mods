@@ -57,6 +57,25 @@ class RunSelection(unittest.TestCase):
         (d / "result.json").write_text(json.dumps(res))
         return d
 
+    def test_catalogs_ignore_presentation_metadata(self):
+        canonical = suite.load_lineup()[0]
+        meta = self.root/'meta.json'
+        meta.write_text(json.dumps({canonical['key']:dict(version='display override')}))
+        with patch.dict(os.environ, NETCODE_META_FILE=str(meta)):
+            self.assertEqual(suite.load_lineup()[0]['version'],'display override')
+            catalog = next(s for s in suite.catalogs() if s['name'] == 'std1')
+            self.assertEqual(catalog['lineup'][0],canonical)
+
+    def test_studies_ignore_unpublished_reference(self):
+        rid = 'lie-body-jit'
+        sd = dict(SUITE, name='study', rows=[ROWS[rid]])
+        self.write('20261201-010000',rid)
+        path = self.root/'published/study.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps(dict(revision='public',slots={})))
+        with patch.object(suite,'suite_names',return_value=['study']), patch.object(suite,'load_suite',return_value=sd):
+            self.assertEqual(suite.studies(STOCK,self.root)[0]['done'],0)
+
     def test_isolated_review(self):
         self.assertTrue(suite.review_status({'review': True}))
         self.assertEqual(suite.reference_slots({'a':'old'}, {'a':'new'}), {'a':'new'})

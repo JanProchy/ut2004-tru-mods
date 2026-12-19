@@ -107,8 +107,12 @@ def load_suite(name: str = DEFAULT) -> dict:
 META_OVERRIDE_FIELDS = ("name", "short", "color", "author", "version", "principle", "desc")
 
 
+def canonical_lineup() -> list[dict]:
+    return json.loads((HERE / "lineup.json").read_text())["netcodes"]
+
+
 def load_lineup() -> list[dict]:
-    items = json.loads((HERE / "lineup.json").read_text())["netcodes"]
+    items = canonical_lineup()
     meta_file = os.environ.get("NETCODE_META_FILE", "")
     if meta_file:
         try:
@@ -164,6 +168,13 @@ def suite_names() -> list[str]:
     return sorted(p.stem.removeprefix("suite-") for p in HERE.glob("suite-*.txt"))
 
 
+def catalogs() -> list[dict]:
+    """Use the same unmodified manifest for scenario import and evidence sync."""
+    lineup = canonical_lineup()
+    return [dict(sd, lineup=suite_lineup(sd, lineup), lie_min_bench=LIE_MIN_BENCH)
+            for sd in map(load_suite, suite_names())]
+
+
 def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
     """Every suite except the standard one, with its coverage per lineup netcode (a variant counts towards its base):
     [{name, short, title, why, secs, runs, done, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py studies."""
@@ -173,7 +184,7 @@ def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
             continue
         suite = load_suite(name)
         ncs = suite_lineup(suite, lineup)
-        cov = coverage(suite, ncs, reference_index(suite, results))
+        cov = coverage(suite, ncs, published_index(suite, results))
         per = {}
         for n in ncs:
             c = per.setdefault(n.get("base") or n["key"], {"done": 0, "total": 0, "last": None})
@@ -547,7 +558,7 @@ def contribution(record):
 
 def verified_runs(sd, results, reviews):
     rows = {r['id']:r for r in sd['rows']}
-    lineup = {n['key']: n for n in suite_lineup(sd,load_lineup())}
+    lineup = {n['key']: n for n in suite_lineup(sd, canonical_lineup())}
     for root in [results, *sorted(reviews.glob('*/*'))]:
         private = root != results
         if private and not (root/'sets').is_dir():
@@ -645,14 +656,13 @@ def sync_coverage(results: Path = RESULTS) -> int:
     if not url or not tok_f.exists():
         print("suite sync: UT_ADMIN_URL or runner_token not configured, skipping", file=sys.stderr)
         return 0
-    payload, evidence, catalogs = {}, {}, []
-    lineup = load_lineup()
-    for name in suite_names():
-        sd = load_suite(name)
-        catalogs.append(dict(sd,lineup=suite_lineup(sd,lineup),lie_min_bench=LIE_MIN_BENCH))
+    payload, evidence = {}, {}
+    definitions = catalogs()
+    for sd in definitions:
+        name = sd['name']
         payload[name] = {}
         evidence[name] = archive_evidence(sd,results,results.parent/'netbench-reviews')
-    data = json.dumps(dict(suites=payload,catalogs=catalogs,evidence=evidence,excludes_reviews=True),
+    data = json.dumps(dict(suites=payload,catalogs=definitions,evidence=evidence,excludes_reviews=True),
                       allow_nan=False).encode()
     req = urllib.request.Request(
         f"{url}/api/runner/coverage",
