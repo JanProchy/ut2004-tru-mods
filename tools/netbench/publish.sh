@@ -108,6 +108,12 @@ if [[ -n "$PUB_SHA" && -n "$LIVE_JSON" && "$LIVE_SHA" != "$PUB_SHA" ]]; then
   echo "publish: the live /netcode/ was not built from the last published page (another deploy?), redeploying"
 fi
 if [[ "${1:-}" != --force && -z "$STALE_LIVE" && -s "$PUB" && -f "$PRIV_FILE" ]] && cmp -s "$NEW" "$PUB" && cmp -s "$PRIV_NEW" "$PRIV_FILE"; then
+  # STD2 advances independently of the published STD1 ranking.
+  if [[ -f "$SERVER/public-web/comparison.py" ]]; then
+    TRU_MODS_DIR="$REPO" python3 -I "$SERVER/public-web/comparison.py" > "$STATE/comparison.json"
+    ssh "${DEPLOY_HOST:-web}" 'set -e; cd /srv/therealunreal/site/netcode/admin/std1-vs-std2
+      cat > .results.new && chmod 644 .results.new && mv .results.new results.json' < "$STATE/comparison.json"
+  fi
   echo "publish: no change"
   rm -f "$NEW" "$PRIV_NEW"
   exit 0
