@@ -15,7 +15,8 @@ const charts = new Function('document', [
   section('// names, colours and descriptions', '// every chart starts'),
   section('const esc =', '\n'),
   section('function selectNc(', '\n'),
-  'function renderOverview() {}',
+  'function renderOverview() {} function renderRadialAndSankeyControls() {} function markRankSelection() {}',
+  'function renderWaveforms() { document.getElementById("wave-wrap").focus = state.radialFocus; }',
   section('function selectLagNetcode(', '// ==================== TAB 1: UNREG SIMULATOR'),
   section('function trustMeta(', 'function trustTone('),
   section('function renderTrustScatter(', '// Network diagram tooltip'),
@@ -50,6 +51,8 @@ charts.renderScenarios();
 nodes['scen-netcode'].value = keys[1];
 nodes['scen-netcode'].onchange();
 assert.equal(charts.state.selectedNc, keys[1]);
+assert.equal(nodes['wave-wrap'].focus, keys[1]);
+assert(nodes['dotplot-wrap'].innerHTML.includes(`font-weight="700" font-family="var(--sans)">${charts.RAW.lineup.find(n => n.key === keys[1]).name}</text>`));
 assert.equal(nodes['scen-breakdown'].open, true);
 assert.match(nodes['scen-conditions'].innerHTML, /moving shooter/);
 charts.renderIngress();

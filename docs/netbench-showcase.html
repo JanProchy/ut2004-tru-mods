@@ -2759,7 +2759,7 @@ function renderWaveforms() {
 
   wrap.querySelectorAll('.wave-path, .wave-dot').forEach(el => {
     const nk = el.dataset.nk, meta = NETCODE_META[nk];
-    el.addEventListener('click', () => { selectNc(nk); renderRadialAndSankeyControls(); renderWaveforms(); });
+    el.addEventListener('click', () => { hideTip(); selectLagNetcode(nk); });
     el.addEventListener('mousemove', ev => {
       const vals = scens.map(([, o]) => o.map.get(nk));
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -3089,6 +3089,9 @@ function selectLagNetcode(nk) {
   selectNc(nk);
   renderOverview();
   renderScenarios();
+  renderWaveforms();
+  renderRadialAndSankeyControls();
+  markRankSelection();
 }
 
 // analyze.py rounds each run to 0.1 percentage points. Below 1,000 shots
@@ -3187,6 +3190,7 @@ function renderScenarios() {
 
   dpWrap.querySelectorAll('.dp-dot').forEach(el => {
     const nc = ncStats.find(x => x.nk === el.dataset.nk), d = nc.diffs.find(x => x.sk === el.dataset.sk);
+    el.addEventListener('click', () => { hideTip(); selectLagNetcode(nc.nk); });
     el.addEventListener('mousemove', ev => {
       dpWrap.querySelectorAll(`.dp-dot[data-sk="${d.sk}"]`).forEach(o => { o.setAttribute('r', '6.5'); o.setAttribute('fill', o.getAttribute('stroke')); });
       showTip(ev, `
