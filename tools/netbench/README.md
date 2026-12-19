@@ -299,3 +299,21 @@ poller or translate v2 attempts into legacy `/done`. For rollback freeze and
 drain again; disable v2 only after reconciliation. Resume one legacy poller
 only after admin verifies the unclaimed export and commits legacy ownership.
 Otherwise stay frozen. Keep the spool and archives; never replay old queue JSON.
+
+**One-shot idle evidence (future maintenance only).** After admin has run
+`python3 -m ut_admin.bench_maintenance freeze`, drain active work, stop all
+pollers and independently verify idle processes, scripts and outbox. As the
+runner user in `tools/netbench`, with the service's `UT_ADMIN_URL` and
+`RUNNER_TOKEN_FILE` (defaults to `~/.config/ut-netbench/runner_token`), run:
+
+```sh
+python3 runner.py --report-idle
+```
+
+This command does not enter the dispatch/reload loop. Only a no-match process
+probe plus explicit authenticated admin confirmation succeeds. Nonzero exit,
+unknown or busy means **no-go**. The server stores the observation in SQLite;
+ordinary pings, another freeze, a switch or 180 seconds invalidate it. Repeat
+this check for rollback or after any delay, and have admin compare inventory
+again. Never send an empty ordinary ping as proof of idle. The local probe
+cannot rule out work on other hosts or processes outside its visibility.

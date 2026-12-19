@@ -330,3 +330,17 @@ class ClientTests(unittest.TestCase):
             client = Client(lambda path, body: sent.append(body) or {'accepted': True}, Path(root) / 'events.db')
             client.report(dict(id='a', attempt='b'), 'r', 2, 'done', valid=False)
             self.assertIs(sent[-1]['valid'], False)
+
+
+class MaintenanceTests(unittest.TestCase):
+    def test_one_shot_idle_report_never_polls_or_reports_failed_probe_as_idle(self):
+        for status in (0, 1, 2):
+            with self.subTest(status=status), patch.object(runner.subprocess, 'run') as probe, \
+                    patch.object(runner, 'call', return_value={'maintenance_idle': True}) as call:
+                probe.return_value.returncode = status
+                self.assertEqual(runner.report_idle(), status == 1)
+                call.assert_called_once_with('/api/runner/ping', {'busy': [], 'maintenance_idle': status == 1})
+
+    def test_legacy_ping_ack_is_not_confirmation(self):
+        with patch.object(runner, 'bench_busy', return_value=False), patch.object(runner, 'call', return_value={'ok': True}):
+            self.assertFalse(runner.report_idle())

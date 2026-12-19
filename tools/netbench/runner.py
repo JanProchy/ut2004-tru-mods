@@ -52,8 +52,18 @@ def call(path: str, body: dict) -> dict:
 
 
 def bench_busy() -> bool:
-    """A matrix.sh or run.sh is running (jobs run one after the other, so not one of ours)."""
-    return subprocess.run(["pgrep", "-f", r"(^|[ /])(matrix|run)\.sh( |$)"], stdout=subprocess.DEVNULL).returncode == 0
+    """Only pgrep's no-match status establishes an empty bench."""
+    result = subprocess.run(['pgrep', '-f', r'(^|[ /])(matrix|run)\.sh( |$)'], stdout=subprocess.DEVNULL)
+    return result.returncode != 1
+
+
+def report_idle() -> bool:
+    try:
+        idle = not bench_busy()
+    except OSError:
+        idle = False
+    reply = call('/api/runner/ping', {'busy': [], 'maintenance_idle': idle})
+    return idle and reply.get('maintenance_idle') is True
 
 
 def manual_sessions() -> list[dict]:
@@ -401,4 +411,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ['--report-idle']:
+        raise SystemExit(0 if report_idle() else 1)
+    if sys.argv[1:]:
+        raise SystemExit('usage: runner.py [--report-idle]')
     main()
