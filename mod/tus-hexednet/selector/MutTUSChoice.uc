@@ -1,0 +1,81 @@
+// Adds HexedNET to TUS TAM as a fifth mode in its menu (F7 > NetCodeSettings).
+// The server tracks every pawn for both netcodes. Only the weapons a player
+// spawns with decide which netcode handles that player's shots.
+class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
+
+function bool MutatorIsAllowed()
+{
+    if (!Super.MutatorIsAllowed())
+        return false;
+    // TUS weapons need EnableNewNet=True, and ChoicePawn extends TAM's pawn.
+    if (string(Level.Game.Class) != "TAMv45_Alpha.ReTAM"
+        || !(Level.Game.GetPropertyText("EnableNewNet") ~= "True"))
+    {
+        Log("Needs TAMv45_Alpha.ReTAM with EnableNewNet=True. Not started.", 'TUSChoice');
+        return false;
+    }
+    return true;
+}
+
+event PostBeginPlay()
+{
+    Super.PostBeginPlay();
+    if (bDeleteMe || bPendingDelete)
+        return;
+    AddToPackageMap("TUSHexedNET");
+    Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
+    Log("TUSHexedNET is selectable in the netcode menu, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+}
+
+function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
+{
+    local NetChoice Choice;
+
+    if (AMPlayer(Other) != None)
+    {
+        Choice = Spawn(class'NetChoice', Other);
+        if (Choice != None)
+            Choice.PlayerOwner = PlayerController(Other);
+    }
+    return Super.CheckReplacement(Other, bSuperRelevant);
+}
+
+function NotifyLogout(Controller Exiting)
+{
+    local NetChoice Choice;
+
+    Choice = FindChoice(Exiting);
+    if (Choice != None)
+        Choice.Destroy();
+    Super.NotifyLogout(Exiting);
+}
+
+function NetChoice FindChoice(Controller C)
+{
+    local NetChoice Choice;
+
+    foreach DynamicActors(class'NetChoice', Choice)
+        if (Choice.Owner == C)
+            return Choice;
+    return None;
+}
+
+// HexedNET would replace the weapons of every player. Leave that to ChoicePawn.
+function string GetInventoryClassOverride(string InventoryClassName)
+{
+    return Super(Mutator).GetInventoryClassOverride(InventoryClassName);
+}
+
+function string HexWeapon(string InventoryClassName)
+{
+    return Super.GetInventoryClassOverride(InventoryClassName);
+}
+
+defaultproperties
+{
+    FriendlyName="TUSHexedNET"
+    Description="Adds HexedNET to the netcode modes of the TUS TAM menu."
+    // Values of the MiA server, the HexedNET setup measured in NetBench.
+    MaxCollisionCheckRate=200
+    PingSpikeTolerance=45
+}

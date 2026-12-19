@@ -1,0 +1,43 @@
+Look up the client info again before the first predicted shot.
+
+A fire mode caches HxNTClient in PreBeginPlay. On a slow or lossy link the weapon
+can reach the client before HxNTClient does, so the cache stays empty. The weapon
+then finds the client info and takes the lag compensated path, but the fire mode
+sends the first shot with timestamp 0 and logs "Accessed None 'Client'". The
+server rewinds that shot by the wrong amount.
+
+NetBench, TUS TAM, 30 ms +- 15 ms and 1 % loss on both players: shot 1 of 160 was
+the only unregistered hit in both runs, and the only shot with this warning.
+
+diff --git i/Classes/Include/HxNTBaseInstantFire.uci w/Classes/Include/HxNTBaseInstantFire.uci
+index 16ef3b5..81a0069 100644
+--- i/Classes/Include/HxNTBaseInstantFire.uci
++++ w/Classes/Include/HxNTBaseInstantFire.uci
+@@ -30,6 +30,7 @@ function bool PrepareBAS(out HxNTWeapon.HxBAS BAS, out int StopTime, optional ou
+     local Vector HitNormal;
+     local bool bUseCSC;
+ 
++    class'HxNTWeapon'.static.ValidateClient(Level, Instigator, Client, HexedNET);
+     GetStartAndAim(BASStart, BASAim);
+     BAS.X = BASStart.X;
+     BAS.Y = BASStart.Y;
+diff --git i/Classes/Include/HxNTBaseProjectileFire.uci w/Classes/Include/HxNTBaseProjectileFire.uci
+index 717f829..e823da7 100644
+--- i/Classes/Include/HxNTBaseProjectileFire.uci
++++ w/Classes/Include/HxNTBaseProjectileFire.uci
+@@ -27,6 +27,7 @@ function float PrepareTimestamp()
+ {
+     local float Timestamp;
+ 
++    class'HxNTWeapon'.static.ValidateClient(Level, Instigator, Client, HexedNET);
+     Timestamp = Client.GetReferenceTimestamp();
+     WeaponInfo = Client.SynchronizeRandomness(WeaponClass, Timestamp);
+     return Timestamp;
+@@ -42,6 +43,7 @@ function ApplyTimestamp(float Timestamp)
+ 
+ function PrepareBAS(out HxNTWeapon.HxBAS BAS, optional out int StopTime, optional bool bSkipSync)
+ {
++    class'HxNTWeapon'.static.ValidateClient(Level, Instigator, Client, HexedNET);
+     BASStart = Instigator.Location + Instigator.EyePosition();
+     BASAim = AdjustAim(BASStart, AimError);
+     BAS.X = BASStart.X;
