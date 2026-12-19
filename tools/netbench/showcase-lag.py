@@ -45,7 +45,8 @@ def tuple_of(r: dict, raw: dict) -> list:
 
 def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw = json.loads(RAW_RE.search(html).group(1))
-    suite, lineup = S.load_suite(suite_name), S.load_lineup()
+    suite = S.load_suite(suite_name)
+    lineup = S.suite_lineup(suite, S.load_lineup())   # a suite with its own netcode list has its own page
     # Keep the ranked scenario set independent of lineup visibility and optional studies.
     manifest = {}
     for r in suite["rows"]:
@@ -103,7 +104,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     raw["totalShots"] = sum(t[7] or 0 for t in runs)
     raw["totalRuns"] = len(runs)
     raw["src"] = src
-    raw["suite"] = {"name": suite["name"], "secs": suite["secs"], "lag": len(lag),
+    raw["suite"] = {"name": suite["name"], "map": suite.get("map", S.DEFAULT_MAP), "secs": suite["secs"], "lag": len(lag),
                     **{part: sum(1 for row in suite["rows"] if row["part"] == part) for part in ("weapons", "trust", "inbound")}}
     raw["lineup"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "version", "color", "tag", "desc")},
                       **{f: n[f] for f in ("was", "was_version", "pros", "cons") if n.get(f)}}

@@ -125,9 +125,9 @@ def load_lineup() -> list[dict]:
     return items
 
 
-def publication_lineup(html: Path) -> list[dict]:
-    """Follow the lag stage's package snapshot even if a run finishes mid-build."""
-    lineup = load_lineup()
+def publication_lineup(html: Path, suite: dict | None = None) -> list[dict]:
+    """Follow the lag stage's package snapshot even if a run finishes mid-build. With a suite: the netcodes of its page."""
+    lineup = suite_lineup(suite, load_lineup()) if suite else load_lineup()
     raw = re.search(r"^const RAW = (\{.*\});$", html.read_text(), re.M)
     if not raw:
         raise ValueError("Missing RAW data in the benchmark page")
@@ -345,13 +345,13 @@ def paired_lie(res):
     return 0 < total <= res["shots"]
 
 
-def selected_runs(dirs, ids, since, lineup, old=None):
-    """Newest eligible std1 result per netcode and row, respecting the version cutoff."""
+def selected_runs(dirs, ids, since, lineup, old=None, suite=None):
+    """Newest eligible result of the suite (default std1) per netcode and row, respecting the version cutoff."""
     aliases = {n.get("display_key", n["key"]): n["key"] for n in lineup}
     cutoffs = {n["key"]: "" if n.get("display_key") or n.get("display_before") else n.get("since", "") for n in lineup}
     before = {n["key"]: n["display_before"] for n in lineup if n.get("display_before")}
     latest = {}
-    for key, rid, d, info, res in direct_runs(load_suite(), dirs, ids, since):
+    for key, rid, d, info, res in direct_runs(suite or load_suite(), dirs, ids, since):
         key = aliases.get(key)
         if key not in cutoffs or d.name < cutoffs[key] or (key in before and d.name >= before[key]):
             continue

@@ -2,7 +2,10 @@
 
 The Network inputs come from network-study.json. Every other score component comes from the page as published, so
 the Network-only resampling of the rankings is recomputed for each publication. Publication stops when a netcode has
-no paired study, changed version since it, or the Network scoring rules changed."""
+no paired study, changed version since it, or the Network scoring rules changed.
+
+--pending (with --html; the page of a suite on a map that has no matched study yet, std2 until cal8): no Network inputs
+at all, so no netcode is ranked. The suite's own single-connection rows never stand in for a study."""
 
 import argparse
 import hashlib
@@ -275,6 +278,20 @@ def apply(html, study):
     return html
 
 
+def pending(html):
+    """The page without Network inputs: INGRESS and HIGHPING keep no netcode rows and say why."""
+    _, _, extra = export["load"](html)
+    for block in ("INGRESS", "HIGHPING"):
+        data = extra[block]
+        data.pop("cal7", None)
+        data.update(netcodes={}, total_runs=0, total_shots=0, pending=True)
+        encoded = json.dumps(data, separators=(",", ":"), allow_nan=False)
+        html, count = re.subn(rf"^const {block} = \{{.*\}};$", lambda _: f"const {block} = {encoded};", html, flags=re.M)
+        if count != 1:
+            raise ValueError(f"expected exactly one {block} block")
+    return html
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
@@ -284,6 +301,7 @@ if __name__ == "__main__":
     action.add_argument("--html", type=Path, help="overlay network-study.json onto a staged page")
     action.add_argument("--rescore", action="store_true",
                         help="rewrite network-study.json's points and bootstraps under the current scoring.json")
+    parser.add_argument("--pending", action="store_true", help="with --html: publish no Network inputs (no study on this map yet)")
     args = parser.parse_args()
     if args.prepare:
         print(json.dumps(prepare(args.prepare), indent=2, allow_nan=False))
@@ -295,7 +313,7 @@ if __name__ == "__main__":
     else:
         study = json.loads(STUDY.read_text())
         try:
-            updated = apply(args.html.read_text(), study)
+            updated = pending(args.html.read_text()) if args.pending else apply(args.html.read_text(), study)
         except (ValueError, KeyError) as exc:
             sys.exit(f"NetBench publication blocked. Live data retained. Review the Network study: {exc}")
         args.html.write_text(updated)

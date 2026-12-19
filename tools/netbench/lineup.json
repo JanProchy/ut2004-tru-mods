@@ -311,7 +311,7 @@
       ]
     }
   ],
-  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage.",
+  "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by study suites (suite-*.txt with '# netcodes:'), never ranked or published as a netcode of its own. base = the lineup key whose page row shows the variant's coverage. Without base: a netcode measured only in the suites that name it (TUSHexedNET: std2), shown on those suites' pages.",
   "variants": [
     {
       "key": "TRUUTComp_v19",
@@ -340,6 +340,29 @@
       "author": "Viper` (viperozza)",
       "version": "v20, MaxHitscanRewind 0.200 (reviewed 2.1.1 servers)",
       "source": "https://github.com/viperozza/utcomp20-server"
+    },
+    {
+      "key": "TAMv45_Alpha__tushex",
+      "package": "TAMv45_Alpha.ReTAM__tushex",
+      "mode": "game",
+      "slug": "tushex",
+      "name": "TUSHexedNET",
+      "short": "TUSHexedNET",
+      "principle": "Client-assisted rewind",
+      "color": "#f472b6",
+      "author": "hexengraf / MariosK145 (HexedNET), packaged for TUS TAM by morte^",
+      "version": "HexedNET hit-registration-timing 97f5a43 on TAMv45 (19 Nov 2026)",
+      "tag": "HexedNET as a fifth choice in TUS TAM's netcode menu",
+      "desc": "HexedNET (branch hit-registration-timing, commit 97f5a43) built as its own package next to TUS's TAMv45 and offered as a fifth entry in TAM's netcode menu. A player who picks it gets HexedNET's weapons; the others keep TAM's own netcode on the same server. HexedNET's defaults except PingSpikeTolerance 45 and MaxCollisionCheckRate 200, plus one fix for its first shot after a weapon is handed out. Measured in TUS's round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026) at the bench's 90 Hz.",
+      "pros": [
+        "HexedNET's hit registration inside TUS TAM, chosen per player in TAM's own netcode menu",
+        "The HexedNET package stays unmodified apart from one first-shot fix and is replaced on its own when HexedNET updates"
+      ],
+      "cons": [
+        "Same 45 ms ping-spike tolerance and client-side hit check as the MiA build",
+        "HexedNET weapons use the stock effects and damage types, so some TUS-specific effects differ"
+      ],
+      "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing"
     }
   ]
 }

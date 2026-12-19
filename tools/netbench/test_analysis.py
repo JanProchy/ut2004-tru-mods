@@ -264,16 +264,53 @@ class TusRoundTest(unittest.TestCase):
 class LinkTest(unittest.TestCase):
     def check(self, ms):
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "link.txt").write_text("".join(f"{i / 4} {m}\n" for i, m in enumerate(ms)) + "12")
+            (Path(tmp) / "link.txt").write_text("".join(f"{i / 4} {m}\n" for i, m in enumerate(ms)) + "12\n250.5 -")
             analyze.link_check(tmp)
 
-    def test_a_disturbed_line_throws_the_run_away(self):
-        self.check([20.0] * 900 + [1020.0] * 2)   # two lost packets
-        for ms in ([20.0] * 900 + [800.0] * 10, [20.0] * 900 + [-1] * 2, [20.0] * 50):
+    def test_a_stalled_line_throws_the_run_away(self):
+        self.check([20.0] * 900 + [1020.0] * 2)   # half a second
+        self.check(([20.0] * 150 + [1020.0]) * 6)   # six single lost packets are no stall
+        for ms in ([20.0] * 900 + [800.0] * 10, [20.0] * 900 + [-1], [20.0] * 900 + [3030.0] + [20.0] * 9, [20.0] * 50,
+                   ([20.0] * 300 + [1020.0] * 2) * 2):
             with self.assertRaisesRegex(analyze.InvalidObservation, "the line to the bench host"):
                 self.check(ms)
         with tempfile.TemporaryDirectory() as tmp:
             analyze.link_check(tmp)   # a run from before the line was measured
+
+    def test_probes_that_waited_for_each_other_and_unordered_lines(self):
+        # the first linkwatch.py started a probe only when the one before had answered
+        blocking = [(i / 4, 20.0) for i in range(400)] + [(100.0, 1020.0), (101.02, 1030.0)] + [(102.05 + i / 4, 20.0) for i in range(400)]
+        self.assertAlmostEqual(analyze.link_stalls(blocking), 1.27)
+        self.assertEqual(analyze.link_stalls(blocking[::-1]), analyze.link_stalls(blocking))
+        self.assertEqual(analyze.link_stalls([(i / 4, 20.0) for i in range(400)] + [(100.0, 1020.0)] + [(101.02 + i / 4, 20.0) for i in range(400)]), 0)
+
+    def test_four_slow_probes_in_a_row_are_a_second_whatever_their_jitter(self):
+        quiet = [(i / 4, 20.0) for i in range(400)]
+        late = [(100.01, 1020.0), (100.25, 1020.0), (100.5, 1020.0), (100.75, 1020.0)]
+        self.assertEqual(analyze.link_stalls(quiet + late + [(101 + i / 4, 20.0) for i in range(400)]), 1.0)
+        self.assertEqual(analyze.link_stalls(quiet + late[:3] + [(100.75 + i / 4, 20.0) for i in range(400)]), 0.75)
+
+    def test_the_probe_waits_for_running_probes_when_stopped(self):
+        import socket, subprocess, sys, time
+        # a port that never answers: on SIGTERM the open probes still report their two seconds
+        with socket.socket() as s, tempfile.TemporaryDirectory() as tmp:
+            s.bind(("127.0.0.1", 0)); s.listen(0)
+            hold = []
+            for _ in range(8):   # fill the backlog
+                try:
+                    hold.append(socket.create_connection(s.getsockname(), 0.2))
+                except OSError:
+                    break
+            p = subprocess.Popen([sys.executable, "-I", str(Path(analyze.__file__).with_name("linkwatch.py")),
+                                  "127.0.0.1", str(s.getsockname()[1]), tmp + "/link.txt"])
+            time.sleep(0.6)
+            p.terminate()
+            self.assertEqual(p.wait(10), 0)
+            lines = Path(tmp, "link.txt").read_text().splitlines()
+            for c in hold:
+                c.close()
+        self.assertGreaterEqual(len(lines), 2)
+        self.assertTrue(all(len(x.split()) == 2 for x in lines))
 
 
 class ServerPushTest(unittest.TestCase):
