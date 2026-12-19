@@ -145,6 +145,13 @@ class LiveOverlay(unittest.TestCase):
             self.html.replace('"netcodes": {"stock": {}, "x": {}}', '"netcodes": {"stock": {}, "x": {}, "y": {}}'), self.study))
         self.assertNotIn("y", extra["HIGHPING"]["netcodes"])
 
+    def test_pending_publishes_no_network_inputs(self):
+        _, _, extra = pub.export["load"](pub.pending(pub.apply(self.html, self.study)))
+        for block in ("INGRESS", "HIGHPING"):
+            self.assertEqual(extra[block]["netcodes"], {})
+            self.assertNotIn("cal7", extra[block])
+            self.assertTrue(extra[block]["pending"])
+
     def test_previous_composite_takes_the_old_package_study(self):
         html = self.html.replace('dict_marker', '')
         raw = dict(runs=[], netems=[], targets=[], ranked_lag=[], src={"x": {"previous": "v1"}},

@@ -6,7 +6,7 @@
 # name: std2
 # map: DM-NetBench
 # secs: 240
-# netcodes: UTCompv51__hr5 TRUUTComp_v19 WSUTComp_V34 UTCompv20__nn UTCompv18c HexedNETv10 TAMv45_Alpha__legacy TAMv45_Alpha__softmax TAMv45_Alpha__clampultra TAMv45_Alpha__clamp MiAHexedNET NetcodePlus_WS34 stock
+# netcodes: UTCompv51__hr5 TRUUTComp_v19 WSUTComp_V34 UTCompv20__nn UTCompv18c HexedNETv10 TAMv45_Alpha__legacy TAMv45_Alpha__softmax TAMv45_Alpha__clampultra TAMv45_Alpha__clamp MiAHexedNET NetcodePlus_WS34 stock TAMv45_Alpha__tushex
 # short: std2
 # title: Standard suite on DM-NetBench
 # why: Re-test on an open arena where no target gets stuck on geometry, with movement measured while both players move.

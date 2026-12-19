@@ -44,12 +44,15 @@ if [[ -n "$VARIANT" ]]; then
   [[ -f "$VINI" ]] || { echo "No config for variant: $VINI" >&2; exit 1; }
 fi
 # netcodes/<Package>.with: mutators the netcode runs next to (Package.Class, one per line), e.g. the UTComp it is built on;
-# their packages are installed and loaded before it
+# their packages are installed and loaded before it. A bare "Package" line is a package they need, without a mutator.
+# A variant can have its own list: netcodes/<Package>__<variant>.with
 WITH=(); WPKGS=()
-WF="$(cd "$(dirname "$0")" && pwd)/netcodes/$PKG.with"
+WF="$NDIR/$PKG.with"
+if [[ -n "$VARIANT" && -f "$NDIR/${PKG}__$VARIANT.with" ]]; then WF="$NDIR/${PKG}__$VARIANT.with"; fi
 if [[ -f "$WF" ]]; then
   while read -r m; do
-    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}"); fi
+    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
+    elif [[ "$m" =~ ^[A-Za-z0-9_]+$ ]]; then WPKGS+=("$m"); fi
   done < "$WF"
 fi
 

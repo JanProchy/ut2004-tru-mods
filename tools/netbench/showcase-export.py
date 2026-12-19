@@ -423,10 +423,10 @@ def git(*args: str):
         return None
 
 
-def provenance() -> dict:
+def provenance(suite: str = "std1") -> dict:
     """Git revision of this checkout and the last commit of every file that produces the published data."""
     files = {"page": "../../docs/netbench-showcase.html", "scoring": "scoring.json", "exporter": "showcase-export.py",
-             "lineup": "lineup.json", "suite": "suite-std1.txt", "lag_test": "showcase-lag.py", "weapons": "showcase-weapons.py",
+             "lineup": "lineup.json", "suite": f"suite-{suite}.txt", "lag_test": "showcase-lag.py", "weapons": "showcase-weapons.py",
              "weapon_metrics": "wmetrics.py", "client_trust": "showcase-lie.py", "inbound": "showcase-ingress.py",
              "lag_metrics": "lag_metrics.py", "tick_study": "tick_study.py", "suite_120": "suite-std1-120.txt",
              "high_ping": "showcase-highping.py", "run": "run.sh", "server": "server-bench.sh"}
@@ -465,7 +465,7 @@ def bench_conditions(raw: dict, lineup: dict) -> dict:
         rewind[nk] = float(v) if v else None
     return {
         "game": "UT2004 OldUnreal 3374 Preview 23 (server and clients)",
-        "map": grab("run.sh", r'MAP="\$\{8:-([^}]+)\}"'),
+        "map": (raw.get("suite") or {}).get("map") or grab("run.sh", r'MAP="\$\{8:-([^}]+)\}"'),
         "mode": grab("server-bench.sh", r"game=([\w.]+)"),
         "players": "1 shooter client vs 1 target (scripted bot or a second live client); smoothness runs: an observing client and a moving client; no other players, no bots",
         "client_fps_cap_doc": "Requested setting only. See lag_test.runs[].client_fps for measured rates.",
@@ -567,6 +567,9 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     per, ranks = rankings(rows, extra, spec)
     lie = (extra.get("LIE") or {}).get("netcodes") or {}
     src, suite = raw.get("src", {}), raw.get("suite") or {}
+    # a suite other than the default has its own page, manifest and export: /netcode/<suite>/
+    suite_name = suite.get("name") or "std1"
+    page_url = PAGE_URL if suite_name == "std1" else f"{PAGE_URL}{suite_name}/"
     W = Weapons(w, lineup, spec) if w.get("scen") else None
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -605,9 +608,12 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "The score sensitivity range also includes finite-count uncertainty."
         if cal7 else "Each scored Network profile uses one connection per netcode. Shot ranges omit variation between connections."
     )
+    if (extra.get("INGRESS") or {}).get("pending"):
+        network_note = ("Network has no inputs on this page: the matched-connection study on this suite's map is not "
+                        "measured yet, so no netcode is ranked.")
     md = [f"# UT2004 Netcode Benchmark: results",
           "",
-          f"Source: {PAGE_URL} · this file: {PAGE_URL}netbench.md · structured data: {PAGE_URL}netbench.json · exported {now}",
+          f"Source: {page_url} · this file: {page_url}netbench.md · structured data: {page_url}netbench.json · exported {now}",
           "",
           "Values are pooled over runs. Brackets indicate approximate 95 % ranges for individual rates and sensitivity ranges for scores and trust "
           "(in the value's unit); `n` = sample size (mostly shots; lag test snaps: minutes). Compare the two intervals directly. "
@@ -751,7 +757,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
     ed_by = {r["netcode"]: r for r in ranks[ed_key]}
     data = {
         "schema_version": SCHEMA_VERSION,
-        "about": "UT2004 Netcode Benchmark results, the data of " + PAGE_URL + " (netbench.md: the same as text). "
+        "about": "UT2004 Netcode Benchmark results, the data of " + page_url + " (netbench.md: the same as text). "
                  + network_note + " Metric ranges are approximate. Composite and trust ranges are sensitivity estimates. Marks: win = clearly best, tie = tied for best, behind / worst = measurably behind the best, "
                  "lean-best / lean-worst = best / worst value within noise. The score is editorial (scoring.weights_editorial): "
                  "rankings.<preset> lists it per weight preset with tiers ('=2' = tied with the tier leader at place 2, sensitivity ranges overlap); "
@@ -801,7 +807,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "studies": [st for st in ({**{f: m.get(f) for f in ("name", "title", "why", "secs")},
                                    "netcodes": {k: c for k, c in (m.get("netcodes") or {}).items() if k in lineup}}
                                   for m in (raw.get("studies") or raw.get("open") or [])) if st["netcodes"]],
-        "provenance": provenance(),
+        "provenance": provenance(suite_name),
         "netcodes": [{"key": k, **{f: v for f, v in x.items() if f != "key"}} for k, x in lineup.items()],
         "lag_test": {
             "suite": suite, "ranked_lag": raw.get("ranked_lag"), "sources": src, "weights": spec["presets"][ed_key]["weights"],

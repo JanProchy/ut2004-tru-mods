@@ -188,7 +188,8 @@ def build(paths, since="", bench="", latest=False, alias=None):
 
 def suite_runs(name, results, html):
     """Run dirs of the suite's weapon part for the netcodes that have all of it, and a line per netcode."""
-    suite, lineup = S.load_suite(name), S.publication_lineup(html)
+    suite = S.load_suite(name)
+    lineup = S.publication_lineup(html, suite)
     idx = S.index(suite, results)
     cov = S.coverage(suite, lineup, idx)
     dirs, log, shown, alias, previous = [], [], 0, {}, {}
