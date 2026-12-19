@@ -90,19 +90,20 @@ def feed_control(last):
 def ffmpeg_state():
     """Only fresh progress proves output. The gate confirms shutdown."""
     try:
-        if time.time() - os.path.getmtime(PROGRESS) > 15:
-            return None, 0.0
+        source_ts = os.path.getmtime(PROGRESS)
+        if time.time() - source_ts > 15:
+            return None, 0.0, None
         with open(PROGRESS, "rb") as f:
             f.seek(max(0, os.path.getsize(PROGRESS) - 2000))
             fps = re.findall(rb"^fps=([\d.]+)", f.read(), re.M)
-        return True, float(fps[-1]) if fps else 0.0
+        return True, float(fps[-1]) if fps else 0.0, source_ts
     except (OSError, ValueError):
-        return None, 0.0
+        return None, 0.0, None
 
 
 def report(c, ctl):
-    live, fps = ffmpeg_state()
-    body = json.dumps({"live": live, "fps": round(fps, 1), "connected": c.connected, "view": c.view,
+    live, fps, source_ts = ffmpeg_state()
+    body = json.dumps({"live": live, "source_ts": source_ts, "fps": round(fps, 1), "connected": c.connected, "view": c.view,
                        "camera": ctl["camera"], "instance": c.inst}).encode()
     try:
         urllib.request.urlopen(urllib.request.Request(f"{FEED}/utdv-status", data=body, method="POST",
