@@ -1347,6 +1347,7 @@
         </div>
         <details id="scen-breakdown">
           <summary>Break down by network, shooter and target</summary>
+          <p class="card-sub">Movement labels describe the script. A moving target can pause during a run.</p>
           <div id="scen-conditions"></div>
         </details>
       </div>
@@ -3112,9 +3113,14 @@ function scenarioPair(a, m, aim) {
   return [a.k * scale, a.n * scale];
 }
 
+function scenarioActors(r) {
+  // In the LG suite, move is the shooter's seed. Both target scripts include movement.
+  return [r.move ? 'moving shooter' : 'still shooter',
+    r.target === 'bot' ? 'moving bot target' : 'moving client target'];
+}
+
 function scenarioLabel(r) {
-  return [shortNetem(r.netem), r.move ? 'moving shooter' : 'still shooter',
-    r.target === 'bot' ? 'bot' : 'client', r.aim + ' aim', r.tick + ' Hz'].join(' · ');
+  return [shortNetem(r.netem), ...scenarioActors(r), r.aim + ' aim', r.tick + ' Hz'].join(' · ');
 }
 
 const scenNumber = n => n.toLocaleString('en-US');
@@ -3195,7 +3201,7 @@ function renderScenarios() {
       dpWrap.querySelectorAll(`.dp-dot[data-sk="${d.sk}"]`).forEach(o => { o.setAttribute('r', '6.5'); o.setAttribute('fill', o.getAttribute('stroke')); });
       showTip(ev, `
         <div class="tt-title"><span class="nc-dot" style="background:${nc.color};color:${nc.color}"></span>${nc.name}</div>
-        <div style="font-size:13.5px;color:#b4b2c0;margin-bottom:5px;">${shortNetem(d.meta.netem)} · ${d.meta.move ? 'moving shooter' : 'still shooter'} · ${d.meta.target === 'bot' ? 'bot' : 'client'} · ${d.meta.tick} Hz</div>
+        <div style="font-size:13.5px;color:#b4b2c0;margin-bottom:5px;">${esc(scenarioLabel(d.meta))}</div>
         <div class="tt-row"><span>Measured:</span><b>${fmt(d.v)}% (${fmt(d.ci[0])}–${fmt(d.ci[1])})</b></div>
         <div class="tt-row"><span>Behind best:</span><b>+${d.diff.toFixed(1)} pp (best ${fmt(d.bestV)}%)</b></div>
         <div class="tt-row"><span>${unit}:</span><b>${scenRatio(d.pair)}</b></div>
@@ -3227,7 +3233,9 @@ function renderScenarios() {
     const r = obj.meta, list = allNks.map(nk => ({ nk, ...NETCODE_META[nk], ...obj.map.get(nk) })).sort((a, b) => a.v - b.v);
     const maxV = Math.max(...list.map(x => x.v), 5);
     return `<div class="scen-card">
-      <div class="scen-chips"><span class="chip hi">${esc(shortNetem(r.netem))}</span><span class="chip">${r.move ? 'moving' : 'still'}</span><span class="chip">${r.target === 'bot' ? 'bot' : 'client'}</span><span class="chip">${r.tick} Hz</span>${m === 'dmg' || m === 'unreg' ? `<span class="chip">${esc(r.aim)} aim</span>` : ''}</div>
+      <div class="scen-chips"><span class="chip hi">${esc(shortNetem(r.netem))}</span><span class="chip">${r.tick} Hz</span>${m === 'dmg' || m === 'unreg' ? `<span class="chip">${esc(r.aim)} aim</span>` : ''}
+        ${scenarioActors(r).map(label => `<span class="chip">${label}</span>`).join('')}
+      </div>
       ${list.map(it => `
         <div class="scen-row${it.nk === focus.nk ? ' selected' : ''}">
           ${esc(it.short)}
