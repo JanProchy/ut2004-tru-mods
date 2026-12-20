@@ -5250,9 +5250,10 @@ const PAGE_DOCS = {
   const details = document.getElementById('live-details');
   if (!toggle || location.protocol === 'file:') return;
   let live = null;
+  // 24-hour clock in the visitor's time zone, whatever the browser's locale prefers
   const when = t => {
     const d = new Date(t), today = d.toDateString() === new Date().toDateString();
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (today ? '' : ' ' + d.toLocaleDateString([], { weekday: 'short' }));
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + (today ? '' : ' ' + d.toLocaleDateString([], { weekday: 'short' }));
   };
   const span = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
   const eta = () => live && live.eta ? Date.parse(live.eta) : NaN;
@@ -5274,7 +5275,7 @@ const PAGE_DOCS = {
     meter.style.setProperty('--step', total ? `${100 / total}%` : '100%');
     document.getElementById('live-machines').textContent = live.benches ? `${live.benches} machine${live.benches > 1 ? 's' : ''}` : '';
     const t = eta(), left = t - Date.now();
-    document.getElementById('live-time').textContent = left > 0 ? `ETA ${when(t)} local` : '';
+    document.getElementById('live-time').textContent = left > 0 ? `ETA ${when(t)}` : '';
     document.getElementById('live-left').textContent = isNaN(t) ? 'Estimating time' : left <= 0 ? 'Finishing up' : `~${span(left)} left`;
   };
   let dismissed;
