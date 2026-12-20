@@ -24,6 +24,8 @@ fi
 # t37 = t36 + a direct switch to the bench weapon when GetWeapon leaves none pending (NetcodePlus kept the Assault Rifle
 # in the shield gun tests, no shot). Only the shield gun rows use it: every other test keeps the build it was measured on.
 if [[ "$MAP" == DM-NetBench && "$WEAPON" == shield ]]; then PBDEF=TRUNetBench_t37
+# std1's shield rows were measured on t21, which has the same gap: NetcodePlus alone runs them on t37 (Morte, 20 Dec 2026).
+elif [[ "$WEAPON" == shield && "$PU" == NetcodePlus_* ]]; then PBDEF=TRUNetBench_t37
 elif [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
 elif [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
 elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then PBDEF=TRUNetBench_t26
