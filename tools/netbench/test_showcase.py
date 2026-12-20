@@ -330,6 +330,21 @@ class RunSelection(unittest.TestCase):
             js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
             html = lag["RAW_RE"].sub(lambda m: js, html, count=1)
 
+    def test_page_coverage_adds_up_to_the_suite(self):
+        # the page shows the high-ping rows under Network and the rest of lag under Hitreg: both come from the suite's own
+        # counts, so the four parts add up to what suite.py status and ut-admin show
+        lag = script("showcase-lag")
+        for name in ("std1", "std2"):
+            s = suite.load_suite(name)
+            rows = [r["id"] for r in s["rows"] if r["part"] == "lag"]
+            self.assertEqual(lag["highping_cov"](s, {"lag": {"missing": []}}), {"done": 8, "total": 8})
+            self.assertEqual(lag["highping_cov"](s, {"lag": {"missing": ["lag-body-100-s1", rows[0]]}}), {"done": 7, "total": 8})
+        html = (HERE.parents[1] / "docs/netbench-showcase.html").read_text()
+        raw, _ = lag["build"](html, suite.DEFAULT, self.root)
+        for n in raw["netcodes"]:
+            self.assertLessEqual(n["cov"]["highping"]["done"], n["cov"]["lag"]["done"])
+            self.assertEqual(n["cov"]["highping"]["total"], 8)
+
     def test_lg_secondary_arc(self):
         (self.root / "client.log").write_text("NBSHOT t=1 n=1 mode=0 miss=1 p=0 gap=10\n")
         for damage, expected in [(35, 0), (70, 1)]:
