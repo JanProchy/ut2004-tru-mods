@@ -27,6 +27,11 @@ class BuildChoiceTest(unittest.TestCase):
         for aim, env in (("body", {}), ("move", {"TARGET": "none"}), ("lie-body", {}), ("knock", {"WEAPON": "rocket"}), ("duel", move), ("duel-wall", move)):
             self.assertEqual(self.build(aim, "DM-NetBench", **env), "TRUNetBench_t36", aim)
 
+    def test_shield_rows_on_the_new_map_use_the_build_that_can_select_the_shield(self):
+        self.assertEqual(self.build("body", "DM-NetBench", WEAPON="shield"), "TRUNetBench_t37")
+        self.assertEqual(self.build("self", "DM-NetBench", WEAPON="shield"), "TRUNetBench_t37")
+        self.assertEqual(self.build("body", "DM-Rankin", WEAPON="shield"), "TRUNetBench_t21")
+
     def test_older_suites_keep_their_builds(self):
         for aim, env, pb in (("body", {}, "t19"), ("move", {}, "t20"), ("knock", {"WEAPON": "rocket"}, "t21"), ("lie-high", {}, "t23"), ("lie-body", {}, "t24")):
             self.assertEqual(self.build(aim, "DM-Rankin", **env), "TRUNetBench_" + pb, aim)
