@@ -60,7 +60,7 @@ python3 -I tools/netbench/showcase-weapons.py --since 20261130-2201 --latest ~/n
 
 ## Standard suite (published results)
 
-The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 core LG runs + 62 weapon runs + 14 trust runs + 13 network runs, 240 s each, matched game seeds and independent network draws) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
+The page compares netcodes on a fixed suite (`suite-std1.txt`: 76 core LG runs + 62 weapon runs + 14 trust runs + 13 network runs + 32 matched Network runs (`net-*`, the cal7 study as suite rows), 240 s each, matched game seeds and independent network draws) over the netcodes of `lineup.json`. `suite.py status` shows each netcode's coverage. `publish.sh` (`ut-netbench-publish.timer`) swaps a netcode to the suite's numbers once its part is complete. A new netcode version: queue it again in ut-admin → **Standard suite**. Details: `docs/netbench/universal-benchmark.md`, "Standard suite".
 
 `lineup.json` prose (`tag`, `desc`, `pros`, `cons`) describes each netcode's mechanism only; the numbers come from the measured data. Check it after editing the lineup (exit 1 lists every hardcoded percentage):
 
