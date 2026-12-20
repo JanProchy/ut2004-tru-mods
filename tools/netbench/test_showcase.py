@@ -176,6 +176,36 @@ class RunSelection(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.published_index(sd,ordinary,reviews)
 
+    def test_page_without_publication_counts_what_the_admin_counts(self):
+        valid, shield, old = 'w-mini-body-jit', 'w-shield-body-jit', 'w-shock-body-jit'
+        rows = {rid: ROWS[rid] for rid in (valid, shield, old)}
+        sd = dict(SUITE, rows=list(rows.values()))
+        lineup = [n for n in suite.canonical_lineup() if n.get('was')]
+        self.assertTrue(lineup, 'the lineup should hold a renamed netcode')
+        was = lineup[0]['was']
+        good = self.write('20261201-010000', valid)
+        broken = self.write('20261201-010100', shield)
+        (broken/'result.json').write_text(json.dumps(dict(shots=0, hits=0)))
+        retired = self.write('20261201-010200', old, label='old-' + old, mode='newnet', pu=was + '.MutUTComp')
+        runs = [dict(dir=str(d), state='done', label=d.name[16:], mode=mode, package=package, secs=240,
+                     result=json.loads((d/'result.json').read_text()), **{k: rows[rid][k] for k in
+                     ('aim', 'netem', 'seed', 'tick', 'move', 'target', 'weapon')})
+                for d, rid, mode, package in [(good, valid, 'stock', ''), (broken, shield, 'stock', ''),
+                                              (retired, old, 'newnet', was)]]
+        f = self.root/'sets/test/status.json'
+        f.parent.mkdir(parents=True)
+        f.write_text(json.dumps(dict(set_id='test', runs=runs)))
+        ordinary = suite.ordinary_index(sd, self.root)
+        self.assertEqual(set(ordinary), {('stock', valid), ('stock', shield), (was, old)})
+        admin = {(r['netcode'], r['row']) for r in suite.archive_evidence(sd, self.root, self.root/'none') if not r['error']}
+        self.assertEqual(admin, {('stock', valid)})
+        # the invalid run of a lineup netcode is gone, the retired package's history stays
+        self.assertEqual(set(suite.published_index(sd, self.root, self.root/'none')), {('stock', valid), (was, old)})
+        # a stale feed row that points at another row's valid directory proves nothing
+        runs[1]['dir'] = str(good)
+        f.write_text(json.dumps(dict(set_id='test', runs=runs)))
+        self.assertNotIn(('stock', shield), suite.published_index(sd, self.root, self.root/'none'))
+
     def test_replacement_waits_for_all_parts_and_pins_direct_results(self):
         n = dict(key="new", was="old")
         sd = {"rows": [dict(id="a", part="lag"), dict(id="b", part="trust")]}
@@ -329,6 +359,21 @@ class RunSelection(unittest.TestCase):
             self.assertTrue(raw["src"][k].get("previous"))
             js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
             html = lag["RAW_RE"].sub(lambda m: js, html, count=1)
+
+    def test_page_coverage_adds_up_to_the_suite(self):
+        # the page shows the high-ping rows under Network and the rest of lag under Hitreg: both come from the suite's own
+        # counts, so the four parts add up to what suite.py status and ut-admin show
+        lag = script("showcase-lag")
+        for name in ("std1", "std2"):
+            s = suite.load_suite(name)
+            rows = [r["id"] for r in s["rows"] if r["part"] == "lag"]
+            self.assertEqual(lag["highping_cov"](s, {"lag": {"missing": []}}), {"done": 8, "total": 8})
+            self.assertEqual(lag["highping_cov"](s, {"lag": {"missing": ["lag-body-100-s1", rows[0]]}}), {"done": 7, "total": 8})
+        html = (HERE.parents[1] / "docs/netbench-showcase.html").read_text()
+        raw, _ = lag["build"](html, suite.DEFAULT, self.root)
+        for n in raw["netcodes"]:
+            self.assertLessEqual(n["cov"]["highping"]["done"], n["cov"]["lag"]["done"])
+            self.assertEqual(n["cov"]["highping"]["total"], 8)
 
     def test_lg_secondary_arc(self):
         (self.root / "client.log").write_text("NBSHOT t=1 n=1 mode=0 miss=1 p=0 gap=10\n")

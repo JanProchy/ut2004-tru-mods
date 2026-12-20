@@ -4234,10 +4234,13 @@ function ncExtraCov(n) {
   // the suite's own coverage (RAW.netcodes cov, lineup "since" respected) when the page has it; else the data blocks
   const tr = n.cov?.trust ? { ...n.cov.trust } : { done: lieDone, total: 4, last: null };
   const inb = n.cov?.inbound ? { ...n.cov.inbound } : { done: ingDone, total: 5, last: null };
-  const hp = { done: hpDone, total: 8, last: null };
-  // the suite's lag part holds the 8 high-ping rows: Hitreg = the rest, so a high-ping run never fills a Hitreg gap
-  const lag = n.cov?.lag && n.cov.lag.total > 76
-    ? { done: Math.max(0, Math.min(n.cov.lag.total - 8, n.cov.lag.done - hpDone)), total: n.cov.lag.total - 8, last: n.cov.lag.last }
+  // the suite's lag part holds the high-ping rows: Hitreg = the rest, so a high-ping run never fills a Hitreg gap.
+  // cov.highping (pages since 2026-12-20) is the suite's own count of them, so the parts add up to the suite's coverage,
+  // the number ut-admin shows; older pages guess it from the HIGHPING block
+  const hpc = n.cov?.highping;
+  const hp = hpc ? { done: hpc.done, total: hpc.total, last: null } : { done: hpDone, total: 8, last: null };
+  const lag = n.cov?.lag && (hpc || n.cov.lag.total > 76)
+    ? { done: Math.max(0, Math.min(n.cov.lag.total - hp.total, n.cov.lag.done - hp.done)), total: n.cov.lag.total - hp.total, last: n.cov.lag.last }
     : n.cov?.lag;
   // Network = Inbound & asym (5) + High ping (8), the same split as the Network tab
   const net = { done: inb.done + hp.done, total: inb.total + hp.total, last: inb.last };

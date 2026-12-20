@@ -25,6 +25,13 @@ RAW_RE = re.compile(r"^const RAW = (\{.*\});$", re.M)
 TEL = ("HIT", "FIX", "TOL", "UNREG", "REV", "GHOST", "MISS")
 
 
+
+def highping_cov(suite: dict, cov: dict) -> dict:
+    """The high-ping rows inside the suite's lag part ({done, total}): the page shows them under Network and the rest of
+    the lag part under Hitreg, and both must add up to the suite's own coverage (the number ut-admin shows)."""
+    rows = [r["id"] for r in suite["rows"] if r["part"] == "lag" and re.fullmatch(r"lag-[a-z]+-1[05]0-s\d+", r["id"])]
+    return {"done": len(set(rows) - set(cov["lag"]["missing"])), "total": len(rows)}
+
 def ensure_idx(lst: list, val: str) -> int:
     if val not in lst:
         lst.append(val)
@@ -116,8 +123,9 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
     # Netcodes tab: every lineup netcode with its version and how far the suite is, measured or not
     raw["netcodes"] = [{**{f: n.get(f, "") for f in ("key", "name", "short", "principle", "color", "author", "version", "source", "tag")},
                         **{f: n[f] for f in ("pros", "cons") if n.get(f)},
-                        "cov": {p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],
-                                    "last": cov[n["key"]][p]["last"]} for p in S.PARTS}} for n in lineup]
+                        "cov": {**{p: {"done": cov[n["key"]][p]["done"], "total": cov[n["key"]][p]["total"],
+                                       "last": cov[n["key"]][p]["last"]} for p in S.PARTS},
+                                "highping": highping_cov(suite, cov[n["key"]])}} for n in lineup]
     # Netcodes tab: studies, the suites outside the standard one (every other suite-*.txt)
     raw.pop("open", None)   # their name in pages of 2026-12-13
     raw["studies"] = S.studies(lineup, results) if suite_name == S.DEFAULT else []
