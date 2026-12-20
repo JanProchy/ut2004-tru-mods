@@ -24,8 +24,8 @@
       ]
     },
     {
-      "key": "TRUUTComp_v18",
-      "package": "TRUUTComp_v18",
+      "key": "TRUUTComp_v19",
+      "package": "TRUUTComp_v19",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -33,12 +33,12 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "v14 (TRUUTComp_v18, on WSUTComp V34)",
+      "version": "v15 (TRUUTComp_v19, on WSUTComp V34)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
       "tag": "The Real Unreal’s take on WSUTComp V34. The goal is to make headshots match what you saw.",
       "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air.",
-      "was": "TRUUTComp_v16",
-      "was_version": "v12",
+      "was": "TRUUTComp_v18",
+      "was_version": "v14",
       "pros": [
         "Head and body tolerances recover hits and headshots that server-pose netcodes drop, subject to server checks",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
@@ -313,20 +313,6 @@
   ],
   "_variants_doc": "A lineup netcode's package under other server settings (netcodes/<key>.ini), or its next version before it replaces the lineup entry, run only by suites that name it (suite-*.txt with '# netcodes:'). base = the lineup key whose page row shows the variant's coverage. Without base: a netcode measured only in the suites that name it (TUSHexedNET: std1 and std2), shown on those suites' pages.",
   "variants": [
-    {
-      "key": "TRUUTComp_v19",
-      "base": "TRUUTComp_v18",
-      "package": "TRUUTComp_v19",
-      "mode": "newnet",
-      "slug": "trunet19",
-      "name": "TRUnet",
-      "short": "TRUnet",
-      "principle": "Server rewind + tolerance",
-      "color": "#ef4444",
-      "author": "morte^",
-      "version": "v15 (TRUUTComp_v19, on WSUTComp V34)",
-      "source": "https://github.com/JanProchy/ut2004-tru-mods"
-    },
     {
       "key": "UTCompv20__fleet",
       "base": "UTCompv20__nn",
