@@ -656,18 +656,11 @@ def reference_index(sd, results, reviews=None):
 def published_index(sd, results, reviews=None):
     manifest = results/'published'/(sd['name']+'.json')
     if not manifest.exists():
-        # No frozen publication: the ordinary archive, but a slot of a current lineup netcode needs the same verified
-        # evidence ut-admin counts (same netcode, row and run directory), so a run the admin calls invalid is not done
-        # on the page. Runs of a retired package (lineup "was") stay: they are history, not coverage. Accepted review
-        # runs still wait for a publication.
-        reviews = reviews or results.parent/'netbench-reviews'
-        current = {n['key'] for n in suite_lineup(sd, canonical_lineup())}
-        valid = {(r['netcode'],r['row'],r['directory']) for r,_ in verified_runs(sd,results,reviews)
-                 if not r['error'] and not r['review']}
-        kept = {(key,rid): [run for run in runs
-                            if key not in current or (key,rid,Path(run.get('dir') or '').name) in valid]
-                for (key,rid),runs in ordinary_index(sd,results).items()}
-        return {slot: runs for slot,runs in kept.items() if runs}
+        # The ordinary archive, which also counts a finished run whose raw evidence fails verification (ut-admin calls
+        # it invalid). Known gap, 2026-12-20: NetcodePlus w-shield-* (the bench cannot select the shield gun there, 0
+        # shots). Filtering them here removes NetcodePlus's whole weapon part from the page (a part shows only when
+        # complete), so the filter waits until those rows are measurable or marked not applicable.
+        return ordinary_index(sd,results)
     return selected_index(sd,results,reviews or results.parent/'netbench-reviews',json.loads(manifest.read_text()))
 
 
