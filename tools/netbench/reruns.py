@@ -31,7 +31,8 @@ def paired(name):
     suite = S.load_suite("v20-fleet" if fleet else "std1")
     lineup = S.suite_lineup(suite, S.load_lineup())
     rows = [r for r in suite["rows"] if fleet or
-            (r["netem_in"] and r["aim"] in ("body", "head") and r["id"] != "in-body-const")]
+            (r["netem_in"] and r["aim"] in ("body", "head") and r["id"] != "in-body-const"
+             and not r["id"].startswith("net-"))]   # the suite's own Network draws are seeded already
     packages = [dict(zip((r["id"] for r in suite["rows"]), S.scenario_rows(suite, n))) for n in lineup]
     parts = []
     for instance in range(1, 5):

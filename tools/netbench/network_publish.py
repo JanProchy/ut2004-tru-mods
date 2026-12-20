@@ -419,7 +419,8 @@ if __name__ == "__main__":
                         help="rewrite network-study.json's points and bootstraps under the current scoring.json")
     parser.add_argument("--pending", action="store_true", help="with --html: publish no Network inputs (no study on this map yet)")
     parser.add_argument("--suite", help="with --html: Network from this suite's own net-* rows (four connections per "
-                                        "cell), for the netcodes that have them all")
+                                        "cell), for the netcodes that have them all; a suite with a study (std1) "
+                                        "stays on network-study.json until suite.network_source says suite")
     parser.add_argument("--results", type=Path, default=suite.RESULTS)
     args = parser.parse_args()
     if args.prepare:
@@ -433,7 +434,12 @@ if __name__ == "__main__":
         study = json.loads(STUDY.read_text())
         try:
             if args.suite:
-                updated = apply_suite(args.html.read_text(), suite_cells(args.html, args.suite, [args.results]), args.suite)
+                sd = suite.load_suite(args.suite)
+                # the choice the lag stage made for this page (publish.sh hands it on in NETBENCH_NETWORK_SOURCE)
+                if suite.network_source(sd, suite.published_index(sd, args.results)) == "study":
+                    updated = apply(args.html.read_text(), study)
+                else:
+                    updated = apply_suite(args.html.read_text(), suite_cells(args.html, args.suite, [args.results]), args.suite)
             else:
                 updated = pending(args.html.read_text()) if args.pending else apply(args.html.read_text(), study)
         except (ValueError, KeyError) as exc:

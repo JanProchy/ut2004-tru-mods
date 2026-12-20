@@ -213,7 +213,8 @@ class LiveOverlay(unittest.TestCase):
         self.assertEqual(cells["stock"]["sym", "body"][0], dict(shots=150, hits=100))
         with patch.object(pub.suite, "selected_runs", return_value=picked), \
                 patch.object(pub.suite, "publication_lineup", return_value=[]):
-            self.assertEqual(pub.suite_cells(Path("page.html"), "std1", [Path("results")]), {})   # std1 has no such rows
+            self.assertEqual(pub.suite_cells(Path("page.html"), "std1-120", [Path("results")]), {})   # a suite without such rows
+            self.assertEqual(set(pub.suite_cells(Path("page.html"), "std1", [Path("results")])), {"stock"})   # cal7 as std1 rows
 
     def test_suite_cells_take_a_draw_only_from_its_bench_instance(self):
         import network_rows

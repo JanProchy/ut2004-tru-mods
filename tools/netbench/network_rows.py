@@ -9,7 +9,10 @@ instance: a profile's draw always runs on the same one (column 11), whatever the
 on four different ones. Queue the rows one draw at a time for all netcodes (four jobs), so every netcode is measured in
 every part of the session; cal7 also shuffled the netcode order per draw, which a queue in lineup order does not.
 
-  network_rows.py std2      print the rows (suite-std2.txt holds exactly these, test_showcase.py checks it)
+std1 (DM-Rankin, the map of cal7) holds the same rows since 20 December 2026, with cal7's own netem seeds and
+instances (network-plan.csv), so its draws are the study's connections measured by the suite's bench.
+
+  network_rows.py std2      print the rows (suite-<name>.txt holds exactly these, test_reruns.py checks it)
 """
 
 import hashlib
@@ -38,7 +41,9 @@ def shape_of(profile, aim):
 
 
 def netem_seed(suite, profile, draw, direction):
-    return int.from_bytes(hashlib.sha256(f"network-{suite}/{profile}/{draw}/{direction}".encode()).digest()[:4], "big")
+    """std1 took the cal7 study in (same map), so its draws are cal7's connections: the study's own seeds."""
+    name = f"network-cal7-20261215/{profile}/{draw}/{direction}" if suite == "std1" else f"network-{suite}/{profile}/{draw}/{direction}"
+    return int.from_bytes(hashlib.sha256(name.encode()).digest()[:4], "big")
 
 
 def rows(suite):

@@ -62,15 +62,20 @@ raw.pop("telV7", None)   # TRUnet's rewind counters of std1: showcase-lag.py wri
 new.write_text(s[:m.start()] + "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";" + s[m.end():])
 EOF
 fi
+# Network from the suite's own rows or from a study: decided once, so a run that finishes mid-build cannot give the
+# stages different answers (suite.network_source)
+NETBENCH_NETWORK_SOURCE="$(python3 -I "$HERE/suite.py" network-source --suite "$suite")"
+export NETBENCH_NETWORK_SOURCE
 python3 -I "$HERE/showcase-lag.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-ingress.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-highping.py" --suite "$suite" --html "$NEW"
-# Network comes only from matched connections; without them nothing is ranked. std1: the studies measured on its map
+# Network comes only from matched connections; without them nothing is ranked. std1: its own net-* rows (the cal7
+# study as suite rows) once every netcode of the page has them all, until then the studies measured on its map
 # (network-study.json). Another suite: its own net-* rows (docs/netbench/retest-dm-netbench.md), never std1's studies.
 if [[ "$suite" == std1 ]]; then
-  if ! python3 -I "$HERE/network_publish.py" --html "$NEW"; then
+  if ! python3 -I "$HERE/network_publish.py" --suite "$suite" --html "$NEW"; then
     logger -p user.err -t ut-netbench-publish "Publication blocked. A netcode lacks a paired Network study, changed version, or the Network scoring changed (network_publish.py)." || true
     exit 1
   fi

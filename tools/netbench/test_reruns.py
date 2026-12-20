@@ -48,8 +48,9 @@ class Reruns(unittest.TestCase):
         one, two = suite.load_suite("std1"), suite.load_suite("std2")
         self.assertEqual((one["map"], two["map"]), ("DM-Rankin", "DM-NetBench"))
         network = [r for r in two["rows"] if r["id"].startswith("net-")]
-        self.assertEqual(len(one["rows"]) + len(network), len(two["rows"]))
-        self.assertEqual([r for r in one["rows"] if r["aim"] not in suite.MOVE_AIMS],
+        own = [r for r in one["rows"] if not r["id"].startswith("net-")]   # each suite has its own Network draws
+        self.assertEqual(len(own) + len(network), len(two["rows"]))
+        self.assertEqual([r for r in own if r["aim"] not in suite.MOVE_AIMS],
                          [r for r in two["rows"] if r["aim"] not in suite.MOVE_AIMS and r not in network])
         duels = [r for r in two["rows"] if r["aim"].startswith("duel")]
         seeds = [str(r["seed"]) for r in duels] + [r["move"] for r in duels]
@@ -57,6 +58,22 @@ class Reruns(unittest.TestCase):
                          {"duel": 14, "duel-wall": 6, "move": 6})
         self.assertEqual(len(set(seeds)), len(seeds))   # every player has its own movement
         self.assertTrue(all(r["move"] and r["target"] != "bot" for r in duels))
+
+    def test_std1_network_rows_are_the_cal7_connections(self):
+        import csv
+        import network_rows
+        one = suite.load_suite("std1")
+        rows = [r for r in one["rows"] if r["id"].startswith("net-")]
+        self.assertEqual(rows, [{k: r.get(k, "") for k in rows[0]} for r in network_rows.rows("std1")])
+        self.assertEqual((len(rows), {r["part"] for r in rows}), (32, {"inbound"}))
+        with (suite.HERE / "network-plan.csv").open() as f:   # the frozen cal7 plan: same shapes, seeds and instances
+            plan = {(p["aim"], p["network"], p["draw"]): p for p in csv.DictReader(f)}
+        for r in rows:
+            _, aim, profile, draw = r["id"].split("-")
+            p = plan[aim, profile, draw[1:]]
+            self.assertEqual((r["netem"], r["netem_in"], r["target"], r["target_in"], r["bench"], str(r["seed"]), r["move"]),
+                             (p["netem"], p["netem_in"], p["target"], p["target_in"], int(p["bench_instance"]), p["seed"], p["move"]))
+            self.assertTrue(all(len(r[d]) <= 120 for d in network_rows.DIRECTIONS))
 
     def test_std2_network_rows_are_the_generated_matched_draws(self):
         import network_rows
@@ -96,7 +113,7 @@ class Reruns(unittest.TestCase):
         for draw in "1234":   # one draw's rows use all four benches, two rows each: a draw is one balanced job
             self.assertEqual(Counter(r["bench"] for r in rows if r["id"].endswith("-d" + draw)), {1: 2, 2: 2, 3: 2, 4: 2})
         self.assertFalse([r["id"] for r in two["rows"] if "bench" in r and r not in rows])
-        self.assertFalse([r["id"] for r in suite.load_suite("std1")["rows"] if "bench" in r])
+        self.assertFalse([r["id"] for r in suite.load_suite("std1")["rows"] if "bench" in r and not r["id"].startswith("net-")])
         ids = [r["id"] for r in two["rows"]]
         self.assertFalse([a for a in ids for b in ids if a != b and a.endswith("-" + b)])   # labels match one row only
 
