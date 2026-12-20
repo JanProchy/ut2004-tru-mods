@@ -9,7 +9,7 @@
 #      MOVE (shooter movement seed for NBMoveInteraction, empty = shooter stands still), PU (UTComp package, default TRUUTComp_t13),
 #      WEAPON (bench weapon profile, e.g. rocket, flak, shock, combo; empty = lg, see docs/netbench/universal-benchmark.md),
 #      PB (bench package; default TRUNetBench_t19, t20 for aim move, t21 for any other weapon and the aims feet/self/block/knock),
-#      all of them TRUNetBench_t36 on DM-NetBench,
+#      all of them TRUNetBench_t36 on DM-NetBench (t37 for WEAPON=shield),
 #      DUEL: the aims duel and duel-wall need TARGET and MOVE (both players move) and use t26,
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
@@ -21,7 +21,10 @@ PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
 if [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then
   [[ -n ${TARGET:-} && ${MOVE:-} =~ ^[1-9][0-9]*$ && ${WEAPON:-lg} == lg ]] || { echo "aim $AIM needs TARGET (a second client), MOVE (the shooter's movement seed) and no WEAPON" >&2; exit 1; }
 fi
-if [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
+# t37 = t36 + a direct switch to the bench weapon when GetWeapon leaves none pending (NetcodePlus kept the Assault Rifle
+# in the shield gun tests, no shot). Only the shield gun rows use it: every other test keeps the build it was measured on.
+if [[ "$MAP" == DM-NetBench && "$WEAPON" == shield ]]; then PBDEF=TRUNetBench_t37
+elif [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
 elif [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
 elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then PBDEF=TRUNetBench_t26
 elif [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24

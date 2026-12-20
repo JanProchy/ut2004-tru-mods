@@ -153,6 +153,7 @@ var float LieGapVal;
 // like a player spamming the Lightning Gun. Every press and release is logged (NBTAP) and reported to the server
 // (ServerTap), which flags every server shot fired while the button has been up (NBSTUCK, NBMut).
 var bool bTapDown;
+var bool bDirectSwitch;
 var float TapNextT, TapUpT;
 var int TapSeq, TapShots;
 var float SwitchDelay;       // how long after a new pawn the client switches to the bench weapon
@@ -418,7 +419,19 @@ simulated function SelectBench(PlayerController PC, Pawn P, Weapon Found)
     else if (P.Weapon == None)
         PC.ConsoleCommand("SwitchWeapon "$Found.InventoryGroup);
     else
+    {
         PC.GetWeapon(Found.Class);
+        // t37: NetcodePlus on WSUTComp: GetWeapon returns without a pending weapon for the stock ShieldGun (the shooter
+        // kept its Assault Rifle for the whole run, no shot). Then do what the stock GetWeapon does, on the weapon found.
+        if (P.Weapon != Found && P.PendingWeapon == None && Found.HasAmmo())
+        {
+            P.PendingWeapon = Found;
+            P.Weapon.PutDown();
+            if (!bDirectSwitch)
+                Log("NBCCFG weapon selected directly (GetWeapon left no pending weapon) t="$Level.TimeSeconds);
+            bDirectSwitch = true;
+        }
+    }
 }
 
 simulated function string Eval2(bool B, string A, string C)
