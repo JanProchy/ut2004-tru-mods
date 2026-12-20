@@ -435,7 +435,7 @@ if __name__ == "__main__":
         try:
             if args.suite:
                 sd = suite.load_suite(args.suite)
-                # the same choice the lag stage made for this page (suite.part_runs): never the two sources mixed
+                # the choice the lag stage made for this page (publish.sh hands it on in NETBENCH_NETWORK_SOURCE)
                 if suite.network_source(sd, suite.published_index(sd, args.results)) == "study":
                     updated = apply(args.html.read_text(), study)
                 else:

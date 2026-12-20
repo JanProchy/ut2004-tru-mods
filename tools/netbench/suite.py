@@ -23,6 +23,7 @@ beyond the standard one; shown on /netcode/), "# netcodes:" (space-separated key
 lineup.json "variants" entry (a lineup netcode's package under other server settings, e.g. UTCompv20__fleet); a
 variant's coverage counts towards its "base" lineup netcode on the page. Every suite except std1 is a study:
 tracked and shown on /netcode/ (Studies) with what is still missing, never part of the published ranking."""
+import functools
 import hashlib
 import json
 import os
@@ -477,27 +478,34 @@ def is_network_row(rid: str) -> bool:
 
 def network_source(suite: dict, idx: dict) -> str:
     """Where a suite's page takes Network from: "suite" (its own net-* rows, network_rows.py), "study" or "" (neither).
-    A suite with a study (std1: cal7) stays on it until every netcode of its page has had all the suite's Network runs,
-    under its key at any time or under the package it replaced ("was"), so a later new version does not switch back.
-    The two sources come from different bench builds and never share a ranking. A netcode that is not on the page yet
-    (no "was", other rows incomplete) does not hold the switch up."""
-    net = [row["id"] for row in suite["rows"] if is_network_row(row["id"])]
+    A suite with a study (std1: cal7) stays on it until every netcode the study covers (its key, or the package it
+    replaced, "was") has one version with every run of the suite, Network rows included: the current one, or the
+    previous one the page would show meanwhile (part_runs). So the page switches exactly when nothing it shows needs
+    the study any more, and a later new version does not switch it back. The two sources come from different bench
+    builds and never share a ranking. publish.sh decides once per page and hands the answer to every stage
+    (NETBENCH_NETWORK_SOURCE), so a run that finishes mid-build cannot split them."""
+    fixed = os.environ.get("NETBENCH_NETWORK_SOURCE", "")
+    if fixed:
+        return fixed
+    rows = [row["id"] for row in suite["rows"]]
     if suite.get("name") not in NETWORK_STUDY:
-        return "suite" if net else ""
-    if not net:
+        return "suite" if any(is_network_row(rid) for rid in rows) else ""
+    if not any(is_network_row(rid) for rid in rows):
         return "study"
-    other = [row["id"] for row in suite["rows"] if not is_network_row(row["id"])]
-    ever = lambda key, rid: bool(idx.get((key, rid)))
+    studied = study_keys(suite["name"])
     for n in suite_lineup(suite, canonical_lineup()):
-        if not n.get("was") and not all(pick(idx, n, rid) for rid in other):
+        if n["key"] not in studied and n.get("was") not in studied:
             continue
-        if not all(ever(n["key"], rid) or (n.get("was") and ever(n["was"], rid)) for rid in net):
+        if not (all(pick(idx, n, rid) for rid in rows)
+                or (n.get("was") and all(pick(idx, {"key": n["was"]}, rid) for rid in rows))
+                or (n.get("since") and all(pick(idx, n, rid, before=n["since"]) for rid in rows))):
             return "study"
     return "suite"
 
 
-def study_keys(suite: dict) -> set[str]:
-    return set(json.loads(NETWORK_STUDY[suite["name"]].read_text())["measured"])
+@functools.lru_cache(maxsize=None)
+def study_keys(name: str) -> frozenset:
+    return frozenset(json.loads(NETWORK_STUDY[name].read_text())["measured"])
 
 
 def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | None, str]:
@@ -505,20 +513,25 @@ def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | 
     (n["since"]: older runs of the same key; n["was"]: the old package's runs), else None."""
     rows = [row["id"] for row in suite["rows"] if row["part"] == part]
     whole = [row["id"] for row in suite["rows"]]
-    held = False
+    unstudied = False
     if network_source(suite, idx) == "study":
         # The page still takes Network from the study: the suite's Network rows are no reason to show a previous
-        # version, and a new package the study never measured waits as the previous one until the page switches.
+        # version. A package the study never measured cannot be shown as current (it would have no Network and the
+        # publication would stop): it waits as the previous one, or off the page, until the page switches.
         whole = [rid for rid in whole if not is_network_row(rid)]
         rows = [rid for rid in rows if not is_network_row(rid)]
-        held = bool(n.get("was")) and n["key"] not in study_keys(suite)
+        unstudied = n["key"] not in study_keys(suite["name"])
+        if unstudied and not n.get("was"):
+            return None, ""
     # A composite must never mix packages. Lag chooses once, the later
     # stages use its snapshot while coverage keeps tracking the new key.
-    if n.get("display_key") or (part == "lag" and n.get("was") and
-                               (held or not all(pick(idx, n, rid) for rid in whole))):
+    if n.get("display_key") or (n.get("was") and (unstudied or (part == "lag" and
+                                                                 not all(pick(idx, n, rid) for rid in whole)))):
         prev = [pick(idx, {"key": n["was"]}, rid) for rid in rows]
         if all(prev):
             return prev, "previous"
+    if unstudied:
+        return None, ""
     # The same for a rebuilt package under its old key ("since" without "was").
     if n.get("display_before") or (part == "lag" and n.get("since") and not n.get("was") and
                                    not all(pick(idx, n, rid) for rid in whole)):
@@ -755,7 +768,7 @@ def main(argv: list[str]) -> int:
             return 2
         else:
             args.append(a)
-    if not args or args[0] not in ("status", "files", "sync", "studies", "open") or (args[0] == "files" and len(args) != 2):
+    if not args or args[0] not in ("status", "files", "sync", "studies", "open", "network-source") or (args[0] == "files" and len(args) != 2):
         print(__doc__)
         return 2
     if args[0] == "sync":
@@ -769,6 +782,9 @@ def main(argv: list[str]) -> int:
                 print(f"  {names.get(k, k):<22} {c['done']:>3}/{c['total']:<3}" + (f" (last {c['last'][:8]})" if c["last"] else ""))
         return 0
     suite = load_suite(opt["--suite"])
+    if args[0] == "network-source":   # publish.sh: decided once per page from what the page counts
+        print(network_source(suite, published_index(suite, Path(opt["--results"]))))
+        return 0
     lineup = suite_lineup(suite, load_lineup())
     idx = reference_index(suite, Path(opt["--results"]))
     if args[0] == "status":

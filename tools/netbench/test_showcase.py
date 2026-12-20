@@ -220,36 +220,42 @@ class RunSelection(unittest.TestCase):
             data = script("showcase-lie")["scan"]([self.root], "", [entry])
             self.assertEqual(data["netcodes"]["new"]["high"]["count"], expected)
 
-    def test_suite_with_a_study_switches_to_its_network_rows_only_when_every_netcode_has_them(self):
-        rows = [dict(id="lag-a", part="lag"), dict(id="net-body-sym-d1", part="inbound")]
+    def test_suite_with_a_study_switches_to_its_network_rows_only_when_nothing_shown_needs_the_study(self):
+        rows = [dict(id="lag-a", part="lag"), dict(id="w-a", part="weapons"), dict(id="net-body-sym-d1", part="inbound")]
         sd = dict(name="std1", rows=rows, netcodes=None)
         run = lambda when: [dict(_when=when)]
-        old, new, plain, fresh = (dict(key="old"), dict(key="new", was="gone"), dict(key="plain"), dict(key="fresh"))
+        old, new, plain, fresh = dict(key="old"), dict(key="new", was="gone"), dict(key="plain"), dict(key="fresh")
         lineup = [old, new, plain, fresh]
-        idx = {("old", "lag-a"): run("1"), ("gone", "lag-a"): run("1"), ("plain", "lag-a"): run("1")}
+        idx = {(k, r): run("1") for k in ("old", "gone", "plain") for r in ("lag-a", "w-a")}
+        full = lambda key, when="2": idx.update({(key, r["id"]): run(when) for r in rows})
+        source = lambda: suite.network_source(sd, idx)
+        shown = lambda n, part="lag": suite.part_runs(sd, idx, n, part)[1]
         with patch.object(suite, "canonical_lineup", return_value=lineup), \
                 patch.object(suite, "study_keys", return_value={"old", "gone", "plain"}):
-            self.assertEqual(suite.network_source(sd, idx), "study")
-            # on the study the Network rows hold nobody back, and the page is what it was without them
-            self.assertEqual(suite.part_runs(sd, idx, old, "lag")[1], "current")
-            self.assertEqual(suite.part_runs(sd, idx, old, "inbound"), ([], "current"))
-            self.assertEqual(suite.part_runs(sd, idx, new, "lag")[1], "previous")
-            # a new package the study never measured waits as the previous one, even with every run of its own
-            idx[("new", "lag-a")] = idx[("new", "net-body-sym-d1")] = run("2")
-            self.assertEqual(suite.network_source(sd, idx), "study")
-            self.assertEqual(suite.part_runs(sd, idx, new, "lag")[1], "previous")
-            idx[("old", "net-body-sym-d1")] = run("2")
-            self.assertEqual(suite.network_source(sd, idx), "study")   # plain still lacks its Network run
-            idx[("plain", "net-body-sym-d1")] = run("2")
-            self.assertEqual(suite.network_source(sd, idx), "suite")   # fresh is not on the page: it holds nothing up
-            self.assertEqual(suite.part_runs(sd, idx, new, "lag")[1], "current")
-            # a later version does not switch the page back: its runs or its predecessor's once existed
-            self.assertEqual(suite.network_source(sd, {**idx, ("x", "x"): []}), "suite")
+            # on the study the Network rows hold nobody back: the page is what it was without them
+            self.assertEqual((source(), shown(old), shown(old, "inbound"), shown(new), shown(new, "weapons")),
+                             ("study", "current", "current", "previous", "previous"))
+            # a package the study never measured is not shown as current, whatever it has: no Network for it yet
+            idx[("fresh", "lag-a")] = run("2")
+            self.assertEqual(suite.part_runs(sd, idx, fresh, "lag"), (None, ""))
+            full("new")
+            self.assertEqual((source(), shown(new)), ("study", "previous"))
+            # every Network run before the new package's other runs: still the study, never the old package unranked
+            del idx[("new", "w-a")]
+            idx[("old", "net-body-sym-d1")] = idx[("plain", "net-body-sym-d1")] = run("2")
+            self.assertEqual((source(), shown(new)), ("study", "previous"))
+            idx[("new", "w-a")] = run("2")
+            del idx[("plain", "net-body-sym-d1")]
+            self.assertEqual(source(), "study")   # plain still lacks its Network run
+            full("plain")
+            self.assertEqual((source(), shown(new), shown(fresh)), ("suite", "current", "current"))   # fresh held nothing up
+            # a later version does not switch the page back: the version shown meanwhile has every run
             lineup[2] = dict(key="plain", since="3")
-            self.assertEqual(suite.network_source(sd, idx), "suite")
-            lineup[1] = dict(key="newer", was="new")
-            self.assertEqual(suite.network_source(sd, idx), "suite")
-            self.assertEqual(suite.part_runs(sd, idx, lineup[1], "lag")[1], "previous")
+            lineup[1] = newer = dict(key="newer", was="new")
+            self.assertEqual((source(), shown(newer), shown(lineup[2])), ("suite", "previous", "previous"))
+            # one decision for a whole build
+            with patch.dict(os.environ, NETBENCH_NETWORK_SOURCE="study"):
+                self.assertEqual(source(), "study")
         self.assertEqual(suite.network_source(dict(sd, name="std2"), {}), "suite")   # no study: always its own rows
         self.assertEqual(suite.network_source(dict(name="std1", rows=rows[:1], netcodes=None), {}), "study")
 

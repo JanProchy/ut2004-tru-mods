@@ -62,6 +62,10 @@ raw.pop("telV7", None)   # TRUnet's rewind counters of std1: showcase-lag.py wri
 new.write_text(s[:m.start()] + "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";" + s[m.end():])
 EOF
 fi
+# Network from the suite's own rows or from a study: decided once, so a run that finishes mid-build cannot give the
+# stages different answers (suite.network_source)
+NETBENCH_NETWORK_SOURCE="$(python3 -I "$HERE/suite.py" network-source --suite "$suite")"
+export NETBENCH_NETWORK_SOURCE
 python3 -I "$HERE/showcase-lag.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-weapons.py" --suite "$suite" --html "$NEW"
 python3 -I "$HERE/showcase-lie.py" --suite "$suite" --html "$NEW"
