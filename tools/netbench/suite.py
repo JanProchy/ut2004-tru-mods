@@ -468,20 +468,60 @@ def pick(idx: dict, n: dict, rid: str, before: str = "") -> dict | None:
     return None
 
 
+NETWORK_STUDY = {"std1": HERE / "network-study.json"}   # suites whose Network was first measured by a study outside them
+
+
+def is_network_row(rid: str) -> bool:
+    return rid.startswith("net-")
+
+
+def network_source(suite: dict, idx: dict) -> str:
+    """Where a suite's page takes Network from: "suite" (its own net-* rows, network_rows.py), "study" or "" (neither).
+    A suite with a study (std1: cal7) stays on it until every netcode of its page has had all the suite's Network runs,
+    under its key at any time or under the package it replaced ("was"), so a later new version does not switch back.
+    The two sources come from different bench builds and never share a ranking. A netcode that is not on the page yet
+    (no "was", other rows incomplete) does not hold the switch up."""
+    net = [row["id"] for row in suite["rows"] if is_network_row(row["id"])]
+    if suite.get("name") not in NETWORK_STUDY:
+        return "suite" if net else ""
+    if not net:
+        return "study"
+    other = [row["id"] for row in suite["rows"] if not is_network_row(row["id"])]
+    ever = lambda key, rid: bool(idx.get((key, rid)))
+    for n in suite_lineup(suite, canonical_lineup()):
+        if not n.get("was") and not all(pick(idx, n, rid) for rid in other):
+            continue
+        if not all(ever(n["key"], rid) or (n.get("was") and ever(n["was"], rid)) for rid in net):
+            return "study"
+    return "suite"
+
+
+def study_keys(suite: dict) -> set[str]:
+    return set(json.loads(NETWORK_STUDY[suite["name"]].read_text())["measured"])
+
+
 def part_runs(suite: dict, idx: dict, n: dict, part: str) -> tuple[list[dict] | None, str]:
     """The runs the page shows for a part: the current ones when complete, else the previous version's complete set
     (n["since"]: older runs of the same key; n["was"]: the old package's runs), else None."""
     rows = [row["id"] for row in suite["rows"] if row["part"] == part]
+    whole = [row["id"] for row in suite["rows"]]
+    held = False
+    if network_source(suite, idx) == "study":
+        # The page still takes Network from the study: the suite's Network rows are no reason to show a previous
+        # version, and a new package the study never measured waits as the previous one until the page switches.
+        whole = [rid for rid in whole if not is_network_row(rid)]
+        rows = [rid for rid in rows if not is_network_row(rid)]
+        held = bool(n.get("was")) and n["key"] not in study_keys(suite)
     # A composite must never mix packages. Lag chooses once, the later
     # stages use its snapshot while coverage keeps tracking the new key.
     if n.get("display_key") or (part == "lag" and n.get("was") and
-                               not all(pick(idx, n, r["id"]) for r in suite["rows"])):
+                               (held or not all(pick(idx, n, rid) for rid in whole))):
         prev = [pick(idx, {"key": n["was"]}, rid) for rid in rows]
         if all(prev):
             return prev, "previous"
     # The same for a rebuilt package under its old key ("since" without "was").
     if n.get("display_before") or (part == "lag" and n.get("since") and not n.get("was") and
-                                   not all(pick(idx, n, r["id"]) for r in suite["rows"])):
+                                   not all(pick(idx, n, rid) for rid in whole)):
         prev = [pick(idx, n, rid, before=n["since"]) for rid in rows]
         if all(prev):
             return prev, "previous"

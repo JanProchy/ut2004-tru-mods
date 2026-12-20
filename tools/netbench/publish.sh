@@ -71,7 +71,7 @@ python3 -I "$HERE/showcase-highping.py" --suite "$suite" --html "$NEW"
 # study as suite rows) once every netcode of the page has them all, until then the studies measured on its map
 # (network-study.json). Another suite: its own net-* rows (docs/netbench/retest-dm-netbench.md), never std1's studies.
 if [[ "$suite" == std1 ]]; then
-  if ! python3 -I "$HERE/network_publish.py" --suite "$suite" --study-until-complete --html "$NEW"; then
+  if ! python3 -I "$HERE/network_publish.py" --suite "$suite" --html "$NEW"; then
     logger -p user.err -t ut-netbench-publish "Publication blocked. A netcode lacks a paired Network study, changed version, or the Network scoring changed (network_publish.py)." || true
     exit 1
   fi

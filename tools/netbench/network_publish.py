@@ -311,13 +311,6 @@ def suite_cells(html, name, dirs):
     return {k: c for k, c in cells.items() if sum(len(d) for d in c.values()) == len(ids)}
 
 
-def suite_ready(html, cells):
-    """Every netcode of the page has the suite's own Network runs. Until then a suite that also has a study (std1)
-    stays on the study for all of them: the two sources come from different bench builds and never share a ranking."""
-    raw, _, _ = export["load"](html)
-    return bool(cells) and all(n["key"] in cells for n in raw["lineup"])
-
-
 def suite_rows(cells):
     """INGRESS and HIGHPING entries of one netcode from its four connections per cell, as the studies store them
     (network_results.entry) without the cal7 bench's damage records, which a suite run does not log."""
@@ -426,10 +419,8 @@ if __name__ == "__main__":
                         help="rewrite network-study.json's points and bootstraps under the current scoring.json")
     parser.add_argument("--pending", action="store_true", help="with --html: publish no Network inputs (no study on this map yet)")
     parser.add_argument("--suite", help="with --html: Network from this suite's own net-* rows (four connections per "
-                                        "cell), for the netcodes that have them all")
-    parser.add_argument("--study-until-complete", action="store_true",
-                        help="with --suite: keep network-study.json until every netcode of the page has all the "
-                             "suite's Network runs (std1, which took the cal7 study in as rows)")
+                                        "cell), for the netcodes that have them all; a suite with a study (std1) "
+                                        "stays on network-study.json until suite.network_source says suite")
     parser.add_argument("--results", type=Path, default=suite.RESULTS)
     args = parser.parse_args()
     if args.prepare:
@@ -443,11 +434,12 @@ if __name__ == "__main__":
         study = json.loads(STUDY.read_text())
         try:
             if args.suite:
-                cells = suite_cells(args.html, args.suite, [args.results])
-                if args.study_until_complete and not suite_ready(args.html.read_text(), cells):
+                sd = suite.load_suite(args.suite)
+                # the same choice the lag stage made for this page (suite.part_runs): never the two sources mixed
+                if suite.network_source(sd, suite.published_index(sd, args.results)) == "study":
                     updated = apply(args.html.read_text(), study)
                 else:
-                    updated = apply_suite(args.html.read_text(), cells, args.suite)
+                    updated = apply_suite(args.html.read_text(), suite_cells(args.html, args.suite, [args.results]), args.suite)
             else:
                 updated = pending(args.html.read_text()) if args.pending else apply(args.html.read_text(), study)
         except (ValueError, KeyError) as exc:
