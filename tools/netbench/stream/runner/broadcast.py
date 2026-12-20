@@ -8,6 +8,7 @@ EVENT = re.compile(r"^(?:ScriptLog: )?(TRUNET shot|NBSHOT|NBCSTAT|NBSTAT|NBHIT|N
 FIELD = re.compile(r"(?:^| )(\w+)=([^ ]+)")
 NAMES = {
     "TRUUTComp_v18": "TRUnet v14",
+    "TRUUTComp_v19": "TRUnet v15",
     "TRUUTComp_t23": "WSUTComp+",
     "WSUTComp_V34": "WSUTComp",
     "UTCompv20": "UTComp v20",
