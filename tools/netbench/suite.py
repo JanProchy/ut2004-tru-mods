@@ -656,7 +656,14 @@ def reference_index(sd, results, reviews=None):
 def published_index(sd, results, reviews=None):
     manifest = results/'published'/(sd['name']+'.json')
     if not manifest.exists():
-        return ordinary_index(sd,results)
+        # No frozen publication: the ordinary archive, without the runs whose raw evidence fails verification. ut-admin
+        # counts those as invalid, so the page must not count them as done. Accepted review runs still wait for a
+        # publication.
+        reviews = reviews or results.parent/'netbench-reviews'
+        valid = {r['directory'] for r,_ in verified_runs(sd,results,reviews) if not r['error'] and not r['review']}
+        kept = {slot: [run for run in runs if Path(run.get('dir') or '').name in valid]
+                for slot,runs in ordinary_index(sd,results).items()}
+        return {slot: runs for slot,runs in kept.items() if runs}
     return selected_index(sd,results,reviews or results.parent/'netbench-reviews',json.loads(manifest.read_text()))
 
 
