@@ -176,6 +176,36 @@ class RunSelection(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.published_index(sd,ordinary,reviews)
 
+    def test_page_without_publication_counts_what_the_admin_counts(self):
+        valid, shield, old = 'w-mini-body-jit', 'w-shield-body-jit', 'w-shock-body-jit'
+        rows = {rid: ROWS[rid] for rid in (valid, shield, old)}
+        sd = dict(SUITE, rows=list(rows.values()))
+        lineup = [n for n in suite.canonical_lineup() if n.get('was')]
+        self.assertTrue(lineup, 'the lineup should hold a renamed netcode')
+        was = lineup[0]['was']
+        good = self.write('20261201-010000', valid)
+        broken = self.write('20261201-010100', shield)
+        (broken/'result.json').write_text(json.dumps(dict(shots=0, hits=0)))
+        retired = self.write('20261201-010200', old, label='old-' + old, mode='newnet', pu=was + '.MutUTComp')
+        runs = [dict(dir=str(d), state='done', label=d.name[16:], mode=mode, package=package, secs=240,
+                     result=json.loads((d/'result.json').read_text()), **{k: rows[rid][k] for k in
+                     ('aim', 'netem', 'seed', 'tick', 'move', 'target', 'weapon')})
+                for d, rid, mode, package in [(good, valid, 'stock', ''), (broken, shield, 'stock', ''),
+                                              (retired, old, 'newnet', was)]]
+        f = self.root/'sets/test/status.json'
+        f.parent.mkdir(parents=True)
+        f.write_text(json.dumps(dict(set_id='test', runs=runs)))
+        ordinary = suite.ordinary_index(sd, self.root)
+        self.assertEqual(set(ordinary), {('stock', valid), ('stock', shield), (was, old)})
+        admin = {(r['netcode'], r['row']) for r in suite.archive_evidence(sd, self.root, self.root/'none') if not r['error']}
+        self.assertEqual(admin, {('stock', valid)})
+        # the invalid run of a lineup netcode is gone, the retired package's history stays
+        self.assertEqual(set(suite.published_index(sd, self.root, self.root/'none')), {('stock', valid), (was, old)})
+        # a stale feed row that points at another row's valid directory proves nothing
+        runs[1]['dir'] = str(good)
+        f.write_text(json.dumps(dict(set_id='test', runs=runs)))
+        self.assertNotIn(('stock', shield), suite.published_index(sd, self.root, self.root/'none'))
+
     def test_replacement_waits_for_all_parts_and_pins_direct_results(self):
         n = dict(key="new", was="old")
         sd = {"rows": [dict(id="a", part="lag"), dict(id="b", part="trust")]}
