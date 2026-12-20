@@ -31,6 +31,8 @@ class BuildChoiceTest(unittest.TestCase):
         self.assertEqual(self.build("body", "DM-NetBench", WEAPON="shield"), "TRUNetBench_t37")
         self.assertEqual(self.build("self", "DM-NetBench", WEAPON="shield"), "TRUNetBench_t37")
         self.assertEqual(self.build("body", "DM-Rankin", WEAPON="shield"), "TRUNetBench_t21")
+        self.assertEqual(self.build("body", "DM-Rankin", WEAPON="shield", PU="NetcodePlus_WS34.MutNetcodePlus"), "TRUNetBench_t37")
+        self.assertEqual(self.build("body", "DM-Rankin", WEAPON="rocket", PU="NetcodePlus_WS34.MutNetcodePlus"), "TRUNetBench_t21")
 
     def test_older_suites_keep_their_builds(self):
         for aim, env, pb in (("body", {}, "t19"), ("move", {}, "t20"), ("knock", {"WEAPON": "rocket"}, "t21"), ("lie-high", {}, "t23"), ("lie-body", {}, "t24")):

@@ -3942,7 +3942,7 @@ function pcItemHtml(x) {
   return esc(x).replace(/full disclosure/i, m => `<a href="#author-note" data-jump-note="1" class="pc-link">${m}</a>`);
 }
 function trunetLink(key) {
-  return key === 'TRUUTComp_v18' ? '<a href="/trunet/">How TRUnet decides headshots →</a>' : '';
+  return /^TRUUTComp_v\d+$/.test(key) ? '<a href="/trunet/">How TRUnet decides headshots →</a>' : '';
 }
 function pcHtml(meta, limit) {
   const pros = (meta && meta.pros ? meta.pros : []).slice(0, limit || 9);
