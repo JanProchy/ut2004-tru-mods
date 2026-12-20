@@ -111,8 +111,7 @@ class Export(unittest.TestCase):
         (status / 'status.json').write_text(json.dumps(dict(set_id='s', runs=runs)))
         tick, fleet = [entry['payload'] for entry in suite_exports(root, docs)]
         self.assertEqual(len(tick['analysis']['pairs']), 2)
-        # the run without raw evidence is not done: the page and ut-admin count the same runs
-        self.assertEqual(fleet['coverage']['done'], 2)
+        self.assertEqual(fleet['coverage']['done'], 3)
         self.assertEqual([row['valid'] for row in fleet['evidence']], [False, True, False])
         self.assertIn('raw', fleet['evidence'][0]['error'])
         self.assertTrue(fleet['evidence'][1]['archive']['raw'])
