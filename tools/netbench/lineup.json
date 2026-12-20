@@ -349,6 +349,23 @@
         "HexedNET weapons use the stock effects and damage types, so some TUS-specific effects differ"
       ],
       "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing"
+    },
+    {
+      "key": "TAMv45_Alpha__tustru",
+      "package": "TAMv45_Alpha.ReTAM__tustru",
+      "mode": "game",
+      "slug": "tustru",
+      "name": "TUSTRUnet",
+      "short": "TUSTRUnet",
+      "principle": "Server rewind + tolerance",
+      "color": "#fb923c",
+      "author": "morte^",
+      "version": "TRUnet v15 port (20 Dec 2026, TAMv45 of 19 Nov 2026)",
+      "tag": "TRUnet as a sixth choice in TUS TAM's netcode menu",
+      "desc": "The TUS port of TRUnet v15 runs in ReTAM. Both clients select TRUnet through TUSNetSelect. The port matches local Shock Core previews to server projectiles. The optional ground head-height limit is off.",
+      "pros": ["Players can choose TRUnet independently of other players on the same server."],
+      "cons": ["The TUS controller and weapon adapters differ from the standalone TRUnet benchmark."],
+      "source": "https://github.com/JanProchy/ut2004-tru-mods"
     }
   ]
 }

@@ -117,13 +117,16 @@ class Reruns(unittest.TestCase):
         ids = [r["id"] for r in two["rows"]]
         self.assertFalse([a for a in ids for b in ids if a != b and a.endswith("-" + b)])   # labels match one row only
 
-    def test_tushex_is_runnable_in_both_standard_suites(self):
-        for sd in suite.catalogs():
-            if sd['name'] in ('std1', 'std2'):
-                entry = suite.netcode(sd['lineup'], 'tushex')
-                rows = suite.scenario_rows(sd, entry)
-                self.assertEqual(len(rows), len(sd['rows']))
-                self.assertEqual({r['package'] for r in rows}, {'TAMv45_Alpha.ReTAM__tushex'})
+    def test_tus_selectors_are_runnable_in_both_standard_suites(self):
+        catalogs = {sd['name']: sd for sd in suite.catalogs()}
+        for name in ('std1', 'std2'):
+            sd = catalogs[name]
+            for slug in ('tushex', 'tustru'):
+                with self.subTest(suite=name, slug=slug):
+                    entry = suite.netcode(sd['lineup'], slug)
+                    rows = suite.scenario_rows(sd, entry)
+                    self.assertEqual(len(rows), len(sd['rows']))
+                    self.assertEqual({r['package'] for r in rows}, {f'TAMv45_Alpha.ReTAM__{slug}'})
 
     def test_interleaved_retest_keeps_rows_together_and_resumes(self):
         sd = suite.load_suite("std2")

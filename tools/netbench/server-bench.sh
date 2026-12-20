@@ -74,6 +74,11 @@ fi
 rm -f "$T/System/"*.log
 
 for p in "${WPKGS[@]}" "$PKG" "$PB"; do
+  # The six-choice selector and the original TUSHexedNET build share package names.
+  if [[ "$PKG" == TAMv45_Alpha && "$VARIANT" == tustru && "$p" =~ ^(TUSNetSelect|TUSHexedNET|TUSTruNet)$ ]]; then
+    install -o ut2004 -g ut2004 -m 644 "/srv/ut-netbench-tustru/System/$p.u" "$T/System/"
+    continue
+  fi
   src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
   [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
