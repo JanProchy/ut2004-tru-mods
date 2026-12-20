@@ -351,7 +351,7 @@
       "principle": "Client-assisted rewind",
       "color": "#f472b6",
       "author": "hexengraf / MariosK145 (HexedNET), packaged for TUS TAM by morte^",
-      "version": "HexedNET hit-registration-timing 97f5a43 on TAMv45 (19 Nov 2026)",
+      "version": "HexedNET 97f5a43 (branch hit-registration-timing, on TAMv45 of 19 Nov 2026)",
       "tag": "HexedNET as a fifth choice in TUS TAM's netcode menu",
       "desc": "HexedNET (branch hit-registration-timing, commit 97f5a43) built as its own package next to TUS's TAMv45 and offered as a fifth entry in TAM's netcode menu. A player who picks it gets HexedNET's weapons; the others keep TAM's own netcode on the same server. HexedNET's defaults except PingSpikeTolerance 45 and MaxCollisionCheckRate 200, plus one fix for its first shot after a weapon is handed out. Measured in TUS's round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026) at the bench's 90 Hz.",
       "pros": [
