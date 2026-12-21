@@ -1,6 +1,14 @@
 class TruHistory extends ReplicationInfo;
 
 var bool bLimitGroundHeadHeight;
+// Lightning Gun and Classic Sniper, walking victim: the extra headshot tolerance does not reach further
+// below the server's head centre than this many head radii. 0 = no limit (v15). Candidate 1.0, pending NetBench, see
+// tools/netbench/studies/trust-head.
+var float GroundHeadDrop;
+// Hitscan claims on a walking target (Lightning Gun, Classic Sniper, Shock beams): a hit that only the time search
+// or the near-miss tolerance found counts only within this many uu of the top of the target's collision cylinder.
+// 0 = anywhere (v15). Refuses such hits at body height, honest ones too. Candidate 30, pending NetBench: tools/netbench/studies/trust-body.
+var float WalkClaimZone;
 var bool bTestLog;
 const Version = "v16-dev";
 var bool bCommandAdded;
@@ -309,6 +317,18 @@ final function bool IsReasonableFireStart(Pawn P, vector V)
     D = V - P.Location;
     D.Z -= P.BaseEyeHeight;
     return D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0;
+}
+
+// WalkClaimZone: may the time search or the near-miss tolerance accept a claimed hit on Target at PawnHitLocation
+// (moved onto the real pawn)?
+function bool ClaimHitAllowed(Actor Target, vector PawnHitLocation)
+{
+    local Pawn P;
+
+    P = Pawn(Target);
+    if (WalkClaimZone <= 0 || P == None || P.Physics != PHYS_Walking)
+        return true;
+    return PawnHitLocation.Z - P.Location.Z >= P.CollisionHeight - WalkClaimZone;
 }
 
 simulated function float GetStamp(int stamp)

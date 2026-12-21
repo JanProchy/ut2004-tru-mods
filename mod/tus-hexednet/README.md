@@ -49,6 +49,20 @@ the extra headshot tolerance to one scaled head radius on walking targets. This
 experimental setting reduced false head awards but may reject some genuine ones.
 It does not change stock-confirmed heads, airborne tolerance or the classic sniper.
 
+`GroundHeadDrop=0` keeps the v15 rule too. A value above 0 limits only the part of the extra
+Lightning Gun and Classic Sniper headshot tolerance below the head centre on walking targets, in
+head radii; `1.0` (recommended) is the bottom of the server's head sphere. A lying client claims a
+headshot for a body hit just below the head, while most honest headshots that need the tolerance
+pass at or above the bottom of the head, so this rejects fake headshots at a smaller cost than
+`bLimitGroundHeadHeight`
+(`tools/netbench/studies/trust-head/README.md`).
+
+`WalkClaimZone=0` keeps the v15 rule as well. A value above 0 applies to a walking target that the server's rewound
+trace missed: a hit that the time search (`FIX`) or the near-miss tolerance (`TOL`) finds counts only within that many
+uu of the top of the target's collision cylinder. `30` is recommended. Honest shots that need these steps on a walking
+target pass at head height. A lying client's claim beside the target passes at chest height. The rule applies to the
+Lightning Gun, Classic Sniper and Shock beams (`tools/netbench/studies/trust-body/README.md`).
+
 To remove it, take the mutator out of the URL and the voting and restart.
 
 ## How it works

@@ -27,6 +27,7 @@ var bool TelHead;         // the server applied headshot damage
 var bool TelDone;
 var float TelHeadFix;     // rewind offset (s) at which the head search found the headshot, 0 = none
 var float TelHeadDist;    // distance of the ray from the server's head estimate (uu), -1 = not checked
+var float TelHeadDZ;      // head centre minus beam height at the first tolerance check (uu), > 0 = beam below the head
 var float TRUHeadTolerance;   // grounded head tolerance (multiples of HeadRadius)
 var float TRUHeadToleranceAir; // airborne/dodge head tolerance (PHYS_Falling)
 var float TRUBodyTolerance;   // grounded body near-miss tolerance (uu)
@@ -35,6 +36,7 @@ var float TelMissDist;        // closest distance (uu) of the beam to the claime
 var bool TelBodyTol;          // the hit was accepted by the body tolerance
 var bool bFreshReport;        // this shot has its own report from the client (NewNet_ServerStartFire), not a held/refire shot
 var bool TelHeadGate;         // the stock head check said headshot, but the client reported a body hit, so it counts as body
+var bool TelZoneCut;          // TruHistory.WalkClaimZone refused a hit the time search or the tolerance found
 
 // a server refire without its own client report goes through the stop guard first; a reported
 // shot records when it fired, which the guard counts from
@@ -304,9 +306,11 @@ function DoTrace(Vector Start, Rotator Dir)
     TelDone = false;
     TelHeadFix = 0;
     TelHeadDist = -1;
+    TelHeadDZ = 0;
     TelMissDist = -1;
     TelBodyTol = false;
     TelHeadGate = false;
+    TelZoneCut = false;
 
     TimeTravel(pingDT);
 
@@ -361,7 +365,7 @@ function DoTrace(Vector Start, Rotator Dir)
                         AltPawnHitLocation=AltHitLocation;
                     }
 
-                    if(altOther == BelievedHitACtor)
+                    if(altOther == BelievedHitACtor && TRUClaimOK(AltPawnHitLocation))
                     {
                        Other=altOther;
                        PawnHitLocation=AltPawnHitLocation;
@@ -537,7 +541,7 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
     local PawnCollisionCopy PCC, Copy;
     local coords C;
     local vector HeadLoc, HeadAt, Diff;
-    local float F, D, MaxD, Along, Vertical, MaxZ;
+    local float F, D, MaxD, Along, Vertical, MaxZ, MaxDrop;
     local bool bFound;
 
     if (P.IsHeadShot(Loc, Ray, 1.0))
@@ -560,11 +564,18 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
     else
         MaxD = P.HeadRadius * P.HeadScale * TRUHeadTolerance;
     MaxZ = MaxD;
-    if (P.Physics == PHYS_Walking && NewNet_SniperRifle(Weapon).M != None
-        && NewNet_SniperRifle(Weapon).M.bLimitGroundHeadHeight)
-        MaxZ = P.HeadRadius * P.HeadScale;
+    MaxDrop = MaxD;
+    if (P.Physics == PHYS_Walking && NewNet_SniperRifle(Weapon).M != None)
+    {
+        if (NewNet_SniperRifle(Weapon).M.bLimitGroundHeadHeight)
+            MaxZ = P.HeadRadius * P.HeadScale;
+        if (NewNet_SniperRifle(Weapon).M.GroundHeadDrop > 0)
+            MaxDrop = P.HeadRadius * P.HeadScale * NewNet_SniperRifle(Weapon).M.GroundHeadDrop;
+    }
+    // Vertical > 0: the beam passes below the head centre
     TelHeadDist = TRUHeadDist(P, Loc, Ray, Vertical);
-    if (TelHeadDist < MaxD && Vertical < MaxZ)
+    TelHeadDZ = Vertical;
+    if (TelHeadDist < MaxD && Abs(Vertical) < MaxZ && Vertical < MaxDrop)
         return true;
     if (PingDT <= 0.0 || NewNet_SniperRifle(Weapon).M == None)
         return false;
@@ -593,7 +604,7 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
         D = VSize(Diff);
         if (D < TelHeadDist)
             TelHeadDist = D;
-        if (D < MaxD && Abs(Diff.Z) < MaxZ)
+        if (D < MaxD && Abs(Diff.Z) < MaxZ && Diff.Z < MaxDrop)
         {
             bFound = true;
             TelHeadFix = F;
@@ -608,7 +619,8 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
     return bFound;
 }
 
-// distance of the shot line from the centre of the head in the pawn's current skeleton (Pawn.IsHeadShot math)
+// distance of the shot line from the centre of the head in the pawn's current skeleton (Pawn.IsHeadShot math);
+// Vertical = head centre minus the nearest beam point, in Z
 function float TRUHeadDist(Pawn P, vector Loc, vector Ray, out float Vertical)
 {
     local coords C;
@@ -628,7 +640,7 @@ function float TRUHeadDist(Pawn P, vector Loc, vector Ray, out float Vertical)
         else
             Diff -= Ray2;
     }
-    Vertical = Abs(Diff.Z);
+    Vertical = Diff.Z;
     return VSize(Diff);
 }
 
@@ -672,11 +684,22 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
         Tol = TRUBodyTolerance;
     if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
         return false;
+    if (!TRUClaimOK(BestP + BelievedHitActor.Location - BestCopyLoc))
+        return false;
     TelBodyTol = true;
     TelFix = BestF;
     HitLoc = BestP;
     PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;
     return true;
+}
+
+// TruHistory.WalkClaimZone for a hit the search or the tolerance found on the claimed target
+function bool TRUClaimOK(vector PawnHitLoc)
+{
+    if (NewNet_SniperRifle(Weapon).M == None || NewNet_SniperRifle(Weapon).M.ClaimHitAllowed(BelievedHitActor, PawnHitLoc))
+        return true;
+    TelZoneCut = true;
+    return false;
 }
 
 // distance from a beam to a vertical cylinder (0 = it goes through); P = the beam point nearest to the axis
@@ -770,9 +793,9 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
 
     Log("TRUNET shot t="$Level.TimeSeconds$" pid="$PRI.PlayerID$" ping="$(4 * PRI.Ping)$" pdt="$int(1000 * PingDT)$" adt="$int(1000 * AverDT)
         $" rep="$int(bShotRep)$" err="$Err$" bel="$int(bBelievesHit)$" belh="$int(bBelievesHead)
-        $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" md="$int(TelMissDist)$" vid="$VID
+        $" first="$TelClass(TelFirst)$" fix="$int(1000 * TelFix)$" res="$Res$" head="$int(TelHead)$" hfix="$int(1000 * TelHeadFix)$" hd="$int(TelHeadDist)$" hdz="$int(TelHeadDZ)$" md="$int(TelMissDist)$" vid="$VID
         $" dist="$int(VSize(HitLocation - Start))$" sv="$int(VSize(Instigator.Velocity))$" sph="$int(Instigator.Physics)
-        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$DiagStr$" name="$PRI.PlayerName);
+        $" vv="$VV$" vph="$VPh$" new="$int(bFreshReport)$" hgate="$int(TelHeadGate)$" zc="$int(TelZoneCut)$DiagStr$" name="$PRI.PlayerName);
 }
 
 // Lag-compensated trace, see TruHistory.TimeTravelTrace

@@ -138,7 +138,7 @@ function DoTrace(Vector Start, Rotator Dir)
             while(abs(f) < (0.04 + 2.0*AverDT))
             {
                 AltOther = RewoundTrace(f, AltHitLocation, AltHitNormal, AltPawnHitLocation, End, Start);
-                if(AltOther == BelievedHitActor)
+                if(AltOther == BelievedHitActor && TRUClaimOK(AltPawnHitLocation))
                 {
                     Other = AltOther;
                     HitLocation = AltHitLocation;
@@ -221,7 +221,7 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
     local PawnCollisionCopy PCC, Copy;
     local coords C;
     local vector HeadLoc, HeadAt, Diff;
-    local float F, MaxD, Along;
+    local float F, MaxD, Along, Vertical, MaxDrop;
     local bool bFound;
 
     if (P.IsHeadShot(Loc, Ray, 1.0))
@@ -232,7 +232,12 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
         MaxD = P.HeadRadius * P.HeadScale * TRUHeadToleranceAir;
     else
         MaxD = P.HeadRadius * P.HeadScale * TRUHeadTolerance;
-    if (TRUHeadDist(P, Loc, Ray) < MaxD)
+    MaxDrop = MaxD;
+    if (P.Physics == PHYS_Walking && NewNet_ClassicSniperRifle(Weapon).M != None
+        && NewNet_ClassicSniperRifle(Weapon).M.GroundHeadDrop > 0)
+        MaxDrop = P.HeadRadius * P.HeadScale * NewNet_ClassicSniperRifle(Weapon).M.GroundHeadDrop;
+    // Vertical > 0: the beam passes below the head centre
+    if (TRUHeadDist(P, Loc, Ray, Vertical) < MaxD && Vertical < MaxDrop)
         return true;
     if (PingDT <= 0.0 || NewNet_ClassicSniperRifle(Weapon).M == None)
         return false;
@@ -258,7 +263,7 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
         Along = Diff dot Ray;
         if (Along > 0)
             Diff -= Along * Ray;
-        if (VSize(Diff) < MaxD)
+        if (VSize(Diff) < MaxD && Diff.Z < MaxDrop)
             bFound = true;
         if (F > 0.0)
             F = -F;
@@ -269,7 +274,8 @@ function bool TRUIsHeadShot(Pawn P, vector Loc, vector Ray, vector Start, vector
     return bFound;
 }
 
-function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
+// Vertical = head centre minus the nearest beam point, in Z
+function float TRUHeadDist(Pawn P, vector Loc, vector Ray, out float Vertical)
 {
     local coords C;
     local vector HeadLoc, Ray2, Diff;
@@ -288,6 +294,7 @@ function float TRUHeadDist(Pawn P, vector Loc, vector Ray)
         else
             Diff -= Ray2;
     }
+    Vertical = Diff.Z;
     return VSize(Diff);
 }
 
@@ -326,12 +333,19 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
         Tol = TRUBodyToleranceAir;
     else
         Tol = TRUBodyTolerance;
-    if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
+    if (BestD > Tol || !Weapon.FastTrace(BestP, Start) || !TRUClaimOK(BestP + BelievedHitActor.Location - BestCopyLoc))
         return false;
     TelFix = BestF;
     HitLoc = BestP;
     PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;
     return true;
+}
+
+// TruHistory.WalkClaimZone for a hit the search or the tolerance found on the claimed target
+function bool TRUClaimOK(vector PawnHitLoc)
+{
+    return NewNet_ClassicSniperRifle(Weapon).M == None
+        || NewNet_ClassicSniperRifle(Weapon).M.ClaimHitAllowed(BelievedHitActor, PawnHitLoc);
 }
 
 function float TRUCylinderDist(vector C, float R, float H, vector Start, vector End, out vector P)
