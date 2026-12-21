@@ -1,7 +1,11 @@
-// Adds HexedNET to TUS TAM as a fifth mode in its menu (F7 > NetCodeSettings).
-// The server tracks every pawn for both netcodes. Only the weapons a player
+// The server tracks every pawn for all netcodes. Only the weapons a player
 // spawns with decide which netcode handles that player's shots.
 class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
+
+var TruHistory History;
+var config bool bLimitGroundHeadHeight;
+var config bool bPreserveCoreLead;
+var int NextSession;
 
 function bool MutatorIsAllowed()
 {
@@ -23,19 +27,79 @@ event PostBeginPlay()
     if (bDeleteMe || bPendingDelete)
         return;
     AddToPackageMap("TUSHexedNET");
+    AddToPackageMap("TUSTruNet");
+    History = Spawn(class'TruHistory');
+    if (History == None)
+    {
+        Log("Cannot start TRUnet history", 'TUSChoice');
+        Destroy();
+        return;
+    }
+    History.bLimitGroundHeadHeight = bLimitGroundHeadHeight;
+    History.bPreserveCoreLead = bPreserveCoreLead;
+    OnWeaponFired = RecordShot;
+    OnShockCombo = RecordCombo;
+    History.OnWeaponFired = RecordShot;
+    History.OnShockCombo = RecordCombo;
+    History.bTestLog = bLogReconciliation;
+    Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
+        $" headLimit="$bLimitGroundHeadHeight$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
+        $" coreLead="$bPreserveCoreLead$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
-    Log("TUSHexedNET is selectable in the netcode menu, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+    Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
+    Level.Game.PlayerControllerClass = class'ChoicePlayer';
+    Log("TUSHexedNET and TRUnet are selectable, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+}
+
+function RecordShot(Weapon W, int Mode, int Amount)
+{
+    class'WeaponStats'.static.Record(W, Mode, Amount);
+}
+
+function RecordCombo(Pawn Shooter, Pawn CoreOwner)
+{
+    class'WeaponStats'.static.Combo(Shooter, CoreOwner);
+}
+
+function ModifyPlayer(Pawn Other)
+{
+    Super.ModifyPlayer(Other);
+    if (ChoicePawn(Other) != None)
+        class'WeaponStats'.static.RegisterDamageTypes(AwardPRI(Other.PlayerReplicationInfo));
+    if (History != None && xPawn(Other) != None)
+    {
+        History.SpawnCollisionCopy(Other);
+        History.RemoveOldPawns();
+    }
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
     local NetChoice Choice;
+    local LinkedReplicationInfo Ping;
+    local PlayerReplicationInfo PRI;
 
+    PRI = PlayerReplicationInfo(Other);
+    if (PRI != None && AMPlayer(PRI.Owner) != None)
+    {
+        Ping = Spawn(class'TUSTruNet.NewNet_PRI', PRI.Owner);
+        if (Ping != None)
+        {
+            Ping.NextReplicationInfo = PRI.CustomReplicationInfo;
+            PRI.CustomReplicationInfo = Ping;
+        }
+    }
     if (AMPlayer(Other) != None)
     {
         Choice = Spawn(class'NetChoice', Other);
         if (Choice != None)
+        {
             Choice.PlayerOwner = PlayerController(Other);
+            if (bLogReconciliation)
+                Choice.StartDiagnostics(++NextSession);
+        }
+        else
+            Log("TUSNET failed to create selector for "$Other);
     }
     return Super.CheckReplacement(Other, bSuperRelevant);
 }
@@ -46,7 +110,11 @@ function NotifyLogout(Controller Exiting)
 
     Choice = FindChoice(Exiting);
     if (Choice != None)
+    {
+        if (bLogReconciliation)
+            Choice.LogState("logout");
         Choice.Destroy();
+    }
     Super.NotifyLogout(Exiting);
 }
 
@@ -98,10 +166,31 @@ function string HexWeapon(string InventoryClassName)
     return InventoryClassName;
 }
 
+function string TruWeapon(string Original)
+{
+    local class<Weapon> W;
+
+    W = class<Weapon>(DynamicLoadObject(Original, class'Class', true));
+    if (W == None)
+        return Original;
+    if (ClassIsChildOf(W, class'SuperShockRifle')) return string(class'TUSTruNet.NewNet_SuperShockRifle');
+    if (ClassIsChildOf(W, class'ShockRifle')) return string(class'TUSTruNet.NewNet_ShockRifle');
+    if (ClassIsChildOf(W, class'ClassicSniperRifle')) return string(class'TUSTruNet.NewNet_ClassicSniperRifle');
+    if (ClassIsChildOf(W, class'SniperRifle')) return string(class'TUSTruNet.NewNet_SniperRifle');
+    if (ClassIsChildOf(W, class'RocketLauncher')) return string(class'TUSTruNet.NewNet_RocketLauncher');
+    if (ClassIsChildOf(W, class'FlakCannon')) return string(class'TUSTruNet.NewNet_FlakCannon');
+    if (ClassIsChildOf(W, class'LinkGun')) return string(class'TUSTruNet.NewNet_LinkGun');
+    if (ClassIsChildOf(W, class'MiniGun')) return string(class'TUSTruNet.NewNet_MiniGun');
+    if (ClassIsChildOf(W, class'BioRifle')) return string(class'TUSTruNet.NewNet_BioRifle');
+    if (ClassIsChildOf(W, class'AssaultRifle')) return string(class'TUSTruNet.NewNet_AssaultRifle');
+    return Original;
+}
+
 defaultproperties
 {
-    FriendlyName="TUSHexedNET"
-    Description="Adds HexedNET to the netcode modes of the TUS TAM menu."
+    FriendlyName="TUS Netcode Selector"
+    Description="Adds HexedNET and TRUnet to the TUS TAM menu."
+    bPreserveCoreLead=True
     // Values of the MiA server, the HexedNET setup measured in NetBench.
     MaxCollisionCheckRate=200
     PingSpikeTolerance=45

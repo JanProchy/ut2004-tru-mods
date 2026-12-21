@@ -12,37 +12,93 @@ for dir in Textures Sounds StaticMeshes Animations Music Maps; do
     ln -s "$ut/$dir" "$work/$dir"
 done
 mkdir -p "$work/F7Probe/Classes"
-cp test/F7Test.uc "$work/F7Probe/Classes/"
+cp test/{F7Test,ProbePlayer,ProbeRocket}.uc "$work/F7Probe/Classes/"
 cp "$tam" "$work/System/TAMv45_Alpha.u"
-cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TUSNetSelect}.u "$work/System/"
+cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TUSTruNet,TUSNetSelect}.u "$work/System/"
 python3 -I ../../tools/netbench/setup-client.py "$work/System" 120 25000
 cd "$work/System"
 export HOME=$work SDL_VIDEODRIVER=dummy
 rm -f F7Probe.u
 sed -i '/^ServerActors=/d; /^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha
-/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
-printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nbPlayersMustBeReady=False\n' >>UT2004.ini
-printf '[TUSNetSelect.MutTUSChoice]\nbLogReconciliation=True\n' >TUSHexedNET.ini
+/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TUSTruNet\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
+printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nEnemyBoost=1.0\nbPlayersMustBeReady=False\n' >>UT2004.ini
+sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
+if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
+    printf '[F7Probe.F7Test]\nbProbeMovement=True\n' >F7Probe.ini
+fi
 ./ucc-bin make -nohomedir > testmake.log || { tail -7 testmake.log; exit 1; }
 test -s F7Probe.u
+if [[ ${PROBE_BEAM:-0} == 1 ]]; then
+    printf '[F7Probe.F7Test]\nbProbeBeam=True\n' >F7Probe.ini
+    name=${OPPONENT:-TruTest}
+    timeout 34 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=4' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
+    server=$!
+    sleep 2
+    timeout 29 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini=BenchUser.ini -nohomedir log=beamclient.log >beamclient.out 2>&1 || test $? = 124
+    wait "$server" || test $? = 124
+    grep -a F7BEAM f7.out
+    grep -aq 'F7BEAM enemy pushed' f7.out
+    grep -am1 'F3STAT XWeapons.DamTypeShockBeam 2 50' beamclient.log
+    grep -am1 'F3STAT XWeapons.DamTypeShockCombo 1 ' beamclient.log
+    if grep -a 'F3STAT XWeapons.DamTypeShockBall ' beamclient.log; then exit 1; fi
+    rm -rf "$work"
+    exit 0
+fi
 timeout 40 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=0?MaxPlayers=8' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
 server=$!
 sleep 2
-for name in HexTest TusTest; do
+opponent=${OPPONENT:-TusTest}
+for name in TruTest "$opponent"; do
     cp BenchUser.ini "$name.ini"
     timeout 32 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini="$name.ini" -nohomedir log="$name.log" >"$name.out" 2>&1 &
     sleep 1
 done
 wait "$server" || test $? = 124
 wait
-grep -aq 'F7BOX 5 4' HexTest.log
-grep -aq 'F7BOX 5 3' TusTest.log
-grep -aq 'F7RESULT TusTest 3 TUSNetSelect.ChoicePawn TAMv45_Alpha.NewNet_SniperRifle TAMv45_Alpha.NewNet_SniperFire' f7.out
-grep -aq 'F7RESULT HexTest .* TUSHexedNET.HxNet_SniperRifle TUSHexedNET.HxNet_SniperFire' f7.out
-grep -aq 'HexedNET Shot: .*bas=True' f7.out
-grep -aq 'F7CHANGED 1' HexTest.log
-grep -aq 'bPreferHex=False' HexTest.ini
-if grep -aiE 'Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET)\.' f7server.log HexTest.log TusTest.log; then
+grep -aq 'F7BOX 6 5' TruTest.log
+grep -am1 'F7CORE ' TruTest.log
+grep -aq 'F7CORE fresh preview' TruTest.log
+grep -aq 'F7RESULT TruTest .* TUSTruNet.NewNet_SniperRifle TUSTruNet.NewNet_SniperFire' f7.out
+grep -aq 'TRUNET shot .* new=1 .*name=TruTest' f7.out
+for name in TruTest "$opponent"; do
+    grep -am1 -E 'F3STAT XWeapons.DamTypeSniperShot [1-9]' "$name.log"
+done
+grep -a 'TUSNET start build=RC2 .*coreLead=True' f7server.log
+grep -aq 'TUSNET join .*selectors=1' f7server.log
+grep -aq 'TUSNET choice .*requested=2' f7server.log
+grep -aq 'TUSNET spawn .*active=2' f7server.log
+grep -aq 'TUSNET state .*selectors=1 .*active=2 .*TUSTruNet.NewNet_SniperRifle' f7server.log
+grep -aq 'TUSNET tick .*hz=' f7server.log
+grep -aq 'TUSNET logout ' f7server.log
+grep -aq 'F7CHANGED 1' TruTest.log
+grep -aq 'bPreferTru=False' TruTest.ini
+if [[ $opponent == HexTest ]]; then
+    grep -aq 'F7BOX 6 4' HexTest.log
+    grep -aq 'F7RESULT HexTest .* TUSHexedNET.HxNet_SniperRifle TUSHexedNET.HxNet_SniperFire' f7.out
+    grep -aq 'HexedNET Shot: .*bas=True' f7.out
+    grep -aq 'bPreferHex=False' HexTest.ini
+else
+    grep -aq 'F7BOX 6 3' TusTest.log
+    grep -aq 'F7RESULT TusTest 3 TUSNetSelect.ChoicePawn TAMv45_Alpha.NewNet_SniperRifle TAMv45_Alpha.NewNet_SniperFire' f7.out
+fi
+if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
+    grep -aEq 'TUSNET damage .*sourcePid=[0-9]+ targetPid=[0-9]+ .*healthAfter=' f7server.log
+    grep -aEq 'TUSNET push .*pid=[0-9]+ restored=' f7server.log
+    for name in TruTest "$opponent"; do
+        grep -aq "F7OWNER $name F7Probe\\.ProbePlayer 1[[:space:]]*$" f7.out
+    done
+    grep -am1 'F7MOVE balanced' f7.out
+    grep -am1 'F7PAIR 2' f7.out
+    grep -am1 'F7PUSH collision once' f7.out
+    grep -am1 'F7PUSH mixed retained once' f7.out
+    grep -am1 'F7PUSH unrelated ignored' f7.out
+    grep -am1 'F7PUSH rocket damaged target' f7.out
+    grep -am1 'F7PUSH rocket restored' f7.out
+    if grep -a 'F7OWNER' f7.out | grep -avE ' F7Probe\.ProbePlayer 1[[:space:]]*$'; then
+        exit 1
+    fi
+fi
+if grep -aiE 'Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET|TUSTruNet|F7Probe)\.' f7server.log TruTest.log "$opponent.log"; then
     exit 1
 fi
 echo 'PASS. Removing temporary install.'
