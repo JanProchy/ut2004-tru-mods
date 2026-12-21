@@ -81,6 +81,9 @@ To remove it, take the mutator out of the URL and the voting and restart.
   their moves with (`RePlayer`, `UseNetUpdateRate`). Before 21 Dec 2026 only `ServerMove` was bracketed, so no push
   was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts. The correction applies to every target the push hits, whatever netcode that player chose: a TUS or HexedNET player hit by a TRUnet rocket during their own move keeps the push too.
   It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
+- A Shock Combo costs TRUnet and HexedNET players TAM's 2 cores, not stock's 3: `MutTUSChoice` copies TAM's
+  `ComboAmmoCost` to their projectiles at server start (log `TUSNET comboAmmoCost=2`). The other gameplay defaults of
+  the weapons in TAM's loadout already match TAM's.
 - TRUnet players keep TAM's career looks (`selector/TUSLook.uc`, the core's `TruLook`): gold, silver and bronze
   Shock Rifle and Lightning Gun, white Bio Rifle, from the counters on `RePRI` with TAM's thresholds. TAM's own
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
