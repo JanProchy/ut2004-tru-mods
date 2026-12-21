@@ -66,6 +66,10 @@ v17 stands for both.
 
 ### 1. Build on the bench host (once, as root, through the runner: one ssh at a time)
 
+Done on 21 December 2026 from commit `4c77eb9` of branch `trunet-v17`: `release TRUnet_v17 sha256
+658164f1a56232927ecc0ee98116f4b3314e0a38cc2cae9948c30f11640bde36`, 0 errors (fork: the 2 old `BS_xPlayer` warnings).
+`/srv/ut-netbench-tru17/System/SHA256SUMS` holds the hashes `server-bench.sh` checks. Do not build it again.
+
 From a checkout of the merged code in `mod/`:
 
 ```bash
