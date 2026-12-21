@@ -10,7 +10,7 @@ var float GroundHeadDrop;
 // 0 = anywhere (v15). Refuses such hits at body height, honest ones too. Candidate 30, pending NetBench: tools/netbench/studies/trust-body.
 var float WalkClaimZone;
 var bool bTestLog;
-const Version = "v16-dev";
+const Version = "v17";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;

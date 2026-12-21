@@ -16,7 +16,7 @@ the player and pawn subclasses for the knockback correction, statistics and menu
 ```bash
 export UT2004_HOME=/path/to/UT2004
 ./build.sh              # dist/TRUnet.u
-./build.sh TRUnet_v16   # a release
+./build.sh TRUnet_v17   # a release
 ```
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.

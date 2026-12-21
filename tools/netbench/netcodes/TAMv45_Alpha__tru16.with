@@ -1,7 +1,0 @@
-# TRUnet v16 in TUS TAM: the mod/tus-hexednet bundle built against TRUnet_v16 (TRUNET_PACKAGE=TRUnet_v16), the same
-# TRUnet_v16.u as TRUUTComp_v20's. TUSHexedNET and TUSNetSelect share their names with the TUSHexedNET row's builds:
-# server-bench.sh takes them from /srv/ut-netbench-tru16/System. The selector imports both cores.
-TUSHexedNET
-TRUnet_v16
-TUSNetSelect.MutTUSChoice
-TRUNetBenchTusProbe4.NBTusProbe

@@ -5,13 +5,13 @@
 # The netcode is not part of the fork: it comes from the TRUnet core package (mod/trunet), which the
 # fork compiles against. The classes the core owns (trunet/tools/from-fork.classes) are removed here.
 # Run on the server as root from mod/:
-#   bash build-fork.sh V34 TRUTAM_v20 TRUUTComp_v20 TRUnet_v16
+#   bash build-fork.sh V34 TRUTAM_v20 TRUUTComp_v20 TRUnet_v17
 # The core is taken from the live install if it is deployed there, otherwise from trunet/dist/
 # (built here if missing). A released core is never rebuilt: every build gets a new GUID.
 # Output: /srv/ut-build-mod/System/<package>.{u,u.uz2,ucl,int} and the core. Does not deploy.
 
 set -euo pipefail
-TAG="${1:?upstream tag}"; P3="${2:?TAM package}"; PU="${3:?UTComp package}"; CORE="${4:?core package, e.g. TRUnet_v16}"
+TAG="${1:?upstream tag}"; P3="${2:?TAM package}"; PU="${3:?UTComp package}"; CORE="${4:?core package, e.g. TRUnet_v17}"
 UT_HOME="${UT_HOME:-/opt/ut2004}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC=$(mktemp -d /tmp/ws-fork.XXXXXX)

@@ -1,14 +1,14 @@
-# review-std2-host part 1/4: TRUUTComp_v20 (rha-) vs TAMv45_Alpha.ReTAM__tru16 (rhb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# review-std2-host part 1/4: TRUUTComp_v20 (rha-) vs TAMv45_Alpha.ReTAM__tru17 (rhb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
 # label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
 rha-lag-body-jit-s1  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rhb-lag-body-jit-s1  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TAMv45_Alpha.ReTAM__tru16  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rhb-lag-body-jit-s1  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TAMv45_Alpha.ReTAM__tru17  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
 rha-lag-head-bad-move-s1  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TRUUTComp_v20  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
-rhb-lag-head-bad-move-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TAMv45_Alpha.ReTAM__tru16  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rhb-lag-head-bad-move-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TAMv45_Alpha.ReTAM__tru17  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
 rha-lag-miss-jit-s2  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rhb-lag-miss-jit-s2  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TAMv45_Alpha.ReTAM__tru16  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rhb-lag-miss-jit-s2  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TAMv45_Alpha.ReTAM__tru17  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
 rha-lag-wall-jit-s1  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TRUUTComp_v20  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rhb-lag-wall-jit-s1  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TAMv45_Alpha.ReTAM__tru16  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rhb-lag-wall-jit-s1  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TAMv45_Alpha.ReTAM__tru17  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
 rha-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TRUUTComp_v20  ""  bot  90  shock  ""  ""
-rhb-w-shock-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TAMv45_Alpha.ReTAM__tru16  ""  bot  90  shock  ""  ""
+rhb-w-shock-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TAMv45_Alpha.ReTAM__tru17  ""  bot  90  shock  ""  ""
 rha-w-shield-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TRUUTComp_v20  ""  bot  90  shield  ""  ""
-rhb-w-shield-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TAMv45_Alpha.ReTAM__tru16  ""  bot  90  shield  ""  ""
+rhb-w-shield-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TAMv45_Alpha.ReTAM__tru17  ""  bot  90  shield  ""  ""

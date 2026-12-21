@@ -119,8 +119,8 @@ class Reruns(unittest.TestCase):
 
     def test_tus_selectors_are_runnable_in_both_standard_suites(self):
         catalogs = {sd['name']: sd for sd in suite.catalogs()}
-        # std2 measures TRUnet v16 in TUS (tustru16) in place of the RC2 port, which std1 keeps
-        expected = {'std1': {'tushex': 'tushex', 'tustru': 'tustru'}, 'std2': {'tushex': 'tushex', 'tustru16': 'tru16'}}
+        # std2 measures TRUnet v17 in TUS (tustru17) in place of the RC2 port, which std1 keeps
+        expected = {'std1': {'tushex': 'tushex', 'tustru': 'tustru'}, 'std2': {'tushex': 'tushex', 'tustru17': 'tru17'}}
         for name, slugs in expected.items():
             sd = catalogs[name]
             for slug, variant in slugs.items():
