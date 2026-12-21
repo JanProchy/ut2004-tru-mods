@@ -1,0 +1,6 @@
+# TRUnet v17 in TUS TAM with TUS's client dodge fix off (variant tru17ndf, review-std2-dodgefix75 (75 Hz)): the same release
+# files as TAMv45_Alpha__tru17, copied with their SHA256SUMS to /srv/ut-netbench-tru17ndf/System.
+TUSHexedNET
+TRUnet_v17
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe

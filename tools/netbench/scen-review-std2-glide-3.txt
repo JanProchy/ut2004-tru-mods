@@ -1,0 +1,14 @@
+# review-std2-glide part 3/4: TRUUTComp_v20 (rga-) vs TRUUTComp_v20.MutUTComp__glide0 (rgb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rga-lag-move-bad-s1  newnet  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  TRUUTComp_v20  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rgb-lag-move-bad-s1  newnet  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  TRUUTComp_v20.MutUTComp__glide0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rga-lag-duel-0-s1  newnet  duel  ""  510  TRUUTComp_v20  1510  none  90  lg  ""  ""
+rgb-lag-duel-0-s1  newnet  duel  ""  510  TRUUTComp_v20.MutUTComp__glide0  1510  none  90  lg  ""  ""
+rga-lag-duel-jit-s2  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  521  TRUUTComp_v20  1521  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rgb-lag-duel-jit-s2  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  521  TRUUTComp_v20.MutUTComp__glide0  1521  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rga-lag-duel-bad-s3  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  532  TRUUTComp_v20  1532  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rgb-lag-duel-bad-s3  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  532  TRUUTComp_v20.MutUTComp__glide0  1532  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rga-lag-duel-100-s1  newnet  duel  'delay 40ms 6ms distribution normal loss 0.25%'  551  TRUUTComp_v20  1551  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+rgb-lag-duel-100-s1  newnet  duel  'delay 40ms 6ms distribution normal loss 0.25%'  551  TRUUTComp_v20.MutUTComp__glide0  1551  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+rga-lag-wall-bad-s1  newnet  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  612  TRUUTComp_v20  1612  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rgb-lag-wall-bad-s1  newnet  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  612  TRUUTComp_v20.MutUTComp__glide0  1612  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""

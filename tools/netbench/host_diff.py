@@ -372,6 +372,7 @@ def main(argv=None) -> int:
     c.add_argument("--suite", default="std2"), c.add_argument("--since", default=""), c.add_argument("--json", action="store_true")
     c.add_argument("--set", default="", help="review set name (review-<suite>-NAME): its runs and rows only")
     c.add_argument("--all", action="store_true", help="every run of a row counts (repeats), not only the newest")
+    c.add_argument("--tick", type=int, default=0, help="the server tick the runs used, when not the suite's (plan --tick)")
     p = sub.add_parser("plan")
     for x in ("a_package", "a_mode", "b_package", "b_mode"):
         p.add_argument(x)
@@ -379,8 +380,14 @@ def main(argv=None) -> int:
     p.add_argument("--rows", default=",".join(REVIEW_ROWS), help="row ids or families, comma-separated")
     p.add_argument("--name", default="host", help="set name: review-<suite>-<name>")
     p.add_argument("--tags", default="rha,rhb", help="label prefixes of A and B, unique to this set (e.g. rma,rmb)")
+    p.add_argument("--tick", type=int, default=0, help="server tick for every row instead of the suite's (TUS: 75)")
     args = ap.parse_args(argv)
     sd = S.load_suite(args.suite)
+    if args.tick:
+        # the same rows at another server tick (TUS runs at 75 Hz): runs match rows by tick, so compare needs it too
+        if not 20 <= args.tick <= 250:
+            raise SystemExit("--tick: 20 to 250")
+        sd = dict(sd, rows=[dict(r, tick=args.tick) for r in sd["rows"]])
     if args.cmd == "plan":
         if not re.fullmatch(r"[a-z0-9-]{1,30}", args.name):
             raise SystemExit("--name: lower-case letters, digits and -")
