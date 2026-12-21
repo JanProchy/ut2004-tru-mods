@@ -91,12 +91,30 @@ def client_dir():
     return os.path.expanduser(f"~/ut2004-client-b{CUR}/System")
 
 
-def server_command(i):
+def server_command(i, start=None):
     # The file buffers several seconds (sometimes a minute) of shots. The
     # service writes each event immediately to stdout, without ScriptLog:.
     if i not in INSTANCES:
         raise ValueError("Invalid bench")
-    return f"sudo -n journalctl -u ut2004-bench{suf(i)} -n 0 -f -o cat --no-pager"
+    history = f"--since=@{int(start)} --no-tail" if start else "-n 0"
+    return f"sudo -n journalctl -u ut2004-bench{suf(i)} {history} -f -o json --output-fields=MESSAGE --no-pager"
+
+
+def journal_sample(raw):
+    # Replayed shots count towards the run, but must not trigger fresh alerts.
+    try:
+        entry = json.loads(raw)
+        line = entry["MESSAGE"]
+        if isinstance(line, str) and broadcast.EVENT.match(line):
+            return int(entry["__REALTIME_TIMESTAMP"]) / 1_000_000, line
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def run_start(inst):
+    data = latest_sets((inst,)).get(inst)
+    if data and data.get("state") == "running" and not data.get("no_feed"):
+        return next((broadcast.stamp(r) for r in data.get("runs") or [] if r.get("state") == "running"), None)
 
 
 def results_dirs():
@@ -138,7 +156,7 @@ NETCODES = {
 NOISE = re.compile(r"^(Log: )?(NullDrv|Collecting garbage|Purging garbage|Garbage:|Bound to|Loaded |Precach|Allocating|Created FBO|Static mesh|Finished precaching)")
 
 server_tail = collections.deque(maxlen=200)
-measurements = collections.deque(maxlen=400)
+measurements = []
 sample_lock = threading.Lock()
 sample_instance = None
 
@@ -171,26 +189,28 @@ def follow_server():
     global sample_instance
     while True:
         inst = CUR
+        start = run_start(inst)
         server_tail.clear()
         with sample_lock:
             sample_instance = inst
             measurements.clear()
         cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", a.host,
-               server_command(inst)]
+               server_command(inst, start)]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace") as pr:
-            def stop_on_switch():
+            def stop_on_switch(pr=pr, inst=inst, start=start):
                 while pr.poll() is None:
-                    if CUR != inst:
+                    if CUR != inst or run_start(inst) != start:
                         pr.terminate()
                         return
                     time.sleep(2)
             threading.Thread(target=stop_on_switch, daemon=True).start()
-            for line in pr.stdout:
-                line = line.rstrip("\r\n")
-                if broadcast.EVENT.match(line):
-                    server_tail.append(line)
-                    with sample_lock:
-                        measurements.append((time.time(), line))
+            for raw in pr.stdout:
+                sample = journal_sample(raw)
+                if sample:
+                    server_tail.append(sample[1])
+                    if start and sample[0] >= start:
+                        with sample_lock:
+                            measurements.append(sample)
         time.sleep(2)
 
 

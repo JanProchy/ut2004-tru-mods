@@ -171,10 +171,11 @@ def build(current, root, public, title):
     rows = []
     for key, p in pooled.items():
         v, lo, hi = pool(p["samples"])
-        rows.append({"name": p["name"], "v": round(v, 2), "lo": lo and round(lo, 2), "hi": hi and round(hi, 2)})
+        rows.append({"name": p["name"], "runs": len(p["samples"]), "v": round(v, 2),
+                     "lo": lo and round(lo, 2), "hi": hi and round(hi, 2)})
         if key == mine:
             rows[-1]["current"] = True
     rows.sort(key=lambda r: ({"high": -r["v"], "zero": abs(r["v"])}.get(best, r["v"]), r["name"]))
     if mine not in pooled:
-        rows.append({"name": title(current), "v": None, "current": True})
+        rows.append({"name": title(current), "runs": 0, "v": None, "current": True})
     return {"title": label, "unit": unit, "best": best, "rows": rows[:14]}

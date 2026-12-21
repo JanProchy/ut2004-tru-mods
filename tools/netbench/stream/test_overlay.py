@@ -30,6 +30,25 @@ def view(server=(), client=(), data=DATA, elapsed=115, up=True):
 
 
 class Telemetry(unittest.TestCase):
+    def test_run_totals_survive_log_rollover_and_refresh(self):
+        events = [(-1, UNREG), (1, UNREG), (2, UNREG.replace("res=UNREG", "res=HIT")),
+                  (3, UNREG.replace("res=UNREG", "res=GHOST")), (4, HIT)]
+        events += [(10, "NBSTAT t=10 shots=42")] * 401
+        for elapsed in (114, 115):
+            v = view(events, elapsed=elapsed)
+            self.assertEqual(v["server"].get("totals"), {"UNREG": 1, "GHOST": 1, "HS LOST": 1})
+            self.assertNotIn("alert", v)
+        frame = overlay.render(v, 0)
+        del v["server"]["totals"]
+        self.assertNotEqual(frame.crop((730, 885, 1390, 915)).tobytes(),
+                            overlay.render(v, 0).crop((730, 885, 1390, 915)).tobytes())
+
+    def test_rejoin_reads_selected_run_with_original_event_times(self):
+        cmd = feed.server_command(3, START)
+        self.assertIn(f"-u ut2004-bench3 --since=@{int(START)}", cmd)
+        raw = json.dumps({"MESSAGE": UNREG, "__REALTIME_TIMESTAMP": str(int((START + 1) * 1e6))})
+        self.assertEqual(feed.journal_sample(raw), (START + 1, UNREG))
+
     def test_journal_follows_only_selected_service_without_replay(self):
         self.assertIn(" -u ut2004-bench -n 0 -f ", feed.server_command(1))
         self.assertIn(" -u ut2004-bench3 -n 0 -f ", feed.server_command(3))
@@ -106,10 +125,17 @@ class Telemetry(unittest.TestCase):
              "NBANGLE t=2 frames=305 secs=3 snaps=4 snapsum=2.1"],
             dict(DATA, runs=[dict(RUN, aim="duel", move="1510")]),
         )
-        self.assertEqual(v["current"]["aim"], "Duel")
+        self.assertEqual(v["current"]["aim"], chart.metric("duel", "lg")[0])
         self.assertEqual([(r[1], r[3]) for r in v["client"]["rows"]], [("MOTION", "2 snaps"), ("VIEW", "4 jumps")])
         self.assertEqual(v["server"]["rows"][0][1], "SAMPLE")
         overlay.render(v, 0)
+
+    def test_duel_intermission(self):
+        runs = [dict(RUN, aim="duel", state=s) for s in ("failed", "pending")]
+        v = view(data=dict(DATA, runs=runs))
+        self.assertEqual(v["queue"][0]["aim"], "Position snaps")
+        self.assertEqual(v["results"][0]["aim"], "Position snaps")
+        overlay.intermission(v, START)
 
     def test_hit_counter_is_for_the_lightning_gun_only(self):
         stat = [(114, "NBSTAT t=2 tick=90 ping=30 hits=0 shots=12 head=0")]
@@ -149,6 +175,7 @@ class Telemetry(unittest.TestCase):
             self.bench(root, "D", hit(0), scenario="review-x", stamp="20261217-120000")
             c = chart.build(now, root, public, broadcast.title)
         self.assertEqual([(r["name"], r["v"]) for r in c["rows"]], [("Stock", 1), ("B", 3), ("A", None)])
+        self.assertEqual([r["runs"] for r in c["rows"]], [1, 2, 0])
         self.assertTrue(c["rows"][-1]["current"])
         v = dict(view([(114, HIT)]), chart=c)
         for peers in ([], [{"instance": i, "state": "active"} for i in (1, 3, 4)]):

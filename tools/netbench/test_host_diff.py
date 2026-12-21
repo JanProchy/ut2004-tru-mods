@@ -1,0 +1,176 @@
+"""host_diff.py and the TRUnet v16 measurement setup (docs/netbench/trunet-v16-measurement.md). No network, no bench."""
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import host_diff as H  # noqa: E402
+import suite  # noqa: E402
+
+
+def lg(shots, unreg=0, head_lost=None, ghost=None):
+    """A minimal result.json of a Lightning Gun row."""
+    m = {"hit.unreg_pct": {"k": unreg, "n": shots}}
+    if ghost is not None:
+        m = {"hit.ghost_pct": {"k": ghost, "n": shots}}
+    res = {"w": {"metrics": m}}
+    if head_lost is not None:
+        res.update(head_shots=shots, head_lost_pct=round(100 * head_lost / shots, 1))
+    return res
+
+
+def duel(snaps, secs=240):
+    return {"smooth": {"snaps": snaps, "secs": secs}}
+
+
+def pair(a_unreg, b_unreg, head_a=3, head_b=3, ghost_b=0, snaps_b=40, rows=8, shots=400):
+    a, b = {}, {}
+    for s in range(1, rows + 1):
+        a[f"lag-body-jit-s{s}"], b[f"lag-body-jit-s{s}"] = lg(shots, a_unreg), lg(shots, b_unreg)
+        a[f"lag-head-jit-s{s}"], b[f"lag-head-jit-s{s}"] = lg(shots, 0, head_a), lg(shots, 0, head_b)
+        a[f"lag-miss-jit-s{s}"], b[f"lag-miss-jit-s{s}"] = lg(shots, ghost=0), lg(shots, ghost=ghost_b)
+        a[f"lag-duel-jit-s{s}"], b[f"lag-duel-jit-s{s}"] = duel(40), duel(snaps_b)
+    return a, b
+
+
+class Stats(unittest.TestCase):
+    def test_fisher_matches_known_values(self):
+        # 2x2 [[1, 9], [11, 3]], the example of the Wikipedia article on the test: two-sided p = 0.002759
+        self.assertAlmostEqual(H.fisher(1, 10, 11, 14), 0.002759, places=5)
+        self.assertEqual(H.fisher(0, 100, 0, 100), 1.0)
+
+    def test_holm_is_monotone_and_capped(self):
+        self.assertEqual(H.holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
+        self.assertEqual(H.holm([0.9, 0.8]), [1.0, 1.0])
+
+    def test_families_pool_conditions_and_seeds(self):
+        self.assertEqual(H.family("lag-head-bad-move-s3"), "lag-head")
+        self.assertEqual(H.family("lag-head-100-s1"), "hp-head")
+        self.assertEqual(H.family("net-head-asym-d2"), "net-head")
+        self.assertEqual(H.family("w-shield-body-bad"), "w-shield-body")
+        self.assertEqual(H.family("lie-body-shock-s2"), "lie-body-shock")
+        self.assertEqual(H.family("lie-head-jit"), "lie-head")
+        for row in suite.load_suite("std2")["rows"]:   # every row has a family, primary ones among them
+            self.assertTrue(H.family(row["id"]))
+        fams = {H.family(r["id"]) for r in suite.load_suite("std2")["rows"]}
+        self.assertLessEqual(set(H.PRIMARY_FAMILIES), fams)
+
+
+class Verdicts(unittest.TestCase):
+    def test_identical_hosts_with_enough_data_are_same(self):
+        a, b = pair(4, 4, rows=12, shots=1000)
+        out = H.compare(a, b)
+        self.assertEqual(out["verdict"], "SAME", H.report(out, "A", "B"))
+
+    def test_a_clear_registration_difference_is_different(self):
+        a, b = pair(4, 40)
+        out = H.compare(a, b)
+        self.assertEqual(out["verdict"], "DIFFERENT")
+        self.assertIn(("lag-body", "hit.unreg_pct"), {(x.get("family"), x["metric"]) for x in out["flagged"]})
+
+    def test_a_small_ghost_signal_with_one_run_is_undecided_not_same(self):
+        a, b = pair(4, 4, ghost_b=1, rows=8, shots=160)
+        out = H.compare(a, b)
+        self.assertEqual(out["verdict"], "UNDECIDED")
+
+    def test_snaps_compare_as_rates_with_a_relative_margin(self):
+        a, b = pair(4, 4, snaps_b=80, rows=8, shots=400)
+        out = H.compare(a, b)
+        flagged = {(x.get("family"), x["metric"]) for x in out["flagged"]}
+        self.assertIn(("lag-duel", "snaps"), flagged)
+        fam = next(x for x in out["families"] if x["family"] == "lag-duel")
+        self.assertAlmostEqual(math.exp(fam["est"]), 2.0, delta=0.05)
+
+    def test_a_missing_expected_row_is_incomplete_not_same(self):
+        a, b = pair(4, 4, rows=12, shots=1000)
+        del b["lag-head-jit-s1"]
+        out = H.compare(a, b, expected=set(a))
+        self.assertEqual(out["verdict"], "INCOMPLETE")
+        self.assertEqual(out["missing"], ["lag-head-jit-s1"])
+
+    def test_a_pair_from_two_instances_is_incomplete(self):
+        a, b = pair(4, 4, rows=12, shots=1000)
+        ia = {r: {"1"} for r in a}
+        ib = dict(ia, **{"lag-body-jit-s1": {"2"}})
+        out = H.compare(a, b, expected=set(a), ia=ia, ib=ib)
+        self.assertEqual(out["verdict"], "INCOMPLETE")
+        self.assertEqual(out["split_instances"], ["lag-body-jit-s1"])
+        self.assertEqual(H.compare(a, b, expected=set(a), ia=ia, ib=ia)["verdict"], "SAME")
+
+    def test_no_common_rows_is_empty(self):
+        a, _ = pair(4, 4)
+        self.assertEqual(H.compare(a, {})["verdict"], "EMPTY")
+
+    def test_zero_snaps_on_both_sides_do_not_crash_and_stay_open(self):
+        est, lo, hi, p, n = H.family_test("r", [(0, 4.0, 0, 4.0), (0, 4.0, 0, 4.0)])
+        self.assertEqual((est, p, n), (0.0, 1.0, 2))
+        self.assertTrue(lo < -1 and hi > 1)
+
+    def test_a_package_name_becomes_its_key(self):
+        self.assertEqual(H.as_key("TRUUTComp_v20.MutUTComp__trust"), "TRUUTComp_v20__trust")
+        self.assertEqual(H.as_key("TRUUTComp_v20"), "TRUUTComp_v20")
+
+    def test_review_sets_name_their_tags_and_rows(self):
+        sd = suite.load_suite("std2")
+        ta, tb, rows = H.review_set(sd, "trust", "TRUUTComp_v20", "TRUUTComp_v20__trust")
+        self.assertEqual((ta, tb, len(rows)), ("rta", "rtb", 29))
+        ta, tb, rows = H.review_set(sd, "host", "TRUUTComp_v20", "TAMv45_Alpha__tru16")
+        self.assertEqual((ta, tb, len(rows)), ("rha", "rhb", 24))
+
+    def test_ghost_share_of_hit_rows_is_ignored(self):
+        res = {"w": {"metrics": {"hit.ghost_pct": {"k": 1, "n": 1}, "hit.unreg_pct": {"k": 0, "n": 160},
+                                 "hit.reg_ratio": {"k": 160, "n": 160.0}}}}
+        self.assertEqual(set(H.counts(res)), {"hit.unreg_pct"})
+        self.assertIn("hit.ghost_pct", H.counts(res, miss=True))
+
+    def test_repeats_of_a_row_are_summed(self):
+        merged = H.merge([lg(100, 1), lg(100, 3)])
+        self.assertEqual(H.counts(merged)["hit.unreg_pct"], ("p", 4, 200))
+
+
+class Setup(unittest.TestCase):
+    """The lineup, suites and bench files of the v16 measurement agree with each other."""
+
+    def test_both_hosts_load_the_same_core_package(self):
+        cores = set()
+        for name in ("TRUUTComp_v20.with", "TAMv45_Alpha__tru16.with"):
+            lines = [x.strip() for x in (HERE / "netcodes" / name).read_text().splitlines()]
+            cores |= {x for x in lines if x.startswith("TRUnet_")}
+        self.assertEqual(cores, {"TRUnet_v16"})
+
+    def test_no_suite_page_has_more_than_two_trunet_rows(self):
+        for sd in suite.catalogs():
+            names = [n["name"] for n in sd["lineup"] if "trunet" in n["name"].lower()]
+            self.assertLessEqual(len(names), 2, (sd["name"], names))
+
+    def test_new_versions_show_their_predecessors_meanwhile(self):
+        lineup = {n["key"]: n for n in suite.load_variants()}
+        self.assertEqual(lineup["TRUUTComp_v20"]["was"], "TRUUTComp_v19")
+        self.assertEqual(lineup["TAMv45_Alpha__tru16"]["was"], "TAMv45_Alpha__tustru")
+        std2 = suite.load_suite("std2")["netcodes"]
+        self.assertIn("TRUUTComp_v20", std2)
+        self.assertIn("TAMv45_Alpha__tru16", std2)
+        self.assertNotIn("TRUUTComp_v19", std2)
+        self.assertNotIn("TAMv45_Alpha__tustru", std2)
+
+    def test_review_set_matches_the_plan_and_pairs_rows_on_one_instance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TRUUTComp_v20", "newnet", "TAMv45_Alpha.ReTAM__tru16", "game", suite.load_suite("std2"), Path(tmp))
+            for k in range(1, 5):
+                name = f"scen-review-std2-host-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        rows = {r["id"] for r in suite.load_suite("std2")["rows"]}
+        for k in range(1, 5):
+            labels = [line.split()[0] for line in (HERE / f"scen-review-std2-host-{k}.txt").read_text().splitlines()
+                      if line and not line.startswith("#")]
+            a = sorted(x[4:] for x in labels if x.startswith("rha-"))
+            b = sorted(x[4:] for x in labels if x.startswith("rhb-"))
+            self.assertEqual(a, b)
+            self.assertLessEqual(set(a), rows)
+
+
+if __name__ == "__main__":
+    unittest.main()

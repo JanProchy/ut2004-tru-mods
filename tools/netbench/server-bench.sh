@@ -73,26 +73,49 @@ if [[ ! -d $T/System ]]; then
 fi
 rm -f "$T/System/"*.log
 
+# A variant's own builds of packages whose names other builds share (TUS bundles: TUSNetSelect, TUSHexedNET):
+# /srv/ut-netbench-<variant>/System, outside the newest-build lookup, wins for that variant only.
+# When the variant has that directory (or its .with names it), every companion except the bench's own probe must come
+# from there: a missing file must stop the run, not measure another build under the variant's name. SHA256SUMS in
+# the directory (the release hashes) is checked.
+PIN=""; [[ -n "$VARIANT" ]] && PIN="/srv/ut-netbench-$VARIANT/System"
+if [[ -n "$PIN" ]] && { [[ -d "$PIN" ]] || grep -qs "$PIN" "${WF:-/dev/null}"; }; then
+  for p in "${WPKGS[@]}"; do
+    [[ $p == TRUNetBench* || -f "$PIN/$p.u" ]] || { echo "Package $p of variant $VARIANT missing in $PIN" >&2; exit 1; }
+  done
+  [[ ! -f "$PIN/SHA256SUMS" ]] || (cd "$PIN" && sha256sum --quiet -c SHA256SUMS) || { echo "$PIN does not match its SHA256SUMS" >&2; exit 1; }
+else
+  PIN=""
+fi
 for p in "${WPKGS[@]}" "$PKG" "$PB"; do
-  # The six-choice selector and the original TUSHexedNET build share package names.
-  if [[ "$PKG" == TAMv45_Alpha && "$VARIANT" == tustru && "$p" =~ ^(TUSNetSelect|TUSHexedNET|TUSTruNet)$ ]]; then
-    install -o ut2004 -g ut2004 -m 644 "/srv/ut-netbench-tustru/System/$p.u" "$T/System/"
-    continue
-  fi
-  src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
+  src=""
+  [[ -n "$PIN" && -f "$PIN/$p.u" ]] && src="$PIN/$p.u"
+  [[ -n "$src" ]] || src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
   [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
   [[ -n "$src" ]] || { echo "Package $p not found in /srv/ut-build-*/System or $L/System" >&2; exit 1; }
-  for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
+  if [[ "$(dirname "$src")" != "$T/System" ]]; then
+    install -o ut2004 -g ut2004 -m 644 "$src" "$T/System/" || { echo "Cannot install $src" >&2; exit 1; }
+  fi
+  for f in "${src%.u}.ucl" "${src%.u}.int"; do
     [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" || true
   done
   # a game-type netcode is someone else's server package: never offered on our public redirect
   [[ ${NB_TIMING:-0} != 1 && $MODE != game && -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
+# the build of each companion package in the run's record (server-start.txt): one core file in every host
+for p in "${WPKGS[@]}"; do sha256sum "$T/System/$p.u"; done
 
 NET=True; [[ $MODE == stock ]] && NET=False
 [[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
-python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" "${UTC_EXTRA:-}" <<'PY'
+# A variant ini with a [<package>.MutUTComp] section: our fork's MutUTComp reads the server ini, so those settings
+# go into BenchServer.ini next to the ones below (TRUUTComp_v20.MutUTComp__trust).
+VUTC=""
+if [[ -n "$VINI" && $MODE == newnet ]] && grep -q "^\[$PKG\.MutUTComp\]" "$VINI"; then
+  VUTC=$(sed -n "/^\[$PKG\.MutUTComp\]/,/^\[/p" "$VINI" | grep -E '^[A-Za-z0-9_]+=[A-Za-z0-9_.]+$' | paste -sd, -)
+  echo "variant settings: $VUTC"
+fi
+python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" "${UTC_EXTRA:-}${UTC_EXTRA:+${VUTC:+,}}$VUTC" <<'PY'
 import sys
 src, dst, port, tick, pu, pb, net, netmut, extra, withp, utcextra = sys.argv[1:]
 import os
@@ -120,7 +143,7 @@ for l in lines:
     out.append(l)
     if sec == "[Engine.GameEngine]" and s == "ServerPackages=AssaultBP":
         out += [f"ServerPackages={w}" for w in withp.split(",") if w] + [f"ServerPackages={pu}", f"ServerPackages={pb}"]
-if "." not in netmut:
+if "." not in netmut or netmut == f"{pu}.MutUTComp":   # our fork, also as <pkg>.MutUTComp__<variant>
     out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
     out += [kv for kv in utcextra.split(",") if kv]   # extra MutUTComp settings (UTC_EXTRA), e.g. warmup
 if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut2004-bench/extra-ini/<package>.ini

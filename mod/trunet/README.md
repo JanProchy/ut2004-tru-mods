@@ -1,0 +1,64 @@
+# TRUnet core
+
+The one source of TRUnet. `build.sh` compiles `Classes/` into a package that depends on stock UT2004 only
+(`TRUnet.u`, test builds `TRUnet_tN`, releases `TRUnet_vN`). Game types use it through a thin adapter:
+
+| Adapter | Host |
+|---|---|
+| `../tus-hexednet` (`TUSNetSelect`) | TUS TAM (`TAMv45_Alpha`), per-player choice in the F7 menu |
+| `../patches/wsutcomp/0010-trunet-core.patch`, `0011-trunet-core-host-assets.patch` (`MutUTComp`) | our fork `TRUUTComp` and, through it, `TRUTAM` and `TRUiTAM` |
+
+Fix netcode here and nowhere else. An adapter holds only what its host needs: which weapons a player gets,
+the player and pawn subclasses for the knockback correction, statistics and menus.
+
+## Build
+
+```bash
+export UT2004_HOME=/path/to/UT2004
+./build.sh              # dist/TRUnet.u
+./build.sh TRUnet_v16   # a release
+```
+
+Every build gives the package a new identity. Build a release once and put that same file into every bundle.
+
+The build strips the script source from the package (`ucc editor.stripsource`): clients need the bytecode only,
+and the source was most of the file. The source archive next to the package has it.
+
+## Test
+
+```bash
+export UT2004_HOME=/path/to/UT2004
+unshare -Urn bash -c 'ip link set lo up; test/host.sh <System dir with the packages> <game URL> <core> <host package>...'
+```
+
+`test/host.sh` starts the host game type with two headless clients and checks the weapons, the shot verdicts,
+the host's statistics and the console command. `SERVER_PACKAGES=0` leaves the packages out of `ServerPackages`,
+to prove that the host puts itself and the core in the package map.
+
+Players type `trunet` in the console for the version and their own hit registration.
+
+## What a host can set
+
+The core runs alone with stock looks and no statistics. A host changes that through three classes:
+
+| Class | Where | What |
+|---|---|---|
+| `TruHistory` | server and clients | rewind settings, client trust (`GroundHeadDrop`, `WalkClaimZone`, both off by default: `tools/netbench/studies/trust-*`); callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`, by name: `AirRocket`, `Torpedo`, `AirSnot`, `Shredded`, `EagleEye`, `Bullseye`, `Impressive`, `MostImpressive`; the host plays the sound), third person aim and the muzzle tip |
+| `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
+| `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams, and the white materials they tint (`ShockBeamSkin` ... `FlakShellSkin`) |
+
+The core carries no UTComp assets. Team colours need the white materials from the host (our fork takes them
+from UTComp's `TeamColorTex.utx`); without them an effect keeps its stock look. The only texture of its own is
+UTComp's rocket flare (`Textures/RocketFlare.dds`), which every host's rockets show.
+
+## Origin
+
+Started on 21 December 2026 from our WSUTComp V34 fork (zenakuten, commit
+`90597b296288b10123a63e451c4790cbcf5ab500`, GPL-3.0) with TRUnet v15: the 78 enhanced netcode classes and the
+74 weapon base and team colour classes they inherit from, 152 in all (`tools/from-fork.classes`). Class names and
+inheritance are upstream's, so an upstream change can be compared file by file. `tools/from-fork.py` is the
+one-off conversion, kept as a record: it routes what the classes used from UTComp through the three classes above
+and applies the changes of the TUS port (Shock Core preview handoff, optional ground head-height limit,
+projectile contact count, shot callbacks, test diagnostics). Changes of upstream's enhanced netcode are merged by
+hand from here on. Later the same day the award sounds and team colour textures went back to the fork
+(`0011-trunet-core-host-assets.patch`): awards are reported by name, materials come through `TruSettings`.

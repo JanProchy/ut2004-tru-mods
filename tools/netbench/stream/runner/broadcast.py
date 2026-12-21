@@ -9,6 +9,7 @@ FIELD = re.compile(r"(?:^| )(\w+)=([^ ]+)")
 NAMES = {
     "TRUUTComp_v18": "TRUnet v14",
     "TRUUTComp_v19": "TRUnet v15",
+    "TRUUTComp_v20": "TRUnet v16",
     "TRUUTComp_t23": "WSUTComp+",
     "WSUTComp_V34": "WSUTComp",
     "UTCompv20": "UTComp v20",
@@ -21,7 +22,7 @@ AIMS = {
     "head": "Headshots",
     "body": "Body hits",
     "move": "Movement",
-    "duel": "Duel",
+    "duel": "Position snaps",
     "duel-wall": "Wall dodges",
     "miss": "Near misses",
     "feet": "Splash",
@@ -274,7 +275,11 @@ def server_view(lines, aim):
             rows.append(row(t, tag, value(f, "dmg", " dmg"), value(f, "dist", " uu"), tone))
         elif not native and kind == "NBSSHOT" and t not in hit_times:
             rows.append(row(t, "FIRE", "#" + value(f, "n"), "Server shot"))
-    return dict(rows=rows[-5:], **stat)
+    totals = {"UNREG": 0, "GHOST": 0, "HS LOST": 0}
+    for _, tag, *_ in rows:
+        if tag in totals:
+            totals[tag] += 1
+    return dict(rows=rows[-5:], totals=totals, **stat)
 
 
 def other_benches(statuses, selected, running, now):

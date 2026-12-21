@@ -119,14 +119,16 @@ class Reruns(unittest.TestCase):
 
     def test_tus_selectors_are_runnable_in_both_standard_suites(self):
         catalogs = {sd['name']: sd for sd in suite.catalogs()}
-        for name in ('std1', 'std2'):
+        # std2 measures TRUnet v16 in TUS (tustru16) in place of the RC2 port, which std1 keeps
+        expected = {'std1': {'tushex': 'tushex', 'tustru': 'tustru'}, 'std2': {'tushex': 'tushex', 'tustru16': 'tru16'}}
+        for name, slugs in expected.items():
             sd = catalogs[name]
-            for slug in ('tushex', 'tustru'):
+            for slug, variant in slugs.items():
                 with self.subTest(suite=name, slug=slug):
                     entry = suite.netcode(sd['lineup'], slug)
                     rows = suite.scenario_rows(sd, entry)
                     self.assertEqual(len(rows), len(sd['rows']))
-                    self.assertEqual({r['package'] for r in rows}, {f'TAMv45_Alpha.ReTAM__{slug}'})
+                    self.assertEqual({r['package'] for r in rows}, {f'TAMv45_Alpha.ReTAM__{variant}'})
 
     def test_interleaved_retest_keeps_rows_together_and_resumes(self):
         sd = suite.load_suite("std2")
@@ -145,7 +147,8 @@ class Reruns(unittest.TestCase):
         with patch.dict(os.environ, UT_ADMIN_URL="http://localhost"):
             runner = runpy.run_path(str(HERE / "runner.py"))
         for name, expected in (("std2-trunet-all", "DM-NetBench"), ("std1-trunet-all", "DM-Rankin"),
-                               ("std1-120-trunet", "DM-Rankin"), ("weapons", "DM-Rankin")):
+                               ("std1-120-trunet", "DM-Rankin"), ("weapons", "DM-Rankin"),
+                               ("review-std2-host", "DM-NetBench"), ("review-fleet-20261216", "DM-Rankin")):
             self.assertEqual(runner["suite_map"](name), expected)
 
     def test_missing_progress_does_not_confirm_shutdown(self):

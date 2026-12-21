@@ -1,0 +1,16 @@
+# review-std2-trust part 2/4: TRUUTComp_v20 (rta-) vs TRUUTComp_v20.MutUTComp__trust (rtb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rta-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_v20  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rtb-lag-body-bad-move-s1  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  124  TRUUTComp_v20.MutUTComp__trust  624  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rta-lag-body-bad-move-s2  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  TRUUTComp_v20  644  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rtb-lag-body-bad-move-s2  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  144  TRUUTComp_v20.MutUTComp__trust  644  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rta-lag-body-bad-move-s3  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TRUUTComp_v20  664  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rtb-lag-body-bad-move-s3  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TRUUTComp_v20.MutUTComp__trust  664  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rta-lag-body-bad-move-s4  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  184  TRUUTComp_v20  684  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rtb-lag-body-bad-move-s4  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  184  TRUUTComp_v20.MutUTComp__trust  684  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rta-w-shock-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  TRUUTComp_v20  ""  bot  90  shock  ""  ""
+rtb-w-shock-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  107  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  shock  ""  ""
+rta-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20  ""  bot  90  lg  ""  ""
+rtb-lie-high-jit  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  lg  ""  ""
+rta-lie-high-shock-s1  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20  ""  bot  90  shock  ""  ""
+rtb-lie-high-shock-s1  newnet  lie-high  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  shock  ""  ""

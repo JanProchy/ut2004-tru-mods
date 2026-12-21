@@ -1,0 +1,37 @@
+Set bLogReconciliation=True in [TUSNetSelect.MutTUSChoice] and restart.
+Test one mixed 4v4 match (TUS, HexedNET, TRUnet). Try these on both teams:
+- Change family in F7, respawn, spectate, rejoin, reconnect and change map.
+- Try Lightning Gun body/head shots, Shock Cores, combos and rocket pushes.
+- Detonate another player's core. Note both modes and check the server log
+  for Statistics_WeaponDamage out of bounds (21/18), also with TUS vs TUS.
+- Try own combos while strafing across the flight path, not just standing still.
+  Record ping, direction, whether the ball exploded and whether it dealt damage.
+  Also watch for cores continuing beyond a wall or target after impact.
+- Check that a Shock Beam pushes an enemy after spawn protection expires.
+- Open F3 in each mode. Check Fired and Acc after hits and misses, then
+  check that an own Shock Combo counts once instead of a beam and a core.
+- Note any wrong weapon, lost hit, double hit, sudden jump or missing push.
+
+Keep the full match window, including startup, joins and exits. Save the
+active server log and each affected player's UT2004.log before relaunching.
+Include map, approximate round/time, player names or consistent aliases,
+chosen modes, ping and what each player saw. Keep IDs and timestamps.
+Redact passwords, tokens, addresses, private chat and unrelated personal data.
+
+Server log: TUSNET start, join, choice, spawn, state, logout, tick, damage,
+push (only when restored); TRUNET shot and HexedNET Shot/Trace.
+requested/active: 0=TUS, 1=HexedNET, 2=TRUnet. selectors should be 1.
+session identifies a connection on this map. pid is the game player ID;
+sourcePid/targetPid identify the damage participants (-1 if unavailable).
+Client log: TUSNET core (handoff offset and retained lead, not impact distance).
+Both logs: TUSNET beam (TRUnet primary trace, core position and ownership on
+a core hit). Compare shot order and aim for the same pid and map, not raw
+timestamps across machines. A core trace is not proof of splash damage.
+The state sample is periodic; brief transitions may not appear. Damage is
+incoming damage and health before/after, not a measure of absorbed armor.
+Only targets using ChoicePawn log damage. Stock TAM bots do not.
+Server logs alone cannot measure client smoothness or prove a missed shot.
+For visual issues include a short recording or demo if available.
+
+Set bLogReconciliation=False and restart after testing to disable additional
+diagnostics. Existing TRUnet shot logging is independent of this setting.

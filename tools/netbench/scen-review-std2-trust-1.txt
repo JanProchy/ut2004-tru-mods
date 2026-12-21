@@ -1,0 +1,18 @@
+# review-std2-trust part 1/4: TRUUTComp_v20 (rta-) vs TRUUTComp_v20.MutUTComp__trust (rtb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rta-lag-body-jit-s1  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rtb-lag-body-jit-s1  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TRUUTComp_v20.MutUTComp__trust  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rta-lag-body-jit-s2  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  141  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rtb-lag-body-jit-s2  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  141  TRUUTComp_v20.MutUTComp__trust  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rta-lag-body-jit-s3  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  161  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rtb-lag-body-jit-s3  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  161  TRUUTComp_v20.MutUTComp__trust  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rta-lag-body-jit-s4  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  181  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rtb-lag-body-jit-s4  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  181  TRUUTComp_v20.MutUTComp__trust  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rta-w-sniper-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  TRUUTComp_v20  ""  bot  90  sniper  ""  ""
+rtb-w-sniper-head-jit  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  105  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  sniper  ""  ""
+rta-lie-head-jit  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20  ""  bot  90  lg  ""  ""
+rtb-lie-head-jit  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  lg  ""  ""
+rta-lie-body-shock-s1  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20  ""  bot  90  shock  ""  ""
+rtb-lie-body-shock-s1  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  shock  ""  ""
+rta-lie-head-sniper-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20  ""  bot  90  sniper  ""  ""
+rtb-lie-head-sniper-s1  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v20.MutUTComp__trust  ""  bot  90  sniper  ""  ""

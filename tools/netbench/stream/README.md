@@ -49,7 +49,9 @@ The renderer draws a transparent 1920×1080 plane four times per second. FFmpeg 
 the 30 fps game capture. The pipe repeats cached graphics at video rate so waiting for a new
 overlay cannot stall X11 capture. The top strip shows the current test, network profile, run index and timer.
 The timer uses the client's log creation time where available, otherwise the runner's start time
-(which includes setup). The lower panels show the five latest events per side and the next three tests.
+(which includes setup). The lower panels show five client events, four server events and the next three tests.
+The server log counts confirmed UNREG, GHOST and HS LOST verdicts since the selected run started.
+Switching benches or reconnecting rebuilds the totals from the journal using original event times.
 The upper right lists the other three benches, with the current netcode, scenario, weapon and
 run number for each active test. A bench without a public test is never shown with a previous result.
 The two logs use **independent game clocks**. The client writes in batches, so rows need not line up.
@@ -64,7 +66,8 @@ shows OFFLINE over the game. Between runs it shows the schedule and latest resul
 
 The chart under the bench list shows the running test's metric for every netcode measured under the same
 conditions: every field of `run.txt` that shapes a result must be equal (bench build, map, weapon, aim, links, tick, fps,
-netspeed, moving shooter), only the random seeds and the run length may differ. Repeats are pooled with a 95 % range. A
+netspeed, moving shooter), only the random seeds and the run length may differ. Repeats are pooled with a 95 % range.
+Each row shows the number of completed runs used for its value (n). Only the latest valid result per seed pair counts. A
 reference set is compared with reference sets, a review with the sets of its own review directory. Only netcodes from
 `lineup.json` that are not private in ut-admin appear. Without `private.txt` of the publisher there is no chart.
 

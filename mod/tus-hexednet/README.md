@@ -1,38 +1,86 @@
-# TUSHexedNET
+# TUS Netcode Selector: HexedNET and TRUnet
 
-Adds [HexedNET](https://github.com/MariosK145/HexedNET) to TUS TAM as a fifth netcode mode. Each player picks it in
-**F7 → NetCodeSettings → Netcode Mode → TUSHexedNET**. The four TUS modes stay as they are, and a player who never
-picks the new mode plays exactly as before.
+Each player can choose **TUSHexedNET** or **TRUnet** in **F7 → NetCodeSettings → Netcode Mode**
+alongside the four original TUS modes. The default remains TUS.
 
-`TAMv45_Alpha.u` is not modified or rebuilt. Two extra packages do the work:
+`TAMv45_Alpha.u` is not modified or rebuilt. Three extra packages do the work:
 
 | Package | What it is | Changes when |
 |---|---|---|
-| `TUSHexedNET.u` | HexedNET at the commit in `upstream.rev`, plus `patches/` | HexedNET is updated |
-| `TUSNetSelect.u` | the menu entry and the per-player weapon choice (`selector/`) | TAM or HexedNET is updated |
+| `TUSHexedNET.u` | HexedNET at the commit in `upstream.rev`, plus `patches/` and server shot callbacks | HexedNET or the callbacks change |
+| `TRUnet.u` | the shared TRUnet core from [`../trunet`](../trunet/README.md), the same file every bundle ships | TRUnet is updated |
+| `TUSNetSelect.u` | menu, controller, pawn and per-player weapon choice | TAM or either core is updated |
 
 ## Install
 
 Needs the TAM build of 19 November 2026 (SHA-256 `1583dbc8…f7c786`) and `EnableNewNet=True` in `[TAMv45_Alpha.ReTAM]`.
 
-1. Copy `TUSHexedNET.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
-2. Copy `TUSHexedNET.u.uz2` and `TUSNetSelect.u.uz2` to the redirect.
+For normal enemy knockback, set `EnemyBoost=1.0` in that same section of the active server INI.
+ReTAM defaults to zero, which suppresses enemy weapon momentum across all netcode modes.
+
+1. Copy `TUSHexedNET.u`, `TRUnet.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
+2. Copy all three `.u.uz2` files to the redirect.
 3. Add `?mutator=TUSNetSelect.MutTUSChoice` to the start URL, and the same mutator to map voting.
-4. Restart. The server log says `TUSHexedNET is selectable in the netcode menu, spike tolerance 45`.
+4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, spike tolerance 45`.
 
 `ServerPackages` needs no change. Settings are optional: see `TUSHexedNET.ini`.
+
+TRUnet Shock Cores keep the instant local preview. Each new shot retires any
+unmatched local preview so it cannot displace the next core. When the matching server core
+arrives, the client blends to its replicated path without adding another ping offset.
+Unmatched cores keep the v15 fallback. Neither server projectile physics nor damage changes.
+
+RC2 defaults to `bPreserveCoreLead=True` in `[TUSNetSelect.MutTUSChoice]`.
+An explicit `False` in an older INI overrides this. The new timing keeps the shooter's measured forward preview lead (up to
+200 ms of travel) while correcting sideways drift. It does not advance other
+players' cores. The trade-off is that the local core can travel beyond the
+server impact while waiting for removal. Set it to `False` and
+restart to return to RC1-core1 timing without changing packages.
+
+`TruShieldAutoFireTestFreq=0` in `[TUSNetSelect.MutTUSChoice]` keeps TAM's Shield Gun for TRUnet players as it is: the
+server checks every 0.15 s whether a charging shield touches an enemy and releases it. UTComp runs that check every
+0.05 s with its enhanced netcode, so TRUnet in UTComp releases on a fast target that TAM's slower check misses
+(NetBench `w-shield-body-bad`, target at full speed: 11.1 % of shield shots without damage in TUS, 0.8 % in UTComp).
+`0.05` gives TRUnet players UTComp's rate (recommended); TUS and HexedNET players keep 0.15.
+
+`bLimitGroundHeadHeight=False` in `[TUSNetSelect.MutTUSChoice]` keeps the v15 Lightning
+Gun headshot rules. Set it to `True` on the server to limit the vertical component of
+the extra headshot tolerance to one scaled head radius on walking targets. This
+experimental setting reduced false head awards but may reject some genuine ones.
+It does not change stock-confirmed heads, airborne tolerance or the classic sniper.
+
+`GroundHeadDrop=0` keeps the v15 rule too. A value above 0 limits only the part of the extra
+Lightning Gun and Classic Sniper headshot tolerance below the head centre on walking targets, in
+head radii; `1.0` (recommended) is the bottom of the server's head sphere. A lying client claims a
+headshot for a body hit just below the head, while most honest headshots that need the tolerance
+pass at or above the bottom of the head, so this rejects fake headshots at a smaller cost than
+`bLimitGroundHeadHeight`
+(`tools/netbench/studies/trust-head/README.md`).
+
+`WalkClaimZone=0` keeps the v15 rule as well. A value above 0 applies to a walking target that the server's rewound
+trace missed: a hit that the time search (`FIX`) or the near-miss tolerance (`TOL`) finds counts only within that many
+uu of the top of the target's collision cylinder. `30` is recommended. Honest shots that need these steps on a walking
+target pass at head height. A lying client's claim beside the target passes at chest height. The rule applies to the
+Lightning Gun, Classic Sniper and Shock beams (`tools/netbench/studies/trust-body/README.md`).
 
 To remove it, take the mutator out of the URL and the voting and restart.
 
 ## How it works
 
-- The server keeps the position history of every player for both netcodes, so any mix of modes can hit each other.
-- A player's mode is decided by the weapons they spawn with: TUS weapons or HexedNET weapons. A change in the menu
-  therefore applies at the next spawn. HexedNET has no Shield Gun, so that one is always TUS's.
+- The server tracks every pawn for all three netcode families. The weapons issued at spawn select the shot protocol.
+  Switching families applies at the next spawn. The Shield Gun stays TUS's.
+- Both external weapon sets report shots to TAM's `AwardPRI` through the selector. F3 uses TAM's own hit
+  counters and accuracy calculation. A Shock Combo replaces the triggering beam and, for an own combo,
+  the core. Client predictions do not count as shots.
 - The choice is saved on the client in `User.ini` under `[TUSNetSelect.NetChoice]`, not in TAM's own mode number:
-  TAM resets a saved mode above 3. TAM's mode is kept and used again after leaving HexedNET.
+  TAM resets a saved mode above 3. Existing `bPreferHex` preferences are retained; `bPreferTru` selects TRUnet.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
   once when it arrives.
+- `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current
+  move is bracketed separately, in `ServerMove` and in `UTComp_ServerMove`, the function TAM's clients actually send
+  their moves with (`RePlayer`, `UseNetUpdateRate`). Before 21 Dec 2026 only `ServerMove` was bracketed, so no push
+  was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts. The correction applies to every target the push hits, whatever netcode that player chose: a TUS or HexedNET player hit by a TRUnet rocket during their own move keeps the push too.
+  It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
 
 ## Defaults
 
@@ -47,15 +95,22 @@ Linux, Git, Python 3 and a clean UT2004 with the OldUnreal 3374 patch.
 export UT2004_HOME=/path/to/UT2004
 ./build.sh /path/to/TAMv45_Alpha.u        # also accepts the cache .uxx file
 ./test/menu.sh /path/to/TAMv45_Alpha.u
+PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
+OPPONENT=HexTest PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
+OPPONENT=HexTest PROBE_MOVEMENT=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 ```
 
 `build.sh` writes the packages and `TUSHexedNET.tar.gz` (binaries, sources, license) to `dist/`. Every build gives
 the packages a new identity, so always replace `System/` and redirect files together.
 
-`test/menu.sh` starts a local server and two headless clients. They open the real menu, pick different modes, and
-the test checks the menu, the weapons each got, a lag compensated Lightning Gun shot and the saved choice. It needs
+`test/menu.sh` starts a local server and two headless clients. It checks TRUnet against TUS or HexedNET, the menu,
+weapons, fresh Lightning Gun reports and saved choices. `PROBE_MOVEMENT=1` also exercises a two-move packet,
+rocket damage and a controlled two-impulse recovery case. It needs
 a working client key and `tools/netbench/setup-client.py` from this repository. A failed run leaves its temporary
 install, key included, in the directory it prints: delete it afterwards.
+
+`PROBE_BEAM=1` runs one client against bots, checks beam knockback and reads back TAM's client-side
+F3 records for one hit, one miss and an own combo. It uses TRUnet unless `OPPONENT=HexTest` is set.
 
 ## Updating HexedNET
 
@@ -89,4 +144,5 @@ could miss. Worth sending upstream.
 - Measured with two players only. Server load with a full server, awards, damage statistics and spectators were
   not tested in real play.
 
-HexedNET is GPLv3: pass `LICENSE`, `HexedNET.tar.gz` and these sources on with the binaries. TAM is not included.
+Distribute the full archive including the HexedNET source archive, the TRUnet core sources, both licenses,
+`generated.tar.gz` and the build scripts. TAM is not included.

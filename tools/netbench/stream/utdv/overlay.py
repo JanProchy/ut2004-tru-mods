@@ -29,7 +29,7 @@ TONES = {"blue": BLUE, "plain": DIM, "ok": GREEN, "bad": "#ff6965", "warn": GOLD
 FONT = ("ChakraPetch-SemiBold.ttf", "JetBrainsMono-SemiBold.ttf")
 FPS = 4
 RESULTS_URL = "therealunreal.net/netcode"
-MOTION_TESTS = {"Movement": "Observer tracking", "Duel": "Both players move", "Wall dodges": "Both players move"}
+MOTION_TESTS = {"Movement": "Observer tracking", "Position snaps": "Both moving", "Wall dodges": "Both players move"}
 
 
 @lru_cache(maxsize=60)
@@ -308,7 +308,16 @@ def log_panel(d, x, data, client, active):
             17,
             MUTED,
         )
-    for i, (t, tag, detail, extra, tone) in enumerate(data["rows"][-5:]):
+    rows = data["rows"][-5:]
+    first_row = 0
+    if not client and active and data.get("totals"):
+        for i, label in enumerate(("UNREG", "GHOST", "HS LOST")):
+            count = data["totals"][label]
+            color = GOLD if label == "HS LOST" else TONES["bad"]
+            text(d, x + 21 + i * 218, 900, f"{label} {count}", 21, color if count else DIM, True, width=198)
+        rows = rows[-4:]
+        first_row = 1
+    for i, (t, tag, detail, extra, tone) in enumerate(rows, first_row):
         y = 900 + i * 32
         color = TONES[tone]
         if tone in ("bad", "warn"):
@@ -404,7 +413,8 @@ def comparison(d, chart, y):
     others = any(r["v"] is not None and not r.get("current") for r in rows)
     text(d, x + 20, y + 47, "Same weapon, link, map and bench build" if others
          else "No other netcode measured in this test yet", 15, MUTED)
-    left, span = x + 182, 186
+    left, span = x + 217, 151
+    text(d, x + w - 20, y + 47, "n = runs", 15, BLUE, True, True)
     top = max([abs(v) for r in rows for v in (r["v"], r.get("lo"), r.get("hi")) if v is not None] + [1e-9])
     top = min(top, 1.6 * max([abs(r["v"]) for r in rows if r["v"] is not None] + [top / 1.6]))
     scale = lambda v: left + round(span * min(1, abs(v) / top))
@@ -416,6 +426,8 @@ def comparison(d, chart, y):
             d.rectangle((x + 2, mid - step // 2, x + w - 2, mid + step // 2 - 1), "#3a1a22")
             d.rectangle((x + 2, mid - step // 2, x + 6, mid + step // 2 - 1), RED)
         text(d, x + 20, mid, r["name"], 17, WHITE if current else DIM, width=154)
+        if "runs" in r:
+            text(d, left - 10, mid, f"n={r['runs']}", 15, BLUE, True, True)
         if r["v"] is None:
             text(d, left + 10, mid, "MEASURING NOW", 15, "#ff7b76", True)
             continue
