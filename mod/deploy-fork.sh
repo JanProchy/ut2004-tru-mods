@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploys our WS3SPN/WSUTComp build (from /srv/ut-build-mod, see build-fork.sh) to the live server.
+# Deploys our WS3SPN/WSUTComp build (from /srv/ut-build-mod or BUILD_DIR, see build-fork.sh) to the live server.
 #   - .u/.ucl/.int into /opt/ut2004/System, .u.uz2 to redirect (original WS3SPN_V30 files stay for rollback)
 #   - the TRUnet core package the UTComp package was compiled against (read from its import table) goes with it;
 #     a core that is already installed is left alone and must be the same file
@@ -16,7 +16,7 @@ P3="${1:?TAM package, e.g. TRUTAM_v8}"; PU="${2:?UTComp package, e.g. TRUUTComp_
 SYS=/opt/ut2004/System
 INI=$SYS/TAMServer.ini
 ENV=/etc/ut2004/server.env
-B=/srv/ut-build-mod/System
+B="${BUILD_DIR:-/srv/ut-build-mod}/System"   # the build that was measured, e.g. BUILD_DIR=/srv/ut-build-trunet16
 REDIRECT=/var/www/ut2004-redirect
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 [[ "$P3$PU" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Invalid package name." >&2; exit 1; }
