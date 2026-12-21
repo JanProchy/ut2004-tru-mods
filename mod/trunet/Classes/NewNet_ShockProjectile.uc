@@ -1,4 +1,4 @@
-class NewNet_ShockProjectile extends ShockProjectile;
+class NewNet_ShockProjectile extends UTComp_ShockProjectile;
 
 var PlayerController PC;
 var vector DesiredDeltaFake;
@@ -43,7 +43,7 @@ simulated function DoPostNet()
 // The client Tick is done once colouring is settled and there is no fake to find or follow.
 simulated function bool ClientTickDone()
 {
-    return !bInterpFake && !bOwned;
+    return !bInterpFake && !bOwned && super.ClientTickDone();
 }
 
 simulated function DoMove(Vector V)
@@ -58,7 +58,11 @@ simulated function DoSetLoc(Vector V)
 
 simulated function bool CheckOwned()
 {
+    local TruSettings S;
+    S = class'TruSettings'.static.Get();
 
+    if(S != none && S.bEnableEnhancedNetCode==false)
+        return false;
     bOwned = (PC!=None && PC.Pawn!=None && PC.Pawn == Instigator);
     return bOwned;
 }
@@ -147,12 +151,13 @@ event TakeDamage(int Damage, Pawn Shooter, vector HitLocation,
     vector Momentum, class<DamageType> DamageType)
 {
     local TruHistory L;
+
     if (Role == ROLE_Authority && DamageType == ComboDamageType && Shooter != None)
-        foreach DynamicActors(class'TruHistory', L)
-        {
+    {
+        L = class'TruHistory'.static.For(Shooter);
+        if (L != None)
             L.OnShockCombo(Shooter, Instigator);
-            break;
-        }
+    }
     Super.TakeDamage(Damage, Shooter, HitLocation, Momentum, DamageType);
 }
 

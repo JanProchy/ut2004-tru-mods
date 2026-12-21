@@ -17,12 +17,12 @@ var float StampArray[256], ClientTimeStamp, AverDT, LastReplicatedAverDT;
 var bool bLegacyTrig;
 var int ProjectileContacts;
 const AVERDT_SEND_PERIOD = 4.0;
-const PawnCollisionHistoryLength = 0.35;
-const bUseLinkMesh = true;
-const bPlaceCopiesNearTracesOnly = false;
-const bSinglePassTimeTravelTrace = false;
-const bLimitLinkBeamTraces = false;
-const LinkBeamTraceInterval = 0.020;
+
+// Rewind settings. A host with its own configuration sets them after spawning this actor.
+var float PawnCollisionHistoryLength, LinkBeamTraceInterval;
+var bool bUseLinkMesh, bPlaceCopiesNearTracesOnly, bSinglePassTimeTravelTrace, bLimitLinkBeamTraces;
+var bool bChargedWeaponsNoSpawnProtection;
+var TruServerInfo ServerInfo;
 
 replication
 {
@@ -98,8 +98,12 @@ simulated function PostBeginPlay()
 {
     Super.PostBeginPlay();
     default.bLegacyTrig = int(Level.EngineVersion) < 3374;
+    class'TruSettings'.static.Get();
     if (Role == ROLE_Authority)
+    {
         StampInfo = Spawn(class'TimeStamp');
+        ServerInfo = Spawn(class'TruServerInfo');
+    }
 }
 
 simulated function Tick(float DeltaTime)
@@ -342,11 +346,67 @@ static final function vector AimVector(rotator R)
 // multiple of 4 before 3374, a single unit on 3374. rotator() truncates and scales by
 // 65535 instead of 65536.
 
+// What a host can bind. Unbound, nothing is counted or awarded and third person aims along the pawn.
 delegate OnWeaponFired(Weapon W, int Mode, int Amount);
 delegate OnShockCombo(Pawn Shooter, Pawn CoreOwner);
+delegate OnShotStat(Controller C, bool bAlt, int Index, int Amount);
+delegate OnAward(Controller C, Sound S, float Volume, float Duration);
+delegate rotator OnAdjust3pAim(PlayerController PC, vector Start)
+{
+    return PC.Pawn.Rotation;
+}
+delegate bool OnMuzzleTip(Pawn P, out vector Tip)
+{
+    return false;
+}
+
+static simulated function TruHistory For(Actor A)
+{
+    local TruHistory H;
+
+    if (A != None)
+        foreach A.DynamicActors(class'TruHistory', H)
+            return H;
+    return None;
+}
+
+function CountShot(Controller C, bool bAlt, int Index, int Amount)
+{
+    OnShotStat(C, bAlt, Index, Amount);
+}
+
+static function Award(Controller C, Sound S, float Volume, float Duration)
+{
+    local TruHistory H;
+
+    H = For(C);
+    if (H != None)
+        H.OnAward(C, S, Volume, Duration);
+}
+
+static simulated function rotator Adjust3pAim(PlayerController PC, vector Start)
+{
+    local TruHistory H;
+
+    H = For(PC);
+    if (H != None)
+        return H.OnAdjust3pAim(PC, Start);
+    return PC.Pawn.Rotation;
+}
+
+static simulated function bool MuzzleTip(Pawn P, out vector Tip)
+{
+    local TruHistory H;
+
+    H = For(P);
+    return H != None && H.OnMuzzleTip(P, Tip);
+}
 
 defaultproperties
 {
+    PawnCollisionHistoryLength=0.35
+    LinkBeamTraceInterval=0.020
+    bUseLinkMesh=True
     bAlwaysRelevant=True
     RemoteRole=ROLE_SimulatedProxy
 }

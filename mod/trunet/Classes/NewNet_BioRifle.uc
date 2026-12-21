@@ -1,5 +1,5 @@
 //-----------------------------------------------------------
-class NewNet_BioRifle extends BioRifle
+class NewNet_BioRifle extends UTComp_BioRifle
 	HideDropDown
 	CacheExempt;
 
@@ -32,7 +32,7 @@ function DisableNet()
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet())
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -85,8 +85,7 @@ simulated function IncrementFlashCount(int Mode)
     if (Role == ROLE_Authority)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, 1);
     }
@@ -96,5 +95,5 @@ DefaultProperties
 {
     FireModeClass(0)=class'NewNet_BioFire'
     FireModeClass(1)=class'NewNet_BioChargedFire'
-
+    PickupClass=Class'NewNet_BioRiflePickup'
 }

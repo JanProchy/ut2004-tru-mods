@@ -1,7 +1,7 @@
 //-----------------------------------------------------------
 //
 //-----------------------------------------------------------
-class NewNet_FlakCannon extends FlakCannon
+class NewNet_FlakCannon extends UTComp_FlakCannon
     HideDropDown
 	CacheExempt;
 
@@ -91,7 +91,7 @@ function ServerStartFire(byte Mode)
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet())
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -304,8 +304,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -316,5 +315,5 @@ defaultproperties
 {
     FireModeClass(0)=class'NewNet_FlakFire'
     FireModeClass(1)=class'NewNet_FlakAltFire'
-
+    PickupClass=Class'NewNet_FlakCannonPickup'
 }

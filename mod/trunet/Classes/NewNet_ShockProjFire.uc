@@ -1,4 +1,4 @@
-class NewNet_ShockProjFire extends ShockProjFire;
+class NewNet_ShockProjFire extends UTComp_ShockProjFire;
 
 var class<Projectile> FakeProjectileClass;
 
@@ -7,7 +7,7 @@ var FakeProjectileManager FPM;
 function PlayFiring()
 {
     super.PlayFiring();
-    if(Level.NetMode != NM_Client)
+    if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
     CheckFireEffect();
 }

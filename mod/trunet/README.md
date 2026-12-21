@@ -20,10 +20,23 @@ export UT2004_HOME=/path/to/UT2004
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.
 
+## What a host can set
+
+The core runs alone with stock looks and no statistics. A host changes that through three classes:
+
+| Class | Where | What |
+|---|---|---|
+| `TruHistory` | server and clients | rewind settings; callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`), third person aim and the muzzle tip |
+| `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
+| `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams |
+
 ## Origin
 
-Started on 21 December 2026 from WSUTComp V34 (zenakuten, commit `90597b296288b10123a63e451c4790cbcf5ab500`,
-GPL-3.0) with TRUnet v15 (`../patches/wsutcomp/0002-trunet.patch`, `0009-keep-knockback-taken-in-own-move.patch`)
-and the changes of the TUS port: Shock Core preview handoff, optional ground head-height limit, projectile
-contact count, statistics callbacks and test diagnostics. Changes of upstream's enhanced netcode are merged by
+Started on 21 December 2026 from our WSUTComp V34 fork (zenakuten, commit
+`90597b296288b10123a63e451c4790cbcf5ab500`, GPL-3.0) with TRUnet v15: the 78 enhanced netcode classes and the
+74 weapon base and team colour classes they inherit from, 152 in all (`tools/from-fork.classes`). Class names and
+inheritance are upstream's, so an upstream change can be compared file by file. `tools/from-fork.py` is the
+one-off conversion, kept as a record: it routes what the classes used from UTComp through the three classes above
+and applies the changes of the TUS port (Shock Core preview handoff, optional ground head-height limit,
+projectile contact count, shot callbacks, test diagnostics). Changes of upstream's enhanced netcode are merged by
 hand from here on.

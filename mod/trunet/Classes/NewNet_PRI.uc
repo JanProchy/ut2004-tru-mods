@@ -22,10 +22,11 @@ var float PredictedPing;
 var float PingSendTime;
 var bool bPingReceived;
 var int numPings;
+var TruServerInfo RepInfo;
 
 var float PingTweenTime;
 
-// Lightning Gun verdicts of this match, shown to the owner in the TRUnet menu tab.
+// Lightning Gun verdicts of this match, shown to the owner by the console command "trunet".
 var int Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost;
 var string LastVerdicts;
 
@@ -35,8 +36,31 @@ replication
         Ping;
     reliable if(Role == Role_Authority && bNetOwner)
         Pong;
-    reliable if(Role == Role_Authority && bNetOwner)
+    reliable if (Role == ROLE_Authority && bNetOwner)
         Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, LastVerdicts;
+}
+
+simulated function PostBeginPlay()
+{
+    super.PostBeginPlay();
+
+    if(RepInfo == None)
+        ForEach DynamicActors(class'TruServerInfo', RepInfo)
+            break;
+
+    if(RepInfo != none)
+    {
+        if(RepInfo.NewNetUpdateFrequency > 0)
+        {
+            NetUpdateFrequency=RepInfo.NewNetUpdateFrequency;
+        }
+
+        if(RepInfo.PingTweenTime > 0)
+        {
+            PingTweenTime=RepInfo.PingTweenTime;
+        }
+
+    }
 }
 
 static function NewNet_PRI Find(PlayerReplicationInfo PRI)

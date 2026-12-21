@@ -1,4 +1,4 @@
-class NewNet_BioChargedFire extends BioChargedFire;
+class NewNet_BioChargedFire extends UTComp_BioChargedFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -14,7 +14,7 @@ function projectile OldNetSpawnProjectile(Vector Start, Rotator Dir)
 
     if (GoopLoad == 0) return None;
 
-    Glob = Weapon.Spawn(class'BioGlob',,, Start, Dir);
+    Glob = Weapon.Spawn(class'TeamColorBioGlob',,, Start, Dir);
     if ( Glob != None )
     {
 		Glob.Damage *= DamageAtten;

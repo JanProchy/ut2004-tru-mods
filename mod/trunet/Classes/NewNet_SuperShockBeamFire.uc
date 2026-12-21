@@ -1,4 +1,4 @@
-class NewNet_SuperShockBeamFire extends SuperShockBeamFire;
+class NewNet_SuperShockBeamFire extends UTComp_SuperShockBeamFire;
 
 var bool bUseReplicatedInfo; // fire from the eye position the client sent (savedVec)
 var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
@@ -18,7 +18,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();

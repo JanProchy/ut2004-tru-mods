@@ -1,4 +1,4 @@
-class NewNet_ShockRifle extends ShockRifle
+class NewNet_ShockRifle extends UTComp_ShockRifle
 	HideDropDown
 	CacheExempt;
 
@@ -75,7 +75,7 @@ function ServerStartFire(byte Mode)
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client || NewNet_ShockBeamFire(FireMode[Mode]) == None)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet() || NewNet_ShockBeamFire(FireMode[Mode]) == None)
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -129,7 +129,7 @@ simulated event NewNet_ClientStartFire(int Mode)
             // the server's reverse-fix un-hits a legitimate hit online. Trace the 3p aim instead.
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
-                A = Trace(HN,HL,Start+Vector(bsp.Pawn.Rotation)*40000.0,Start,true);
+                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start))*40000.0,Start,true);
             else
                 A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation))*40000.0,Start,true);
             if(A!=None && (A.IsA('xPawn') || A.IsA('Vehicle')))
@@ -148,7 +148,32 @@ simulated event NewNet_ClientStartFire(int Mode)
 
 simulated function bool AltReadyToFire(int Mode)
 {
+    local int alt;
+    local float f;
+
+    //There is a very slight descynchronization error on the server
+    // with weapons due to differing deltatimes which accrues to a pretty big
+    // error if people just hold down the button...
+    // This will never cause the weapon to actually fire slower
     return ReadyToFire(Mode);
+    f = 0.015;
+
+    if(!ReadyToFire(Mode))
+        return false;
+
+    if ( Mode == 0 )
+        alt = 1;
+    else
+        alt = 0;
+
+    if ( ((FireMode[alt] != FireMode[Mode]) && FireMode[alt].bModeExclusive && FireMode[alt].bIsFiring)
+		|| !FireMode[Mode].AllowFire()
+		|| (FireMode[Mode].NextFireTime > Level.TimeSeconds + FireMode[Mode].PreFireTime - f) )
+    {
+        return false;
+    }
+
+	return true;
 }
 
 simulated function WeaponTick(float deltatime)
@@ -273,12 +298,19 @@ function NewNet_OldServerStartFire(byte Mode, byte ClientTimeStamp, float dt)
 simulated function SpawnBeamEffect(vector HitLocation, vector HitNormal, vector Start, rotator Dir, int reflectnum)
 {
     local ShockBeamEffect Beam;
+   local int TeamNum;
+
+    TeamNum=255;
+    if(Instigator != None && Instigator.Controller != None)
+        TeamNum = class'TeamColorManager'.static.GetTeamNum(Instigator.Controller,Level);
 
     if(bClientDemoNetFunc)
     {
         Start.Z = Start.Z - 64.0;
     }
     Beam = Spawn(class'NewNet_Client_ShockBeamEffect',,, Start, Dir);
+   if(Beam != None && TeamColorShockBeamEffect(Beam) != None)
+        TeamColorShockBeamEffect(Beam).TeamNum = TeamNum;
 
     if (ReflectNum != 0) Beam.Instigator = None; // prevents client side repositioning of beam start
        Beam.AimAt(HitLocation, HitNormal);
@@ -291,8 +323,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -303,5 +334,5 @@ DefaultProperties
 {
     FireModeClass(0)=class'NewNet_ShockBeamFire'
     FireModeClass(1)=class'NewNet_ShockProjFire'
-
+    PickupClass=Class'NewNet_ShockRiflePickup'
 }

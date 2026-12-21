@@ -1,4 +1,4 @@
-class NewNet_ClassicSniperRifle extends ClassicSniperRifle
+class NewNet_ClassicSniperRifle extends UTComp_ClassicSniperRifle
     HideDropDown
 	CacheExempt;
 
@@ -71,7 +71,7 @@ simulated function ClientStartFire(int mode)
 
 simulated event SuperClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet())
         super(Weapon).ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -108,7 +108,7 @@ simulated event NewNet_ClientStartFire(int Mode)
             // 3p the shot follows the crosshair aim (Adjust3pAim), not the view rotation.
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
-                AimDir = Vector(bsp.Pawn.Rotation);
+                AimDir = Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start));
             else
                 AimDir = Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation));
             A = Trace(HL,HN,Start+AimDir*40000.0,Start,true);
@@ -233,8 +233,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -243,6 +242,6 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
 
 DefaultProperties
 {
-
+     PickupClass=Class'NewNet_ClassicSniperRiflePickup'
      FireModeClass(0)=class'NewNet_ClassicSniperFire'
 }

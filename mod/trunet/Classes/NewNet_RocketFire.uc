@@ -1,4 +1,4 @@
-class NewNet_RocketFire extends RocketFire;
+class NewNet_RocketFire extends UTComp_RocketFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -26,7 +26,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();

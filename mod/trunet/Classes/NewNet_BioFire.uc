@@ -1,4 +1,4 @@
-class NewNet_BioFire extends BioFire;
+class NewNet_BioFire extends UTComp_BioFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -24,7 +24,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
     local vector End, HitLocation, HitNormal, VZ;
     local actor Other;
 
-    if(Level.NetMode == NM_Client)
+    if(Level.NetMode == NM_Client && class'TruSettings'.static.UseNewNet())
         return SpawnFakeProjectile(Start,Dir);
 
     if(!bUseEnhancedNetCode)
@@ -163,7 +163,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    CheckFireEffect();
 }

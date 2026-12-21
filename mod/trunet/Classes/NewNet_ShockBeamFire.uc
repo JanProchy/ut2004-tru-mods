@@ -1,4 +1,4 @@
-class NewNet_ShockBeamFire extends ShockBeamFire;
+class NewNet_ShockBeamFire extends UTComp_ShockBeamFire;
 
 var bool bUseReplicatedInfo; // fire from the eye position the client sent (savedVec)
 var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
@@ -20,7 +20,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();
@@ -347,12 +347,19 @@ simulated function SpawnClientBeamEffect(Vector Start, Rotator Dir, Vector HitLo
 function SpawnBeamEffect(Vector Start, Rotator Dir, Vector HitLocation, Vector HitNormal, int ReflectNum)
 {
     local ShockBeamEffect Beam;
+    local int TeamNum;
+
+    TeamNum=255;
+    if(Instigator != None && Instigator.Controller != None)
+        TeamNum = class'TeamColorManager'.static.GetTeamNum(Instigator.Controller,Level);
 
     if(!bUseEnhancedNetCode)
     {
         if (Weapon != None)
         {
-            Beam = Weapon.Spawn(Class'ShockBeamEffect',,, Start, Dir);
+            Beam = Weapon.Spawn(Class'TeamColorShockBeamEffect',,, Start, Dir);
+            if(Beam != None && TeamColorShockBeamEffect(Beam) != None)
+                TeamColorShockBeamEffect(Beam).TeamNum = TeamNum;
 
             if (ReflectNum != 0) Beam.Instigator = None; // prevents client side repositioning of beam start
                 Beam.AimAt(HitLocation, HitNormal);
@@ -363,7 +370,8 @@ function SpawnBeamEffect(Vector Start, Rotator Dir, Vector HitLocation, Vector H
     if (Weapon != None)
     {
         Beam = Weapon.Spawn(BeamEffectClass,Weapon.Owner,, Start, Dir);
-
+       if(Beam != None && TeamColorShockBeamEffect(Beam) != None)
+            TeamColorShockBeamEffect(Beam).TeamNum = TeamNum;
         if (ReflectNum != 0) Beam.Instigator = None; // prevents client side repositioning of beam start
             Beam.AimAt(HitLocation, HitNormal);
     }

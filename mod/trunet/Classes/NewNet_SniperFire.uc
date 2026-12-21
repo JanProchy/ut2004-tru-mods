@@ -1,7 +1,7 @@
 //-----------------------------------------------------------
 //   First weapon implimentation for the lag compensated firing.
 //-----------------------------------------------------------
-class NewNet_SniperFire extends SniperFire;
+class NewNet_SniperFire extends UTComp_SniperFire;
 
 var bool bUseReplicatedInfo; // fire from the eye position the client sent (savedVec)
 var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
@@ -54,7 +54,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();
@@ -248,6 +248,7 @@ function DoTrace(Vector Start, Rotator Dir)
 	local actor AltOther;
 	local vector AltHitlocation,altHitNormal,altpawnhitlocation;
 	local float f;
+    local bool bPerfectShot;
 
 	if(!bUseEnhancedNetCode)
 	{
@@ -442,11 +443,12 @@ function DoTrace(Vector Start, Rotator Dir)
 						&& TRUIsHeadShot(Pawn(Other), PawnHitLocation, X, Start, End) )
                         {
                             TelHead = true;
-
+                            bPerfectShot = Pawn(Other).IsHeadShot(PawnHitLocation, X, PerfectShotScale);
                             Other.TakeDamage(Damage * HeadShotDamageMult, Instigator, PawnHitLocation, Momentum*X, DamageTypeHeadShot);
 
                             //if they died and it was perfect shot,receive award
-
+                            if(Pawn(Other).Health <= 0 && bPerfectShot && PlayerController(Instigator.Controller) != None)
+                                class'TruHistory'.static.Award(Instigator.Controller, PerfectShotSound, 1.0, 2.0);
                         }
                     else
                     {

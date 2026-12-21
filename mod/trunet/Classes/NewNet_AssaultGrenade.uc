@@ -1,4 +1,4 @@
-class NewNet_AssaultGrenade extends AssaultGrenade;
+class NewNet_AssaultGrenade extends UTComp_AssaultGrenade;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;

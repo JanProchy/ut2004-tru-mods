@@ -1,4 +1,4 @@
-class NewNet_FlakChunk extends FlakChunk;
+class NewNet_FlakChunk extends TeamColorFlakChunk;
 
 var int ChunkNum;
 var PlayerController PC;
@@ -37,7 +37,7 @@ simulated function PostNetBeginPlay()
 // The client Tick is done once colouring is settled and there is no fake to find or follow.
 simulated function bool ClientTickDone()
 {
-    return !bInterpFake && !bOwned;
+    return !bInterpFake && !bOwned && super.ClientTickDone();
 }
 
 simulated function DoMove(Vector V)
@@ -52,7 +52,11 @@ simulated function DoSetLoc(Vector V)
 
 simulated function bool CheckOwned()
 {
+    local TruSettings S;
+    S = class'TruSettings'.static.Get();
 
+    if(S != none && S.bEnableEnhancedNetCode==false)
+        return false;
     bOwned = (PC!=None && PC.Pawn!=None && PC.Pawn == Instigator);
     return bOwned;
 }

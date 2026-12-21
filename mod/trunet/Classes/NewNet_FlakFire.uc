@@ -1,7 +1,7 @@
 //-----------------------------------------------------------
 //
 //-----------------------------------------------------------
-class NewNet_FlakFire extends FlakFire;
+class NewNet_FlakFire extends UTComp_FlakFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -30,7 +30,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();

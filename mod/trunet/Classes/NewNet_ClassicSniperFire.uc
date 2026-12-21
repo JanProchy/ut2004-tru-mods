@@ -1,4 +1,4 @@
-class NewNet_ClassicSniperFire extends ClassicSniperFire;
+class NewNet_ClassicSniperFire extends UTComp_ClassicSniperFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -26,7 +26,8 @@ function PlayFiring()
     super.PlayFiring();
 
     if(Level.NetMode == NM_Client && Instigator != None && Instigator.IsLocallyControlled()
-        && Level.GetLocalPlayerController() != None)
+        && Level.GetLocalPlayerController() != None
+        && class'TruSettings'.static.UseNewNet())
         Weapon.ClientStopFire(ThisModeNum);
 }
 

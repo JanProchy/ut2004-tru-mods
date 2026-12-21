@@ -1,12 +1,7 @@
 //-----------------------------------------------------------
 //
 //-----------------------------------------------------------
-class NewNet_LinkFire extends LinkFire;
-
-var int VehicleHealScore;
-var int NodeHealBonusPct;
-var bool bNodeHealBonusForLockedNodes;
-var bool bNodeHealBonusForConstructor;
+class NewNet_LinkFire extends UTComp_LinkFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -18,118 +13,13 @@ var Actor LastTraceOther;
 var float LastTraceHitDist;
 var Pawn LastTraceLockedPawn;
 
-simulated function bool ShouldGetHealBonus(Controller controller, ONSPowerNode node)
-{
-    if(controller == none || node == none)
-        return false;
-
-    if(controller == node.Constructor && !bNodeHealBonusForConstructor)
-        return false;
-
-    return true;
-}
-
-function bool AddLink(int Size, Pawn Starter)
-{
-	local Inventory Inv;
-
-	if (LockedPawn != None && !bFeedbackDeath)
-	{
-		if (LockedPawn == Starter)
-		{
-			return false;
-		}
-		else
-		{
-			Inv = LockedPawn.FindInventoryType(class'NewNet_LinkGun');
-
-			if (Inv != None)
-			{
-				if (LinkFire(LinkGun(Inv).GetFireMode(1)).AddLink(Size, Starter))
-				{
-					LinkGun(Inv).Links += Size;
-
-					if (Weapon != None && Weapon.Owner != None && Pawn(Weapon.Owner) != None)
-					{
-						NewNet_LinkGun(Weapon).LockingPawns[NewNet_LinkGun(Weapon).LockingPawns.Length] = Pawn(Weapon.Owner);
-
-						NewNet_LinkGun(Inv).LockingPawns = NewNet_LinkGun(Weapon).LockingPawns;
-
-						NewNet_LinkGun(Weapon).LockingPawns.Length = 0;
-					}
-				}
-				else
-				{
-					return false;
-				}
-			}
-		}
-	}
-
-	return true;
-}
-
-function SetLinkTo(Pawn Other)
-{
-	if (LockedPawn != None && Weapon != None)
-	{
-		RemoveLinkPlus(1 + LinkGun(Weapon).Links, Instigator, Pawn(Weapon.Owner));
-		LinkGun(Weapon).Linking = false;
-	}
-
-	LockedPawn = Other;
-
-	if (Weapon != none && LockedPawn != None)
-	{
-		if (!AddLink(1 + LinkGun(Weapon).Links, Instigator))
-			bFeedbackDeath = true;
-
-		LinkGun(Weapon).Linking = true;
-
-		LockedPawn.PlaySound(MakeLinkSound, SLOT_None);
-	}
-}
-
-function RemoveLinkPlus(int Size, Pawn Starter, Pawn LostLinker)
-{
-	local Inventory Inv;
-	local int i;
-
-	if (Weapon != none && Weapon.Owner != LostLinker)
-	{
-		for (i=0; i<NewNet_LinkGun(Weapon).LockingPawns.Length; i++)
-		{
-			if (NewNet_LinkGun(Weapon).LockingPawns[i] == LostLinker)
-			{
-				NewNet_LinkGun(Weapon).LockingPawns.Remove(i, 1);
-				i--;
-			}
-		}
-	}
-
-	if (LockedPawn != None && !bFeedbackDeath)
-	{
-		if (LockedPawn != Starter)
-		{
-			Inv = LockedPawn.FindInventoryType(class'NewNet_LinkGun');
-
-			if (Inv != None)
-			{
-				NewNet_LinkFire(NewNet_LinkGun(Inv).GetFireMode(1)).RemoveLinkPlus(Size, Starter, LostLinker);
-				LinkGun(Inv).Links -= Size;
-			}
-		}
-	}
-}
-//END ONSPlus
-
 simulated function ModeTick(float dt)
 {
 	local Vector StartTrace, EndTrace, V, X, Y, Z;
 	local Vector HitLocation, HitNormal, EndEffect;
 	local Actor Other;
 	local Rotator Aim;
-	local NewNet_LinkGun LinkGun;
+	local UTComp_LinkGun LinkGun;
 	local float Step, ls;
 	local bot B;
 	local bool bShouldStop, bIsHealingObjective;
@@ -158,7 +48,7 @@ simulated function ModeTick(float dt)
         return;
     }
 
-    LinkGun = NewNet_LinkGun(Weapon);
+    LinkGun = UTComp_LinkGun(Weapon);
 
     if ( LinkGun.Links < 0 )
     {
@@ -617,9 +507,7 @@ function UnTimeTravel()
     NewNet_LinkGun(Weapon).M.UnTimeTravelCopies();
 }
 
-defaultproperties
+DefaultProperties
 {
-    VehicleHealScore=200
-    NodeHealBonusPct=60
 
 }

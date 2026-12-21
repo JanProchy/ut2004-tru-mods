@@ -1,4 +1,4 @@
-class NewNet_RocketMultiFire extends RocketMultiFire;
+class NewNet_RocketMultiFire extends UTComp_RocketMultiFire;
 
 var vector OldInstigatorLocation;
 var Vector OldInstigatorEyePosition;
@@ -18,7 +18,7 @@ var bool bUseEnhancedNetCode;
 function PlayFiring()
 {
     super.PlayFiring();
-    if(Level.NetMode != NM_Client)
+    if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
         return;
     CheckFireEffect();
 }

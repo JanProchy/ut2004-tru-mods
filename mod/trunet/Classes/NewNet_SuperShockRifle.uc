@@ -1,4 +1,4 @@
-class NewNet_SuperShockRifle extends SuperShockRifle
+class NewNet_SuperShockRifle extends UTComp_SuperShockRifle
 	HideDropDown
 	CacheExempt;
 
@@ -79,7 +79,7 @@ function ServerStartFire(byte Mode)
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client || NewNet_SuperShockBeamFire(FireMode[Mode]) == None)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet() || NewNet_SuperShockBeamFire(FireMode[Mode]) == None)
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -132,7 +132,7 @@ simulated event NewNet_ClientStartFire(int Mode)
             // b stays false and the server reverse-fixes a legitimate hit online.
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
-                A = Trace(HN,HL,Start+Vector(bsp.Pawn.Rotation)*40000.0,Start,true);
+                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start))*40000.0,Start,true);
             else
                 A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation))*40000.0,Start,true);
             if(A!=None && (A.IsA('xPawn') || A.IsA('Vehicle')))
@@ -151,7 +151,32 @@ simulated event NewNet_ClientStartFire(int Mode)
 
 simulated function bool AltReadyToFire(int Mode)
 {
+    local int alt;
+    local float f;
+
+    //There is a very slight descynchronization error on the server
+    // with weapons due to differing deltatimes which accrues to a pretty big
+    // error if people just hold down the button...
+    // This will never cause the weapon to actually fire slower
     return ReadyToFire(Mode);
+    f = 0.015;
+
+    if(!ReadyToFire(Mode))
+        return false;
+
+    if ( Mode == 0 )
+        alt = 1;
+    else
+        alt = 0;
+
+    if ( ((FireMode[alt] != FireMode[Mode]) && FireMode[alt].bModeExclusive && FireMode[alt].bIsFiring)
+		|| !FireMode[Mode].AllowFire()
+		|| (FireMode[Mode].NextFireTime > Level.TimeSeconds + FireMode[Mode].PreFireTime - f) )
+    {
+        return false;
+    }
+
+	return true;
 }
 
 simulated function WeaponTick(float deltatime)
@@ -305,8 +330,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }

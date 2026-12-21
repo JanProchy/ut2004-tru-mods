@@ -1,7 +1,7 @@
 //-----------------------------------------------------------
 //
 //-----------------------------------------------------------
-class NewNet_FlakAltFire extends FlakAltFire;
+class NewNet_FlakAltFire extends UTComp_FlakAltFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -28,7 +28,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    if(!bSkipNextEffect)
        CheckFireEffect();
@@ -142,7 +142,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
     local vector End, HitLocation, HitNormal, VZ;
     local actor Other;
 
-    if(Level.NetMode == NM_Client)
+    if(Level.NetMode == NM_Client && class'TruSettings'.static.UseNewNet())
         return SpawnFakeProjectile(Start,Dir);
 
     if(!bUseEnhancedNetCode)

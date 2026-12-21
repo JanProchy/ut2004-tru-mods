@@ -1,4 +1,4 @@
-class NewNet_RocketProj extends RocketProj;
+class NewNet_RocketProj extends TeamColorRocketProj;
 
 var PlayerController PC;
 var vector DesiredDeltaFake;
@@ -40,12 +40,15 @@ simulated function PostNetBeginPlay()
 // The client Tick is done once colouring is settled and there is no fake to find or follow.
 simulated function bool ClientTickDone()
 {
-    return !bInterpFake && !bOwned;
+    return !bInterpFake && !bOwned && super.ClientTickDone();
 }
 
 simulated function bool CheckOwned()
 {
-
+    local TruSettings S;
+    S = class'TruSettings'.static.Get();
+    if(S != none && S.bEnableEnhancedNetCode==false)
+        return false;
     bOwned = (PC!=None && PC.Pawn!=None && PC.Pawn == Instigator);
     return bOwned;
 }

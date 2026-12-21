@@ -1,4 +1,4 @@
-class NewNet_SniperRifle extends SniperRifle
+class NewNet_SniperRifle extends UTComp_SniperRifle
     HideDropDown
 	CacheExempt;
 
@@ -146,7 +146,10 @@ simulated function ClientStartFire(int mode)
         // no primary fire before ClientWeaponSet has set the weapon up (see TRUFireUpSince)
         if (mode == 0 && (ClientState == WS_None || Instigator == None))
             return;
-        NewNet_ClientStartFire(mode);
+        if(class'TruSettings'.static.UseNewNet())
+            NewNet_ClientStartFire(mode);
+        else
+            super(Weapon).ClientStartFire(mode);
     }
 }
 
@@ -188,7 +191,7 @@ simulated function NewNet_ClientStartFire(int mode)
             // b stays false and the server reverse-fixes a legitimate hit online.
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
-                A = Trace(HN,HL,Start+Vector(bsp.Pawn.Rotation)*40000.0,Start,true);
+                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start))*40000.0,Start,true);
             else
                 A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation))*40000.0,Start,true);
             if(A!=None && (A.IsA('xPawn') || A.IsA('Vehicle')))
@@ -554,8 +557,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -565,5 +567,5 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
 defaultproperties
 {
     FireModeClass(0) = class'NewNet_SniperFire'
-
+    PickupClass=Class'NewNet_SniperRiflePickup'
 }

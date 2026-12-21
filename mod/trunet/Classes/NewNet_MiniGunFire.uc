@@ -1,4 +1,4 @@
-class NewNet_MiniGunFire extends MiniGunFire;
+class NewNet_MiniGunFire extends UTComp_MiniGunFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;

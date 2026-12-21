@@ -1,4 +1,4 @@
-class NewNet_SeekingRocketProj extends SeekingRocketProj;
+class NewNet_SeekingRocketProj extends TeamColorSeekingRocketProj;
 
 var PlayerController PC;
 var vector DesiredDeltaFake;
@@ -37,7 +37,10 @@ simulated function PostNetBeginPlay()
 
 simulated function bool CheckOwned()
 {
-
+    local TruSettings S;
+    S = class'TruSettings'.static.Get();
+    if(S != none && S.bEnableEnhancedNetCode==false)
+        return false;
     bOwned = (PC!=None && PC.Pawn!=None && PC.Pawn == Instigator);
     return bOwned;
 }

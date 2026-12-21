@@ -1,4 +1,4 @@
-class NewNet_MiniGun extends MiniGun
+class NewNet_MiniGun extends UTComp_MiniGun
 	HideDropDown
 	CacheExempt;
 
@@ -24,7 +24,7 @@ function DisableNet()
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet())
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -78,8 +78,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -90,5 +89,5 @@ DefaultProperties
 {
     FireModeClass(0)=class'NewNet_MiniGunFire'
     FireModeClass(1)=class'NewNet_MiniGunAltFire'
-
+    PickupClass=Class'NewNet_MiniGunPickup'
 }

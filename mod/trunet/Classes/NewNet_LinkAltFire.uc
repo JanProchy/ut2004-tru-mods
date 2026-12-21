@@ -1,7 +1,7 @@
 //-----------------------------------------------------------
 //
 //-----------------------------------------------------------
-class NewNet_LinkAltFire extends LinkAltFire;
+class NewNet_LinkAltFire extends UTComp_LinkAltFire;
 
 var float PingDT;
 var bool bUseEnhancedNetCode;
@@ -23,14 +23,21 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     local LinkProjectile Proj;
     local vector HitLocation, HitNormal, End;
     local actor Other;
-
+    local TruHistory uPRI;
     local float f,g;
 
-    if(Level.NetMode == NM_Client)
+    if(Level.NetMode == NM_Client && class'TruSettings'.static.UseNewNet())
         return SpawnFakeProjectile(Start,Dir);
     if(!bUseEnhancedNetCode)
     {
        return super.SpawnProjectile(Start,Dir);
+    }
+
+    if(weapon.owner.IsA('xPawn') && xPawn(Weapon.Owner).Controller!=None)
+    {
+        uPRI=class'TruHistory'.static.For(xPawn(Weapon.Owner).Controller);
+        if(uPRI!=None)
+            uPRI.CountShot(xPawn(Weapon.Owner).Controller, false, 9, 2);
     }
 
     Start += Vector(Dir) * 10.0 * LinkGun(Weapon).Links;
@@ -150,7 +157,7 @@ function PlayFiring()
 {
    super.PlayFiring();
 
-   if(Level.NetMode != NM_Client)
+   if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
    CheckFireEffect();
 }

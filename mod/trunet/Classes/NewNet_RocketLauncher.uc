@@ -1,4 +1,4 @@
-class NewNet_RocketLauncher extends RocketLauncher
+class NewNet_RocketLauncher extends UTComp_RocketLauncher
     HideDropDown
 	CacheExempt;
 
@@ -83,7 +83,7 @@ function ServerStartFire(byte Mode)
 //// client only ////
 simulated event ClientStartFire(int Mode)
 {
-    if(Level.NetMode!=NM_Client)
+    if(Level.NetMode!=NM_Client || !class'TruSettings'.static.UseNewNet())
         super.ClientStartFire(mode);
     else
         NewNet_ClientStartFire(mode);
@@ -153,7 +153,32 @@ simulated function NewNet_AltClientStartFire(int mode)
 
 simulated function bool AltReadyToFire(int Mode)
 {
-    return ReadyToFire(Mode);
+    local int alt;
+    local float f;
+
+    return REadyToFire(Mode);
+    //There is a very slight descynchronization error on the server
+    // with weapons due to differing deltatimes which accrues to a pretty big
+    // error if people just hold down the button...
+    // This will never cause the weapon to actually fire slower
+    f = 0.015;
+
+    if(!ReadyToFire(Mode))
+        return false;
+
+    if ( Mode == 0 )
+        alt = 1;
+    else
+        alt = 0;
+
+    if ( ((FireMode[alt] != FireMode[Mode]) && FireMode[alt].bModeExclusive && FireMode[alt].bIsFiring)
+		|| !FireMode[Mode].AllowFire()
+		|| (FireMode[Mode].NextFireTime > Level.TimeSeconds + FireMode[Mode].PreFireTime - f) )
+    {
+        return false;
+    }
+
+	return true;
 }
 
 function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V)
@@ -282,7 +307,7 @@ function Projectile OldNetSpawnProjectile(Vector Start, Rotator Dir)
 
     if (bLockedOn && SeekTarget != None)
     {
-        SeekingRocket = Spawn(class'SeekingRocketProj',,, Start, Dir);
+        SeekingRocket = Spawn(class'TeamColorSeekingRocketProj',,, Start, Dir);
         SeekingRocket.Seeking = SeekTarget;
         if ( B != None )
         {
@@ -293,7 +318,7 @@ function Projectile OldNetSpawnProjectile(Vector Start, Rotator Dir)
     }
     else
     {
-        Rocket = Spawn(class'RocketProj',,, Start, Dir);
+        Rocket = Spawn(class'TeamColorRocketProj',,, Start, Dir);
         return Rocket;
     }
 }
@@ -473,8 +498,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
     if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
     {
         if (StatsListener == None)
-            foreach DynamicActors(class'TruHistory', StatsListener)
-                break;
+            StatsListener = class'TruHistory'.static.For(Self);
         if (StatsListener != None)
             StatsListener.OnWeaponFired(Self, Mode, int(Load));
     }
@@ -483,7 +507,7 @@ simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountN
 
 DefaultProperties
 {
-
+    PickupClass=Class'NewNet_RocketLauncherPickup'
     FireModeClass(0)=class'NewNet_RocketFire'
     FireModeClass(1)=class'NewNet_RocketMultiFire'
 }
