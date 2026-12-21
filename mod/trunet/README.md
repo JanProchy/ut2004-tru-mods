@@ -21,6 +21,9 @@ export UT2004_HOME=/path/to/UT2004
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.
 
+The build strips the script source from the package (`ucc editor.stripsource`): clients need the bytecode only,
+and the source was most of the file. The source archive next to the package has it.
+
 ## Test
 
 ```bash

@@ -34,6 +34,9 @@ PY
 export HOME="$work"
 ./ucc-bin make -ini=core.ini -nohomedir > ../core.log 2>&1 || { tail -50 ../core.log; exit 1; }
 grep -a 'Success - 0 error(s), 0 warning(s)' ../core.log || { grep -a 'Warning\|Error' ../core.log; exit 1; }
+# Clients need the bytecode only; the source text was most of the file and ships in the source archive.
+./ucc-bin editor.stripsource "$name.u" -nohomedir > ../strip.log 2>&1 || { tail -20 ../strip.log; exit 1; }
+grep -aq 'Success - 0 error(s)' ../strip.log || { tail -20 ../strip.log; exit 1; }
 # The core must load next to any game type: no reference to a host package.
 if grep -aEq 'TAMv45_Alpha|WSUTComp\.|TRUUTComp|TRUTAM|TUSHexedNET|TUSNetSelect' "$name.u"; then echo 'Unexpected dependency in the core' >&2; exit 1; fi
 ./ucc-bin compress "$name.u" -nohomedir > /dev/null
