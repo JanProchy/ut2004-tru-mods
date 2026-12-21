@@ -2,5 +2,7 @@
 # player and pawn classes (Misc_Player extends BS_xPlayer, Misc_Pawn extends UTComp_xPawn; TAM_Mutator extends MutUTComp,
 # so TRUTAM loads TRUUTComp_v20 itself). Same TRUnet_v17.u as TRUUTComp_v20 and TAMv45_Alpha__tru17. Review sets only
 # (review-std2-tam): is TUS's extra movement snapping the round-based game type or TUS TAM's own player code?
+# Pinned: every package comes from /srv/ut-netbench-tam17/System (the v17 release files); naming the path here makes
+# server-bench.sh stop when that directory is missing instead of taking the newest builds.
 TRUUTComp_v20
 TRUnet_v17

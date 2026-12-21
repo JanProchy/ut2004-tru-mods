@@ -119,8 +119,9 @@ if [[ "$MODE" == game && "$PU" == *__* ]]; then
   # a game-type netcode's variant is a client setting (TUS: the player's NetcodeMode), appended to the client's user ini
   CINI="$HERE/netcodes/${PU%%.*}__${PU##*__}.ini"
   [[ -f "$CINI" ]] || { echo "No client settings for variant: $CINI" >&2; exit 1; }
-  { printf '\n'; grep -v '^;' "$CINI"; } >> "$UT/System/BenchUser.ini"
-  grep -A3 '^\[' "$CINI" > "$DIR/client-variant.txt"
+  # a variant without client settings (only comments: a pin of release files, TRUTAM_v20__tam17) adds nothing
+  { printf '\n'; grep -v '^;' "$CINI" || true; } >> "$UT/System/BenchUser.ini"
+  grep -A3 '^\[' "$CINI" > "$DIR/client-variant.txt" || true
 fi
 cat > "$DIR/run.txt" <<INFO
 label=$LABEL mode=$MODE aim=$AIM secs=$SECS netem=$NETEM seed=$SEED tick=$TICK map=$MAP fps=$FPS netspeed=$NETSPEED move=${MOVE:-} target=${TARGET:-bot} bench_instance=$BI

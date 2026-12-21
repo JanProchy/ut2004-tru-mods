@@ -1,14 +1,14 @@
-# review-std2-tam part 4/4: TRUTAM_v20.TeamArenaMaster__tam17 (rha-) vs TAMv45_Alpha.ReTAM__tru17 (rhb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# review-std2-tam part 4/4: TRUTAM_v20.TeamArenaMaster__tam17 (rma-) vs TAMv45_Alpha.ReTAM__tru17 (rmb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
 # label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
-rha-lag-move-0-s2  game  move  ""  420  TRUTAM_v20.TeamArenaMaster__tam17  ""  none  90  lg  ""  ""
-rhb-lag-move-0-s2  game  move  ""  420  TAMv45_Alpha.ReTAM__tru17  ""  none  90  lg  ""  ""
-rha-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUTAM_v20.TeamArenaMaster__tam17  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rhb-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TAMv45_Alpha.ReTAM__tru17  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rha-lag-duel-bad-s2  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TRUTAM_v20.TeamArenaMaster__tam17  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
-rhb-lag-duel-bad-s2  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TAMv45_Alpha.ReTAM__tru17  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
-rha-lag-duel-0-s4  game  duel  ""  540  TRUTAM_v20.TeamArenaMaster__tam17  1540  none  90  lg  ""  ""
-rhb-lag-duel-0-s4  game  duel  ""  540  TAMv45_Alpha.ReTAM__tru17  1540  none  90  lg  ""  ""
-rha-lag-duel-150-s1  game  duel  'delay 65ms 8ms distribution normal loss 0.25%'  552  TRUTAM_v20.TeamArenaMaster__tam17  1552  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
-rhb-lag-duel-150-s1  game  duel  'delay 65ms 8ms distribution normal loss 0.25%'  552  TAMv45_Alpha.ReTAM__tru17  1552  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
-rha-lag-wall-0-s2  game  duel-wall  ""  620  TRUTAM_v20.TeamArenaMaster__tam17  1620  none  90  lg  ""  ""
-rhb-lag-wall-0-s2  game  duel-wall  ""  620  TAMv45_Alpha.ReTAM__tru17  1620  none  90  lg  ""  ""
+rma-lag-move-0-s2  game  move  ""  420  TRUTAM_v20.TeamArenaMaster__tam17  ""  none  90  lg  ""  ""
+rmb-lag-move-0-s2  game  move  ""  420  TAMv45_Alpha.ReTAM__tru17  ""  none  90  lg  ""  ""
+rma-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUTAM_v20.TeamArenaMaster__tam17  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rmb-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TAMv45_Alpha.ReTAM__tru17  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rma-lag-duel-bad-s2  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TRUTAM_v20.TeamArenaMaster__tam17  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rmb-lag-duel-bad-s2  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TAMv45_Alpha.ReTAM__tru17  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rma-lag-duel-0-s4  game  duel  ""  540  TRUTAM_v20.TeamArenaMaster__tam17  1540  none  90  lg  ""  ""
+rmb-lag-duel-0-s4  game  duel  ""  540  TAMv45_Alpha.ReTAM__tru17  1540  none  90  lg  ""  ""
+rma-lag-duel-150-s1  game  duel  'delay 65ms 8ms distribution normal loss 0.25%'  552  TRUTAM_v20.TeamArenaMaster__tam17  1552  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+rmb-lag-duel-150-s1  game  duel  'delay 65ms 8ms distribution normal loss 0.25%'  552  TAMv45_Alpha.ReTAM__tru17  1552  'delay 65ms 8ms distribution normal loss 0.25%'  90  lg  'delay 65ms 8ms distribution normal loss 0.25%'  'delay 65ms 8ms distribution normal loss 0.25%'
+rma-lag-wall-0-s2  game  duel-wall  ""  620  TRUTAM_v20.TeamArenaMaster__tam17  1620  none  90  lg  ""  ""
+rmb-lag-wall-0-s2  game  duel-wall  ""  620  TAMv45_Alpha.ReTAM__tru17  1620  none  90  lg  ""  ""
