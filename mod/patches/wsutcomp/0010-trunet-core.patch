@@ -1,0 +1,515 @@
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index 6c3ac73..05af3fa 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -3,7 +3,6 @@ class MutUTComp extends Mutator
+ 
+ // #exec OBJ LOAD FILE="Textures\minimegatex.utx" PACKAGE=WSUTComp
+ #exec OBJ LOAD FILE="Textures\minimegatex.utx"
+-#exec OBJ LOAD FILE="Textures\TeamColorTex.utx" PACKAGE=WSUTComp
+ 
+ var config bool bEnableVoting;
+ var config bool bEnableBrightskinsVoting;
+@@ -155,9 +154,6 @@ var bool bHasInteraction;
+ var string origcontroller;
+ var class<PlayerController> origcclass;
+ 
+-var float StampArray[256];
+-var int counter; // ticks; a float stopped counting after 2^24 ticks, which froze the stamps
+-var controller countercontroller;
+ 
+ var string FriendlyVersionPrefix;
+ var string FriendlyVersionName;
+@@ -176,21 +172,12 @@ var PowerupInfoStruct PowerupInfo[8];
+ //==========================
+ //  Begin Enhanced Netcode stuff
+ //==========================
+-var PawnCollisionCopy PCC;
+-
+-var TimeStamp StampInfo;
+-
+-var float AverDT;
+-var float ClientTimeStamp;
++// The rewind, the weapons and their settings are in the TruCore core package.
++var TruHistory TruCore;
+ 
+ var array<float> DeltaHistory;
+ var bool bEnhancedNetCodeEnabledAtStartOfMap;
+ 
+-var FakeProjectileManager FPM;
+-
+-const AVERDT_SEND_PERIOD = 4.00;
+-var float LastReplicatedAverDT;
+-
+ // newnet 
+ var class<weapon> WeaponClasses[13];
+ var string WeaponClassNames[13];
+@@ -273,20 +260,20 @@ function SetupInstagib()
+     if(bEnableEnhancedNetCode)
+     {
+         instagib.default.WeaponName='NewNet_SuperShockRifle';
+-        instagib.default.WeaponString="WSUTComp.NewNet_SuperShockRifle";
+-        instagib.default.DefaultWeaponName="WSUTComp.NewNet_SuperShockRifle";
++        instagib.default.WeaponString="TRUnet.NewNet_SuperShockRifle";
++        instagib.default.DefaultWeaponName="TRUnet.NewNet_SuperShockRifle";
+         instagib.WeaponName='NewNet_SuperShockRifle';
+-        instagib.WeaponString="WSUTComp.NewNet_SuperShockRifle";
+-        instagib.DefaultWeaponName="WSUTComp.NewNet_SuperShockRifle";
++        instagib.WeaponString="TRUnet.NewNet_SuperShockRifle";
++        instagib.DefaultWeaponName="TRUnet.NewNet_SuperShockRifle";
+     }
+     else
+     {
+         instagib.default.WeaponName='UTComp_SuperShockRifle';
+-        instagib.default.WeaponString="WSUTComp.UTComp_SuperShockRifle";
+-        instagib.default.DefaultWeaponName="WSUTComp.UTComp_SuperShockRifle";
++        instagib.default.WeaponString="TRUnet.UTComp_SuperShockRifle";
++        instagib.default.DefaultWeaponName="TRUnet.UTComp_SuperShockRifle";
+         instagib.WeaponName='UTComp_SuperShockRifle';
+-        instagib.WeaponString="WSUTComp.UTComp_SuperShockRifle";
+-        instagib.DefaultWeaponName="WSUTComp.UTComp_SuperShockRifle";
++        instagib.WeaponString="TRUnet.UTComp_SuperShockRifle";
++        instagib.DefaultWeaponName="TRUnet.UTComp_SuperShockRifle";
+     }
+ }
+ 
+@@ -568,8 +555,8 @@ function ModifyPlayer(Pawn Other)
+ 
+     if(bEnhancedNetCodeEnabledAtStartOfMap)
+     {
+-        SpawnCollisionCopy(Other);
+-        RemoveOldPawns();
++        TruCore.SpawnCollisionCopy(Other);
++        TruCore.RemoveOldPawns();
+     }
+ 
+     if (UTComp_xPawn(Other) != none) {
+@@ -612,7 +599,7 @@ function DriverEnteredVehicle(Vehicle V, Pawn P)
+     local PawnCollisionCopy C;
+     if(RepInfo != none && RepInfo.bEnableEnhancedNetCode)
+     {
+-        C = PCC;
++        C = TruCore.PCC;
+         while(C != None)
+         {
+             if(C.CopiedPawn == P)
+@@ -634,7 +621,7 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+ 
+     if(RepInfo != None && RepInfo.bEnableEnhancedNetCode)
+     {
+-        C = PCC;
++        C = TruCore.PCC;
+         while(C != None)
+         {
+             if(C.CopiedPawn == V)
+@@ -650,151 +637,96 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+ 		NextMutator.DriverLeftVehicle(V, P);
+ }
+ 
+-function SpawnCollisionCopy(Pawn Other)
++// Settings of the TruCore core, from this mutator's configuration.
++function SyncTRUnet()
+ {
+-
+-    if(PCC==None)
++    if (TruCore == None)
+     {
+-        PCC = Spawn(class'PawnCollisionCopy');
+-        PCC.SetPawn(Other);
++        TruCore = Spawn(class'TruHistory');
++        TruCore.OnShotStat = TRUnetShotStat;
++        TruCore.OnAward = TRUnetAward;
++        TruCore.OnAdjust3pAim = TRUnetAdjust3pAim;
++        TruCore.OnMuzzleTip = TRUnetMuzzleTip;
++        class'ShieldFire'.default.AutoFireTestFreq = 0.05;
+     }
++    TruCore.bRewind = bEnhancedNetCodeEnabledAtStartOfMap;
++    TruCore.PawnCollisionHistoryLength = PawnCollisionHistoryLength;
++    TruCore.bLimitLinkBeamTraces = bLimitLinkBeamTraces;
++    TruCore.LinkBeamTraceInterval = LinkBeamTraceInterval;
++    TruCore.bPlaceCopiesNearTracesOnly = bPlaceCopiesNearTracesOnly;
++    TruCore.bSinglePassTimeTravelTrace = bSinglePassTimeTravelTrace;
++    TruCore.bUseLinkMesh = bUseLinkMesh;
++    TruCore.bChargedWeaponsNoSpawnProtection = bChargedWeaponsNoSpawnProtection;
++    TruCore.ServerInfo.NewNetUpdateFrequency = NewNetUpdateFrequency;
++    TruCore.ServerInfo.PingTweenTime = PingTweenTime;
++    TruCore.ServerInfo.bAllowColorWeapons = bAllowColorWeapons;
++    TruCore.ServerInfo.VehicleHealScore = VehicleHealScore;
++    TruCore.ServerInfo.NodeHealBonusPct = NodeHealBonusPct;
++    TruCore.ServerInfo.bNodeHealBonusForLockedNodes = bNodeHealBonusForLockedNodes;
++    TruCore.ServerInfo.bNodeHealBonusForConstructor = bNodeHealBonusForConstructor;
++}
++
++// A client's F5 settings, for the weapons of the core. Runs every tick: the menus save without telling anyone.
++simulated function ClientSyncTRUnet(BS_xPlayer PC)
++{
++    local TruSettings T;
++
++    if (TruCore == None)
++    {
++        TruCore = class'TruHistory'.static.For(Self);
++        if (TruCore == None)
++            return;
++        TruCore.OnAdjust3pAim = TRUnetAdjust3pAim;
++        TruCore.OnMuzzleTip = TRUnetMuzzleTip;
++        class'ShieldFire'.default.AutoFireTestFreq = 0.05;
++    }
++    if (PC.Settings == None)
++        return;
++    T = class'TruSettings'.static.Get();
++    T.bEnableEnhancedNetCode = PC.Settings.bEnableEnhancedNetCode;
++    T.bTeamColorRockets = PC.Settings.bTeamColorRockets;
++    T.bTeamColorBio = PC.Settings.bTeamColorBio;
++    T.bTeamColorFlak = PC.Settings.bTeamColorFlak;
++    T.bTeamColorShock = PC.Settings.bTeamColorShock;
++    T.bTeamColorUseTeam = PC.Settings.bTeamColorUseTeam;
++    T.TeamColorRed = PC.Settings.TeamColorRed;
++    T.TeamColorBlue = PC.Settings.TeamColorBlue;
++}
++
++function TRUnetShotStat(Controller C, bool bAlt, int Index, int Amount)
++{
++    local UTComp_PRI uPRI;
++
++    uPRI = class'UTComp_Util'.static.GetUTCompPRIFor(C);
++    if (uPRI == None)
++        return;
++    if (bAlt)
++        uPRI.NormalWepStatsAlt[Index] += Amount;
+     else
+-        PCC.AddPawnToList(Other);
+-
++        uPRI.NormalWepStatsPrim[Index] += Amount;
+ }
+ 
+-function RemoveOldPawns()
++function TRUnetAward(Controller C, Sound S, float Volume, float Duration)
+ {
+-    PCC = PCC.RemoveOldPawns();
++    if (BS_xPlayer(C) != None)
++        BS_xPlayer(C).ClientReceiveAward(S, Volume, Duration);
+ }
+ 
+-function ListPawns()
++simulated function rotator TRUnetAdjust3pAim(PlayerController PC, vector Start)
+ {
+-    local PawnCollisionCopy PCC2;
+-    for(PCC2=PCC; PCC2!=None; PCC2=PCC2.Next)
+-       PCC2.Identify();
++    if (BS_xPlayer(PC) != None)
++        return BS_xPlayer(PC).Adjust3pAim(Start);
++    return PC.Pawn.Rotation;
+ }
+ 
+-// Lag compensation for the NewNet weapons. Rewinds every collision copy except
+-// the shooter's (traces ignore it) to Delta seconds ago and moves it into place
+-// with collision on. With bPlaceCopiesNearTracesOnly, that last step is left to
+-// TimeTravelTrace, for only the copies a trace can reach.
+-function TimeTravelCopies(float Delta, Pawn Shooter)
++simulated function bool TRUnetMuzzleTip(Pawn P, out vector Tip)
+ {
+-    local PawnCollisionCopy C;
+-
+-    for(C = PCC; C != None; C = C.Next)
+-        if(C.CopiedPawn != Shooter)
+-        {
+-            C.TimeTravelPawn(Delta);
+-            if(!bPlaceCopiesNearTracesOnly && C.bPendingPlace)
+-                C.Place();
+-        }
++    if (UTComp_xPawn(P) == None || !UTComp_xPawn(P).bHasMuzzleTip)
++        return false;
++    Tip = UTComp_xPawn(P).LastMuzzleTip;
++    return true;
+ }
+ 
+-function UnTimeTravelCopies()
+-{
+-    local PawnCollisionCopy C;
+-
+-    for(C = PCC; C != None; C = C.Next)
+-        C.TurnOffCollision();
+-}
+-
+-// Returns the first rewound copy (other than the shooter's) in front of anything
+-// that isn't lag compensated, otherwise whatever stopped the trace.
+-function Actor TimeTravelTrace(Actor Tracer, Pawn Shooter, out vector HitLocation, out vector HitNormal, vector End, vector Start)
+-{
+-    local PawnCollisionCopy C, HitCopy;
+-    local Actor Other;
+-    local vector Dir, NewEnd, CopyHitLocation, CopyHitNormal;
+-    local float DirSizeSq;
+-
+-    if(bPlaceCopiesNearTracesOnly)
+-    {
+-        Dir = End - Start;
+-        DirSizeSq = Dir dot Dir;
+-        for(C = PCC; C != None; C = C.Next)
+-            if(C.bPendingPlace)
+-                C.PlaceNear(Start, Dir, DirSizeSq);
+-    }
+-
+-    HitLocation = vect(0,0,0);
+-    HitNormal = vect(0,0,0);
+-
+-    if(bSinglePassTimeTravelTrace)
+-    {
+-        // Hits come back nearest first, so the first copy in front of anything
+-        // that stops the shot is the one a second trace would have found
+-        foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+-        {
+-            C = PawnCollisionCopy(Other);
+-            if(C != None)
+-            {
+-                if(C.CopiedPawn != None && C.CopiedPawn != Shooter)
+-                    break;
+-            }
+-            else if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+-                break;
+-            Other = None;
+-        }
+-        return Other;
+-    }
+-
+-    // First find where the shot stops against anything that isn't lag
+-    // compensated, then look for a copy in front of that point
+-    foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+-    {
+-        if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+-            break;
+-        Other = None;
+-    }
+-    if(Other != None)
+-        NewEnd = HitLocation;
+-    else
+-        NewEnd = End;
+-
+-    foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
+-    {
+-        if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+-        {
+-            HitCopy = C;
+-            break;
+-        }
+-    }
+-    if(HitCopy == None)
+-        return Other;
+-
+-    HitLocation = CopyHitLocation;
+-    HitNormal = CopyHitNormal;
+-    return HitCopy;
+-}
+-
+-static function bool IsPredicted(actor A)
+-{
+-   if(A == none || A.IsA('xPawn'))
+-       return true;
+-   //Fix up vehicle a bit, we still wanna predict if its in the list w/o a driver
+-   if((A.IsA('Vehicle') && Vehicle(A).Driver!=None))
+-       return true;
+-   return false;
+-}
+-
+-// Whether a NewNet shot may start from the eye position V its client sent. The
+-// client's eye is smoothed (steps, crouching, view bob) and the server's isn't, so
+-// the height is judged against the range a smoothed eye can be in.
+-final function bool IsReasonableFireStart(Pawn P, vector V)
+-{
+-    local vector D;
+-
+-    if(P == None)
+-        return true;
+-
+-    D = V - P.Location;
+-    D.Z -= P.BaseEyeHeight;
+-    return D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0;
+-}
+-
+-
+ function SetupTeamOverlay()
+ {
+     if((!bEnableTeamOverlay && !bEnablePowerupsOverlay) || !Level.Game.bTeamGame)
+@@ -896,9 +828,7 @@ simulated function Tick(float DeltaTime)
+ {
+     local PlayerController PC;
+     local Mutator M;
+-    local int x, i;
+-    local rotator R;
+-    local Pawn P;
++    local int x;
+ 
+     if(Role == ROLE_Authority && Level.Game != None && Level.Game.bGameEnded && !bEndGameSoundPlayed)
+     {
+@@ -921,33 +851,6 @@ simulated function Tick(float DeltaTime)
+                                 M.DefaultWeaponName = string(WeaponClasses[x]);
+             }
+ 
+-            ClientTimeStamp+=DeltaTime;
+-            counter+=1;
+-            StampArray[counter%256] = ClientTimeStamp;
+-            AverDT = (9.0*AverDT + DeltaTime) * 0.1;
+-
+-            // Send the tick count to clients in the rotation of the TimeStamp pawn
+-            if(countercontroller==none)
+-                countercontroller = spawn(class'TimeStamp_Controller');
+-
+-            if(countercontroller != none && countercontroller.Pawn == none)
+-            {
+-                P = spawn(countercontroller.PawnClass);
+-                countercontroller.Possess(P);
+-            }
+-
+-            R.Yaw = (counter%256)*256;
+-            i=counter/256;
+-            R.Pitch = i*256;
+-
+-            if(countercontroller.Pawn != None)
+-                countercontroller.Pawn.SetRotation(R);
+-
+-            if(ClientTimeStamp > LastReplicatedAverDT + AVERDT_SEND_PERIOD)
+-            {
+-                StampInfo.ReplicatedAverDT(AverDT);
+-                LastReplicatedAverDT = ClientTimeStamp;
+-            }
+         }
+         else
+         {
+@@ -969,8 +872,8 @@ simulated function Tick(float DeltaTime)
+         return;
+     }
+ 
+-    if( FPM==None && Level.NetMode == NM_Client)
+-        FPM = Spawn(Class'FakeProjectileManager');
++    if (Level.NetMode == NM_Client && BS_xPlayer(Level.GetLocalPlayerController()) != None)
++        ClientSyncTRUnet(BS_xPlayer(Level.GetLocalPlayerController()));
+ 
+     if(!bHasInteraction)
+     {
+@@ -984,15 +887,6 @@ simulated function Tick(float DeltaTime)
+         }
+     }
+ 
+-    // A network client has nothing left to do here once both are set up (standalone
+-    // keeps ticking for the end-of-game sound above).
+-    if(bHasInteraction && FPM != None && Level.NetMode == NM_Client)
+-        Disable('Tick');
+-}
+-
+-simulated function float GetStamp(int stamp)
+-{
+-   return StampArray[stamp%256];
+ }
+ 
+ function ReplacePawnAndPC()
+@@ -1059,6 +953,7 @@ function SpawnReplicationClass()
+     RepInfo.bUseDefaultScoreboardColor = bUseDefaultScoreboardColor;
+     RepInfo.bDebugLogging = bDebugLogging;
+     RepInfo.bAllowColorWeapons = bAllowColorWeapons;
++    SyncTRUnet();
+     RepInfo.bDamageIndicator = bDamageIndicator;
+     RepInfo.bEnableEmoticons = bEnableEmoticons;
+     RepInfo.bKeepMomentumOnLanding = bKeepMomentumOnLanding;
+@@ -1136,6 +1031,8 @@ function PostBeginPlay()
+ 	FixVoice();
+     if (bSpectatorVoiceChat)
+         SetTimer(1.0, true);
++    // The core is a package of its own; as a mutator in a stock game type nothing else puts it in the package map.
++    AddToPackageMap(string(class'TruHistory'.Outer.Name));
+     AddTRUImportPackages();
+ 
+     G = spawn(class'UTComp_GameRules');
+@@ -1154,8 +1051,6 @@ function PostBeginPlay()
+ 
+     }
+ 
+-    if(StampInfo == none && bEnhancedNetCodeEnabledAtStartOfMap)
+-       StampInfo = Spawn(class'TimeStamp');
+ 
+     for(M=Level.Game.BaseMutator; M!=None; M=M.NextMutator)
+     {
+@@ -2187,18 +2082,7 @@ function Reset()
+     }
+ 
+     // delete these server side, they get recreated in Tick
+-    if(countercontroller != None)
+-    {
+-        if(countercontroller.Pawn != None)
+-        {
+-            countercontroller.Pawn.Unpossessed();
+-            countercontroller.Pawn.Destroy();
+-            countercontroller.Pawn = None;
+-        }
+-
+-        countercontroller.Destroy();
+-        countercontroller = None;
+-    }
++    TruCore.ResetStamps();
+ 
+     // fix for vehicle list not updating between rounds on ONS randomizers
+     foreach DynamicActors(class'UTComp_ONSPlayerReplicationInfo', ONSInfo)
+@@ -2422,19 +2306,19 @@ defaultproperties
+      WeaponPickupClasses(10)=Class'NewNet_ONSMineLayerPickup'
+      WeaponPickupClasses(11)=Class'NewNet_ONSGrenadePickup'
+      WeaponPickupClasses(12)=Class'NewNet_SuperShockRiflePickup'
+-     WeaponPickupClassNames(0)="WSUTComp.NewNet_ShockRiflePickup"
+-     WeaponPickupClassNames(1)="WSUTComp.NewNet_LinkGunPickup"
+-     WeaponPickupClassNames(2)="WSUTComp.NewNet_MiniGunPickup"
+-     WeaponPickupClassNames(3)="WSUTComp.NewNet_FlakCannonPickup"
+-     WeaponPickupClassNames(4)="WSUTComp.NewNet_RocketLauncherPickup"
+-     WeaponPickupClassNames(5)="WSUTComp.NewNet_SniperRiflePickup"
+-     WeaponPickupClassNames(6)="WSUTComp.NewNet_BioRiflePickup"
+-     WeaponPickupClassNames(7)="WSUTComp.NewNet_AssaultRiflePickup"
+-     WeaponPickupClassNames(8)="WSUTComp.NewNet_ClassicSniperRiflePickup"
+-     WeaponPickupClassNames(9)="WSUTComp.NewNet_ONSAVRiLPickup"
+-     WeaponPickupClassNames(10)="WSUTComp.NewNet_ONSMineLayerPickup"
+-     WeaponPickupClassNames(11)="WSUTComp.NewNet_ONSGrenadePickup"
+-     WeaponPickupClassNames(12)="WSUTComp.NewNet_SuperShockRiflePickup"
++     WeaponPickupClassNames(0)="TRUnet.NewNet_ShockRiflePickup"
++     WeaponPickupClassNames(1)="TRUnet.NewNet_LinkGunPickup"
++     WeaponPickupClassNames(2)="TRUnet.NewNet_MiniGunPickup"
++     WeaponPickupClassNames(3)="TRUnet.NewNet_FlakCannonPickup"
++     WeaponPickupClassNames(4)="TRUnet.NewNet_RocketLauncherPickup"
++     WeaponPickupClassNames(5)="TRUnet.NewNet_SniperRiflePickup"
++     WeaponPickupClassNames(6)="TRUnet.NewNet_BioRiflePickup"
++     WeaponPickupClassNames(7)="TRUnet.NewNet_AssaultRiflePickup"
++     WeaponPickupClassNames(8)="TRUnet.NewNet_ClassicSniperRiflePickup"
++     WeaponPickupClassNames(9)="TRUnet.NewNet_ONSAVRiLPickup"
++     WeaponPickupClassNames(10)="TRUnet.NewNet_ONSMineLayerPickup"
++     WeaponPickupClassNames(11)="TRUnet.NewNet_ONSGrenadePickup"
++     WeaponPickupClassNames(12)="TRUnet.NewNet_SuperShockRiflePickup"
+ 
+     // replaced UTComp classes
+      WeaponClassesUTComp(0)=Class'UTComp_ShockRifle'
+@@ -2463,19 +2347,19 @@ defaultproperties
+      WeaponPickupClassesUTComp(10)=Class'UTComp_ONSMineLayerPickup'
+      WeaponPickupClassesUTComp(11)=Class'UTComp_ONSGrenadePickup'
+      WeaponPickupClassesUTComp(12)=Class'UTComp_SuperShockRiflePickup'
+-     WeaponPickupClassNamesUTComp(0)="WSUTComp.UTComp_ShockRiflePickup"
+-     WeaponPickupClassNamesUTComp(1)="WSUTComp.UTComp_LinkGunPickup"
+-     WeaponPickupClassNamesUTComp(2)="WSUTComp.UTComp_MiniGunPickup"
+-     WeaponPickupClassNamesUTComp(3)="WSUTComp.UTComp_FlakCannonPickup"
+-     WeaponPickupClassNamesUTComp(4)="WSUTComp.UTComp_RocketLauncherPickup"
+-     WeaponPickupClassNamesUTComp(5)="WSUTComp.UTComp_SniperRiflePickup"
+-     WeaponPickupClassNamesUTComp(6)="WSUTComp.UTComp_BioRiflePickup"
+-     WeaponPickupClassNamesUTComp(7)="WSUTComp.UTComp_AssaultRiflePickup"
+-     WeaponPickupClassNamesUTComp(8)="WSUTComp.UTComp_ClassicSniperRiflePickup"
+-     WeaponPickupClassNamesUTComp(9)="WSUTComp.UTComp_ONSAVRiLPickup"
+-     WeaponPickupClassNamesUTComp(10)="WSUTComp.UTComp_ONSMineLayerPickup"
+-     WeaponPickupClassNamesUTComp(11)="WSUTComp.UTComp_ONSGrenadePickup"
+-     WeaponPickupClassNamesUTComp(12)="WSUTComp.UTComp_SuperShockRiflePickup"
++     WeaponPickupClassNamesUTComp(0)="TRUnet.UTComp_ShockRiflePickup"
++     WeaponPickupClassNamesUTComp(1)="TRUnet.UTComp_LinkGunPickup"
++     WeaponPickupClassNamesUTComp(2)="TRUnet.UTComp_MiniGunPickup"
++     WeaponPickupClassNamesUTComp(3)="TRUnet.UTComp_FlakCannonPickup"
++     WeaponPickupClassNamesUTComp(4)="TRUnet.UTComp_RocketLauncherPickup"
++     WeaponPickupClassNamesUTComp(5)="TRUnet.UTComp_SniperRiflePickup"
++     WeaponPickupClassNamesUTComp(6)="TRUnet.UTComp_BioRiflePickup"
++     WeaponPickupClassNamesUTComp(7)="TRUnet.UTComp_AssaultRiflePickup"
++     WeaponPickupClassNamesUTComp(8)="TRUnet.UTComp_ClassicSniperRiflePickup"
++     WeaponPickupClassNamesUTComp(9)="TRUnet.UTComp_ONSAVRiLPickup"
++     WeaponPickupClassNamesUTComp(10)="TRUnet.UTComp_ONSMineLayerPickup"
++     WeaponPickupClassNamesUTComp(11)="TRUnet.UTComp_ONSGrenadePickup"
++     WeaponPickupClassNamesUTComp(12)="TRUnet.UTComp_SuperShockRiflePickup"
+ 
+      bShieldFix=true
+ 

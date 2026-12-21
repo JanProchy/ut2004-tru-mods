@@ -6,6 +6,7 @@ The one source of TRUnet. `build.sh` compiles `Classes/` into a package that dep
 | Adapter | Host |
 |---|---|
 | `../tus-hexednet` (`TUSNetSelect`) | TUS TAM (`TAMv45_Alpha`), per-player choice in the F7 menu |
+| `../patches/wsutcomp/0010-trunet-core.patch` (`MutUTComp`) | our fork `TRUUTComp` and, through it, `TRUTAM` and `TRUiTAM` |
 
 Fix netcode here and nowhere else. An adapter holds only what its host needs: which weapons a player gets,
 the player and pawn subclasses for the knockback correction, statistics and menus.
@@ -19,6 +20,19 @@ export UT2004_HOME=/path/to/UT2004
 ```
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.
+
+## Test
+
+```bash
+export UT2004_HOME=/path/to/UT2004
+unshare -Urn bash -c 'ip link set lo up; test/host.sh <System dir with the packages> <game URL> <core> <host package>...'
+```
+
+`test/host.sh` starts the host game type with two headless clients and checks the weapons, the shot verdicts,
+the host's statistics and the console command. `SERVER_PACKAGES=0` leaves the packages out of `ServerPackages`,
+to prove that the host puts itself and the core in the package map.
+
+Players type `trunet` in the console for the version and their own hit registration.
 
 ## What a host can set
 

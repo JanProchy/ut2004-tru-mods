@@ -22,6 +22,7 @@ const AVERDT_SEND_PERIOD = 4.0;
 var float PawnCollisionHistoryLength, LinkBeamTraceInterval;
 var bool bUseLinkMesh, bPlaceCopiesNearTracesOnly, bSinglePassTimeTravelTrace, bLimitLinkBeamTraces;
 var bool bChargedWeaponsNoSpawnProtection;
+var bool bRewind;
 var TruServerInfo ServerInfo;
 
 replication
@@ -134,6 +135,9 @@ simulated function Tick(float DeltaTime)
             MaxFrame = 0;
         }
     }
+    // A host that turned its enhanced netcode off still uses this actor for its callbacks.
+    if (!bRewind)
+        return;
     ClientTimeStamp+=DeltaTime;
             counter+=1;
             StampArray[counter%256] = ClientTimeStamp;
@@ -360,6 +364,21 @@ delegate bool OnMuzzleTip(Pawn P, out vector Tip)
     return false;
 }
 
+// After a round reset (Onslaught): drop the stamp pawn, Tick makes a new one.
+function ResetStamps()
+{
+    if (CounterController == None)
+        return;
+    if (CounterController.Pawn != None)
+    {
+        CounterController.Pawn.Unpossessed();
+        CounterController.Pawn.Destroy();
+        CounterController.Pawn = None;
+    }
+    CounterController.Destroy();
+    CounterController = None;
+}
+
 static simulated function TruHistory For(Actor A)
 {
     local TruHistory H;
@@ -407,6 +426,8 @@ defaultproperties
     PawnCollisionHistoryLength=0.35
     LinkBeamTraceInterval=0.020
     bUseLinkMesh=True
+    bRewind=True
+    bPreserveCoreLead=True
     bAlwaysRelevant=True
     RemoteRole=ROLE_SimulatedProxy
 }

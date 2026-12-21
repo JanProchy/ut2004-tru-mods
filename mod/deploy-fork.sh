@@ -2,6 +2,8 @@
 #
 # Deploys our WS3SPN/WSUTComp build (from /srv/ut-build-mod, see build-fork.sh) to the live server.
 #   - .u/.ucl/.int into /opt/ut2004/System, .u.uz2 to redirect (original WS3SPN_V30 files stay for rollback)
+#   - the TRUnet core package the UTComp package was compiled against (read from its import table) goes with it;
+#     a core that is already installed is left alone and must be the same file
 #   - TAMServer.ini: renames all references to the previous packages (sections, GameConfig, maplists, mutators),
 #     ShortName = "The Real Unreal"
 #   - server.env: UT_GAME
@@ -29,6 +31,23 @@ echo "current: $OLD3 + $OLDU  ->  new: $P3 + $PU"
 for p in "$P3" "$PU"; do
   [[ -f "$SYS/$p.u" || -f "$B/$p.u" ]] || { echo "Missing $p.u (not in $SYS or $B)." >&2; exit 1; }
 done
+# Core package the fork imports (none for builds older than the core split and for upstream packages).
+pu_file="$B/$PU.u"; [[ -f "$pu_file" ]] || pu_file="$SYS/$PU.u"
+CORE=$(python3 -I - "$pu_file" <<'PY'
+import re, sys
+names = set(re.findall(rb"(?<![A-Za-z0-9_])(TRUnet(?:_[vt][0-9]+)?)\x00", open(sys.argv[1], "rb").read()))
+if len(names) > 1: sys.exit("more than one core name in the package: %r" % sorted(names))
+print("".join(n.decode() for n in names))
+PY
+)
+if [[ -n "$CORE" ]]; then
+  echo "core: $CORE"
+  [[ -f "$SYS/$CORE.u" || -f "$B/$CORE.u" ]] || { echo "Missing $CORE.u (not in $SYS or $B)." >&2; exit 1; }
+  if [[ -f "$SYS/$CORE.u" && -f "$B/$CORE.u" ]] && ! cmp -s "$SYS/$CORE.u" "$B/$CORE.u"; then
+    echo "$CORE.u in $SYS differs from the one in $B. A deployed core keeps its name: build under a new core name." >&2; exit 1
+  fi
+  [[ -f "$SYS/$CORE.u" || -f "$B/$CORE.u.uz2" ]] || { echo "Missing $B/$CORE.u.uz2 for the redirect." >&2; exit 1; }
+fi
 
 players=$(python3 -I - <<'PY'
 import socket, struct
@@ -61,6 +80,10 @@ for p in "$P3" "$PU"; do
     [[ -f "$B/$p.u.uz2" ]] && install -m 644 "$B/$p.u.uz2" "$REDIRECT/"
   fi
 done
+if [[ -n "$CORE" && ! -f "$SYS/$CORE.u" ]]; then
+  install -m 644 -o ut2004 -g ut2004 "$B/$CORE.u" "$SYS/"
+  install -m 644 "$B/$CORE.u.uz2" "$REDIRECT/"
+fi
 python3 -I - "$INI" "$OLD3" "$P3" "$OLDU" "$PU" <<'PY'
 import re, sys
 p, o3, n3, ou, nu = sys.argv[1:]
