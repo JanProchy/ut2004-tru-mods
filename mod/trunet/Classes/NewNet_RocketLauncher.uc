@@ -1,0 +1,489 @@
+class NewNet_RocketLauncher extends RocketLauncher
+    HideDropDown
+	CacheExempt;
+
+var private TruHistory StatsListener;
+
+const MAX_PROJECTILE_FUDGE = 0.275;
+const MAX_PROJECTILE_FUDGE_ALT = 0.275;
+const PROJ_TIMESTEP = 0.0201;
+
+struct ReplicatedRotator
+{
+    var int Yaw;
+    var int Pitch;
+};
+
+struct ReplicatedVector
+{
+    var float X;
+    var float Y;
+    var float Z;
+};
+
+var TimeStamp_Pawn T;
+var TruHistory M;
+
+var float PingDT;
+var bool bUseEnhancedNetCode;
+
+var float lastDT;
+
+// A NewNet shot the server's refire timer is holding back, see ServerStartFire
+var bool bNewNetDelayed;
+var byte DelayedMode;
+var float DelayStamp;
+
+replication
+{
+    reliable if(Role < Role_Authority)
+        NewNet_ServerStartFire;
+}
+
+function DisableNet()
+{
+    NewNet_RocketFire(FireMode[0]).bUseEnhancedNetCode = false;
+    NewNet_RocketMultiFire(FireMode[1]).bUseEnhancedNetCode = false;
+    bUseEnhancedNetCode=false;
+    PingDT = 0.00;
+    ClearClientAim();
+}
+
+// Forgets the aim and position a client sent for a shot that hasn't fired
+function ClearClientAim()
+{
+    bNewNetDelayed = false;
+    NewNet_RocketFire(FireMode[0]).bUseReplicatedInfo = false;
+    NewNet_RocketFire(FireMode[0]).bUseReplicatedRot = false;
+}
+
+// A weapon that changes hands must not fire its new owner's first shot from what
+// the last owner's client sent
+simulated function BringUp(optional Weapon PrevWeapon)
+{
+    if(Role == ROLE_Authority)
+        ClearClientAim();
+    Super.BringUp(PrevWeapon);
+}
+
+// The engine starts a held-back shot through here (AWeapon::TickAuthoritative) once
+// the refire timer allows. A NewNet shot keeps what its client sent, and its catch-up
+// grows by the time it waited, so it still starts from when the client fired.
+function ServerStartFire(byte Mode)
+{
+    Super.ServerStartFire(Mode);
+
+    if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
+    {
+        bNewNetDelayed = false;
+        PingDT = FMin(PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE);
+    }
+}
+
+//// client only ////
+simulated event ClientStartFire(int Mode)
+{
+    if(Level.NetMode!=NM_Client)
+        super.ClientStartFire(mode);
+    else
+        NewNet_ClientStartFire(mode);
+}
+
+simulated event NewNet_ClientStartFire(int Mode)
+{
+	local int OtherMode;
+
+	if ( RocketMultiFire(FireMode[Mode]) != None )
+	{
+		SetTightSpread(false);
+	}
+    else
+    {
+		if ( Mode == 0 )
+			OtherMode = 1;
+		else
+			OtherMode = 0;
+
+		if ( FireMode[OtherMode].bIsFiring || (FireMode[OtherMode].NextFireTime > Level.TimeSeconds) )
+		{
+			if ( FireMode[OtherMode].Load > 0 )
+				SetTightSpread(true);
+			if ( bDebugging )
+				log("No RL reg fire because other firing "$FireMode[OtherMode].bIsFiring$" next fire "$(FireMode[OtherMode].NextFireTime - Level.TimeSeconds));
+			return;
+		}
+	}
+    NewNet_AltClientStartFire(Mode);
+}
+
+simulated function NewNet_AltClientStartFire(int mode)
+{
+    local ReplicatedRotator R;
+    local ReplicatedVector V;
+    local vector Start;
+
+    if ( Pawn(Owner).Controller.IsInState('GameEnded') || Pawn(Owner).Controller.IsInState('RoundEnded') )
+        return;
+    if (Role < ROLE_Authority)
+    {
+        if (StartFire(Mode))
+        {
+            if(T==None)
+                foreach DynamicActors(class'TimeStamp_Pawn', T)
+                     break;
+          if(NewNet_RocketFire(FireMode[Mode])!=None)
+                NewNet_RocketFire(FireMode[Mode]).DoInstantFireEffect();
+            // Aligned to the angle the camera is drawn at (see PlayerController.AlignToView)
+            R.Pitch = class'TruHistory'.static.AlignAngle(Pawn(Owner).Controller.Rotation.Pitch);
+            R.Yaw = class'TruHistory'.static.AlignAngle(Pawn(Owner).Controller.Rotation.Yaw);
+            STart=Pawn(Owner).Location + Pawn(Owner).EyePosition();
+
+            V.X = Start.X;
+            V.Y = Start.Y;
+            V.Z = Start.Z;
+
+            NewNet_ServerStartFire(mode, T.TimeStamp,T.DT, R, V);
+        }
+    }
+    else
+    {
+        StartFire(Mode);
+    }
+}
+
+simulated function bool AltReadyToFire(int Mode)
+{
+    return ReadyToFire(Mode);
+}
+
+function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V)
+{
+    if(M==None)
+        foreach DynamicActors(class'TruHistory', M)
+	        break;
+
+    if ( (Instigator != None) && (Instigator.Weapon != self) )
+	{
+		if ( Instigator.Weapon == None )
+			Instigator.ServerChangedWeapon(None,self);
+		else
+			Instigator.Weapon.SynchronizeWeapon(self);
+		return;
+	}
+
+    PingDT = FMin(M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT + 0.5*M.AverDT, MAX_PROJECTILE_FUDGE);
+    bUseEnhancedNetCode=true;
+    if(NewNet_RocketFire(FireMode[Mode])!=None)
+    {
+        NewNet_RocketFire(FireMode[Mode]).bUseEnhancedNetCode = true;
+    }
+    else if(NewNet_RocketMultiFire(FireMode[Mode])!=None)
+    {
+        NewNet_RocketMultiFire(FireMode[Mode]).bUseEnhancedNetCode = true;
+    }
+
+    // Saved before the refire test, so a shot the server holds back keeps them too.
+    // The aim is always the client's; its eye position only when it is believable.
+    ClearClientAim();
+    if(NewNet_RocketFire(FireMode[Mode])!=None)
+    {
+        NewNet_RocketFire(FireMode[Mode]).SavedVec.X = V.X;
+        NewNet_RocketFire(FireMode[Mode]).SavedVec.Y = V.Y;
+        NewNet_RocketFire(FireMode[Mode]).SavedVec.Z = V.Z;
+        NewNet_RocketFire(FireMode[Mode]).SavedRot.Yaw = R.Yaw;
+        NewNet_RocketFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
+        NewNet_RocketFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_RocketFire(FireMode[Mode]).SavedVec);
+        NewNet_RocketFire(FireMode[Mode]).bUseReplicatedRot=true;
+    }
+
+    if ( (FireMode[Mode].NextFireTime <= Level.TimeSeconds + FireMode[Mode].PreFireTime)
+		&& StartFire(Mode) )
+    {
+        FireMode[Mode].ServerStartFireTime = Level.TimeSeconds;
+        FireMode[Mode].bServerDelayStartFire = false;
+    }
+    else if ( FireMode[Mode].AllowFire() )
+    {
+        FireMode[Mode].bServerDelayStartFire = true;
+        bNewNetDelayed = true;
+        DelayedMode = Mode;
+        DelayStamp = M.ClientTimeStamp;
+	}
+	else
+	{
+		ClearClientAim();
+		ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));
+	}
+}
+
+simulated function Weapontick(float deltatime)
+{
+   lastDT = deltatime;
+}
+//// client & server ////
+simulated function bool StartFire(int Mode)
+{
+    local int alt;
+    local int OtherMode;
+
+	if ( Mode == 0 )
+		OtherMode = 1;
+	else
+		OtherMode = 0;
+	if ( FireMode[OtherMode].bIsFiring || (FireMode[OtherMode].NextFireTime > Level.TimeSeconds) )
+		return false;
+
+    if (!ReadyToFire(Mode))
+        return false;
+
+    if (Mode == 0)
+        alt = 1;
+    else
+        alt = 0;
+
+    FireMode[Mode].bIsFiring = true;
+
+    FireMode[Mode].NextFireTime = Level.TimeSeconds-LastDT*0.5 + FireMode[Mode].PreFireTime;
+
+    if (FireMode[alt].bModeExclusive)
+    {
+        // prevents rapidly alternating fire modes
+        FireMode[Mode].NextFireTime = FMax(FireMode[Mode].NextFireTime, FireMode[alt].NextFireTime);
+    }
+    if (Instigator.IsLocallyControlled())
+    {
+        if (FireMode[Mode].PreFireTime > 0.0 || FireMode[Mode].bFireOnRelease)
+        {
+            FireMode[Mode].PlayPreFire();
+        }
+        FireMode[Mode].FireCount = 0;
+    }
+    return true;
+}
+
+// overloaded to use team rockets
+function Projectile OldNetSpawnProjectile(Vector Start, Rotator Dir)
+{
+    local RocketProj Rocket;
+    local SeekingRocketProj SeekingRocket;
+	local bot B;
+
+    bBreakLock = true;
+
+	// decide if bot should be locked on
+	B = Bot(Instigator.Controller);
+	if ( (B != None) && (B.Skill > 2 + 5 * FRand()) && (FRand() < 0.6) && (B.Target != None)
+		&& (B.Target == B.Enemy) && (VSize(B.Enemy.Location - B.Pawn.Location) > 2000 + 2000 * FRand())
+		&& (Level.TimeSeconds - B.LastSeenTime < 0.4) && (Level.TimeSeconds - B.AcquireTime > 1.5) )
+	{
+		bLockedOn = true;
+		SeekTarget = B.Enemy;
+	}
+
+    if (bLockedOn && SeekTarget != None)
+    {
+        SeekingRocket = Spawn(class'SeekingRocketProj',,, Start, Dir);
+        SeekingRocket.Seeking = SeekTarget;
+        if ( B != None )
+        {
+			bLockedOn = false;
+			SeekTarget = None;
+		}
+        return SeekingRocket;
+    }
+    else
+    {
+        Rocket = Spawn(class'RocketProj',,, Start, Dir);
+        return Rocket;
+    }
+}
+
+function Projectile SpawnProjectile(Vector Start, Rotator Dir)
+{
+    local RocketProj Rocket;
+    local SeekingRocketProj SeekingRocket;
+	local bot B;
+	local actor Other;
+	local float f,g;
+
+	local vector HitNormal, End, HitLocation;
+
+	if(!bUseEnhancedNetCode)
+	{
+	    return OldNetSpawnProjectile(Start, Dir);
+	}
+
+    bBreakLock = true;
+
+	// decide if bot should be locked on
+	B = Bot(Instigator.Controller);
+	if ( (B != None) && (B.Skill > 2 + 5 * FRand()) && (FRand() < 0.6) && (B.Target != None)
+		&& (B.Target == B.Enemy) && (VSize(B.Enemy.Location - B.Pawn.Location) > 2000 + 2000 * FRand())
+		&& (Level.TimeSeconds - B.LastSeenTime < 0.4) && (Level.TimeSeconds - B.AcquireTime > 1.5) )
+	{
+		bLockedOn = true;
+		SeekTarget = B.Enemy;
+	}
+
+    if (bLockedOn && SeekTarget != None)
+    {
+        if(PingDT > 0.0 && Owner!=None)
+        {
+            Start-=1.0*vector(Dir);
+            for(f=0.00; f<pingDT + PROJ_TIMESTEP; f+=PROJ_TIMESTEP)
+            {
+                //Make sure the last trace we do is right where we want
+                //the proj to spawn if it makes it to the end
+                g = Fmin(pingdt, f);
+
+                //Where will it be after deltaF, Dir byRef for next tick
+                if(f >= pingDT)
+                   End = Start + Extrapolate(Dir, (pingDT-f+PROJ_TIMESTEP));
+                else
+                   End = Start + Extrapolate(Dir, PROJ_TIMESTEP);
+                //Put pawns there
+                TimeTravel(pingdt - g);
+                //Trace between the start and extrapolated end
+                Other = DoTimeTravelTrace(HitLocation, HitNormal, End, Start);
+                if(Other!=None)
+                {
+                    break;
+                }
+                //repeat
+                Start=End;
+           }
+           UnTimeTravel();
+
+           if(Other!=None && Other.IsA('PawnCollisionCopy'))
+           {
+               HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
+               Other=PawnCollisionCopy(Other).CopiedPawn;
+           }
+
+           if(Other == none)
+               SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, End, Dir);
+           else if(Pawn(Other) != None)
+           {
+               SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*4.0, Dir);
+               if(SeekingRocket == None)
+                   SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+           }
+           else
+           {
+               SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+           }
+        }
+        if(SeekingRocket==None)
+            SeekingRocket = Spawn(class'NewNet_SeekingRocketProj',,, Start, Dir);
+
+        SeekingRocket.Seeking = SeekTarget;
+        if ( B != None )
+        {
+			bLockedOn = false;
+			SeekTarget = None;
+		}
+        if(SeekingRocket != None && !SeekingRocket.bDeleteMe && Pawn(Other) != None)
+            SeekingRocket.ProcessTouch(Other, HitLocation);
+        return SeekingRocket;
+    }
+    else
+    {
+        if(PingDT > 0.0 && Owner!=None)
+        {
+            Start-=1.0*vector(Dir);
+            for(f=0.00; f<pingDT + PROJ_TIMESTEP; f+=PROJ_TIMESTEP)
+            {
+                //Make sure the last trace we do is right where we want
+                //the proj to spawn if it makes it to the end
+                g = Fmin(pingdt, f);
+                //Where will it be after deltaF, Dir byRef for next tick
+                if(f >= pingDT)
+                   End = Start + Extrapolate(Dir, (pingDT-f+PROJ_TIMESTEP));
+                else
+                   End = Start + Extrapolate(Dir, PROJ_TIMESTEP);
+                //Put pawns there
+                TimeTravel(pingdt - g);
+                //Trace between the start and extrapolated end
+                Other = DoTimeTravelTrace(HitLocation, HitNormal, End, Start);
+                if(Other!=None)
+                {
+                    break;
+                }
+                //repeat
+                Start=End;
+           }
+           UnTimeTravel();
+
+           if(Other!=None && Other.IsA('PawnCollisionCopy'))
+           {
+               HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
+               Other=PawnCollisionCopy(Other).CopiedPawn;
+           }
+
+           if(Other == none)
+               Rocket = Spawn(class'NewNet_RocketProj',,, End, Dir);
+           else if(Pawn(Other) != None)
+           {
+               Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*4.0, Dir);
+               if(Rocket == None)
+                   Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+           }
+           else
+           {
+               Rocket = Spawn(class'NewNet_RocketProj',,, HitLocation - Vector(dir)*20.0, Dir);
+           }
+        }
+        else
+            Rocket = Spawn(class'NewNet_RocketProj',,, Start, Dir);
+        if(Rocket != None && !Rocket.bDeleteMe && Pawn(Other) != None)
+            Rocket.ProcessTouch(Other, HitLocation);
+        return Rocket;
+    }
+}
+
+function vector Extrapolate(out rotator Dir, float dF)
+{
+    return vector(Dir)*class'NewNet_RocketProj'.default.speed*dF;
+}
+
+// Lag-compensated trace, see TruHistory.TimeTravelTrace
+function Actor DoTimeTravelTrace(Out vector Hitlocation, out vector HitNormal, vector End, vector Start)
+{
+    return M.TimeTravelTrace(Owner, Instigator, HitLocation, HitNormal, End, Start);
+}
+
+function TimeTravel(float delta)
+{
+    if(M == none)
+        foreach DynamicActors(class'TruHistory',M)
+            break;
+
+    M.TimeTravelCopies(Delta, Instigator);
+}
+
+function UnTimeTravel()
+{
+    M.UnTimeTravelCopies();
+}
+
+simulated function bool ConsumeAmmo(int Mode, float Load, optional bool bAmountNeededIsMax)
+{
+    if (!Super.ConsumeAmmo(Mode, Load, bAmountNeededIsMax))
+        return false;
+    if (Role == ROLE_Authority && Load > 0 && !bAmountNeededIsMax)
+    {
+        if (StatsListener == None)
+            foreach DynamicActors(class'TruHistory', StatsListener)
+                break;
+        if (StatsListener != None)
+            StatsListener.OnWeaponFired(Self, Mode, int(Load));
+    }
+    return true;
+}
+
+DefaultProperties
+{
+
+    FireModeClass(0)=class'NewNet_RocketFire'
+    FireModeClass(1)=class'NewNet_RocketMultiFire'
+}

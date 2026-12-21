@@ -1,5 +1,5 @@
 // Isolate velocity recovery from TAM damage rules, which can suppress momentum.
-class ProbeRocket extends TUSTruNet.NewNet_RocketProj;
+class ProbeRocket extends TRUnet.NewNet_RocketProj;
 
 var ChoicePawn Target;
 

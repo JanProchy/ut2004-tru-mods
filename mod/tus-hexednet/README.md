@@ -8,7 +8,7 @@ alongside the four original TUS modes. The default remains TUS.
 | Package | What it is | Changes when |
 |---|---|---|
 | `TUSHexedNET.u` | HexedNET at the commit in `upstream.rev`, plus `patches/` and server shot callbacks | HexedNET or the callbacks change |
-| `TUSTruNet.u` | WSUTComp V34 with TRUnet v15 patches 0002 and 0009, adapted by `trunet/port.py` | TRUnet is updated |
+| `TRUnet.u` | the shared TRUnet core from [`../trunet`](../trunet/README.md), the same file every bundle ships | TRUnet is updated |
 | `TUSNetSelect.u` | menu, controller, pawn and per-player weapon choice | TAM or either core is updated |
 
 ## Install
@@ -18,7 +18,7 @@ Needs the TAM build of 19 November 2026 (SHA-256 `1583dbc8…f7c786`) and `Enabl
 For normal enemy knockback, set `EnemyBoost=1.0` in that same section of the active server INI.
 ReTAM defaults to zero, which suppresses enemy weapon momentum across all netcode modes.
 
-1. Copy `TUSHexedNET.u`, `TUSTruNet.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
+1. Copy `TUSHexedNET.u`, `TRUnet.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
 2. Copy all three `.u.uz2` files to the redirect.
 3. Add `?mutator=TUSNetSelect.MutTUSChoice` to the start URL, and the same mutator to map voting.
 4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, spike tolerance 45`.
@@ -122,5 +122,5 @@ could miss. Worth sending upstream.
 - Measured with two players only. Server load with a full server, awards, damage statistics and spectators were
   not tested in real play.
 
-Distribute the full archive including both upstream source archives and licenses, `wsutcomp/` patches,
+Distribute the full archive including the HexedNET source archive, the TRUnet core sources, both licenses,
 `generated.tar.gz` and the build scripts. TAM is not included.

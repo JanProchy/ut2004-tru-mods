@@ -27,7 +27,7 @@ event PostBeginPlay()
     if (bDeleteMe || bPendingDelete)
         return;
     AddToPackageMap("TUSHexedNET");
-    AddToPackageMap("TUSTruNet");
+    AddToPackageMap(string(class'TRUnet.TruHistory'.Outer.Name));
     History = Spawn(class'TruHistory');
     if (History == None)
     {
@@ -82,7 +82,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
     PRI = PlayerReplicationInfo(Other);
     if (PRI != None && AMPlayer(PRI.Owner) != None)
     {
-        Ping = Spawn(class'TUSTruNet.NewNet_PRI', PRI.Owner);
+        Ping = Spawn(class'TRUnet.NewNet_PRI', PRI.Owner);
         if (Ping != None)
         {
             Ping.NextReplicationInfo = PRI.CustomReplicationInfo;
@@ -173,16 +173,16 @@ function string TruWeapon(string Original)
     W = class<Weapon>(DynamicLoadObject(Original, class'Class', true));
     if (W == None)
         return Original;
-    if (ClassIsChildOf(W, class'SuperShockRifle')) return string(class'TUSTruNet.NewNet_SuperShockRifle');
-    if (ClassIsChildOf(W, class'ShockRifle')) return string(class'TUSTruNet.NewNet_ShockRifle');
-    if (ClassIsChildOf(W, class'ClassicSniperRifle')) return string(class'TUSTruNet.NewNet_ClassicSniperRifle');
-    if (ClassIsChildOf(W, class'SniperRifle')) return string(class'TUSTruNet.NewNet_SniperRifle');
-    if (ClassIsChildOf(W, class'RocketLauncher')) return string(class'TUSTruNet.NewNet_RocketLauncher');
-    if (ClassIsChildOf(W, class'FlakCannon')) return string(class'TUSTruNet.NewNet_FlakCannon');
-    if (ClassIsChildOf(W, class'LinkGun')) return string(class'TUSTruNet.NewNet_LinkGun');
-    if (ClassIsChildOf(W, class'MiniGun')) return string(class'TUSTruNet.NewNet_MiniGun');
-    if (ClassIsChildOf(W, class'BioRifle')) return string(class'TUSTruNet.NewNet_BioRifle');
-    if (ClassIsChildOf(W, class'AssaultRifle')) return string(class'TUSTruNet.NewNet_AssaultRifle');
+    if (ClassIsChildOf(W, class'SuperShockRifle')) return string(class'TRUnet.NewNet_SuperShockRifle');
+    if (ClassIsChildOf(W, class'ShockRifle')) return string(class'TRUnet.NewNet_ShockRifle');
+    if (ClassIsChildOf(W, class'ClassicSniperRifle')) return string(class'TRUnet.NewNet_ClassicSniperRifle');
+    if (ClassIsChildOf(W, class'SniperRifle')) return string(class'TRUnet.NewNet_SniperRifle');
+    if (ClassIsChildOf(W, class'RocketLauncher')) return string(class'TRUnet.NewNet_RocketLauncher');
+    if (ClassIsChildOf(W, class'FlakCannon')) return string(class'TRUnet.NewNet_FlakCannon');
+    if (ClassIsChildOf(W, class'LinkGun')) return string(class'TRUnet.NewNet_LinkGun');
+    if (ClassIsChildOf(W, class'MiniGun')) return string(class'TRUnet.NewNet_MiniGun');
+    if (ClassIsChildOf(W, class'BioRifle')) return string(class'TRUnet.NewNet_BioRifle');
+    if (ClassIsChildOf(W, class'AssaultRifle')) return string(class'TRUnet.NewNet_AssaultRifle');
     return Original;
 }
 

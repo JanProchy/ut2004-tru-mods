@@ -56,7 +56,7 @@ function ExerciseMove(Pawn Shooter)
         Log("F7PUSH unrelated ignored");
     Target.EndOwnMove();
 
-    Rocket = Shooter.Spawn(class'TUSTruNet.NewNet_RocketProj', Shooter,, Target.Location - vect(55,0,20));
+    Rocket = Shooter.Spawn(class'TRUnet.NewNet_RocketProj', Shooter,, Target.Location - vect(55,0,20));
     if (Rocket == None)
     {
         Log("F7PUSH failed rocket spawn");

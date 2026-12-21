@@ -14,13 +14,13 @@ done
 mkdir -p "$work/F7Probe/Classes"
 cp test/{F7Test,ProbePlayer,ProbeRocket}.uc "$work/F7Probe/Classes/"
 cp "$tam" "$work/System/TAMv45_Alpha.u"
-cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TUSTruNet,TUSNetSelect}.u "$work/System/"
+cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TRUnet,TUSNetSelect}.u "$work/System/"
 python3 -I ../../tools/netbench/setup-client.py "$work/System" 120 25000
 cd "$work/System"
 export HOME=$work SDL_VIDEODRIVER=dummy
 rm -f F7Probe.u
 sed -i '/^ServerActors=/d; /^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha
-/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TUSTruNet\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
+/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TRUnet\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
 printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nEnemyBoost=1.0\nbPlayersMustBeReady=False\n' >>UT2004.ini
 sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
@@ -58,7 +58,7 @@ wait
 grep -aq 'F7BOX 6 5' TruTest.log
 grep -am1 'F7CORE ' TruTest.log
 grep -aq 'F7CORE fresh preview' TruTest.log
-grep -aq 'F7RESULT TruTest .* TUSTruNet.NewNet_SniperRifle TUSTruNet.NewNet_SniperFire' f7.out
+grep -aq 'F7RESULT TruTest .* TRUnet.NewNet_SniperRifle TRUnet.NewNet_SniperFire' f7.out
 grep -aq 'TRUNET shot .* new=1 .*name=TruTest' f7.out
 for name in TruTest "$opponent"; do
     grep -am1 -E 'F3STAT XWeapons.DamTypeSniperShot [1-9]' "$name.log"
@@ -67,7 +67,7 @@ grep -a 'TUSNET start build=RC2 .*coreLead=True' f7server.log
 grep -aq 'TUSNET join .*selectors=1' f7server.log
 grep -aq 'TUSNET choice .*requested=2' f7server.log
 grep -aq 'TUSNET spawn .*active=2' f7server.log
-grep -aq 'TUSNET state .*selectors=1 .*active=2 .*TUSTruNet.NewNet_SniperRifle' f7server.log
+grep -aq 'TUSNET state .*selectors=1 .*active=2 .*TRUnet.NewNet_SniperRifle' f7server.log
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
 grep -aq 'F7CHANGED 1' TruTest.log
@@ -98,7 +98,7 @@ if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
         exit 1
     fi
 fi
-if grep -aiE 'Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET|TUSTruNet|F7Probe)\.' f7server.log TruTest.log "$opponent.log"; then
+if grep -aiE 'Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET|TRUnet|F7Probe)\.' f7server.log TruTest.log "$opponent.log"; then
     exit 1
 fi
 echo 'PASS. Removing temporary install.'

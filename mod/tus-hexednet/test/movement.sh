@@ -22,7 +22,7 @@ family=${FAMILY:-tru}
 tru=False
 hex=False
 case $family in
-    tru) tru=True; package=TUSTruNet.NewNet; active=2 ;;
+    tru) tru=True; package=TRUnet.NewNet; active=2 ;;
     hex) hex=True; package=TUSHexedNET.HxNet; active=1 ;;
     tus) package=TAMv45_Alpha.NewNet; active=0 ;;
     *) echo "Unknown family: $family" >&2; exit 1 ;;
@@ -65,7 +65,7 @@ if [[ $scenario == combo ]]; then
         "$work/LocalNetBench/Classes/NBClient.uc"
 fi
 cp "$tam" "$work/System/TAMv45_Alpha.u"
-cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TUSTruNet,TUSNetSelect}.u "$work/System/"
+cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TRUnet,TUSNetSelect}.u "$work/System/"
 cp "$nb"/netcodes/TAMv45_Alpha.system/*.ini "$work/System/"
 cd "$work/System"
 export HOME=$work SDL_VIDEODRIVER=dummy
@@ -81,7 +81,7 @@ sha256sum TUS*.u TAMv45_Alpha.u UCC ../Maps/DM-NetBench.ut2 > "$out/packages"
 python3 -I "$nb/setup-client.py" "$PWD" 250 25000
 sed -e '/^ServerActors=/d' -e "s/^\(Lan\|Net\)ServerMaxTickRate=.*/\1ServerMaxTickRate=$tick/" \
     -e '/^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha\nServerPackages=LocalNetBench' \
-    -e '/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TUSTruNet\nEditPackages=TUSNetSelect\nEditPackages=LocalNetBench\nEditPackages=NBChoiceProbe' \
+    -e '/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TRUnet\nEditPackages=TUSNetSelect\nEditPackages=LocalNetBench\nEditPackages=NBChoiceProbe' \
     Default.ini > UT2004.ini
 cat "$nb/netcodes/TAMv45_Alpha.server.ini" >> UT2004.ini
 printf '\nEnableNewNet=True\nbPlayersMustBeReady=False\n' >> UT2004.ini
@@ -160,7 +160,7 @@ if ((failed)); then
 fi
 tc -s qdisc show dev lo > "$out/qdisc"
 for log in server client target; do
-    grep -aE 'ScriptLog: NB[A-Z]+ |TRUNET shot |HexedNET (Shot|Trace):|TUSNET |Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSTruNet|TUSHexedNET|NBChoiceProbe|LocalNetBench)\.' "$log.log" > "$out/$log.log" || {
+    grep -aE 'ScriptLog: NB[A-Z]+ |TRUNET shot |HexedNET (Shot|Trace):|TUSNET |Critical:|ScriptWarning: .*Function (TUSNetSelect|TRUnet|TUSHexedNET|NBChoiceProbe|LocalNetBench)\.' "$log.log" > "$out/$log.log" || {
         grep -aiE 'spawn|restart|join succeeded|match|team|spectat' server.log |tail -12
         grep -aiE 'Error:|Failed to load|Critical:' "$log.log" | tail -4
         exit 1

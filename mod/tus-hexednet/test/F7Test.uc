@@ -60,7 +60,7 @@ function CheckBeam(Pawn Shooter)
     if (ChoicePawn(Shooter).Family == 1)
         Rifle = Weapon(Shooter.FindInventoryType(class'TUSHexedNET.HxNet_ShockRifle'));
     else
-        Rifle = Weapon(Shooter.FindInventoryType(class'TUSTruNet.NewNet_ShockRifle'));
+        Rifle = Weapon(Shooter.FindInventoryType(class'TRUnet.NewNet_ShockRifle'));
     if (Rifle == None)
         return;
     Beam = ShockBeamFire(Rifle.GetFireMode(0));

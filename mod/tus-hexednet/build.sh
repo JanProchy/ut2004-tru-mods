@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds three packages into dist/:
+# Builds two packages into dist/ and adds the TRUnet core from ../trunet:
 #   TUSHexedNET.u   HexedNET at the commit in upstream.rev, plus patches/*.patch
-#   TUSTruNet.u     standalone netcode from WSUTComp V34 and TRUnet v15 patches
 #   TUSNetSelect.u  the menu bridge compiled against TAM and both cores
+#   TRUnet.u        the shared core (TRUNET_PACKAGE names a versioned build)
 # Usage: UT2004_HOME=/path/to/UT2004 ./build.sh /path/to/TAMv45_Alpha.u
 # Needs Linux, Git, Python 3 and a clean UT2004 (OldUnreal 3374) with System/ucc-bin.
 set -euo pipefail
@@ -41,38 +41,25 @@ for patch in patches/*.patch; do
     git -C "$work/TUSHexedNET" apply --verbose "$here/$patch"
 done
 cp selector/*.uc "$work/TUSNetSelect/Classes/"
-wsrev=$(cat trunet/upstream.rev)
-[[ $wsrev =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid WSUTComp revision' >&2; exit 1; }
-wsrepo=${WSUTCOMP_REPO:-$work/wsrepo}
-if [[ ! -v WSUTCOMP_REPO ]]; then
-    git init -q "$wsrepo"
-    git -C "$wsrepo" fetch -q --depth=1 https://github.com/zenakuten/WSUTComp.git "$wsrev"
-fi
-mkdir "$work/ws"
-git -C "$wsrepo" archive --format=tar.gz "$wsrev" Classes LICENSE > "$out/WSUTComp.tar.gz"
-tar -xzf "$out/WSUTComp.tar.gz" -C "$work/ws"
-git init -q "$work/ws"
-patchdir=$here/../patches/wsutcomp
-if [[ -d $here/wsutcomp ]]; then
-    patchdir=$here/wsutcomp
-fi
-mkdir "$out/wsutcomp"
-for patch in "$patchdir"/000{2,9}-*.patch; do
-    git -C "$work/ws" apply --whitespace=nowarn "$patch"
-    cp "$patch" "$out/wsutcomp/"
-done
-python3 -I trunet/port.py "$work"
+python3 -I stats-hooks.py "$work/TUSHexedNET/Classes"
+
+# The TRUnet core is built once in ../trunet and reused: every bundle ships the same file.
+core=${TRUNET_PACKAGE:-TRUnet}
+[[ -s ../trunet/dist/$core.u ]] || OUTPUT_DIR="$here/../trunet/dist" ../trunet/build.sh "$core" > /dev/null
+[[ $core == TRUnet ]] || sed -i -E "s/\\bTRUnet\\./$core./g" "$work"/TUSNetSelect/Classes/*.uc
 
 cp -a "$ut/System" "$work/"
 for dir in Textures Sounds StaticMeshes Animations Music Maps; do
     ln -s "$ut/$dir" "$work/$dir"
 done
 cd "$work/System"
-rm -f TUSHexedNET.* TUSNetSelect.* TUSTruNet.*
+rm -f TUSHexedNET.* TUSNetSelect.*
+cp "$here/../trunet/dist/$core.u" "$here/../trunet/dist/$core.u.uz2" .
 cp "$tam" TAMv45_Alpha.u
-python3 -I - <<'PY'
+python3 -I - "$core" <<'PY'
 from pathlib import Path
 import re
+import sys
 
 # UCC on Linux cannot follow HexedNET's Windows include paths: paste the includes in.
 classes = Path('../TUSHexedNET/Classes')
@@ -86,37 +73,38 @@ for path in classes.glob('*.uc'):
 
 # Compile each core in isolation. TAM exports types with the same names.
 ini = [line for line in Path('UT2004.ini').read_text('latin1').splitlines()
-       if line not in ('EditPackages=TUSHexedNET', 'EditPackages=TUSNetSelect', 'EditPackages=TAMv45_Alpha', 'EditPackages=TUSTruNet')]
+       if line not in ('EditPackages=TUSHexedNET', 'EditPackages=TUSNetSelect', 'EditPackages=TAMv45_Alpha')]
 last = max(i for i, line in enumerate(ini) if line.startswith('EditPackages='))
 classic = [] if 'EditPackages=UTClassic' in ini else ['EditPackages=UTClassic']
 for name, packages in (('core.ini', classic + ['EditPackages=TUSHexedNET']),
-                       ('tru.ini', classic + ['EditPackages=TUSTruNet']),
                        ('bridge.ini', classic + ['EditPackages=TAMv45_Alpha', 'EditPackages=TUSHexedNET',
-                                                 'EditPackages=TUSTruNet', 'EditPackages=TUSNetSelect'])):
+                                                 'EditPackages=' + sys.argv[1], 'EditPackages=TUSNetSelect'])):
     Path(name).write_text('\n'.join(ini[:last + 1] + packages + ini[last + 1:]) + '\n', 'latin1')
 PY
 export HOME="$work"
-for step in core tru bridge; do
+for step in core bridge; do
     ./ucc-bin make -ini=$step.ini -nohomedir > ../$step.log 2>&1 || { tail -50 ../$step.log; exit 1; }
     grep -a 'Success - 0 error(s), 0 warning(s)' ../$step.log || { grep -a 'Warning\|Error' ../$step.log; exit 1; }
 done
 if grep -aq TAMv45_Alpha TUSHexedNET.u; then echo 'TUSHexedNET.u must not depend on TAM' >&2; exit 1; fi
-if grep -aEq 'TAMv45_Alpha|TUSHexedNET|TUSNetSelect' TUSTruNet.u; then echo 'Unexpected TRUnet dependency' >&2; exit 1; fi
-for package in TUSHexedNET TUSTruNet TUSNetSelect; do
+for package in TUSHexedNET TUSNetSelect; do
     ./ucc-bin compress "$package.u" -nohomedir > /dev/null
     test -s "$package.u.uz2"
     cp "$package.u" "$package.u.uz2" "$out/"
 done
 cp TUSNetSelect.ucl "$out/"
 
-# Include both upstream sources, their licenses and the actual generated classes.
+cp "$core.u" "$core.u.uz2" "$out/"
+
+# Sources and licenses of everything in the bundle.
 cp ../TUSHexedNET/LICENSE ../HexedNET.tar.gz "$here/TUSHexedNET.ini" "$out/"
-tar -czf "$out/generated.tar.gz" -C "$work" TUSTruNet/Classes TUSNetSelect/Classes
+tar -czf "$out/generated.tar.gz" -C "$work" TUSHexedNET/Classes TUSNetSelect/Classes
 cd "$here"
-tar -czf "$out/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh upstream.rev patches selector test trunet \
-    -C "$out" LICENSE HexedNET.tar.gz WSUTComp.tar.gz generated.tar.gz wsutcomp TUSHexedNET.ini \
-    TUSTruNet.u TUSTruNet.u.uz2 \
+tar -czf "$out/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh stats-hooks.py upstream.rev patches selector test \
+    -C "$here/.." trunet/Classes trunet/LICENSE trunet/README.md trunet/build.sh \
+    -C "$out" LICENSE HexedNET.tar.gz generated.tar.gz TUSHexedNET.ini \
+    "$core.u" "$core.u.uz2" \
     TUSHexedNET.u TUSHexedNET.u.uz2 TUSNetSelect.u TUSNetSelect.u.uz2 TUSNetSelect.ucl
 mkdir -p "$destination"
 cp "$out"/*.{gz,ini,u,ucl,uz2} "$out/LICENSE" "$destination/"
-sha256sum "$destination"/{TUSHexedNET,TUSTruNet,TUSNetSelect}.u
+sha256sum "$destination"/{TUSHexedNET,$core,TUSNetSelect}.u

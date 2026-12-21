@@ -1,0 +1,332 @@
+class TruHistory extends ReplicationInfo;
+
+var bool bLimitGroundHeadHeight;
+var bool bTestLog;
+var bool bPreserveCoreLead;
+var int SampleFrames;
+var float SampleTime, MaxFrame;
+
+var PawnCollisionCopy PCC;
+var TimeStamp StampInfo;
+var Controller CounterController;
+var FakeProjectileManager FPM;
+var int Counter;
+var float StampArray[256], ClientTimeStamp, AverDT, LastReplicatedAverDT;
+var bool bLegacyTrig;
+var int ProjectileContacts;
+const AVERDT_SEND_PERIOD = 4.0;
+const PawnCollisionHistoryLength = 0.35;
+const bUseLinkMesh = true;
+const bPlaceCopiesNearTracesOnly = false;
+const bSinglePassTimeTravelTrace = false;
+const bLimitLinkBeamTraces = false;
+const LinkBeamTraceInterval = 0.020;
+
+replication
+{
+    reliable if (Role == ROLE_Authority)
+        bTestLog, bPreserveCoreLead;
+}
+
+static simulated function float CoreLead(Projectile Core, string Result, vector Delta)
+{
+    local TruHistory H;
+    local float Lead;
+
+    foreach Core.DynamicActors(class'TruHistory', H)
+    {
+        if (H.bPreserveCoreLead)
+            Lead = FClamp(-(Delta dot Normal(Core.Velocity)), 0, 0.20 * Core.Level.TimeDilation * VSize(Core.Velocity));
+        if (H.bTestLog)
+            Log("TUSNET core t="$Core.Level.TimeSeconds$" result="$Result$" offsetUU="$VSize(Delta)$" leadUU="$Lead);
+        break;
+    }
+    return Lead;
+}
+
+static simulated function LogBeam(Pawn Shooter, Actor Hit, vector Start, vector Aim)
+{
+    local TruHistory H;
+    local string Detail;
+
+    if (Shooter == None || Shooter.PlayerReplicationInfo == None)
+        return;
+    foreach Shooter.DynamicActors(class'TruHistory', H)
+    {
+        if (!H.bTestLog)
+            return;
+        if (ShockProjectile(Hit) != None)
+            Detail = " core="$Hit.Location$" own="$(Hit.Instigator == Shooter);
+        Log("TUSNET beam t="$Shooter.Level.TimeSeconds$" pid="$Shooter.PlayerReplicationInfo.PlayerID
+            $" start="$Start$" aim="$Aim$" hit="$Hit$Detail);
+        break;
+    }
+}
+
+static function TruHistory BeginContact(Projectile Source)
+{
+    local TruHistory H;
+
+    if (Source.Level.NetMode != NM_Client)
+        foreach Source.DynamicActors(class'TruHistory', H)
+        {
+            ++H.ProjectileContacts;
+            return H;
+        }
+    return None;
+}
+
+simulated function PostBeginPlay()
+{
+    Super.PostBeginPlay();
+    default.bLegacyTrig = int(Level.EngineVersion) < 3374;
+    if (Role == ROLE_Authority)
+        StampInfo = Spawn(class'TimeStamp');
+}
+
+simulated function Tick(float DeltaTime)
+{
+    local Pawn P;
+    local rotator R;
+    local int i;
+
+    if (Level.NetMode == NM_Client)
+    {
+        if (FPM == None)
+            FPM = Spawn(class'FakeProjectileManager');
+        return;
+    }
+    if (bTestLog)
+    {
+        ++SampleFrames;
+        SampleTime += DeltaTime;
+        MaxFrame = FMax(MaxFrame, DeltaTime);
+        if (SampleTime >= 15)
+        {
+            Log("TUSNET tick t="$Level.TimeSeconds$" players="$Level.Game.NumPlayers
+                $" hz="$(SampleFrames * Level.TimeDilation / SampleTime)$" maxFrameMs="$(1000 * MaxFrame / Level.TimeDilation));
+            SampleFrames = 0;
+            SampleTime = 0;
+            MaxFrame = 0;
+        }
+    }
+    ClientTimeStamp+=DeltaTime;
+            counter+=1;
+            StampArray[counter%256] = ClientTimeStamp;
+            AverDT = (9.0*AverDT + DeltaTime) * 0.1;
+
+            // Send the tick count to clients in the rotation of the TimeStamp pawn
+            if(countercontroller==none)
+                countercontroller = spawn(class'TimeStamp_Controller');
+
+            if(countercontroller != none && countercontroller.Pawn == none)
+            {
+                P = spawn(countercontroller.PawnClass);
+                countercontroller.Possess(P);
+            }
+
+            R.Yaw = (counter%256)*256;
+            i=counter/256;
+            R.Pitch = i*256;
+
+            if(countercontroller.Pawn != None)
+                countercontroller.Pawn.SetRotation(R);
+
+            if(ClientTimeStamp > LastReplicatedAverDT + AVERDT_SEND_PERIOD)
+            {
+                StampInfo.ReplicatedAverDT(AverDT);
+                LastReplicatedAverDT = ClientTimeStamp;
+            }
+}
+
+function SpawnCollisionCopy(Pawn Other)
+{
+
+    if(PCC==None)
+    {
+        PCC = Spawn(class'PawnCollisionCopy');
+        PCC.SetPawn(Other);
+    }
+    else
+        PCC.AddPawnToList(Other);
+
+}
+
+function RemoveOldPawns()
+{
+    PCC = PCC.RemoveOldPawns();
+}
+
+function ListPawns()
+{
+    local PawnCollisionCopy PCC2;
+    for(PCC2=PCC; PCC2!=None; PCC2=PCC2.Next)
+       PCC2.Identify();
+}
+
+// Lag compensation for the NewNet weapons. Rewinds every collision copy except
+// the shooter's (traces ignore it) to Delta seconds ago and moves it into place
+// with collision on. With bPlaceCopiesNearTracesOnly, that last step is left to
+// TimeTravelTrace, for only the copies a trace can reach.
+function TimeTravelCopies(float Delta, Pawn Shooter)
+{
+    local PawnCollisionCopy C;
+
+    for(C = PCC; C != None; C = C.Next)
+        if(C.CopiedPawn != Shooter)
+        {
+            C.TimeTravelPawn(Delta);
+            if(!bPlaceCopiesNearTracesOnly && C.bPendingPlace)
+                C.Place();
+        }
+}
+
+function UnTimeTravelCopies()
+{
+    local PawnCollisionCopy C;
+
+    for(C = PCC; C != None; C = C.Next)
+        C.TurnOffCollision();
+}
+
+// Returns the first rewound copy (other than the shooter's) in front of anything
+// that isn't lag compensated, otherwise whatever stopped the trace.
+function Actor TimeTravelTrace(Actor Tracer, Pawn Shooter, out vector HitLocation, out vector HitNormal, vector End, vector Start)
+{
+    local PawnCollisionCopy C, HitCopy;
+    local Actor Other;
+    local vector Dir, NewEnd, CopyHitLocation, CopyHitNormal;
+    local float DirSizeSq;
+
+    if(bPlaceCopiesNearTracesOnly)
+    {
+        Dir = End - Start;
+        DirSizeSq = Dir dot Dir;
+        for(C = PCC; C != None; C = C.Next)
+            if(C.bPendingPlace)
+                C.PlaceNear(Start, Dir, DirSizeSq);
+    }
+
+    HitLocation = vect(0,0,0);
+    HitNormal = vect(0,0,0);
+
+    if(bSinglePassTimeTravelTrace)
+    {
+        // Hits come back nearest first, so the first copy in front of anything
+        // that stops the shot is the one a second trace would have found
+        foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+        {
+            C = PawnCollisionCopy(Other);
+            if(C != None)
+            {
+                if(C.CopiedPawn != None && C.CopiedPawn != Shooter)
+                    break;
+            }
+            else if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+                break;
+            Other = None;
+        }
+        return Other;
+    }
+
+    // First find where the shot stops against anything that isn't lag
+    // compensated, then look for a copy in front of that point
+    foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+    {
+        if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+            break;
+        Other = None;
+    }
+    if(Other != None)
+        NewEnd = HitLocation;
+    else
+        NewEnd = End;
+
+    foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
+    {
+        if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+        {
+            HitCopy = C;
+            break;
+        }
+    }
+    if(HitCopy == None)
+        return Other;
+
+    HitLocation = CopyHitLocation;
+    HitNormal = CopyHitNormal;
+    return HitCopy;
+}
+
+static function bool IsPredicted(actor A)
+{
+   if(A == none || A.IsA('xPawn'))
+       return true;
+   //Fix up vehicle a bit, we still wanna predict if its in the list w/o a driver
+   if((A.IsA('Vehicle') && Vehicle(A).Driver!=None))
+       return true;
+   return false;
+}
+
+// Whether a NewNet shot may start from the eye position V its client sent. The
+// client's eye is smoothed (steps, crouching, view bob) and the server's isn't, so
+// the height is judged against the range a smoothed eye can be in.
+final function bool IsReasonableFireStart(Pawn P, vector V)
+{
+    local vector D;
+
+    if(P == None)
+        return true;
+
+    D = V - P.Location;
+    D.Z -= P.BaseEyeHeight;
+    return D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0;
+}
+
+simulated function float GetStamp(int stamp)
+{
+   return StampArray[stamp%256];
+}
+
+static final function int AlignAngle(int Angle)
+{
+    if (class'TruHistory'.default.bLegacyTrig)
+        return (Angle + 3) & ~3;
+    return Angle;
+}
+
+static final function rotator AlignToView(rotator R)
+{
+    if (class'TruHistory'.default.bLegacyTrig)
+    {
+        R.Pitch = (R.Pitch + 3) & ~3;
+        R.Yaw = (R.Yaw + 3) & ~3;
+    }
+    return R;
+}
+
+// Vector(R), but before 3374 with R rounded to the nearest multiple of 4 instead of
+// down. Aim that went through rotator(vector(Aim)) comes back a unit short of the
+// aligned angle, and this recovers it exactly.
+static final function vector AimVector(rotator R)
+{
+    if (class'TruHistory'.default.bLegacyTrig)
+    {
+        R.Pitch = (R.Pitch + 2) & ~3;
+        R.Yaw = (R.Yaw + 2) & ~3;
+    }
+    return Vector(R);
+}
+
+// rotator(Dir), but rounded to the nearest step Vector() can point along: a
+// multiple of 4 before 3374, a single unit on 3374. rotator() truncates and scales by
+// 65535 instead of 65536.
+
+delegate OnWeaponFired(Weapon W, int Mode, int Amount);
+delegate OnShockCombo(Pawn Shooter, Pawn CoreOwner);
+
+defaultproperties
+{
+    bAlwaysRelevant=True
+    RemoteRole=ROLE_SimulatedProxy
+}

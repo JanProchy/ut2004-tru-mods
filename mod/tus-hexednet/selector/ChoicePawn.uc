@@ -3,6 +3,52 @@ class ChoicePawn extends AMPawn;
 var MutTUSChoice Selector;
 var byte Family;
 
+var bool bInOwnMove;
+var vector OwnMovePush, OwnMoveOldVelocity;
+
+
+function BeginOwnMove()
+{
+    bInOwnMove = true;
+    OwnMovePush = vect(0,0,0);
+}
+
+function AddVelocity(vector NewVelocity)
+{
+    local vector PrevVelocity;
+
+    PrevVelocity = Velocity;
+    super.AddVelocity(NewVelocity);
+    if (bInOwnMove && (Selector == None || Selector.History == None
+        || Selector.History.ProjectileContacts == 0))
+    {
+        // A later opposing push must not look like physics erased the projectile push.
+        if (OwnMovePush != vect(0,0,0))
+            OwnMoveOldVelocity += Velocity - PrevVelocity;
+        return;
+    }
+    if (!bInOwnMove)
+        return;
+    if (OwnMovePush == vect(0,0,0))
+        OwnMoveOldVelocity = PrevVelocity;
+    OwnMovePush += Velocity - PrevVelocity;
+}
+
+// A player who walks into a projectile is hit inside the own move. The engine then sets the
+// velocity from the distance walked, and the knockback is gone. Give it back after the move.
+function EndOwnMove()
+{
+    bInOwnMove = false;
+    if (OwnMovePush == vect(0,0,0) || Health <= 0 || Physics != PHYS_Falling)
+        return;
+    if (((Velocity - OwnMoveOldVelocity) Dot OwnMovePush) < 0.5 * (OwnMovePush Dot OwnMovePush))
+    {
+        Velocity += OwnMovePush;
+        if (Selector != None && Selector.bLogReconciliation)
+            Log("TUSNET push t="$Level.TimeSeconds$" pid="$LogPlayerID(Self)$" restored="$OwnMovePush);
+    }
+}
+
 function AddDefaultInventory()
 {
     local int i;
