@@ -88,6 +88,7 @@ defaultproperties
 {
     Begin Object Class=AltSectionBackground Name=sbMain
         Caption="Hit registration"
+        bFillClient=True
         WinTop=0.08
         WinLeft=0.03
         WinWidth=0.94

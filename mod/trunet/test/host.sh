@@ -40,7 +40,23 @@ server=$!
 sleep 3
 for name in One Two; do
     cp BenchUser.ini "$name.ini"
-    timeout 38 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini="$name.ini" -nohomedir log="$name.log" > "$name.out" 2>&1 &
+    ini=BenchClient.ini; driver=dummy; wrap=()
+    if [[ ${SHOT:-0} == 1 && $name == One ]]; then
+        # Real rendering in a headless sway, for a picture of the TRUnet window in ../ScreenShots.
+        sed -e 's/^RenderDevice=.*/RenderDevice=OpenGLDrv.OpenGLRenderDevice/' -e 's/^FirstRun=.*/FirstRun=3374/' -e 's/^\(Windowed\|Fullscreen\|Menu\)ViewportX=.*/\1ViewportX=1280/' \
+            -e 's/^\(Windowed\|Fullscreen\|Menu\)ViewportY=.*/\1ViewportY=960/' BenchClient.ini > RenderClient.ini
+        ini=RenderClient.ini; driver=wayland
+        mkdir -m 700 "$work/run"; printf 'output HEADLESS-1 resolution 1280x960\n' > "$work/sway.conf"
+        XDG_RUNTIME_DIR=$work/run WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 timeout 44 sway -c "$work/sway.conf" > sway.out 2>&1 &
+        sleep 2
+        # The game asks its start questions through zenity: log them and take the default.
+        mkdir "$work/bin"; printf '#!/bin/sh\necho "$@" >> "%s/System/zenity.log"\nexit 0\n' "$work" > "$work/bin/zenity"; chmod +x "$work/bin/zenity"
+        wrap=(env XDG_RUNTIME_DIR="$work/run" WAYLAND_DISPLAY=wayland-1 PATH="$work/bin:$PATH")
+        # The game's own "shot" gives a black picture here: take the compositor's output every two seconds.
+        mkdir -p ../ScreenShots
+        (for i in $(seq -w 1 18); do sleep 2; XDG_RUNTIME_DIR=$work/run WAYLAND_DISPLAY=wayland-1 grim "../ScreenShots/view-$i.png" 2>/dev/null || true; done) &
+    fi
+    SDL_VIDEODRIVER=$driver timeout 38 "${wrap[@]}" ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=$ini userini="$name.ini" -nohomedir log="$name.log" > "$name.out" 2>&1 &
     sleep 1
 done
 wait "$server" || test $? = 124
@@ -55,5 +71,6 @@ done
 if grep -aiE "Critical:|ScriptWarning: .*Function ($(IFS='|'; echo "${packages[*]}")|HostProbe)\\." server.log One.log Two.log | grep -avE 'StaticSaveConfig|No maps configured' | cut -c1-300 | sort | uniq -c | sort -rn | head -20 | grep .; then
     exit 1
 fi
+if [[ ${SHOT:-0} == 1 ]]; then mkdir -p "$here/shots"; rm -f "$here"/shots/*; cp ../ScreenShots/view-* "$here/shots/"; ls "$here/shots"; fi
 echo 'PASS. Removing temporary install.'
 rm -rf "$work"

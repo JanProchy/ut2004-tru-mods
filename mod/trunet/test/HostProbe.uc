@@ -60,8 +60,10 @@ simulated function Timer()
     {
         TruMenuPage(GUI.ActivePage).Refresh();
         Log("PROBE command" @ Repl(TruMenuPage(GUI.ActivePage).Text, TruMenuPage(GUI.ActivePage).lb_Text.Separator, " | "));
-        GUI.CloseAll(false);
     }
+    // Stays open for a few steps: SHOT=1 in host.sh takes pictures of this client.
+    if (Steps == 27 && TruMenuPage(GUI.ActivePage) != None)
+        GUI.CloseAll(false);
     if (PC.Pawn.Weapon == None)
         return;
     // Lightning Gun first, then Shock beams and cores in turn.
