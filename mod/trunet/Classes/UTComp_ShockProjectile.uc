@@ -96,7 +96,7 @@ function SuperExplosion()
 {
 	local actor HitActor;
 	local vector HitLocation, HitNormal;
-    local TeamColorShockCombo combo;
+    local Actor combo;
     local Vector Dir, InstDir;
     local float dot;
     local bool bKilledPlayer;
@@ -105,10 +105,11 @@ function SuperExplosion()
 
 	bKilledPlayer = HurtRadiusEx(ComboDamage, ComboRadius, ComboRadiusDamageType, ComboMomentumTransfer, Location );
 
-	combo = Spawn(class'TeamColorShockCombo');
-    if(combo != None)
+	// The explosion is only a look: the host may show its own (TruLook)
+	combo = Spawn(class'TruLook'.static.Pick(Self, class'TeamColorShockCombo'));
+    if(TeamColorShockCombo(combo) != None)
     {
-        combo.TeamNum = TeamNum;
+        TeamColorShockCombo(combo).TeamNum = TeamNum;
     }
 
     HitActor = Trace(HitLocation, HitNormal,Location - Vect(0,0,120), Location,false);

@@ -39,8 +39,8 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_v17": "TRUnet v13",   # v12 + stuck-fire logging; review runs only
            "TRUUTComp_v18": "TRUnet v14",   # v13 + Lightning Gun stuck-fire guards (client fire guards, server stop guard)
            "TRUUTComp_v19": "TRUnet v15",   # v14 + knockback taken inside the player's own move is kept (wsutcomp patch 0009)
-           "TRUUTComp_v20": "TRUnet v16",   # the TRUnet core (mod/trunet, TRUnet_v16) in our fork; v15's netcode as one package
-     "TRUUTComp_v20.MutUTComp__trust": "TRUnet v16 (trust test)",   # review-std2-trust only, netcodes/TRUUTComp_v20__trust.ini
+           "TRUUTComp_v20": "TRUnet v17",   # the TRUnet core (mod/trunet, TRUnet_v17) in our fork; v15's netcode as one package
+     "TRUUTComp_v20.MutUTComp__trust": "TRUnet v17 (trust test)",   # review-std2-trust only, netcodes/TRUUTComp_v20__trust.ini
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
@@ -56,7 +56,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_t91": "TUS Clamp Mode Ultra", "TRUUTComp_t92": "TUS Softmax Buffer",
            # TUS's own game type (mode game, TAMv45_Alpha.u of 19 Nov 2026); the variant is the player's NetcodeMode
            "TAMv45_Alpha.ReTAM__tustru": "TUSTRUnet", "TAMv45_Alpha.ReTAM__tushex": "TUSHexedNET",
-           "TAMv45_Alpha.ReTAM__tru16": "TRUnet v16 (TUS)",   # the same TRUnet_v16 package in TUS TAM (mod/tus-hexednet)
+           "TAMv45_Alpha.ReTAM__tru17": "TRUnet v17 (TUS)",   # the same TRUnet_v17 package in TUS TAM (mod/tus-hexednet)
            "TAMv45_Alpha.ReTAM__legacy": "TUS Legacy", "TAMv45_Alpha.ReTAM__softmax": "TUS Softmax",
            "TAMv45_Alpha.ReTAM__clamp": "TUS Clamp", "TAMv45_Alpha.ReTAM__clampultra": "TUS Clamp Ultra"}
 

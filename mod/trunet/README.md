@@ -16,7 +16,7 @@ the player and pawn subclasses for the knockback correction, statistics and menu
 ```bash
 export UT2004_HOME=/path/to/UT2004
 ./build.sh              # dist/TRUnet.u
-./build.sh TRUnet_v16   # a release
+./build.sh TRUnet_v17   # a release
 ```
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.
@@ -39,13 +39,18 @@ Players type `trunet` in the console for the version and their own hit registrat
 
 ## What a host can set
 
-The core runs alone with stock looks and no statistics. A host changes that through three classes:
+The core runs alone with stock looks and no statistics. A host changes that through four classes:
 
 | Class | Where | What |
 |---|---|---|
 | `TruHistory` | server and clients | rewind settings, client trust (`GroundHeadDrop`, `WalkClaimZone`, both off by default: `tools/netbench/studies/trust-*`); callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`, by name: `AirRocket`, `Torpedo`, `AirSnot`, `Shredded`, `EagleEye`, `Bullseye`, `Impressive`, `MostImpressive`; the host plays the sound), third person aim and the muzzle tip |
 | `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
 | `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams, and the white materials they tint (`ShockBeamSkin` ... `FlakShellSkin`) |
+| `TruLook` | server and clients | looks of the weapons: a subclass set in `TruHistory.Look` on the server, replicated with the history. `Swap` picks the class of a purely visual actor (third person attachment of the Shock Rifle, Lightning Gun and Bio Rifle; the shock combo explosion), `Dress` skins an actor that carries netcode (those weapons in first person, shock cores, bio globs, lightning bolts, the client-side predicted ones included), `Tint` colours the shock beam and its coil. The default changes nothing |
+
+`TruLook` is visual only: a host's look must not change what a shot hits or how a projectile moves. The client-side
+copies the core spawns for the shooter (fake cores and globs, own beams and bolts) are dressed like the replicated
+ones, so the shooter sees what everybody else sees.
 
 The core carries no UTComp assets. Team colours need the white materials from the host (our fork takes them
 from UTComp's `TeamColorTex.utx`); without them an effect keeps its stock look. The only texture of its own is

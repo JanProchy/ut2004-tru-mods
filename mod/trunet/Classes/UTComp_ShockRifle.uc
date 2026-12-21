@@ -5,6 +5,8 @@ class UTComp_ShockRifle extends ShockRifle
     HideDropDown
 	CacheExempt;
 
+var float NextLook;   // TruLook.Refresh
+
 var bool bCantFire;
 
 replication
@@ -41,6 +43,30 @@ simulated function LockOut()
 simulated function UnLock()
 {
     bCantFire=false;
+}
+
+// The host's look (TruLook): the third person attachment, chosen on the server
+function AttachToPawn(Pawn P)
+{
+    local class<InventoryAttachment> Shown;
+
+    Shown = class<InventoryAttachment>(class'TruLook'.static.Pick(Self, AttachmentClass));
+    if (Shown != None)
+        AttachmentClass = Shown;
+    Super.AttachToPawn(P);
+}
+
+// The host's look (TruLook): first person skins
+simulated function BringUp(optional Weapon PrevWeapon)
+{
+    Super.BringUp(PrevWeapon);
+    class'TruLook'.static.Apply(Self);
+}
+
+simulated function Tick(float DeltaTime)
+{
+    Super.Tick(DeltaTime);
+    class'TruLook'.static.Refresh(Self, NextLook);
 }
 
 simulated function bool ReadyToFire(int Mode)

@@ -45,6 +45,7 @@ simulated function PostBeginPlay()
     tempStartLoc = Location;
 
     SetupTeam();
+    class'TruLook'.static.Apply(Self);
 }
 
 simulated function PostNetBeginPlay()
@@ -58,6 +59,8 @@ simulated function PostNetBeginPlay()
 
     SetupTeam();
     SetColors();
+    // Again, now that the Instigator arrived
+    class'TruLook'.static.Apply(Self);
 }
 
 // get replicated team number from owner projectile and set texture

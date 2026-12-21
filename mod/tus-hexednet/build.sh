@@ -109,7 +109,7 @@ cp "$core.u" "$core.u.uz2" "$out/"
 cp ../TUSHexedNET/LICENSE ../HexedNET.tar.gz "$here/TUSHexedNET.ini" "$out/"
 tar -czf "$out/generated.tar.gz" -C "$work" TUSHexedNET/Classes TUSNetSelect/Classes
 cd "$here"
-tar -czf "$out/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh stats-hooks.py upstream.rev patches selector test \
+tar -czf "$out/TUSHexedNET.tar.gz" README.md NETBENCH.md build.sh stats-hooks.py upstream.rev patches selector --exclude=test/shots test \
     -C "$here/.." trunet/Classes trunet/Textures trunet/LICENSE trunet/README.md trunet/build.sh \
     -C "$out" LICENSE HexedNET.tar.gz generated.tar.gz TUSHexedNET.ini \
     "$core.u" "$core.u.uz2" \

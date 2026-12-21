@@ -10,7 +10,7 @@ var float GroundHeadDrop;
 // 0 = anywhere (v15). Refuses such hits at body height, honest ones too. Candidate 30, pending NetBench: tools/netbench/studies/trust-body.
 var float WalkClaimZone;
 var bool bTestLog;
-const Version = "v16-dev";
+const Version = "v17";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
@@ -32,11 +32,13 @@ var bool bUseLinkMesh, bPlaceCopiesNearTracesOnly, bSinglePassTimeTravelTrace, b
 var bool bChargedWeaponsNoSpawnProtection;
 var bool bRewind;
 var TruServerInfo ServerInfo;
+// The host's look (TruLook). None: the stock look.
+var class<TruLook> Look;
 
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bTestLog, bPreserveCoreLead;
+        bTestLog, bPreserveCoreLead, Look;
 }
 
 static simulated function float CoreLead(Projectile Core, string Result, vector Delta)

@@ -36,7 +36,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V34 TRUTAM_v20 TRUUTComp_v20 TRUnet_v16   # build in /srv/ut-build-mod; builds the core if it is new
+bash build-fork.sh V34 TRUTAM_v20 TRUUTComp_v20 TRUnet_v17   # build in /srv/ut-build-mod; builds the core if it is new
 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20         # deploy when server is empty (or --force); installs the core too
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
@@ -47,13 +47,13 @@ A core release and both hosts on it, in one go (the core once, the fork and the 
 then a check that every output holds the identical core):
 
 ```bash
-BUILD_DIR=/srv/ut-build-trunet16 TUS_OUT=/srv/ut-netbench-tru16/System \
-  bash build-trunet-release.sh TRUnet_v16 TRUTAM_v20 TRUUTComp_v20 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
-BUILD_DIR=/srv/ut-build-trunet16 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20   # later: deploy the files that were measured
+BUILD_DIR=/srv/ut-build-trunet17 TUS_OUT=/srv/ut-netbench-tru17/System \
+  bash build-trunet-release.sh TRUnet_v17 TRUTAM_v20 TRUUTComp_v20 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
+BUILD_DIR=/srv/ut-build-trunet17 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20   # later: deploy the files that were measured
 ```
 
 `tus-hexednet/build.sh` refuses to build a missing release core (`TRUnet_vN`) itself: a second build of the name would
-not load next to the first. The NetBench measurement of a release: `docs/netbench/trunet-v16-measurement.md`.
+not load next to the first. The NetBench measurement of a release: `docs/netbench/trunet-v17-measurement.md`.
 
 Currently live since 2026-12-17: **`TRUTAM_v19` + `TRUUTComp_v19`** (V34 + TRUnet v15) on TAM (+ `TRUiTAM_v16`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v19`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v20`.
 

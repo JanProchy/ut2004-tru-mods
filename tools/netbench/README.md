@@ -77,7 +77,7 @@ systemctl --user enable --now ut-netbench-publish.timer   # units: tools/netbenc
 The TRUnet core runs in our UTComp fork (`TRUUTComp_vN`) and in TUS TAM (`TAMv45_Alpha__truNN`). `host_diff.py compare
 A B <archive>...` says whether two keys measured on the same suite rows register hits the same way: SAME, DIFFERENT or
 UNDECIDED (more runs needed), with the families and rows behind it. Method, metrics and margins: the module docstring
-and `docs/netbench/trunet-v16-measurement.md`. `host_diff.py plan` writes a review set of suite rows for both
+and `docs/netbench/trunet-v17-measurement.md`. `host_diff.py plan` writes a review set of suite rows for both
 netcodes (`scen-review-std2-host-*.txt` = ut-admin set `review-std2-host`, about 50 minutes on four benches): a quick
 check of a candidate before the whole suite. Review sets stay off the page and out of coverage; `--all` pools them
 with the suite runs.

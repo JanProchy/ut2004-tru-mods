@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Do two netcode keys measure the same? Built for one netcode core in two hosts (TRUnet in our UTComp fork and in
-TUS TAM, docs/netbench/trunet-v16-measurement.md), usable for any pair measured on the same suite rows.
+TUS TAM, docs/netbench/trunet-v17-measurement.md), usable for any pair measured on the same suite rows.
 
   host_diff.py compare A B [--suite std2] [--set NAME] [--since STAMP] [--json] DIR...
-      A, B = lineup keys as suite.py keys runs (TRUUTComp_v20, TAMv45_Alpha__tru16; a package such as
+      A, B = lineup keys as suite.py keys runs (TRUUTComp_v20, TAMv45_Alpha__tru17; a package such as
       TRUUTComp_v20.MutUTComp__trust is turned into its key, TRUUTComp_v20__trust). --set NAME: only the runs of the
       review set review-<suite>-NAME (by the label tags of its scenario files, rha-/rhb-), whose rows are then the
       expected rows, and a row's two runs must come from the same bench instance. Without --set every suite row is

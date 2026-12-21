@@ -5,6 +5,8 @@ class UTComp_SniperRifle extends SniperRifle
     HideDropDown
 	CacheExempt;
 
+var float NextLook;   // TruLook.Refresh
+
 var bool bCantFire;
 
 replication
@@ -64,6 +66,25 @@ simulated function BringUp(optional Weapon PrevWeapon)
     }
 
     Super.BringUp(PrevWeapon);
+    // The host's look (TruLook): first person skins
+    class'TruLook'.static.Apply(Self);
+}
+
+simulated function Tick(float DeltaTime)
+{
+    Super.Tick(DeltaTime);
+    class'TruLook'.static.Refresh(Self, NextLook);
+}
+
+// The host's look (TruLook): the third person attachment, chosen on the server
+function AttachToPawn(Pawn P)
+{
+    local class<InventoryAttachment> Shown;
+
+    Shown = class<InventoryAttachment>(class'TruLook'.static.Pick(Self, AttachmentClass));
+    if (Shown != None)
+        AttachmentClass = Shown;
+    Super.AttachToPawn(P);
 }
 
 // snarf - add none checks around instigator for weapon fire bug

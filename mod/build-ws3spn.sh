@@ -4,7 +4,7 @@
 # Runs on the server as root in /srv/ut-build-mod; does not touch /opt/ut2004.
 #
 #   bash build-ws3spn.sh <WS3SPN src> <WSUTComp src> <WS3SPN package> <WSUTComp package> <TRUnet core package>
-#   e.g. bash build-ws3spn.sh /tmp/s3 /tmp/su TRUTAM_v20 TRUUTComp_v20 TRUnet_v16
+#   e.g. bash build-ws3spn.sh /tmp/s3 /tmp/su TRUTAM_v20 TRUUTComp_v20 TRUnet_v17
 #
 # The sources are compiled against the TRUnet core (mod/trunet). Its .u comes from the live install if it
 # is there, otherwise from mod/trunet/dist; if both exist they must be the same file.
@@ -14,7 +14,7 @@
 # package names, just like upstream versioned releases (WS3SPN_V30, etc.).
 
 set -euo pipefail
-S3="$1"; SU="$2"; P3="$3"; PU="$4"; CORE="${5:?core package, e.g. TRUnet_v16}"
+S3="$1"; SU="$2"; P3="$3"; PU="$4"; CORE="${5:?core package, e.g. TRUnet_v17}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 UT_HOME="${UT_HOME:-/opt/ut2004}"
 RUN_USER="${RUN_USER-ut2004}"

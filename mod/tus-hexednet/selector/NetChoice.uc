@@ -148,7 +148,7 @@ simulated function Timer()
         Box.SilentSetIndex(HEX_INDEX);
     Tab.TextBox.SetContent("TUSHexedNET:" $ Tab.TextBox.Separator
         $ "HexedNET lag compensation, the netcode of the MiA server." $ Tab.TextBox.Separator
-        $ "TRUnet: The Real Unreal lag compensation (v15)." $ Tab.TextBox.Separator
+        $ "TRUnet: The Real Unreal lag compensation (" $ class'TruHistory'.static.VersionText() $ ")." $ Tab.TextBox.Separator
         $ "Switching netcode families takes effect on your next spawn." $ Tab.TextBox.Separator
         $ Tab.TextBox.Separator
         $ Tab.JoinArray(Tab.InfoText, Tab.TextBox.Separator, true), Tab.TextBox.Separator);

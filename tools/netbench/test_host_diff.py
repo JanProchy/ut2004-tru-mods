@@ -1,4 +1,4 @@
-"""host_diff.py and the TRUnet v16 measurement setup (docs/netbench/trunet-v16-measurement.md). No network, no bench."""
+"""host_diff.py and the TRUnet v17 measurement setup (docs/netbench/trunet-v17-measurement.md). No network, no bench."""
 import math
 import sys
 import tempfile
@@ -117,7 +117,7 @@ class Verdicts(unittest.TestCase):
         sd = suite.load_suite("std2")
         ta, tb, rows = H.review_set(sd, "trust", "TRUUTComp_v20", "TRUUTComp_v20__trust")
         self.assertEqual((ta, tb, len(rows)), ("rta", "rtb", 29))
-        ta, tb, rows = H.review_set(sd, "host", "TRUUTComp_v20", "TAMv45_Alpha__tru16")
+        ta, tb, rows = H.review_set(sd, "host", "TRUUTComp_v20", "TAMv45_Alpha__tru17")
         self.assertEqual((ta, tb, len(rows)), ("rha", "rhb", 24))
 
     def test_ghost_share_of_hit_rows_is_ignored(self):
@@ -132,14 +132,14 @@ class Verdicts(unittest.TestCase):
 
 
 class Setup(unittest.TestCase):
-    """The lineup, suites and bench files of the v16 measurement agree with each other."""
+    """The lineup, suites and bench files of the v17 measurement agree with each other."""
 
     def test_both_hosts_load_the_same_core_package(self):
         cores = set()
-        for name in ("TRUUTComp_v20.with", "TAMv45_Alpha__tru16.with"):
+        for name in ("TRUUTComp_v20.with", "TAMv45_Alpha__tru17.with"):
             lines = [x.strip() for x in (HERE / "netcodes" / name).read_text().splitlines()]
             cores |= {x for x in lines if x.startswith("TRUnet_")}
-        self.assertEqual(cores, {"TRUnet_v16"})
+        self.assertEqual(cores, {"TRUnet_v17"})
 
     def test_no_suite_page_has_more_than_two_trunet_rows(self):
         for sd in suite.catalogs():
@@ -149,16 +149,16 @@ class Setup(unittest.TestCase):
     def test_new_versions_show_their_predecessors_meanwhile(self):
         lineup = {n["key"]: n for n in suite.load_variants()}
         self.assertEqual(lineup["TRUUTComp_v20"]["was"], "TRUUTComp_v19")
-        self.assertEqual(lineup["TAMv45_Alpha__tru16"]["was"], "TAMv45_Alpha__tustru")
+        self.assertEqual(lineup["TAMv45_Alpha__tru17"]["was"], "TAMv45_Alpha__tustru")
         std2 = suite.load_suite("std2")["netcodes"]
         self.assertIn("TRUUTComp_v20", std2)
-        self.assertIn("TAMv45_Alpha__tru16", std2)
+        self.assertIn("TAMv45_Alpha__tru17", std2)
         self.assertNotIn("TRUUTComp_v19", std2)
         self.assertNotIn("TAMv45_Alpha__tustru", std2)
 
     def test_review_set_matches_the_plan_and_pairs_rows_on_one_instance(self):
         with tempfile.TemporaryDirectory() as tmp:
-            H.plan("TRUUTComp_v20", "newnet", "TAMv45_Alpha.ReTAM__tru16", "game", suite.load_suite("std2"), Path(tmp))
+            H.plan("TRUUTComp_v20", "newnet", "TAMv45_Alpha.ReTAM__tru17", "game", suite.load_suite("std2"), Path(tmp))
             for k in range(1, 5):
                 name = f"scen-review-std2-host-{k}.txt"
                 self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)

@@ -44,6 +44,8 @@ event PostBeginPlay()
     History.GroundHeadDrop = GroundHeadDrop;
     History.WalkClaimZone = WalkClaimZone;
     History.bPreserveCoreLead = bPreserveCoreLead;
+    // TUS career looks (gold Shock, white Bio ...) on TRUnet's weapons; the history replicates it
+    History.Look = class'TUSLook';
     OnWeaponFired = RecordShot;
     OnShockCombo = RecordCombo;
     History.OnWeaponFired = RecordShot;

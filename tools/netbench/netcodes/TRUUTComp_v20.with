@@ -1,3 +1,3 @@
-# TRUnet v16 in our UTComp fork: TRUUTComp_v20 is compiled against the core package TRUnet_v16, which the bench
-# installs and serves with it (mod/README.md, "NetBench"). The same TRUnet_v16.u goes into the TUS bundle (TAMv45_Alpha__tru16).
-TRUnet_v16
+# TRUnet v17 in our UTComp fork: TRUUTComp_v20 is compiled against the core package TRUnet_v17, which the bench
+# installs and serves with it (mod/README.md, "NetBench"). The same TRUnet_v17.u goes into the TUS bundle (TAMv45_Alpha__tru17).
+TRUnet_v17

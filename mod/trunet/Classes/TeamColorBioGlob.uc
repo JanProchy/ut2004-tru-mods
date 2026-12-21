@@ -40,6 +40,7 @@ simulated function PostBeginPlay()
     SetupTeam();
     InitialLocation=Location;
     super.PostBeginPlay();
+    class'TruLook'.static.Apply(Self);
 
 }
 
@@ -52,6 +53,8 @@ simulated function PostNetBeginPlay()
 
     SetupTeam();
     SetColors();
+    // Again, now that the Instigator arrived
+    class'TruLook'.static.Apply(Self);
 }
 
 simulated function Destroyed()
