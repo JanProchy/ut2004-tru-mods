@@ -1,6 +1,7 @@
 """host_diff.py and the TRUnet v17 measurement setup (docs/netbench/trunet-v17-measurement.md). No network, no bench."""
 import math
 import sys
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -190,6 +191,21 @@ class Setup(unittest.TestCase):
         ta, tb, rows = H.review_set(suite.load_suite("std2"), "tam", "TRUTAM_v20__tam17", "TAMv45_Alpha__tru17")
         self.assertEqual((ta, tb), ("rma", "rmb"))
         self.assertEqual(len(rows), 26)
+
+    def test_dodgefix75_set_runs_at_75_hz(self):
+        # TUS's main server ticks at 75 Hz: the TUS-only set runs its rows there (plan --tick, compare --tick)
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TAMv45_Alpha.ReTAM__tru17", "game", "TAMv45_Alpha.ReTAM__tru17ndf", "game", sd75, Path(tmp),
+                   ("lag-duel", "lag-move", "lag-wall", "hp-duel"), "dodgefix75", ("rda", "rdb"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-dodgefix75-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        ticks = {re.findall(r"'[^']*'|\S+", line)[8] for k in range(1, 5)
+                 for line in (HERE / f"scen-review-std2-dodgefix75-{k}.txt").read_text().splitlines()
+                 if line and not line.startswith("#")}
+        self.assertEqual(ticks, {"75"})
 
 if __name__ == "__main__":
     unittest.main()
