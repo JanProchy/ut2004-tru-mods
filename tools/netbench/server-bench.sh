@@ -73,13 +73,13 @@ if [[ ! -d $T/System ]]; then
 fi
 rm -f "$T/System/"*.log
 
+# A variant's own builds of packages whose names other builds share (TUS bundles: TUSNetSelect, TUSHexedNET):
+# /srv/ut-netbench-<variant>/System, outside the newest-build lookup, wins for that variant only.
+PIN=""; [[ -n "$VARIANT" ]] && PIN="/srv/ut-netbench-$VARIANT/System"
 for p in "${WPKGS[@]}" "$PKG" "$PB"; do
-  # The six-choice selector and the original TUSHexedNET build share package names.
-  if [[ "$PKG" == TAMv45_Alpha && "$VARIANT" == tustru && "$p" =~ ^(TUSNetSelect|TUSHexedNET|TUSTruNet)$ ]]; then
-    install -o ut2004 -g ut2004 -m 644 "/srv/ut-netbench-tustru/System/$p.u" "$T/System/"
-    continue
-  fi
-  src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
+  src=""
+  [[ -n "$PIN" && -f "$PIN/$p.u" ]] && src="$PIN/$p.u"
+  [[ -n "$src" ]] || src=$(ls -1t /srv/ut-build-*/System/"$p".u 2>/dev/null | head -1 || true)
   [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
   [[ -n "$src" ]] || { echo "Package $p not found in /srv/ut-build-*/System or $L/System" >&2; exit 1; }
@@ -89,6 +89,8 @@ for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   # a game-type netcode is someone else's server package: never offered on our public redirect
   [[ ${NB_TIMING:-0} != 1 && $MODE != game && -f "$src.uz2" ]] && install -m 644 "$src.uz2" /var/www/ut2004-redirect/
 done
+# the build of each companion package in the run's record (server-start.txt): one core file in every host
+for p in "${WPKGS[@]}"; do sha256sum "$T/System/$p.u"; done
 
 NET=True; [[ $MODE == stock ]] && NET=False
 [[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
