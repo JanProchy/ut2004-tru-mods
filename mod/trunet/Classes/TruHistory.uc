@@ -351,10 +351,11 @@ static final function vector AimVector(rotator R)
 // 65535 instead of 65536.
 
 // What a host can bind. Unbound, nothing is counted or awarded and third person aims along the pawn.
+// Awards: AirRocket, Torpedo, AirSnot, Shredded, EagleEye, Bullseye, Impressive, MostImpressive. The host plays the sound.
 delegate OnWeaponFired(Weapon W, int Mode, int Amount);
 delegate OnShockCombo(Pawn Shooter, Pawn CoreOwner);
 delegate OnShotStat(Controller C, bool bAlt, int Index, int Amount);
-delegate OnAward(Controller C, Sound S, float Volume, float Duration);
+delegate OnAward(Controller C, name AwardName, float Volume, float Duration);
 delegate rotator OnAdjust3pAim(PlayerController PC, vector Start)
 {
     return PC.Pawn.Rotation;
@@ -394,13 +395,13 @@ function CountShot(Controller C, bool bAlt, int Index, int Amount)
     OnShotStat(C, bAlt, Index, Amount);
 }
 
-static function Award(Controller C, Sound S, float Volume, float Duration)
+static function Award(Controller C, name AwardName, float Volume, float Duration)
 {
     local TruHistory H;
 
     H = For(C);
     if (H != None)
-        H.OnAward(C, S, Volume, Duration);
+        H.OnAward(C, AwardName, Volume, Duration);
 }
 
 static simulated function rotator Adjust3pAim(PlayerController PC, vector Start)

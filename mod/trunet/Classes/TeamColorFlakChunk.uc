@@ -1,9 +1,6 @@
 class TeamColorFlakChunk extends FlakChunk;
 
-#exec TEXTURE IMPORT NAME=FlakChunkWhite FILE=textures\FlakChunkTex_white.dds MIPS=off ALPHA=1 DXT=5
-
 var int TeamNum;
-var Material TeamColorMaterial;
 var ColorModifier Alpha;
 var bool bColorSet, bAlphaSet;
 var TruSettings Settings;
@@ -104,10 +101,13 @@ simulated function SetColors()
 
     if(Alpha == None)
     {
+        // No material from the host: stock look.
+        if(Settings.FlakChunkSkin == None)
+            return;
         Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
         if(Alpha == None)
             return;
-        Alpha.Material = TeamColorMaterial;
+        Alpha.Material = Settings.FlakChunkSkin;
         Alpha.AlphaBlend = true;
         Alpha.RenderTwoSided = true;
         Alpha.Color.A = 255;
@@ -167,5 +167,4 @@ defaultproperties
 {
     TeamNum=255
     bColorSet=false
-    TeamColorMaterial=Texture'FlakChunkWhite'
 }

@@ -25,6 +25,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0008-first-person-after-joining-from-spectator.patch` | A spectator who watched in 3rd person and then joined the match stayed in 3rd person on servers without `bAllowBehindView` (Duel, TDM). The server now sends the client back to 1st person on every on-foot possession where 3rd person isn't allowed (admins and vehicles excepted) |
 | `patches/wsutcomp/0009-keep-knockback-taken-in-own-move.patch` | TRUnet v15: a player who runs into a projectile in the own move keeps the knockback. The engine sets the velocity from the distance walked after such a move, so about half of the rocket hits on a player running towards the shot pushed nobody, with every netcode (NetBench `kb.other_srv_lost_pct`) |
 | `patches/wsutcomp/0010-trunet-core.patch` | `MutUTComp` on the TRUnet core: its own rewind and stamp code is gone, it starts the core's `TruHistory`, hands it the server settings, and connects UTComp's statistics, awards, third person aim and F5 settings to it |
+| `patches/wsutcomp/0011-trunet-core-host-assets.patch` | UTComp's team colour materials and award sounds stay in `TRUUTComp`, not the core: `MutUTComp` loads `TeamColorTex.utx` and the award sounds again, hands the white materials to `TruSettings` and plays an award sound by the name the core reports |
 
 ## Rules
 

@@ -14,8 +14,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 mkdir "$work/$name"
-cp -r Classes Sounds Textures "$work/$name/"
-[[ $name == TRUnet ]] || sed -i "s/PACKAGE=TRUnet\\b/PACKAGE=$name/" "$work/$name/Classes/TeamColorManager.uc"
+cp -r Classes Textures "$work/$name/"
 cp -a "$ut/System" "$work/"
 for dir in Textures Sounds StaticMeshes Animations Music Maps; do
     ln -s "$ut/$dir" "$work/$dir"
@@ -41,5 +40,5 @@ if grep -aEq 'TAMv45_Alpha|WSUTComp\.|TRUUTComp|TRUTAM|TUSHexedNET|TUSNetSelect'
 test -s "$name.u.uz2"
 mkdir -p "$destination"
 cp "$name.u" "$name.u.uz2" "$destination/"
-tar -czf "$destination/$name-source.tar.gz" -C "$here" Classes Sounds Textures LICENSE README.md build.sh
+tar -czf "$destination/$name-source.tar.gz" -C "$here" Classes Textures LICENSE README.md build.sh
 sha256sum "$destination/$name.u"

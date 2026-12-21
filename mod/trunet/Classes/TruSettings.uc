@@ -7,6 +7,10 @@ var TruSettings instance;
 var bool bEnableEnhancedNetCode;
 var bool bTeamColorRockets, bTeamColorBio, bTeamColorFlak, bTeamColorShock, bTeamColorUseTeam;
 var Color TeamColorRed, TeamColorBlue;
+// The white materials the team colours tint. A host with team colours supplies them;
+// an effect without one keeps its stock look.
+var Material ShockBeamSkin, ShockCoreSkin, ShockRingSkin, ShockFlareSkin, ShockFlashSkin, ShockDarkSkin;
+var Material ShockVortexSkin, ShockSparkleSkin, GoopSkin, GoopSparksSkin, FlakChunkSkin, FlakShellSkin;
 
 static function TruSettings Get()
 {

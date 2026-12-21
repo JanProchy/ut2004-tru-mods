@@ -1,0 +1,104 @@
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index 05af3fa..7876b3a 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -3,6 +3,17 @@ class MutUTComp extends Mutator
+ 
+ // #exec OBJ LOAD FILE="Textures\minimegatex.utx" PACKAGE=WSUTComp
+ #exec OBJ LOAD FILE="Textures\minimegatex.utx"
++// UTComp features the TRUnet core leaves to this package: team colour materials and award sounds.
++#exec OBJ LOAD FILE="Textures\TeamColorTex.utx" PACKAGE=WSUTComp
++#exec TEXTURE IMPORT NAME=FlakChunkWhite FILE=textures\FlakChunkTex_white.dds MIPS=off ALPHA=1 DXT=5
++#exec TEXTURE IMPORT NAME=NewFlakSkinWhite FILE=textures\NewFlakSkin_white.dds MIPS=off ALPHA=1 DXT=5
++#exec AUDIO IMPORT FILE=Sounds\AirRocket.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\torpedo.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\AirSnot.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\shredded.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\Bullseye.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\Impressive.wav GROUP=Sounds
++#exec AUDIO IMPORT FILE=Sounds\MostImpressive.wav GROUP=Sounds
+ 
+ var config bool bEnableVoting;
+ var config bool bEnableBrightskinsVoting;
+@@ -174,6 +185,9 @@ var PowerupInfoStruct PowerupInfo[8];
+ //==========================
+ // The rewind, the weapons and their settings are in the TruCore core package.
+ var TruHistory TruCore;
++// Award sounds by the names the core uses.
++var name AwardNames[8];
++var Sound AwardSounds[8];
+ 
+ var array<float> DeltaHistory;
+ var bool bEnhancedNetCodeEnabledAtStartOfMap;
+@@ -683,6 +697,8 @@ simulated function ClientSyncTRUnet(BS_xPlayer PC)
+     if (PC.Settings == None)
+         return;
+     T = class'TruSettings'.static.Get();
++    if (T.ShockBeamSkin == None)
++        SetTRUnetSkins(T);
+     T.bEnableEnhancedNetCode = PC.Settings.bEnableEnhancedNetCode;
+     T.bTeamColorRockets = PC.Settings.bTeamColorRockets;
+     T.bTeamColorBio = PC.Settings.bTeamColorBio;
+@@ -706,10 +722,35 @@ function TRUnetShotStat(Controller C, bool bAlt, int Index, int Amount)
+         uPRI.NormalWepStatsPrim[Index] += Amount;
+ }
+ 
+-function TRUnetAward(Controller C, Sound S, float Volume, float Duration)
++// The white materials the team colours of the core tint.
++simulated function SetTRUnetSkins(TruSettings T)
+ {
+-    if (BS_xPlayer(C) != None)
+-        BS_xPlayer(C).ClientReceiveAward(S, Volume, Duration);
++    T.ShockBeamSkin = Texture'ShockBeamTex_white';
++    T.ShockCoreSkin = Texture'Shock_core_white';
++    T.ShockRingSkin = Texture'Shock_ring_a_white';
++    T.ShockFlareSkin = Texture'Shock_flare_a_white';
++    T.ShockFlashSkin = Texture'ShockComboFlash_white';
++    T.ShockDarkSkin = Shader'ShockDark_white';
++    T.ShockVortexSkin = FinalBlend'ElecRingFB_white';
++    T.ShockSparkleSkin = Texture'shock_sparkle_white';
++    T.GoopSkin = FinalBlend'GoopFB';
++    T.GoopSparksSkin = Texture'link_spark_white';
++    T.FlakChunkSkin = Texture'FlakChunkWhite';
++    T.FlakShellSkin = Texture'NewFlakSkinWhite';
++}
++
++function TRUnetAward(Controller C, name AwardName, float Volume, float Duration)
++{
++    local int i;
++
++    if (BS_xPlayer(C) == None)
++        return;
++    for (i = 0; i < ArrayCount(AwardNames); i++)
++        if (AwardNames[i] == AwardName)
++        {
++            BS_xPlayer(C).ClientReceiveAward(AwardSounds[i], Volume, Duration);
++            return;
++        }
+ }
+ 
+ simulated function rotator TRUnetAdjust3pAim(PlayerController PC, vector Start)
+@@ -2155,6 +2196,23 @@ function InitStatsOverride()
+ 
+ defaultproperties
+ {
++    AwardNames(0)=AirRocket
++    AwardSounds(0)=Sound'Sounds.AirRocket'
++    AwardNames(1)=Torpedo
++    AwardSounds(1)=Sound'Sounds.Torpedo'
++    AwardNames(2)=AirSnot
++    AwardSounds(2)=Sound'Sounds.AirSnot'
++    AwardNames(3)=Shredded
++    AwardSounds(3)=Sound'Sounds.Shredded'
++    AwardNames(4)=Bullseye
++    AwardSounds(4)=Sound'Sounds.Bullseye'
++    AwardNames(5)=Impressive
++    AwardSounds(5)=Sound'Sounds.Impressive'
++    AwardNames(6)=MostImpressive
++    AwardSounds(6)=Sound'Sounds.MostImpressive'
++    AwardNames(7)=EagleEye
++    AwardSounds(7)=Sound'AnnouncerMale2K4.EagleEye'
++
+      FriendlyName="Wicked Sick UTComp V34"
+      FriendlyVersionPrefix="UTComp Version"
+      FriendlyVersionName="Wicked Sick"

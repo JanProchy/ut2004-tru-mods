@@ -1,8 +1,5 @@
 class TeamColorManager extends Object;
 
-// The white base textures the team colours tint.
-#exec OBJ LOAD FILE="Textures\TeamColorTex.utx" PACKAGE=TRUnet
-
 // skin colors go from 0-100?
 static function byte cscale(byte in)
 {

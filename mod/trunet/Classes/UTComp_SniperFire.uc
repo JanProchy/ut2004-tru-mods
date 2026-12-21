@@ -1,8 +1,5 @@
 class UTComp_SniperFire extends SniperFire;
 
-#exec AUDIO IMPORT FILE=Sounds\Bullseye.wav GROUP=Sounds
-
-var Sound PerfectShotSound;
 var float PerfectShotScale;
 
 event ModeDoFire()
@@ -105,7 +102,7 @@ function DoTrace(Vector Start, Rotator Dir)
 
                             //if they died and it was perfect shot,receive award
                             if(Pawn(Other).Health <= 0 && bPerfectShot && PlayerController(Instigator.Controller) != None)
-                                class'TruHistory'.static.Award(Instigator.Controller, PerfectShotSound, 1.0, 2.0);
+                                class'TruHistory'.static.Award(Instigator.Controller, 'Bullseye', 1.0, 2.0);
                         }
                     else
                     {
@@ -163,6 +160,5 @@ function DoTrace(Vector Start, Rotator Dir)
 
 defaultproperties
 {
-    PerfectShotSound=Sound'Sounds.Bullseye'
     PerfectShotScale=0.20
 }
