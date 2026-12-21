@@ -81,6 +81,11 @@ To remove it, take the mutator out of the URL and the voting and restart.
   their moves with (`RePlayer`, `UseNetUpdateRate`). Before 21 Dec 2026 only `ServerMove` was bracketed, so no push
   was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts. The correction applies to every target the push hits, whatever netcode that player chose: a TUS or HexedNET player hit by a TRUnet rocket during their own move keeps the push too.
   It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
+- TRUnet players keep TAM's career looks (`selector/TUSLook.uc`, the core's `TruLook`): gold, silver and bronze
+  Shock Rifle and Lightning Gun, white Bio Rifle, from the counters on `RePRI` with TAM's thresholds. TAM's own
+  attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
+  copied, because it lives in TAM's weapons. The black Shield Gun is TAM's own weapon for every netcode.
+  HexedNET weapons keep the stock look.
 
 ## Defaults
 
@@ -108,6 +113,10 @@ weapons, fresh Lightning Gun reports and saved choices. `PROBE_MOVEMENT=1` also 
 rocket damage and a controlled two-impulse recovery case. It needs
 a working client key and `tools/netbench/setup-client.py` from this repository. A failed run leaves its temporary
 install, key included, in the directory it prints: delete it afterwards.
+
+`test/look.sh` renders the career looks in a headless sway (needs `sway` and `grim`): `NETCODE=tru|tus` is the
+netcode of the player "Look", whose counters are above every threshold, `VIEW=look|cam` renders him in first person
+or a spectator behind him. Pictures go to `test/shots/`, the logs list what each client drew.
 
 `PROBE_BEAM=1` runs one client against bots, checks beam knockback and reads back TAM's client-side
 F3 records for one hit, one miss and an own combo. It uses TRUnet unless `OPPONENT=HexTest` is set.
