@@ -132,8 +132,10 @@ def scenario_file(rows: list[dict], title: str) -> str:
 
 
 def suite_map(set_name: str) -> str:
-    """The map of a standard-suite job (<suite>-<slug>...); every other set runs on the default map."""
+    """The map of a standard-suite job (<suite>-<slug>...) or of a review set of a suite's rows (review-<suite>-...);
+    every other set runs on the default map."""
     import suite
+    set_name = set_name.removeprefix("review-")
     for name in sorted(suite.suite_names(), key=len, reverse=True):
         if set_name.startswith(name + "-"):
             return suite.load_suite(name)["map"]

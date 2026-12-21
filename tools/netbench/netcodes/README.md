@@ -20,11 +20,19 @@ them to ServerPackages before it and puts them in front of it in the mutator lis
 A bare `Package` line is a package they need without a mutator of its own. A variant can have its own list,
 `netcodes/<Package>__<variant>.with`, used instead of the package's.
 
+Packages are taken from the newest `/srv/ut-build-*/System` that has them. A variant whose packages share their names
+with another build (the TUS bundles: `TUSNetSelect`, `TUSHexedNET`) keeps its own copies in
+`/srv/ut-netbench-<variant>/System` on the bench host, outside that lookup: server-bench.sh takes any package found
+there for that variant only. server-bench.sh prints the sha256 of every companion package it installed, so a run's
+`server-start.txt` shows which build it got (the TRUnet core must be the same file in every host).
+
 | File | Netcode |
 |---|---|
 | `NetcodePlus_WS34.with` | NetcodePlus (UFC servers), built from source against WSUTComp V34 (`mod/netcodeplus/build.sh`), runs next to `WSUTComp_V34.MutUTComp` and turns its NewNet off |
 | `TAMv45_Alpha__tushex.with`, `TAMv45_Alpha__tushex.ini` | TUSHexedNET (`mod/tus-hexednet`): HexedNET as a fifth choice in TUS TAM's netcode menu. The list loads the package `TUSHexedNET` and the mutator `TUSNetSelect.MutTUSChoice` next to the TUS probe; the variant file sets the client's saved choice (`[TUSNetSelect.NetChoice] bPreferHex=True`). The bench hands out weapons with `GiveWeapon`, which the module maps to HexedNET's. Measured in std2 only |
-| `TAMv45_Alpha__tustru.with`, `TAMv45_Alpha__tustru.ini` | TUSTRUnet (std1 and std2): select TRUnet with `bPreferTru=True`, `bPreferHex=False`. Install the matching `TUSHexedNET.u`, `TUSTruNet.u` and six-choice `TUSNetSelect.u` together in `/srv/ut-netbench-tustru/System/` outside the newest-build lookup so the original TUSHexedNET benchmark keeps its five-choice selector. |
+| `TAMv45_Alpha__tustru.with`, `TAMv45_Alpha__tustru.ini` | TUSTRUnet, the TRUnet v15 port of 20 December 2026 (RC2; std1, and std2 until v16): select TRUnet with `bPreferTru=True`, `bPreferHex=False`. Its `TUSHexedNET.u`, `TUSTruNet.u` and six-choice `TUSNetSelect.u` are in `/srv/ut-netbench-tustru/System/`, so the original TUSHexedNET benchmark keeps its five-choice selector. |
+| `TRUUTComp_v20.with` | TRUnet v16 in our fork (std2): `TRUUTComp_v20` is compiled against the core package `TRUnet_v16`, installed and served with it |
+| `TAMv45_Alpha__tru16.with`, `TAMv45_Alpha__tru16.ini` | TRUnet v16 in TUS TAM (std2): the `mod/tus-hexednet` bundle built on the same `TRUnet_v16.u` (`mod/build-trunet-release.sh`), its `TUSNetSelect.u`, `TUSHexedNET.u` and `TRUnet_v16.u` in `/srv/ut-netbench-tru16/System/`; the client selects TRUnet as for `tustru`. See `docs/netbench/trunet-v16-measurement.md` |
 
 ## Game-type netcodes (`mode game`)
 

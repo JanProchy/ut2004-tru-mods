@@ -45,6 +45,12 @@ python3 -I stats-hooks.py "$work/TUSHexedNET/Classes"
 
 # The TRUnet core is built once in ../trunet and reused: every bundle ships the same file.
 core=${TRUNET_PACKAGE:-TRUnet}
+# A release core (TRUnet_vN) is built once (../trunet/build.sh) and never again here: a second build of the same name
+# gets another GUID and would not load next to the fork's copy. Copy the released .u and .u.uz2 to ../trunet/dist.
+if [[ ! -s ../trunet/dist/$core.u && $core =~ ^TRUnet_v[0-9]+$ ]]; then
+    echo "Missing ../trunet/dist/$core.u: build the release once with ../trunet/build.sh $core, or copy that file here." >&2
+    exit 1
+fi
 [[ -s ../trunet/dist/$core.u ]] || OUTPUT_DIR="$here/../trunet/dist" ../trunet/build.sh "$core" > /dev/null
 [[ $core == TRUnet ]] || sed -i -E "s/\\bTRUnet\\./$core./g" "$work"/TUSNetSelect/Classes/*.uc
 
