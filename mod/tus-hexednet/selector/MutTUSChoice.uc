@@ -51,6 +51,7 @@ event PostBeginPlay()
     History.OnWeaponFired = RecordShot;
     History.OnShockCombo = RecordCombo;
     History.bTestLog = bLogReconciliation;
+    MatchTAMWeapons();
     Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
         $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
@@ -58,6 +59,20 @@ event PostBeginPlay()
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
     Level.Game.PlayerControllerClass = class'ChoicePlayer';
     Log("TUSHexedNET and TRUnet are selectable, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+}
+
+// Gameplay values in which TAM's weapons differ from stock, copied to the other netcodes' weapons
+// so every netcode plays the same. A Shock Combo costs 2 cores in TAM, 3 in stock.
+// Server only: combo ammo is taken on the server and replicated.
+function MatchTAMWeapons()
+{
+    local int Cost;
+
+    Cost = class'TAMv45_Alpha.NewNet_ShockProjectile'.default.ComboAmmoCost;
+    class'TRUnet.NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'TUSHexedNET.HxNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'TUSHexedNET.HxNet_ShockProjectilePredicted'.default.ComboAmmoCost = Cost;
+    Log("TUSNET comboAmmoCost="$Cost, 'TUSChoice');
 }
 
 function RecordShot(Weapon W, int Mode, int Amount)

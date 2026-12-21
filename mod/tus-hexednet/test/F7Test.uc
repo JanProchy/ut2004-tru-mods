@@ -110,7 +110,10 @@ function CheckBeam(Pawn Shooter)
         Core.ComboDamage = 0;
         Rifle.ConsumeAmmo(1, 1);
         Rifle.ConsumeAmmo(0, 1);
+        // The combo takes its cost from the weapon in hand: TAM's, not stock's.
+        Before = Shooter.Weapon.AmmoAmount(0);
         Core.TakeDamage(45, Shooter, Core.Location, vect(0,0,0), class'DamTypeShockBeam');
+        Log("F7BEAM combo cost" @ Before - Shooter.Weapon.AmmoAmount(0) @ Shooter.Weapon.Class);
         return;
     }
 }

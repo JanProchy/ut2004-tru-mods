@@ -42,6 +42,8 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     wait "$server" || test $? = 124
     grep -a F7BEAM f7.out
     grep -aq 'F7BEAM enemy pushed' f7.out
+    # TAM charges 2 cores per combo (stock 3): the other netcodes must match it
+    grep -aq "F7BEAM combo cost 2 " f7.out
     grep -am1 'F3STAT XWeapons.DamTypeShockBeam 2 50' beamclient.log
     grep -am1 'F3STAT XWeapons.DamTypeShockCombo 1 ' beamclient.log
     if grep -a 'F3STAT XWeapons.DamTypeShockBall ' beamclient.log; then exit 1; fi
