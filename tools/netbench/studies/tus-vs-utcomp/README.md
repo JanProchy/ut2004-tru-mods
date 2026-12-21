@@ -83,5 +83,6 @@ The numbers below come from the run of 2026-12-21: v15 runs from 2026-12-17..20,
 Best host detectors: `w-rocket-knock-*` (move path), `w-shield-body-*` (shield rate), `lag-head-bad-move-s*`
 and lag-duel/wall snaps (relevancy). Minigun rows need many runs; use them only with repeats.
 
-Of 2724 per-row tests 114 are below p=0.05 where chance alone gives about 136, and 15 survive Holm; all 15 are
-explained above.
+Of 2724 per-row tests 114 are below p=0.05 where chance alone gives about 136, and 15 survive Holm. 13 of
+them are explained above. The other two are projectile hand-off rates (`w-bio-body-jit` 60.1 % against 43.7 %,
+`w-link-body-bad` 77.0 % against 84.5 %), in opposite directions; cause not looked into.
