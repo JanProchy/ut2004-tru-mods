@@ -4,6 +4,8 @@ simulated function PostNetBeginPlay()
 {
     local playercontroller pc;
     super.PostNetBeginPlay();
+    // The host's look (TruLook)
+    class'TruLook'.static.Apply(Self);
     if(Role==Role_Authority)
         return;
     PC = Level.GetLocalPlayerController();

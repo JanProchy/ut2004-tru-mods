@@ -7,6 +7,7 @@ var bool bColorSet, bAlphaSet;
 var ShockBeamCoil Coil;
 var ColorModifier Alpha;
 var TruSettings Settings;
+var class<TruLook> Look;
 
 replication
 {
@@ -51,49 +52,49 @@ simulated function Destroyed()
 simulated function SetColors()
 {
     local Color color;
+    local Material White;
 
-    if(Level.NetMode != NM_DedicatedServer && !bDeleteMe)
+    if(Level.NetMode == NM_DedicatedServer || bDeleteMe || bColorSet)
+        return;
+    if(Settings == None)
+        Settings = class'TruSettings'.static.Get();
+    if(Settings == None)
+        return;
+    if(Look == None)
+        Look = class'TruLook'.static.For(Self);
+
+    // The host's look first (TruLook), then the team colours
+    if(!Look.static.Tint(Self, color, White))
     {
-        if(Settings == None)
-            Settings = class'TruSettings'.static.Get();
-        if(Settings == None)
+        if(!Settings.bTeamColorShock || !CanUseColors() || (TeamNum != 0 && TeamNum != 1))
             return;
-
-        if(Settings.bTeamColorShock && !bColorSet)
-        {
-            if(CanUseColors())
-            {
-                color = class'TeamColorManager'.static.GetColor(TeamNum, Level.GetLocalPlayerController());
-                if(TeamNum == 0 || TeamNum == 1)
-                {
-                    if(Alpha == None)
-                    {
-                        // No material from the host: stock look.
-                        if(Settings.ShockBeamSkin == None)
-                            return;
-                        Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
-                        if(Alpha == None)
-                            return;
-                        Alpha.Material = Settings.ShockBeamSkin;
-                        Alpha.AlphaBlend = true;
-                        Alpha.RenderTwoSided = true;
-                        Alpha.Color.A = 255;
-                        Skins[0] = Alpha;
-                        bAlphaSet = true;
-                    }
-                    Alpha.Color.R = color.R;
-                    Alpha.Color.G = color.G;
-                    Alpha.Color.B = color.B;
-                    if(Coil != None)
-                    {
-                        Coil.mColorRange[0]=color;
-                        Coil.mColorRange[1]=color;
-                    }
-                    bColorSet=true;
-                }
-            }
-        }
+        color = class'TeamColorManager'.static.GetColor(TeamNum, Level.GetLocalPlayerController());
+        White = Settings.ShockBeamSkin;
     }
+    if(Alpha == None)
+    {
+        // No material from the host: stock look.
+        if(White == None)
+            return;
+        Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
+        if(Alpha == None)
+            return;
+        Alpha.Material = White;
+        Alpha.AlphaBlend = true;
+        Alpha.RenderTwoSided = true;
+        Alpha.Color.A = 255;
+        Skins[0] = Alpha;
+        bAlphaSet = true;
+    }
+    Alpha.Color.R = color.R;
+    Alpha.Color.G = color.G;
+    Alpha.Color.B = color.B;
+    if(Coil != None)
+    {
+        Coil.mColorRange[0]=color;
+        Coil.mColorRange[1]=color;
+    }
+    bColorSet=true;
 }
 
 simulated function Tick(float DT)

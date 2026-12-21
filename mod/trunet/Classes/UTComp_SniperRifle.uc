@@ -64,6 +64,19 @@ simulated function BringUp(optional Weapon PrevWeapon)
     }
 
     Super.BringUp(PrevWeapon);
+    // The host's look (TruLook): first person skins
+    class'TruLook'.static.Apply(Self);
+}
+
+// The host's look (TruLook): the third person attachment, chosen on the server
+function AttachToPawn(Pawn P)
+{
+    local class<InventoryAttachment> Shown;
+
+    Shown = class<InventoryAttachment>(class'TruLook'.static.Pick(Self, default.AttachmentClass));
+    if (Shown != None)
+        AttachmentClass = Shown;
+    Super.AttachToPawn(P);
 }
 
 // snarf - add none checks around instigator for weapon fire bug

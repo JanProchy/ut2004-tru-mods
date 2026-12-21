@@ -1,5 +1,12 @@
 class NewNet_Fake_ShockProjectile extends ShockProjectile;
 
+// The shooter sees the look the other players see (TruLook)
+simulated function PostBeginPlay()
+{
+    Super.PostBeginPlay();
+    class'TruLook'.static.Apply(Self);
+}
+
 simulated function Destroyed()
 {
     if (ShockBallEffect != None)

@@ -32,11 +32,13 @@ var bool bUseLinkMesh, bPlaceCopiesNearTracesOnly, bSinglePassTimeTravelTrace, b
 var bool bChargedWeaponsNoSpawnProtection;
 var bool bRewind;
 var TruServerInfo ServerInfo;
+// The host's look (TruLook). None: the stock look.
+var class<TruLook> Look;
 
 replication
 {
     reliable if (Role == ROLE_Authority)
-        bTestLog, bPreserveCoreLead;
+        bTestLog, bPreserveCoreLead, Look;
 }
 
 static simulated function float CoreLead(Projectile Core, string Result, vector Delta)
