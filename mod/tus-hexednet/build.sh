@@ -51,7 +51,10 @@ if [[ ! -s ../trunet/dist/$core.u && $core =~ ^TRUnet_v[0-9]+$ ]]; then
     echo "Missing ../trunet/dist/$core.u: build the release once with ../trunet/build.sh $core, or copy that file here." >&2
     exit 1
 fi
-[[ -s ../trunet/dist/$core.u ]] || OUTPUT_DIR="$here/../trunet/dist" ../trunet/build.sh "$core" > /dev/null
+# The unversioned development core is rebuilt every time: a copy left in dist/ from older sources would not match.
+if [[ $core == TRUnet || ! -s ../trunet/dist/$core.u ]]; then
+    OUTPUT_DIR="$here/../trunet/dist" ../trunet/build.sh "$core" > /dev/null
+fi
 [[ $core == TRUnet ]] || sed -i -E "s/\\bTRUnet\\./$core./g" "$work"/TUSNetSelect/Classes/*.uc
 
 cp -a "$ut/System" "$work/"

@@ -79,7 +79,7 @@ To remove it, take the mutator out of the URL and the voting and restart.
 - `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current
   move is bracketed separately, in `ServerMove` and in `UTComp_ServerMove`, the function TAM's clients actually send
   their moves with (`RePlayer`, `UseNetUpdateRate`). Before 21 Dec 2026 only `ServerMove` was bracketed, so no push
-  was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts.
+  was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts. The correction applies to every target the push hits, whatever netcode that player chose: a TUS or HexedNET player hit by a TRUnet rocket during their own move keeps the push too.
   It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
 
 ## Defaults
