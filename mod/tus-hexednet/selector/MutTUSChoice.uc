@@ -4,6 +4,8 @@ class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
 
 var TruHistory History;
 var config bool bLimitGroundHeadHeight;
+var config float GroundHeadDrop;
+var config float WalkClaimZone;
 var config bool bPreserveCoreLead;
 var int NextSession;
 
@@ -36,6 +38,8 @@ event PostBeginPlay()
         return;
     }
     History.bLimitGroundHeadHeight = bLimitGroundHeadHeight;
+    History.GroundHeadDrop = GroundHeadDrop;
+    History.WalkClaimZone = WalkClaimZone;
     History.bPreserveCoreLead = bPreserveCoreLead;
     OnWeaponFired = RecordShot;
     OnShockCombo = RecordCombo;
@@ -43,7 +47,7 @@ event PostBeginPlay()
     History.OnShockCombo = RecordCombo;
     History.bTestLog = bLogReconciliation;
     Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
-        $" headLimit="$bLimitGroundHeadHeight$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
+        $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');

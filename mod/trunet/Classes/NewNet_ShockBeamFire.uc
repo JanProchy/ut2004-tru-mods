@@ -106,7 +106,7 @@ function DoTrace(Vector Start, Rotator Dir)
                     else
                          AltPawnHitLocation=AltHitLocation;
 
-                    if(altOther == BelievedHitACtor)
+                    if(altOther == BelievedHitACtor && TRUClaimOK(AltPawnHitLocation))
                     {
                        Other=altOther;
                        PawnHitLocation=AltPawnHitLocation;
@@ -260,6 +260,12 @@ function DoFireEffect()
 }
 
 // Lag-compensated trace, see TruHistory.TimeTravelTrace
+// TruHistory.WalkClaimZone for a hit the search or the tolerance found on the claimed target
+function bool TRUClaimOK(vector PawnHitLoc)
+{
+    return NewNet_ShockRifle(Weapon).M == None || NewNet_ShockRifle(Weapon).M.ClaimHitAllowed(BelievedHitActor, PawnHitLoc);
+}
+
 function Actor DoTimeTravelTrace(Out vector Hitlocation, out vector HitNormal, vector End, vector Start)
 {
     return NewNet_ShockRifle(Weapon).M.TimeTravelTrace(Weapon, Instigator, HitLocation, HitNormal, End, Start);
@@ -411,7 +417,7 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
         Tol = TRUBodyToleranceAir;
     else
         Tol = TRUBodyTolerance;
-    if (BestD > Tol || !Weapon.FastTrace(BestP, Start))
+    if (BestD > Tol || !Weapon.FastTrace(BestP, Start) || !TRUClaimOK(BestP + BelievedHitActor.Location - BestCopyLoc))
         return false;
     HitLoc = BestP;
     PawnHitLoc = BestP + BelievedHitActor.Location - BestCopyLoc;

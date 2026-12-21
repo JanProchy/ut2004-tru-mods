@@ -1,5 +1,5 @@
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index 6c3ac73..05af3fa 100644
+index 6c3ac73..c80f8e2 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
 @@ -3,7 +3,6 @@ class MutUTComp extends Mutator
@@ -10,7 +10,18 @@ index 6c3ac73..05af3fa 100644
  
  var config bool bEnableVoting;
  var config bool bEnableBrightskinsVoting;
-@@ -155,9 +154,6 @@ var bool bHasInteraction;
+@@ -129,6 +128,10 @@ var config bool bNoTeamBoosting;
+ var config bool bNoTeamBoostingVehicles;
+ 
+ var config bool bChargedWeaponsNoSpawnProtection;
++// Walking target: extra LG/Classic Sniper headshot tolerance at most this many head radii below the head centre, 0 = no limit
++var config float GroundHeadDrop;
++// Walking target: a hitscan hit found only by the rewind's time search or near-miss tolerance counts within this many uu of the top, 0 = anywhere
++var config float WalkClaimZone;
+ var config bool bUseUTCompStats;
+ 
+ var config int StartingHealth;
+@@ -155,9 +158,6 @@ var bool bHasInteraction;
  var string origcontroller;
  var class<PlayerController> origcclass;
  
@@ -20,7 +31,7 @@ index 6c3ac73..05af3fa 100644
  
  var string FriendlyVersionPrefix;
  var string FriendlyVersionName;
-@@ -176,21 +172,12 @@ var PowerupInfoStruct PowerupInfo[8];
+@@ -176,21 +176,12 @@ var PowerupInfoStruct PowerupInfo[8];
  //==========================
  //  Begin Enhanced Netcode stuff
  //==========================
@@ -44,7 +55,7 @@ index 6c3ac73..05af3fa 100644
  // newnet 
  var class<weapon> WeaponClasses[13];
  var string WeaponClassNames[13];
-@@ -273,20 +260,20 @@ function SetupInstagib()
+@@ -273,20 +264,20 @@ function SetupInstagib()
      if(bEnableEnhancedNetCode)
      {
          instagib.default.WeaponName='NewNet_SuperShockRifle';
@@ -73,7 +84,7 @@ index 6c3ac73..05af3fa 100644
      }
  }
  
-@@ -568,8 +555,8 @@ function ModifyPlayer(Pawn Other)
+@@ -568,8 +559,8 @@ function ModifyPlayer(Pawn Other)
  
      if(bEnhancedNetCodeEnabledAtStartOfMap)
      {
@@ -84,7 +95,7 @@ index 6c3ac73..05af3fa 100644
      }
  
      if (UTComp_xPawn(Other) != none) {
-@@ -612,7 +599,7 @@ function DriverEnteredVehicle(Vehicle V, Pawn P)
+@@ -612,7 +603,7 @@ function DriverEnteredVehicle(Vehicle V, Pawn P)
      local PawnCollisionCopy C;
      if(RepInfo != none && RepInfo.bEnableEnhancedNetCode)
      {
@@ -93,7 +104,7 @@ index 6c3ac73..05af3fa 100644
          while(C != None)
          {
              if(C.CopiedPawn == P)
-@@ -634,7 +621,7 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+@@ -634,7 +625,7 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
  
      if(RepInfo != None && RepInfo.bEnableEnhancedNetCode)
      {
@@ -102,7 +113,7 @@ index 6c3ac73..05af3fa 100644
          while(C != None)
          {
              if(C.CopiedPawn == V)
-@@ -650,151 +637,96 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+@@ -650,151 +641,98 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
  		NextMutator.DriverLeftVehicle(V, P);
  }
  
@@ -131,6 +142,8 @@ index 6c3ac73..05af3fa 100644
 +    TruCore.bSinglePassTimeTravelTrace = bSinglePassTimeTravelTrace;
 +    TruCore.bUseLinkMesh = bUseLinkMesh;
 +    TruCore.bChargedWeaponsNoSpawnProtection = bChargedWeaponsNoSpawnProtection;
++    TruCore.GroundHeadDrop = GroundHeadDrop;
++    TruCore.WalkClaimZone = WalkClaimZone;
 +    TruCore.ServerInfo.NewNetUpdateFrequency = NewNetUpdateFrequency;
 +    TruCore.ServerInfo.PingTweenTime = PingTweenTime;
 +    TruCore.ServerInfo.bAllowColorWeapons = bAllowColorWeapons;
@@ -329,7 +342,7 @@ index 6c3ac73..05af3fa 100644
  function SetupTeamOverlay()
  {
      if((!bEnableTeamOverlay && !bEnablePowerupsOverlay) || !Level.Game.bTeamGame)
-@@ -896,9 +828,7 @@ simulated function Tick(float DeltaTime)
+@@ -896,9 +834,7 @@ simulated function Tick(float DeltaTime)
  {
      local PlayerController PC;
      local Mutator M;
@@ -340,7 +353,7 @@ index 6c3ac73..05af3fa 100644
  
      if(Role == ROLE_Authority && Level.Game != None && Level.Game.bGameEnded && !bEndGameSoundPlayed)
      {
-@@ -921,33 +851,6 @@ simulated function Tick(float DeltaTime)
+@@ -921,33 +857,6 @@ simulated function Tick(float DeltaTime)
                                  M.DefaultWeaponName = string(WeaponClasses[x]);
              }
  
@@ -374,7 +387,7 @@ index 6c3ac73..05af3fa 100644
          }
          else
          {
-@@ -969,8 +872,8 @@ simulated function Tick(float DeltaTime)
+@@ -969,8 +878,8 @@ simulated function Tick(float DeltaTime)
          return;
      }
  
@@ -385,7 +398,7 @@ index 6c3ac73..05af3fa 100644
  
      if(!bHasInteraction)
      {
-@@ -984,15 +887,6 @@ simulated function Tick(float DeltaTime)
+@@ -984,15 +893,6 @@ simulated function Tick(float DeltaTime)
          }
      }
  
@@ -401,7 +414,7 @@ index 6c3ac73..05af3fa 100644
  }
  
  function ReplacePawnAndPC()
-@@ -1059,6 +953,7 @@ function SpawnReplicationClass()
+@@ -1059,6 +959,7 @@ function SpawnReplicationClass()
      RepInfo.bUseDefaultScoreboardColor = bUseDefaultScoreboardColor;
      RepInfo.bDebugLogging = bDebugLogging;
      RepInfo.bAllowColorWeapons = bAllowColorWeapons;
@@ -409,7 +422,7 @@ index 6c3ac73..05af3fa 100644
      RepInfo.bDamageIndicator = bDamageIndicator;
      RepInfo.bEnableEmoticons = bEnableEmoticons;
      RepInfo.bKeepMomentumOnLanding = bKeepMomentumOnLanding;
-@@ -1136,6 +1031,8 @@ function PostBeginPlay()
+@@ -1136,6 +1037,8 @@ function PostBeginPlay()
  	FixVoice();
      if (bSpectatorVoiceChat)
          SetTimer(1.0, true);
@@ -418,7 +431,7 @@ index 6c3ac73..05af3fa 100644
      AddTRUImportPackages();
  
      G = spawn(class'UTComp_GameRules');
-@@ -1154,8 +1051,6 @@ function PostBeginPlay()
+@@ -1154,8 +1057,6 @@ function PostBeginPlay()
  
      }
  
@@ -427,7 +440,7 @@ index 6c3ac73..05af3fa 100644
  
      for(M=Level.Game.BaseMutator; M!=None; M=M.NextMutator)
      {
-@@ -2187,18 +2082,7 @@ function Reset()
+@@ -2187,18 +2088,7 @@ function Reset()
      }
  
      // delete these server side, they get recreated in Tick
@@ -447,7 +460,7 @@ index 6c3ac73..05af3fa 100644
  
      // fix for vehicle list not updating between rounds on ONS randomizers
      foreach DynamicActors(class'UTComp_ONSPlayerReplicationInfo', ONSInfo)
-@@ -2422,19 +2306,19 @@ defaultproperties
+@@ -2422,19 +2312,19 @@ defaultproperties
       WeaponPickupClasses(10)=Class'NewNet_ONSMineLayerPickup'
       WeaponPickupClasses(11)=Class'NewNet_ONSGrenadePickup'
       WeaponPickupClasses(12)=Class'NewNet_SuperShockRiflePickup'
@@ -480,7 +493,7 @@ index 6c3ac73..05af3fa 100644
  
      // replaced UTComp classes
       WeaponClassesUTComp(0)=Class'UTComp_ShockRifle'
-@@ -2463,19 +2347,19 @@ defaultproperties
+@@ -2463,19 +2353,19 @@ defaultproperties
       WeaponPickupClassesUTComp(10)=Class'UTComp_ONSMineLayerPickup'
       WeaponPickupClassesUTComp(11)=Class'UTComp_ONSGrenadePickup'
       WeaponPickupClassesUTComp(12)=Class'UTComp_SuperShockRiflePickup'
@@ -513,3 +526,12 @@ index 6c3ac73..05af3fa 100644
  
       bShieldFix=true
  
+@@ -2517,6 +2407,8 @@ defaultproperties
+      bEnableEmoticons=true
+      bFastWeaponSwitch=true
+      bChargedWeaponsNoSpawnProtection=false
++     GroundHeadDrop=0
++     WalkClaimZone=0
+ 
+      bKeepMomentumOnLanding=true
+      MaxSavedMoves=750

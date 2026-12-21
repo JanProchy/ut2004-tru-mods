@@ -40,7 +40,7 @@ The core runs alone with stock looks and no statistics. A host changes that thro
 
 | Class | Where | What |
 |---|---|---|
-| `TruHistory` | server and clients | rewind settings; callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`), third person aim and the muzzle tip |
+| `TruHistory` | server and clients | rewind settings, client trust (`GroundHeadDrop`, `WalkClaimZone`, both off by default: `tools/netbench/studies/trust-*`); callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`), third person aim and the muzzle tip |
 | `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
 | `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams |
 
