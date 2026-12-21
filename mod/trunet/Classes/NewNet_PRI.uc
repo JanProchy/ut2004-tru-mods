@@ -25,12 +25,49 @@ var int numPings;
 
 var float PingTweenTime;
 
+// Lightning Gun verdicts of this match, shown to the owner in the TRUnet menu tab.
+var int Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost;
+var string LastVerdicts;
+
 replication
 {
     reliable if(Role<Role_Authority)
         Ping;
     reliable if(Role == Role_Authority && bNetOwner)
         Pong;
+    reliable if(Role == Role_Authority && bNetOwner)
+        Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, LastVerdicts;
+}
+
+static function NewNet_PRI Find(PlayerReplicationInfo PRI)
+{
+    local LinkedReplicationInfo L;
+
+    if (PRI == None)
+        return None;
+    for (L = PRI.CustomReplicationInfo; L != None; L = L.NextReplicationInfo)
+        if (NewNet_PRI(L) != None)
+            return NewNet_PRI(L);
+    return None;
+}
+
+function Record(string Res, bool bHeadLost)
+{
+    ++Shots;
+    if (Res == "HIT") ++Hits;
+    else if (Res == "FIX") ++Fixed;
+    else if (Res == "TOL") ++Tolerated;
+    else if (Res == "UNREG") ++Unreg;
+    else if (Res == "GHOST") ++Ghosts;
+    else if (Res == "REV") ++Revoked;
+    if (bHeadLost)
+    {
+        ++HeadsLost;
+        Res = Res $ "-HS";
+    }
+    // Newest first, the last twelve.
+    LastVerdicts = Left(Res @ LastVerdicts, 96);
+    NetUpdateTime = Level.TimeSeconds - 1;
 }
 
 simulated function Ping()

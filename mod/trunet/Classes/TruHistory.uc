@@ -2,6 +2,8 @@ class TruHistory extends ReplicationInfo;
 
 var bool bLimitGroundHeadHeight;
 var bool bTestLog;
+const Version = "v16-dev";
+var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
 var float SampleTime, MaxFrame;
@@ -76,6 +78,22 @@ static function TruHistory BeginContact(Projectile Source)
     return None;
 }
 
+static function string VersionText()
+{
+    return Version;
+}
+
+simulated function AddConsoleCommand()
+{
+    local PlayerController PC;
+
+    PC = Level.GetLocalPlayerController();
+    if (PC == None || PC.Player == None || PC.Player.InteractionMaster == None)
+        return;
+    bCommandAdded = true;
+    PC.Player.InteractionMaster.AddInteraction(string(class'TruInteraction'), PC.Player);
+}
+
 simulated function PostBeginPlay()
 {
     Super.PostBeginPlay();
@@ -94,6 +112,8 @@ simulated function Tick(float DeltaTime)
     {
         if (FPM == None)
             FPM = Spawn(class'FakeProjectileManager');
+        if (!bCommandAdded)
+            AddConsoleCommand();
         return;
     }
     if (bTestLog)

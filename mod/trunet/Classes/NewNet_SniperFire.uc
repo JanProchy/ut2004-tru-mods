@@ -714,6 +714,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
     local Pawn V;
     local string Res, DiagStr;
     local int VID, VV, VPh, Err;
+    local NewNet_PRI Stats;
 
     if (Instigator == None || Instigator.PlayerReplicationInfo == None)
         return;
@@ -739,6 +740,10 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
         Res = "REV";
     else
         Res = "MISS";
+
+    Stats = class'NewNet_PRI'.static.Find(PRI);
+    if (Stats != None)
+        Stats.Record(Res, bBelievesHead && !TelHead && Res != "UNREG");
 
     if (bBelievesHit)
         V = Pawn(BelievedHitActor);

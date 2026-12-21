@@ -30,6 +30,22 @@ simulated function CheckCorePreview(Weapon Rifle)
         Fire.FPM.RemoveProjectile(OldCore);
 }
 
+// The core gives every game type the console command "trunet".
+simulated function CheckCommand(GUIController GUI)
+{
+    local TruMenuPage Page;
+
+    Page = TruMenuPage(GUI.ActivePage);
+    if (Page == None)
+    {
+        Log("TRUCMD no page:" @ GUI.ActivePage);
+        return;
+    }
+    Page.Refresh();
+    Log("TRUCMD" @ Repl(Page.Text, Page.lb_Text.Separator, " | "));
+    GUI.CloseAll(false);
+}
+
 simulated function CheckStats(PlayerController PC)
 {
     local AwardPRI A;
@@ -153,6 +169,13 @@ simulated function Timer()
             Log("F7CHANGED" @ Box.GetIndex());
             GUI.CloseAll(false);
         }
+        if (Steps == 19)
+        {
+            GUI.CloseAll(true);
+            PC.ConsoleCommand("trunet");
+        }
+        if (Steps == 20)
+            CheckCommand(GUI);
         if (Mode == 5 && PC.Pawn != None && Steps == 11)
             PC.SwitchWeapon(4);
         if (Mode == 5 && PC.Pawn != None && Steps == 13 && PC.Pawn.Weapon != None)

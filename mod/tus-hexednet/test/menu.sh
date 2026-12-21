@@ -71,6 +71,8 @@ grep -aq 'TUSNET state .*selectors=1 .*active=2 .*TRUnet.NewNet_SniperRifle' f7s
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
 grep -aq 'F7CHANGED 1' TruTest.log
+grep -am1 -E 'TRUCMD TRUnet v.*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
+grep -am1 -o 'TRUCMD TRUnet v.*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
     grep -aq 'F7BOX 6 4' HexTest.log
