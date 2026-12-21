@@ -75,7 +75,18 @@ rm -f "$T/System/"*.log
 
 # A variant's own builds of packages whose names other builds share (TUS bundles: TUSNetSelect, TUSHexedNET):
 # /srv/ut-netbench-<variant>/System, outside the newest-build lookup, wins for that variant only.
+# When the variant has that directory (or its .with names it), every companion except the bench's own probe must come
+# from there: a missing file must stop the run, not measure another build under the variant's name. SHA256SUMS in
+# the directory (the release hashes) is checked.
 PIN=""; [[ -n "$VARIANT" ]] && PIN="/srv/ut-netbench-$VARIANT/System"
+if [[ -n "$PIN" ]] && { [[ -d "$PIN" ]] || grep -qs "$PIN" "${WF:-/dev/null}"; }; then
+  for p in "${WPKGS[@]}"; do
+    [[ $p == TRUNetBench* || -f "$PIN/$p.u" ]] || { echo "Package $p of variant $VARIANT missing in $PIN" >&2; exit 1; }
+  done
+  [[ ! -f "$PIN/SHA256SUMS" ]] || (cd "$PIN" && sha256sum --quiet -c SHA256SUMS) || { echo "$PIN does not match its SHA256SUMS" >&2; exit 1; }
+else
+  PIN=""
+fi
 for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   src=""
   [[ -n "$PIN" && -f "$PIN/$p.u" ]] && src="$PIN/$p.u"
@@ -83,7 +94,10 @@ for p in "${WPKGS[@]}" "$PKG" "$PB"; do
   [[ -n "$src" ]] || src=$(ls "$L/System/$p.u" 2>/dev/null || true)   # official packages (WSUTComp_V30) from the live install
   [[ -n "$src" ]] || src=$(ls "$T/System/$p.u" 2>/dev/null || true)   # bench-only packages placed by hand (third-party netcode)
   [[ -n "$src" ]] || { echo "Package $p not found in /srv/ut-build-*/System or $L/System" >&2; exit 1; }
-  for f in "$src" "${src%.u}.ucl" "${src%.u}.int"; do
+  if [[ "$(dirname "$src")" != "$T/System" ]]; then
+    install -o ut2004 -g ut2004 -m 644 "$src" "$T/System/" || { echo "Cannot install $src" >&2; exit 1; }
+  fi
+  for f in "${src%.u}.ucl" "${src%.u}.int"; do
     [[ -f "$f" && "$(dirname "$f")" != "$T/System" ]] && install -o ut2004 -g ut2004 -m 644 "$f" "$T/System/" || true
   done
   # a game-type netcode is someone else's server package: never offered on our public redirect

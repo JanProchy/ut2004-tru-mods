@@ -84,6 +84,42 @@ class Verdicts(unittest.TestCase):
         fam = next(x for x in out["families"] if x["family"] == "lag-duel")
         self.assertAlmostEqual(math.exp(fam["est"]), 2.0, delta=0.05)
 
+    def test_a_missing_expected_row_is_incomplete_not_same(self):
+        a, b = pair(4, 4, rows=12, shots=1000)
+        del b["lag-head-jit-s1"]
+        out = H.compare(a, b, expected=set(a))
+        self.assertEqual(out["verdict"], "INCOMPLETE")
+        self.assertEqual(out["missing"], ["lag-head-jit-s1"])
+
+    def test_a_pair_from_two_instances_is_incomplete(self):
+        a, b = pair(4, 4, rows=12, shots=1000)
+        ia = {r: {"1"} for r in a}
+        ib = dict(ia, **{"lag-body-jit-s1": {"2"}})
+        out = H.compare(a, b, expected=set(a), ia=ia, ib=ib)
+        self.assertEqual(out["verdict"], "INCOMPLETE")
+        self.assertEqual(out["split_instances"], ["lag-body-jit-s1"])
+        self.assertEqual(H.compare(a, b, expected=set(a), ia=ia, ib=ia)["verdict"], "SAME")
+
+    def test_no_common_rows_is_empty(self):
+        a, _ = pair(4, 4)
+        self.assertEqual(H.compare(a, {})["verdict"], "EMPTY")
+
+    def test_zero_snaps_on_both_sides_do_not_crash_and_stay_open(self):
+        est, lo, hi, p, n = H.family_test("r", [(0, 4.0, 0, 4.0), (0, 4.0, 0, 4.0)])
+        self.assertEqual((est, p, n), (0.0, 1.0, 2))
+        self.assertTrue(lo < -1 and hi > 1)
+
+    def test_a_package_name_becomes_its_key(self):
+        self.assertEqual(H.as_key("TRUUTComp_v20.MutUTComp__trust"), "TRUUTComp_v20__trust")
+        self.assertEqual(H.as_key("TRUUTComp_v20"), "TRUUTComp_v20")
+
+    def test_review_sets_name_their_tags_and_rows(self):
+        sd = suite.load_suite("std2")
+        ta, tb, rows = H.review_set(sd, "trust", "TRUUTComp_v20", "TRUUTComp_v20__trust")
+        self.assertEqual((ta, tb, len(rows)), ("rta", "rtb", 29))
+        ta, tb, rows = H.review_set(sd, "host", "TRUUTComp_v20", "TAMv45_Alpha__tru16")
+        self.assertEqual((ta, tb, len(rows)), ("rha", "rhb", 24))
+
     def test_ghost_share_of_hit_rows_is_ignored(self):
         res = {"w": {"metrics": {"hit.ghost_pct": {"k": 1, "n": 1}, "hit.unreg_pct": {"k": 0, "n": 160},
                                  "hit.reg_ratio": {"k": 160, "n": 160.0}}}}

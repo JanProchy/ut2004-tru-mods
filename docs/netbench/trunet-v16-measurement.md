@@ -88,15 +88,20 @@ BUILD_DIR=/srv/ut-build-trunet16 TUS_OUT=/srv/ut-netbench-tru16/System \
 
 ### 3. Quick host check (about 50 minutes)
 
-Queue the scenario set `review-std2-host` (4 parts, 48 runs: 24 std2 rows × both netcodes, both runs of a row on
+Queue the scenario set `review-std2-host` with a duration of **240 s** (std2's; ut-admin offers 300, and
+`host_diff.py` does not count a run of another length as a std2 row) (4 parts, 48 runs: 24 std2 rows × both netcodes, both runs of a row on
 the same instance, 12 runs per bench × about 266 s). The rows were chosen where a host can make a difference:
 weapons handed out by the host, its player and pawn classes, the Shock Core handoff, head tolerance on the ground,
 movement. They also cover the differences RC2 showed against v15: ghost hits on near misses, Shield Gun on a bad
 link, Minigun primary, Rocket knockback. The runs are review runs: never on the page, never in coverage.
 
 ```bash
-python3 -I tools/netbench/host_diff.py compare --since <stamp of the set's start> TRUUTComp_v20 TAMv45_Alpha__tru16 ~/netbench-results
+python3 -I tools/netbench/host_diff.py compare --set host TRUUTComp_v20 TAMv45_Alpha__tru16 ~/netbench-reviews/<job>/<attempt>
 ```
+
+`--set host` takes only the set's runs (label tags `rha-`/`rhb-`) and expects all 24 rows with both netcodes, each
+pair from one instance. A missing row or a split pair gives INCOMPLETE (exit 4) instead of a verdict; no common
+row at all gives EMPTY (exit 2).
 
 A DIFFERENT on a registration metric stops here: fix the core or the adapter, then build a new core name. Anything
 else goes on to the suite.
@@ -189,8 +194,9 @@ as a variant of the same `TRUUTComp_v20` package: `TRUUTComp_v20.MutUTComp__trus
 Scenario set `review-std2-trust` (`scen-review-std2-trust-1..4.txt`): 29 std2 rows, each with the defaults (`rta-`)
 and with the variant (`rtb-`) on the same instance, 58 runs, about an hour. Rows: the 9 Lightning Gun, Shock and
 Classic Sniper lie rows, honest LG head and body rows (jit and bad-move, s1..s4) and the Shock body and Classic
-Sniper head weapon rows. Compare with `host_diff.py compare TRUUTComp_v20 TRUUTComp_v20.MutUTComp__trust` over the
-set's runs: lie rates should fall (head about 12.6 to 5-8 %, beside 47.8 to about 20 %), honest unreg and lost
+Sniper head weapon rows. Queue it with 240 s like the host check. Compare with
+`host_diff.py compare --set trust TRUUTComp_v20 TRUUTComp_v20__trust <the job's review dir>` (the runs' key is
+`TRUUTComp_v20__trust`; the package name is accepted too): lie rates should fall (head about 12.6 to 5-8 %, beside 47.8 to about 20 %), honest unreg and lost
 headshots must stay within 1 pp. Run it after `review-std2-host`, so both use the same release files.
 
 ## The criterion: do the two hosts measure the same?

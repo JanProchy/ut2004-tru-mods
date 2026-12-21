@@ -2,12 +2,18 @@
 """Do two netcode keys measure the same? Built for one netcode core in two hosts (TRUnet in our UTComp fork and in
 TUS TAM, docs/netbench/trunet-v16-measurement.md), usable for any pair measured on the same suite rows.
 
-  host_diff.py compare A B [--suite std2] [--since STAMP] [--json] DIR...
-      A, B = lineup keys as suite.py keys runs (TRUUTComp_v20, TAMv45_Alpha__tru16). DIR = result archives
+  host_diff.py compare A B [--suite std2] [--set NAME] [--since STAMP] [--json] DIR...
+      A, B = lineup keys as suite.py keys runs (TRUUTComp_v20, TAMv45_Alpha__tru16; a package such as
+      TRUUTComp_v20.MutUTComp__trust is turned into its key, TRUUTComp_v20__trust). --set NAME: only the runs of the
+      review set review-<suite>-NAME (by the label tags of its scenario files, rha-/rhb-), whose rows are then the
+      expected rows, and a row's two runs must come from the same bench instance. Without --set every suite row is
+      expected. DIR = result archives
       (~/netbench-results, a review job's ~/netbench-reviews/<job>/<attempt>). Review runs count here. The newest
       run of each row per key is used (--all: every run, summed per row, for repeats); --since drops runs whose
       directory stamp is older (the version's first run). Read only.
-      Exit 0 = SAME, 1 = DIFFERENT, 3 = UNDECIDED (no difference found, but the data cannot exclude one).
+      Exit 0 = SAME, 1 = DIFFERENT, 3 = UNDECIDED (no difference found, but the data cannot exclude one),
+      4 = INCOMPLETE (no difference found, but an expected row lacks a run of A or B, or a pair ran on two
+      instances), 2 = no row with runs of both.
   host_diff.py plan A_PACKAGE A_MODE B_PACKAGE B_MODE [--suite std2] [--out DIR] [--rows R,...] [--name NAME]
       writes a review set with both netcodes on the rows (default REVIEW_ROWS, the quick host check; --rows takes
       row ids or family names, e.g. net-head,lag-wall for repeats) as scen-review-std2-NAME-1.txt .. -4.txt: the
@@ -124,17 +130,53 @@ def merge(results: list) -> dict:
     return {"_counts": {m: tuple(v) for m, v in total.items()}}
 
 
-def runs_of(dirs, sd, key, since="", every=False):
+def as_key(name: str) -> str:
+    """A lineup key, or a package (Pkg.MutUTComp__variant) turned into the key its runs carry."""
+    return S.key_from_info(dict(mode="newnet", pu=name)) if "." in name else name
+
+
+def runs_of(dirs, sd, key, since="", every=False, tag="", instances=None):
     """{row id: result} of key: the newest run per row (review runs included), or with every=True all its runs
-    merged."""
+    merged. tag: only runs labelled <tag>-... (one review set). instances: filled with {row id: {bench instance}}."""
     ids = {r["id"] for r in sd["rows"]}
     found = {}
-    for k, rid, d, _info, res in S.direct_runs(sd, [Path(x) for x in dirs], ids, since, isolated=True):
-        if k == key:
-            found.setdefault(rid, []).append((d.name, res))
+    for k, rid, d, info, res in S.direct_runs(sd, [Path(x) for x in dirs], ids, since, isolated=True):
+        if k == key and (not tag or info.get("label", "").startswith(tag + "-")):
+            found.setdefault(rid, []).append((d.name, res, info.get("bench_instance", "")))
     if every:
-        return {rid: merge([res for _, res in sorted(v)]) for rid, v in found.items()}
-    return {rid: max(v, key=lambda x: x[0])[1] for rid, v in found.items()}
+        out = {rid: merge([x[1] for x in sorted(v, key=lambda x: x[0])]) for rid, v in found.items()}
+        chosen = {rid: v for rid, v in found.items()}
+    else:
+        newest = {rid: max(v, key=lambda x: x[0]) for rid, v in found.items()}
+        out = {rid: x[1] for rid, x in newest.items()}
+        chosen = {rid: [x] for rid, x in newest.items()}
+    if instances is not None:
+        instances.update({rid: {x[2] for x in v} for rid, v in chosen.items()})
+    return out
+
+
+def review_set(sd, name, a, b):
+    """(tag of A, tag of B, expected row ids) of the review set review-<suite>-<name> from its scenario files."""
+    files = sorted(Path(__file__).resolve().parent.glob(f"scen-review-{sd['name']}-{name}-[1-4].txt"))
+    if not files:
+        raise SystemExit(f"no scenario files scen-review-{sd['name']}-{name}-N.txt")
+    ids = {r["id"] for r in sd["rows"]}
+    tags, rows = {}, set()
+    for f in files:
+        for line in f.read_text().splitlines():
+            if not line.strip() or line.startswith("#"):
+                continue
+            label = line.split()[0]
+            pkg = re.findall(r"'[^']*'|\S+", line)[5]
+            tag, rid = label.split("-", 1)
+            if rid not in ids:
+                raise SystemExit(f"{f.name}: {rid} is not a row of suite {sd['name']}")
+            tags.setdefault(as_key(pkg), set()).add(tag)
+            rows.add(rid)
+    for key in (a, b):
+        if len(tags.get(key, ())) != 1:
+            raise SystemExit(f"review-{sd['name']}-{name} does not run {key} under one label tag: {tags}")
+    return next(iter(tags[a])), next(iter(tags[b])), rows
 
 
 # --- exact tests -------------------------------------------------------------------------------------------------
@@ -205,13 +247,17 @@ def family_test(kind, strata):
         if 0 < pi < 1:
             q.append((kb - m * pi) ** 2 / (m * pi * (1 - pi)))
     phi = max(1.0, sum(q) / (len(q) - 1)) if len(q) > 1 else 1.0
+    if var <= 0:   # no events on either side (no snaps at all): no evidence either way
+        return 0.0, -math.inf, math.inf, 1.0, len(strata)
     se = math.sqrt(phi * var)
     est = math.log(rr)
     return est, est - 1.96 * se, est + 1.96 * se, norm_p(est / se), len(strata)
 
 
-def compare(a: dict, b: dict) -> dict:
-    """a, b = {row id: result.json}. Rows only one side has are listed, never compared."""
+def compare(a: dict, b: dict, expected=None, ia=None, ib=None) -> dict:
+    """a, b = {row id: result.json}. Rows only one side has are listed, never compared. expected: row ids that need a
+    run of both for a verdict other than DIFFERENT (else INCOMPLETE); ia, ib: {row id: {bench instance}}, a pair
+    from two instances is incomplete too."""
     both = sorted(set(a) & set(b))
     rows, fams = [], {}
     for rid in both:
@@ -248,8 +294,18 @@ def compare(a: dict, b: dict) -> dict:
     flagged = [x for x in families + rows if x["differs"]]
     open_ = [x for x in families if x["tier"] == "primary" and not x["equivalent"]]
     primary = [x for x in families if x["tier"] == "primary"]
-    verdict = "DIFFERENT" if flagged else ("UNDECIDED" if open_ or not primary else "SAME")
+    missing = sorted(set(expected or ()) - set(both))
+    split = sorted(r for r in both if ia is not None and ib is not None and (len(ia.get(r, ())) != 1 or ia.get(r) != ib.get(r)))
+    if not both:
+        verdict = "EMPTY"
+    elif flagged:
+        verdict = "DIFFERENT"
+    elif missing or split:
+        verdict = "INCOMPLETE"
+    else:
+        verdict = "UNDECIDED" if open_ or not primary else "SAME"
     return dict(verdict=verdict, rows_compared=len(both), only_a=sorted(set(a) - set(b)), only_b=sorted(set(b) - set(a)),
+                missing=missing, split_instances=split,
                 flagged=flagged, undecided=open_, families=families, row_tests=rows)
 
 
@@ -263,6 +319,10 @@ def fmt(x):
 def report(out: dict, a: str, b: str) -> str:
     lines = [f"{b} vs {a}: {out['verdict']} ({out['rows_compared']} rows in both; only {a}: {len(out['only_a'])}, "
              f"only {b}: {len(out['only_b'])})"]
+    for title, ids in (("expected rows without runs of both", out.get("missing")),
+                       ("pairs from two bench instances", out.get("split_instances"))):
+        if ids:
+            lines.append(f"{title} ({len(ids)}): {', '.join(ids)}")
     for title, items in (("differs", out["flagged"]), ("not shown equivalent (headline)", out["undecided"])):
         if items:
             lines.append(f"{title}:")
@@ -309,6 +369,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("compare")
     c.add_argument("a"), c.add_argument("b"), c.add_argument("dirs", nargs="+")
     c.add_argument("--suite", default="std2"), c.add_argument("--since", default=""), c.add_argument("--json", action="store_true")
+    c.add_argument("--set", default="", help="review set name (review-<suite>-NAME): its runs and rows only")
     c.add_argument("--all", action="store_true", help="every run of a row counts (repeats), not only the newest")
     p = sub.add_parser("plan")
     for x in ("a_package", "a_mode", "b_package", "b_mode"):
@@ -325,9 +386,17 @@ def main(argv=None) -> int:
                       tuple(args.rows.split(",")), args.name):
             print(p)
         return 0
-    out = compare(runs_of(args.dirs, sd, args.a, args.since, args.all), runs_of(args.dirs, sd, args.b, args.since, args.all))
-    print(json.dumps(out, indent=1) if args.json else report(out, args.a, args.b))
-    return {"SAME": 0, "DIFFERENT": 1, "UNDECIDED": 3}[out["verdict"]]
+    a, b = as_key(args.a), as_key(args.b)
+    ta = tb = ""
+    expected = {r["id"] for r in sd["rows"]}
+    if args.set:
+        ta, tb, expected = review_set(sd, args.set, a, b)
+    ia, ib = {}, {}
+    out = compare(runs_of(args.dirs, sd, a, args.since, args.all, ta, ia),
+                  runs_of(args.dirs, sd, b, args.since, args.all, tb, ib), expected,
+                  ia if args.set else None, ib if args.set else None)
+    print(json.dumps(out, indent=1) if args.json else report(out, a, b))
+    return {"SAME": 0, "DIFFERENT": 1, "EMPTY": 2, "UNDECIDED": 3, "INCOMPLETE": 4}[out["verdict"]]
 
 
 if __name__ == "__main__":

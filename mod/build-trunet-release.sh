@@ -10,7 +10,8 @@
 #
 # UT_HOME (default /opt/ut2004), BUILD_DIR, RUN_USER, COMPIMPORT_DIR and TAG (default V34) go to build-fork.sh;
 # TUS_OUT is the bundle's output (mod/tus-hexednet/build.sh OUTPUT_DIR). BUILD_DIR is wiped by build-fork.sh first.
-# The core comes from UT_HOME/System when it is deployed there, else from trunet/dist (built here once if missing).
+# The core comes from UT_HOME/System when it is deployed there (its .uz2 from System or REDIRECT_DIR, default
+# /var/www/ut2004-redirect), else from trunet/dist (built here once if missing).
 set -euo pipefail
 CORE="${1:?core package, e.g. TRUnet_v16}"; P3="${2:?TAM package}"; PU="${3:?UTComp package}"; TAM="${4:?TAMv45_Alpha.u}"
 UT_HOME="${UT_HOME:-/opt/ut2004}"
@@ -27,7 +28,10 @@ if [[ -f "$UT_HOME/System/$CORE.u" ]]; then
   fi
   mkdir -p "$DIST"
   cp "$UT_HOME/System/$CORE.u" "$DIST/"
-  [[ -f "$UT_HOME/System/$CORE.u.uz2" ]] && cp "$UT_HOME/System/$CORE.u.uz2" "$DIST/"
+  # deploy-fork.sh puts the compressed core on the redirect, not in System
+  for z in "$UT_HOME/System/$CORE.u.uz2" "${REDIRECT_DIR:-/var/www/ut2004-redirect}/$CORE.u.uz2"; do
+    [[ -f "$z" ]] && { cp "$z" "$DIST/"; break; }
+  done
   echo "core: $CORE from $UT_HOME/System"
 elif [[ ! -f "$DIST/$CORE.u" ]]; then
   UT2004_HOME="$UT_HOME" bash "$HERE/trunet/build.sh" "$CORE"
