@@ -26,7 +26,8 @@ sed -i '/^ServerActors=/d; /^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alp
 /^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages='"$core"'\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
 printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nEnemyBoost=1.0\nbPlayersMustBeReady=False\n' >>UT2004.ini
 sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' \
-    -e 's/^TruShieldAutoFireTestFreq=.*/TruShieldAutoFireTestFreq=0.05/' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
+    -e 's/^TruShieldAutoFireTestFreq=.*/TruShieldAutoFireTestFreq=0.05/' \
+    -e "s/^ShockComboCost=.*/ShockComboCost=${COMBO_COST:-0}/" "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
     printf '[F7Probe.F7Test]\nbProbeMovement=True\n' >F7Probe.ini
 fi
@@ -42,8 +43,10 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     wait "$server" || test $? = 124
     grep -a F7BEAM f7.out
     grep -aq 'F7BEAM enemy pushed' f7.out
-    # TAM charges 2 cores per combo (stock 3): the other netcodes must match it
-    grep -aq "F7BEAM combo cost 2 " f7.out
+    # TAM charges 2 cores per combo (stock 3): the other netcodes must match it, or ShockComboCost
+    cost=2
+    (( ${COMBO_COST:-0} > 0 )) && cost=$COMBO_COST
+    grep -aq "F7BEAM combo cost $cost " f7.out
     grep -am1 'F3STAT XWeapons.DamTypeShockBeam 2 50' beamclient.log
     grep -am1 'F3STAT XWeapons.DamTypeShockCombo 1 ' beamclient.log
     if grep -a 'F3STAT XWeapons.DamTypeShockBall ' beamclient.log; then exit 1; fi
