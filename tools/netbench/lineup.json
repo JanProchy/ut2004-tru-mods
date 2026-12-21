@@ -160,7 +160,7 @@
       "author": "The Usual Suspects (TUS)",
       "version": "TAMv45 (19 Nov 2026), NetcodeMode Legacy",
       "tag": "TUS's own TAMv45 package in Legacy mode, the default and the mode most TUS players have saved",
-      "desc": "TUS's TAMv45 NetcodeMode Legacy (mode 0, the default for a new player): rewind = measured client delay + 1.75 average server frames (about 19 ms at 90 Hz), no ±search. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
+      "desc": "TUS's TAMv45 NetcodeMode Legacy (mode 0, the default for a new player): rewind = measured client delay + 1.75 average server frames (about 19 ms at 90 Hz), no ±search. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at 75 Hz.",
       "pros": [
         "Server pose decides headshots and a single check keeps fake hits tightly bounded (no ±search to widen)",
         "Simple, predictable single-check rewind (delay + 1.75 frames)"
@@ -184,7 +184,7 @@
       "author": "The Usual Suspects (TUS)",
       "version": "TAMv45 (19 Nov 2026), NetcodeMode Softmax",
       "tag": "TUS's own TAMv45 package in Softmax Buffer mode",
-      "desc": "TUS's TAMv45 NetcodeMode Softmax (mode 1): rewind = measured client delay + a softmax buffer between MinPuffer and MaxPuffer. It reads the quarter-scaled PRI.Ping, so below about 140 ms real ping the low-ping branch always adds MinPuffer + LowPingBoost (20 ms with the TUS settings). Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
+      "desc": "TUS's TAMv45 NetcodeMode Softmax (mode 1): rewind = measured client delay + a softmax buffer between MinPuffer and MaxPuffer. It reads the quarter-scaled PRI.Ping, so below about 140 ms real ping the low-ping branch always adds MinPuffer + LowPingBoost (20 ms with the TUS settings). Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at 75 Hz.",
       "pros": [
         "Single check without ±search: fake hits above and fake headshots tightly bounded",
         "Predictable single check: the buffer is fixed at common pings"
@@ -208,7 +208,7 @@
       "author": "The Usual Suspects (TUS)",
       "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp Ultra",
       "tag": "TUS's own TAMv45 package in Clamp Mode Ultra",
-      "desc": "TUS's TAMv45 NetcodeMode Clamp Ultra (mode 3): rewind = measured client delay + clamp(ping × 0.001, 0.001, 0.015). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
+      "desc": "TUS's TAMv45 NetcodeMode Clamp Ultra (mode 3): rewind = measured client delay + clamp(ping × 0.001, 0.001, 0.015). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at 75 Hz.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "No ±search: near misses are not widened into hits"
@@ -232,7 +232,7 @@
       "author": "The Usual Suspects (TUS)",
       "version": "TAMv45 (19 Nov 2026), NetcodeMode Clamp",
       "tag": "TUS's own TAMv45 package in Clamp Mode",
-      "desc": "TUS's TAMv45 NetcodeMode Clamp (mode 2): rewind = measured client delay + clamp(ping × 0.001, 0.005, 0.035). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms, as in Clamp Ultra. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at about 72 Hz.",
+      "desc": "TUS's TAMv45 NetcodeMode Clamp (mode 2): rewind = measured client delay + clamp(ping × 0.001, 0.005, 0.035). UnrealScript's integer Clamp() truncates these seconds to 0, so the buffer always adds 0 ms, as in Clamp Ultra. Every mode checks the shot once against TUS's own pawn history, which keeps 100 ms (WSUTComp: 350 ms), so a shot that needs an older position cannot be rewound. Measured in TUS's own round-based game type (ReTAM, TAMv45_Alpha.u of 19 November 2026, the TUS admins' NewNetSettings.ini), not in DeathMatch, at the bench's 90 Hz; the TUS main server ticks at 75 Hz.",
       "pros": [
         "Single check without ±search: fake headshots and fake hits above tightly bounded",
         "No ±search: near misses are not widened into hits"
