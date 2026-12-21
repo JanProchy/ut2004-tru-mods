@@ -37,6 +37,12 @@ players' cores. The trade-off is that the local core can travel beyond the
 server impact while waiting for removal. Set it to `False` and
 restart to return to RC1-core1 timing without changing packages.
 
+`TruShieldAutoFireTestFreq=0` in `[TUSNetSelect.MutTUSChoice]` keeps TAM's Shield Gun for TRUnet players as it is: the
+server checks every 0.15 s whether a charging shield touches an enemy and releases it. UTComp runs that check every
+0.05 s with its enhanced netcode, so TRUnet in UTComp releases on a fast target that TAM's slower check misses
+(NetBench `w-shield-body-bad`, target at full speed: 11.1 % of shield shots without damage in TUS, 0.8 % in UTComp).
+`0.05` gives TRUnet players UTComp's rate (recommended); TUS and HexedNET players keep 0.15.
+
 `bLimitGroundHeadHeight=False` in `[TUSNetSelect.MutTUSChoice]` keeps the v15 Lightning
 Gun headshot rules. Set it to `True` on the server to limit the vertical component of
 the extra headshot tolerance to one scaled head radius on walking targets. This
@@ -57,7 +63,9 @@ To remove it, take the mutator out of the URL and the voting and restart.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
   once when it arrives.
 - `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current
-  move is bracketed separately. The v15 velocity correction only records pushes during TRUnet projectile contacts.
+  move is bracketed separately, in `ServerMove` and in `UTComp_ServerMove`, the function TAM's clients actually send
+  their moves with (`RePlayer`, `UseNetUpdateRate`). Before 21 Dec 2026 only `ServerMove` was bracketed, so no push
+  was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts.
   It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
 
 ## Defaults

@@ -58,8 +58,38 @@ function AddDefaultInventory()
         RequiredEquipment[i] = class'AMPawn'.default.RequiredEquipment[i];
     LoadChoice();
     Super.AddDefaultInventory();
+    TuneShield();
     if (Selector != None && Selector.bLogReconciliation && Controller != None)
-        Log("TUSNET spawn t="$Level.TimeSeconds$" pid="$LogPlayerID(Self)$" pc="$Controller$" pawn="$Self$" active="$Family);
+        Log("TUSNET spawn t="$Level.TimeSeconds$" pid="$LogPlayerID(Self)$" pc="$Controller$" pawn="$Self$" active="$Family
+            $" shieldTest="$ShieldTestFreq());
+}
+
+// The Shield Gun stays TAM's for everyone. For TRUnet players its server auto-release check runs
+// at UTComp's rate when TruShieldAutoFireTestFreq is set (see MutTUSChoice).
+function TuneShield()
+{
+    local Inventory Inv;
+    local ShieldFire F;
+
+    if (Family != 2 || Selector == None || Selector.TruShieldAutoFireTestFreq <= 0)
+        return;
+    for (Inv = Inventory; Inv != None; Inv = Inv.Inventory)
+        if (ShieldGun(Inv) != None)
+        {
+            F = ShieldFire(ShieldGun(Inv).GetFireMode(0));
+            if (F != None)
+                F.AutoFireTestFreq = Selector.TruShieldAutoFireTestFreq;
+        }
+}
+
+function float ShieldTestFreq()
+{
+    local Inventory Inv;
+
+    for (Inv = Inventory; Inv != None; Inv = Inv.Inventory)
+        if (ShieldGun(Inv) != None && ShieldFire(ShieldGun(Inv).GetFireMode(0)) != None)
+            return ShieldFire(ShieldGun(Inv).GetFireMode(0)).AutoFireTestFreq;
+    return -1;
 }
 
 static function int LogPlayerID(Pawn P)
@@ -100,11 +130,13 @@ function string SelectedWeapon(string Original)
 function CreateInventory(string InventoryClassName)
 {
     Super.CreateInventory(SelectedWeapon(InventoryClassName));
+    TuneShield();
 }
 
 function GiveWeapon(string aClassName)
 {
     Super.GiveWeapon(SelectedWeapon(aClassName));
+    TuneShield();
 }
 
 function LoadChoice()
@@ -159,6 +191,7 @@ function LateChoice()
             W.AmmoCharge[1] = Ammo[2 * i + 1];
         }
     }
+    TuneShield();
     if (Controller != None)
         Controller.ClientSwitchToBestWeapon();
 }
