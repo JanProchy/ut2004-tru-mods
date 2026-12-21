@@ -1,0 +1,14 @@
+# review-std2-dodgefix part 3/4: TAMv45_Alpha.ReTAM__tru17 (rda-) vs TAMv45_Alpha.ReTAM__tru17ndf (rdb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rda-lag-move-bad-s1  game  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  TAMv45_Alpha.ReTAM__tru17  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rdb-lag-move-bad-s1  game  move  'delay 30ms 15ms distribution pareto loss 1% 25%'  412  TAMv45_Alpha.ReTAM__tru17ndf  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rda-lag-duel-0-s1  game  duel  ""  510  TAMv45_Alpha.ReTAM__tru17  1510  none  90  lg  ""  ""
+rdb-lag-duel-0-s1  game  duel  ""  510  TAMv45_Alpha.ReTAM__tru17ndf  1510  none  90  lg  ""  ""
+rda-lag-duel-jit-s2  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  521  TAMv45_Alpha.ReTAM__tru17  1521  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rdb-lag-duel-jit-s2  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  521  TAMv45_Alpha.ReTAM__tru17ndf  1521  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rda-lag-duel-bad-s3  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  532  TAMv45_Alpha.ReTAM__tru17  1532  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rdb-lag-duel-bad-s3  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  532  TAMv45_Alpha.ReTAM__tru17ndf  1532  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rda-lag-duel-100-s1  game  duel  'delay 40ms 6ms distribution normal loss 0.25%'  551  TAMv45_Alpha.ReTAM__tru17  1551  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+rdb-lag-duel-100-s1  game  duel  'delay 40ms 6ms distribution normal loss 0.25%'  551  TAMv45_Alpha.ReTAM__tru17ndf  1551  'delay 40ms 6ms distribution normal loss 0.25%'  90  lg  'delay 40ms 6ms distribution normal loss 0.25%'  'delay 40ms 6ms distribution normal loss 0.25%'
+rda-lag-wall-bad-s1  game  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  612  TAMv45_Alpha.ReTAM__tru17  1612  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rdb-lag-wall-bad-s1  game  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  612  TAMv45_Alpha.ReTAM__tru17ndf  1612  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""

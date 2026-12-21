@@ -1,0 +1,16 @@
+# review-std2-glide part 1/4: TRUUTComp_v20 (rga-) vs TRUUTComp_v20.MutUTComp__glide0 (rgb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rga-lag-move-0-s1  newnet  move  ""  410  TRUUTComp_v20  ""  none  90  lg  ""  ""
+rgb-lag-move-0-s1  newnet  move  ""  410  TRUUTComp_v20.MutUTComp__glide0  ""  none  90  lg  ""  ""
+rga-lag-move-jit-s2  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  TRUUTComp_v20  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rgb-lag-move-jit-s2  newnet  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  TRUUTComp_v20.MutUTComp__glide0  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rga-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_v20  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rgb-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_v20.MutUTComp__glide0  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rga-lag-duel-0-s3  newnet  duel  ""  530  TRUUTComp_v20  1530  none  90  lg  ""  ""
+rgb-lag-duel-0-s3  newnet  duel  ""  530  TRUUTComp_v20.MutUTComp__glide0  1530  none  90  lg  ""  ""
+rga-lag-duel-jit-s4  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TRUUTComp_v20  1541  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rgb-lag-duel-jit-s4  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TRUUTComp_v20.MutUTComp__glide0  1541  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rga-lag-wall-0-s1  newnet  duel-wall  ""  610  TRUUTComp_v20  1610  none  90  lg  ""  ""
+rgb-lag-wall-0-s1  newnet  duel-wall  ""  610  TRUUTComp_v20.MutUTComp__glide0  1610  none  90  lg  ""  ""
+rga-lag-wall-jit-s2  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  621  TRUUTComp_v20  1621  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+rgb-lag-wall-jit-s2  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  621  TRUUTComp_v20.MutUTComp__glide0  1621  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
