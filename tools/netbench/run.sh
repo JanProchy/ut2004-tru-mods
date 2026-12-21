@@ -120,8 +120,8 @@ if [[ "$MODE" == game && "$PU" == *__* ]]; then
   CINI="$HERE/netcodes/${PU%%.*}__${PU##*__}.ini"
   [[ -f "$CINI" ]] || { echo "No client settings for variant: $CINI" >&2; exit 1; }
   # a variant without client settings (only comments: a pin of release files, TRUTAM_v20__tam17) adds nothing
-  { printf '\n'; grep -v '^;' "$CINI" || true; } >> "$UT/System/BenchUser.ini"
-  grep -A3 '^\[' "$CINI" > "$DIR/client-variant.txt" || true
+  { printf '\n'; grep -v '^;' "$CINI" || [[ $? == 1 ]]; } >> "$UT/System/BenchUser.ini"
+  grep -A3 '^\[' "$CINI" > "$DIR/client-variant.txt" || [[ $? == 1 ]]   # 1: no match; 2: an error stops the run
 fi
 cat > "$DIR/run.txt" <<INFO
 label=$LABEL mode=$MODE aim=$AIM secs=$SECS netem=$NETEM seed=$SEED tick=$TICK map=$MAP fps=$FPS netspeed=$NETSPEED move=${MOVE:-} target=${TARGET:-bot} bench_instance=$BI
