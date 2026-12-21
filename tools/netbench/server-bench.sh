@@ -83,6 +83,8 @@ if [[ -n "$PIN" ]] && { [[ -d "$PIN" ]] || grep -qs "$PIN" "${WF:-/dev/null}"; }
   for p in "${WPKGS[@]}"; do
     [[ $p == TRUNetBench* || -f "$PIN/$p.u" ]] || { echo "Package $p of variant $VARIANT missing in $PIN" >&2; exit 1; }
   done
+  # a .with that names the directory requires its SHA256SUMS (a pinned game package is listed there as a companion)
+  if grep -qs "$PIN" "${WF:-/dev/null}" && [[ ! -f "$PIN/SHA256SUMS" ]]; then echo "$PIN has no SHA256SUMS" >&2; exit 1; fi
   [[ ! -f "$PIN/SHA256SUMS" ]] || (cd "$PIN" && sha256sum --quiet -c SHA256SUMS) || { echo "$PIN does not match its SHA256SUMS" >&2; exit 1; }
 else
   PIN=""

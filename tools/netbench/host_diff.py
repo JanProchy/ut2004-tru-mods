@@ -337,9 +337,10 @@ def report(out: dict, a: str, b: str) -> str:
     return "\n".join(lines)
 
 
-def plan(a_pkg, a_mode, b_pkg, b_mode, sd, out: Path, select=REVIEW_ROWS, name="host"):
+def plan(a_pkg, a_mode, b_pkg, b_mode, sd, out: Path, select=REVIEW_ROWS, name="host", tags=("rha", "rhb")):
     """Scenario files of a review set: both netcodes on every selected row (row ids or family() names), a row's two
-    runs on the same bench instance; a row pinned to an instance (net-*) runs there."""
+    runs on the same bench instance; a row pinned to an instance (net-*) runs there. tags: the label prefixes of A and
+    B. compare --set selects runs by tag and package, not by set, so every set needs tags of its own."""
     rows = {r["id"]: r for r in sd["rows"]}
     chosen = [rid for rid in rows if rid in select or family(rid) in select]
     unknown = [x for x in select if x not in rows and not any(family(rid) == x for rid in rows)]
@@ -350,13 +351,13 @@ def plan(a_pkg, a_mode, b_pkg, b_mode, sd, out: Path, select=REVIEW_ROWS, name="
     for rid in chosen:
         k = rows[rid]["bench"] - 1 if rows[rid].get("bench") else free % 4
         free += not rows[rid].get("bench")
-        for tag, pkg, mode in (("rha", a_pkg, a_mode), ("rhb", b_pkg, b_mode)):
+        for tag, pkg, mode in ((tags[0], a_pkg, a_mode), (tags[1], b_pkg, b_mode)):
             parts[k].append(S.scenario_rows(dict(sd, rows=[rows[rid]]), dict(slug=tag, mode=mode, package=pkg))[0])
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for k, part in enumerate(parts, 1):
         p = out / f"scen-review-{sd['name']}-{name}-{k}.txt"
-        p.write_text(S.scenario_file(part, f"review-{sd['name']}-{name} part {k}/4: {a_pkg} (rha-) vs {b_pkg} (rhb-) on "
+        p.write_text(S.scenario_file(part, f"review-{sd['name']}-{name} part {k}/4: {a_pkg} ({tags[0]}-) vs {b_pkg} ({tags[1]}-) on "
                                            f"{sd['name']} rows, map {sd['map']}, {sd['secs']} s; both netcodes of a row "
                                            "on this instance"))
         written.append(p)
@@ -377,13 +378,17 @@ def main(argv=None) -> int:
     p.add_argument("--suite", default="std2"), p.add_argument("--out", default=".")
     p.add_argument("--rows", default=",".join(REVIEW_ROWS), help="row ids or families, comma-separated")
     p.add_argument("--name", default="host", help="set name: review-<suite>-<name>")
+    p.add_argument("--tags", default="rha,rhb", help="label prefixes of A and B, unique to this set (e.g. rma,rmb)")
     args = ap.parse_args(argv)
     sd = S.load_suite(args.suite)
     if args.cmd == "plan":
         if not re.fullmatch(r"[a-z0-9-]{1,30}", args.name):
             raise SystemExit("--name: lower-case letters, digits and -")
+        tags = tuple(args.tags.split(","))
+        if len(tags) != 2 or tags[0] == tags[1] or not all(re.fullmatch(r"[a-z]{2,4}", t) for t in tags):
+            raise SystemExit("--tags: two different prefixes of 2-4 lower-case letters")
         for p in plan(args.a_package, args.a_mode, args.b_package, args.b_mode, sd, Path(args.out),
-                      tuple(args.rows.split(",")), args.name):
+                      tuple(args.rows.split(",")), args.name, tags):
             print(p)
         return 0
     a, b = as_key(args.a), as_key(args.b)

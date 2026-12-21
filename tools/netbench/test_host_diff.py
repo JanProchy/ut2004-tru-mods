@@ -172,5 +172,24 @@ class Setup(unittest.TestCase):
             self.assertLessEqual(set(a), rows)
 
 
+    def test_tam_set_matches_the_plan_and_its_labels_are_its_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TRUTAM_v20.TeamArenaMaster__tam17", "game", "TAMv45_Alpha.ReTAM__tru17", "game",
+                   suite.load_suite("std2"), Path(tmp), ("lag-duel", "lag-move", "lag-wall", "hp-duel"), "tam", ("rma", "rmb"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-tam-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        # compare --set picks runs by label tag and package: two sets must never share a label
+        seen = {}
+        for f in sorted(HERE.glob("scen-review-*-[1-4].txt")):
+            for line in f.read_text().splitlines():
+                if line and not line.startswith("#"):
+                    label = line.split()[0]
+                    self.assertNotIn(label, seen, f"{label} in {f.name} and {seen.get(label)}")
+                    seen[label] = f.name
+        ta, tb, rows = H.review_set(suite.load_suite("std2"), "tam", "TRUTAM_v20__tam17", "TAMv45_Alpha__tru17")
+        self.assertEqual((ta, tb), ("rma", "rmb"))
+        self.assertEqual(len(rows), 26)
+
 if __name__ == "__main__":
     unittest.main()

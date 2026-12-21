@@ -41,6 +41,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            "TRUUTComp_v19": "TRUnet v15",   # v14 + knockback taken inside the player's own move is kept (wsutcomp patch 0009)
            "TRUUTComp_v20": "TRUnet v17",   # the TRUnet core (mod/trunet, TRUnet_v17) in our fork; v15's netcode as one package
      "TRUUTComp_v20.MutUTComp__trust": "TRUnet v17 (trust test)",   # review-std2-trust only, netcodes/TRUUTComp_v20__trust.ini
+     "TRUTAM_v20.TeamArenaMaster__tam17": "TRUnet v17 (our TAM)",   # review-std2-tam only: TUS snaps, host or player code?
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
