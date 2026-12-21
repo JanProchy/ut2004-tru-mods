@@ -79,7 +79,7 @@ BUILD_DIR=/srv/ut-build-trunet17 TUS_OUT=/srv/ut-netbench-tru17/System \
   `/srv/ut-build-trunet17/System` and in `/srv/ut-netbench-tru17/System`, all with that hash. Keep the hash.
 - `TUSNetSelect.u` and `TUSHexedNET.u` share their names with the TUSHexedNET row's builds, so they must never go
   to a `/srv/ut-build-*` directory.
-- From now on `TRUnet_v17` is final. A fix gets a new core name (`TRUnet_v17`) and a new measurement.
+- From now on `TRUnet_v17` is final. A fix gets a new core name (`TRUnet_v18`) and a new measurement.
 
 ### 2. Merge and roll out (runner)
 

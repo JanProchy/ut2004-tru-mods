@@ -5,15 +5,28 @@
 class TruLook extends Object
     abstract;
 
-// The look of the current game, for an actor in it.
-static simulated function class<TruLook> For(Actor A)
+// The look of the current game, for an actor in it. None while the game's history has not reached this client.
+static simulated function class<TruLook> Known(Actor A)
 {
     local TruHistory H;
 
     H = class'TruHistory'.static.For(A);
-    if (H != None && H.Look != None)
+    if (H == None)
+        return None;
+    if (H.Look != None)
         return H.Look;
     return class'TruLook';
+}
+
+// The look of the current game, for an actor in it (the stock look until the history arrived).
+static simulated function class<TruLook> For(Actor A)
+{
+    local class<TruLook> Look;
+
+    Look = Known(A);
+    if (Look == None)
+        return class'TruLook';
+    return Look;
 }
 
 // Dresses A in the look of the current game (Dress). Nothing to draw on a dedicated server.
@@ -25,6 +38,17 @@ static final simulated function Apply(Actor A)
         return;
     Look = For(A);
     Look.static.Dress(A);
+}
+
+// A weapon held by a player dresses again once a second: the history and the career counters a host's look
+// reads (replicated with the player) can arrive after the weapon was brought up. Next: the weapon's own timer.
+static final simulated function Refresh(Weapon W, out float Next)
+{
+    if (W.Level.NetMode == NM_DedicatedServer || W.Level.TimeSeconds < Next
+        || W.Instigator == None || W.Instigator.Weapon != W)
+        return;
+    Next = W.Level.TimeSeconds + 1.0;
+    Apply(W);
 }
 
 // The class Source spawns for a purely visual part (Swap).

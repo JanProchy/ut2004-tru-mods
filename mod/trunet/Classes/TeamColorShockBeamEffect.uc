@@ -61,7 +61,9 @@ simulated function SetColors()
     if(Settings == None)
         return;
     if(Look == None)
-        Look = class'TruLook'.static.For(Self);
+        Look = class'TruLook'.static.Known(Self);
+    if(Look == None)
+        return;   // the history (and with it the host's look) has not arrived yet
 
     // The host's look first (TruLook), then the team colours
     if(!Look.static.Tint(Self, color, White))
@@ -94,7 +96,8 @@ simulated function SetColors()
         Coil.mColorRange[0]=color;
         Coil.mColorRange[1]=color;
     }
-    bColorSet=true;
+    // the shooter's own beam gets its coil only in AimAt, after the first call
+    bColorSet = Coil != None;
 }
 
 simulated function Tick(float DT)
