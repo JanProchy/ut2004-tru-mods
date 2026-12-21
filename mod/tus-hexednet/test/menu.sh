@@ -5,6 +5,8 @@ ut=$(realpath "${UT2004_HOME:?}")
 tam=$(realpath "${1:?Pass TAMv45_Alpha.u or its cached .uxx file}")
 cd "$(dirname "$0")/.."
 port=${PORT:-28563}
+# The core package of the build (build.sh TRUNET_PACKAGE), TRUnet by default
+core=${TRUNET_PACKAGE:-TRUnet}
 work=$(mktemp -d)
 echo "Temporary logs under $work/System"
 cp -a "$ut/System" "$work/"
@@ -13,16 +15,18 @@ for dir in Textures Sounds StaticMeshes Animations Music Maps; do
 done
 mkdir -p "$work/F7Probe/Classes"
 cp test/{F7Test,ProbePlayer,ProbeRocket}.uc "$work/F7Probe/Classes/"
+[[ $core == TRUnet ]] || sed -i -E "s/\\bTRUnet\\./$core./g" "$work"/F7Probe/Classes/*.uc
 cp "$tam" "$work/System/TAMv45_Alpha.u"
-cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TRUnet,TUSNetSelect}.u "$work/System/"
+cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,$core,TUSNetSelect}.u "$work/System/"
 python3 -I ../../tools/netbench/setup-client.py "$work/System" 120 25000
 cd "$work/System"
 export HOME=$work SDL_VIDEODRIVER=dummy
 rm -f F7Probe.u
 sed -i '/^ServerActors=/d; /^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha
-/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TRUnet\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
+/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages='"$core"'\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
 printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nEnemyBoost=1.0\nbPlayersMustBeReady=False\n' >>UT2004.ini
-sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
+sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' \
+    -e 's/^TruShieldAutoFireTestFreq=.*/TruShieldAutoFireTestFreq=0.05/' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
     printf '[F7Probe.F7Test]\nbProbeMovement=True\n' >F7Probe.ini
 fi
@@ -58,7 +62,7 @@ wait
 grep -aq 'F7BOX 6 5' TruTest.log
 grep -am1 'F7CORE ' TruTest.log
 grep -aq 'F7CORE fresh preview' TruTest.log
-grep -aq 'F7RESULT TruTest .* TRUnet.NewNet_SniperRifle TRUnet.NewNet_SniperFire' f7.out
+grep -aq "F7RESULT TruTest .* $core.NewNet_SniperRifle $core.NewNet_SniperFire" f7.out
 grep -aq 'TRUNET shot .* new=1 .*name=TruTest' f7.out
 for name in TruTest "$opponent"; do
     grep -am1 -E 'F3STAT XWeapons.DamTypeSniperShot [1-9]' "$name.log"
@@ -67,7 +71,11 @@ grep -a 'TUSNET start build=RC2 .*coreLead=True' f7server.log
 grep -aq 'TUSNET join .*selectors=1' f7server.log
 grep -aq 'TUSNET choice .*requested=2' f7server.log
 grep -aq 'TUSNET spawn .*active=2' f7server.log
-grep -aq 'TUSNET state .*selectors=1 .*active=2 .*TRUnet.NewNet_SniperRifle' f7server.log
+# The Shield Gun's server auto-release check: UTComp's rate for TRUnet players only
+grep -aq 'TUSNET start .*shieldTest=0.05' f7server.log
+grep -aq 'TUSNET spawn .*active=2 shieldTest=0.05' f7server.log
+if grep -a 'TUSNET spawn .*active=[01] shieldTest=0.05' f7server.log; then exit 1; fi
+grep -aq "TUSNET state .*selectors=1 .*active=2 .*$core.NewNet_SniperRifle" f7server.log
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
 grep -aq 'F7CHANGED 1' TruTest.log
@@ -90,6 +98,7 @@ if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
         grep -aq "F7OWNER $name F7Probe\\.ProbePlayer 1[[:space:]]*$" f7.out
     done
     grep -am1 'F7MOVE balanced' f7.out
+    grep -am1 'F7MOVE client path' f7.out
     grep -am1 'F7PAIR 2' f7.out
     grep -am1 'F7PUSH collision once' f7.out
     grep -am1 'F7PUSH mixed retained once' f7.out
@@ -100,7 +109,7 @@ if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
         exit 1
     fi
 fi
-if grep -aiE 'Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET|TRUnet|F7Probe)\.' f7server.log TruTest.log "$opponent.log"; then
+if grep -aiE "Critical:|ScriptWarning: .*Function (TUSNetSelect|TUSHexedNET|$core|F7Probe)\." f7server.log TruTest.log "$opponent.log"; then
     exit 1
 fi
 echo 'PASS. Removing temporary install.'

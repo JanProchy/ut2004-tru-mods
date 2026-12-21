@@ -3,6 +3,7 @@ class ProbePlayer extends ChoicePlayer;
 var bool bReportedMove;
 var bool bWalk;
 var bool bTesting;
+var bool bReportedClient, bInTamMove, bReportedTam;
 var int PairedMoves;
 
 function ExerciseMove(Pawn Shooter)
@@ -90,6 +91,20 @@ function ExerciseMove(Pawn Shooter)
         Target.EndOwnMove();
 }
 
+// TAM's clients send their moves with this function, not with ServerMove.
+function UTComp_ServerMove(float TimeStamp, vector InAccel, vector ClientLoc, bool NewbRun, bool NewbDuck,
+    bool NewbJumpStatus, bool NewbDoubleJump, eDoubleClickDir DoubleClickMove, byte ClientRoll, int View,
+    optional byte OldTimeDelta, optional int OldAccel)
+{
+    if (!bReportedTam)
+        Log("F7MOVE tam path" @ Pawn);
+    bReportedTam = true;
+    bInTamMove = true;
+    Super.UTComp_ServerMove(TimeStamp, InAccel, ClientLoc, NewbRun, NewbDuck, NewbJumpStatus, NewbDoubleJump,
+        DoubleClickMove, ClientRoll, View, OldTimeDelta, OldAccel);
+    bInTamMove = false;
+}
+
 function HandleWalking()
 {
     if (Role == ROLE_Authority && ChoicePawn(Pawn) != None)
@@ -111,6 +126,12 @@ function EndOwnMove()
         if (Target.Velocity.X - Target.OwnMoveOldVelocity.X > 70
             && Target.Velocity.X - Target.OwnMoveOldVelocity.X < 210)
             Log("F7PUSH collision once");
+    }
+    // A move the real client sent through TAM's own move function (RePlayer.UTComp_ServerMove)
+    if (bInTamMove && !bReportedClient && Target != None)
+    {
+        bReportedClient = true;
+        Log("F7MOVE client path" @ Pawn);
     }
     if (bWalk && ChoicePawn(Pawn) != None && !ChoicePawn(Pawn).bInOwnMove)
     {

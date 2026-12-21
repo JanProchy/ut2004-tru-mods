@@ -5,6 +5,9 @@ class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
 var TruHistory History;
 var config bool bLimitGroundHeadHeight;
 var config bool bPreserveCoreLead;
+// Server auto-release check of a TRUnet player's Shield Gun, seconds. UTComp runs 0.05 with its
+// enhanced netcode; 0 keeps TAM's (stock 0.15).
+var config float TruShieldAutoFireTestFreq;
 var int NextSession;
 
 function bool MutatorIsAllowed()
@@ -44,7 +47,7 @@ event PostBeginPlay()
     History.bTestLog = bLogReconciliation;
     Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
         $" headLimit="$bLimitGroundHeadHeight$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
-        $" coreLead="$bPreserveCoreLead$" diagnostics="$bLogReconciliation);
+        $" coreLead="$bPreserveCoreLead$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
     Level.Game.PlayerControllerClass = class'ChoicePlayer';
