@@ -94,7 +94,14 @@ for p in "${WPKGS[@]}"; do sha256sum "$T/System/$p.u"; done
 
 NET=True; [[ $MODE == stock ]] && NET=False
 [[ "${UTC_EXTRA:-}" =~ ^[A-Za-z0-9_.=,]*$ ]] || { echo "UTC_EXTRA: Key=Value,Key=Value" >&2; exit 1; }
-python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" "${UTC_EXTRA:-}" <<'PY'
+# A variant ini with a [<package>.MutUTComp] section: our fork's MutUTComp reads the server ini, so those settings
+# go into BenchServer.ini next to the ones below (TRUUTComp_v20.MutUTComp__trust).
+VUTC=""
+if [[ -n "$VINI" && $MODE == newnet ]] && grep -q "^\[$PKG\.MutUTComp\]" "$VINI"; then
+  VUTC=$(sed -n "/^\[$PKG\.MutUTComp\]/,/^\[/p" "$VINI" | grep -E '^[A-Za-z0-9_]+=[A-Za-z0-9_.]+$' | paste -sd, -)
+  echo "variant settings: $VUTC"
+fi
+python3 -I - "$L/System/TAMServer.ini" "$T/System/BenchServer.ini" "$PORT" "$TICK" "$PKG" "$PB" "$NET" "$PU" "$T/extra-ini/$PKG.ini" "$(IFS=,; echo "${WPKGS[*]}")" "${UTC_EXTRA:-}${UTC_EXTRA:+${VUTC:+,}}$VUTC" <<'PY'
 import sys
 src, dst, port, tick, pu, pb, net, netmut, extra, withp, utcextra = sys.argv[1:]
 import os
@@ -122,7 +129,7 @@ for l in lines:
     out.append(l)
     if sec == "[Engine.GameEngine]" and s == "ServerPackages=AssaultBP":
         out += [f"ServerPackages={w}" for w in withp.split(",") if w] + [f"ServerPackages={pu}", f"ServerPackages={pb}"]
-if "." not in netmut:
+if "." not in netmut or netmut == f"{pu}.MutUTComp":   # our fork, also as <pkg>.MutUTComp__<variant>
     out += ["", f"[{pu}.MutUTComp]", f"bEnableEnhancedNetCode={net}", "bEnableEnhancedNetCodeVoting=False"]
     out += [kv for kv in utcextra.split(",") if kv]   # extra MutUTComp settings (UTC_EXTRA), e.g. warmup
 if os.path.exists(extra):   # settings for a bench-only netcode package: /opt/ut2004-bench/extra-ini/<package>.ini

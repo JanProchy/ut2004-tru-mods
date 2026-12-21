@@ -178,6 +178,21 @@ Order when std1 is wanted for v16, which mod/README.md requires before `v20` is 
 When std2 becomes the default suite, or v20 is released, move `TRUUTComp_v20` from `variants` to the lineup entry
 `TRUnet` (slug `trunet`, `was` `TRUUTComp_v19`) in one change with std1's list.
 
+### Trust test build (owner's decision of 21 December: measured separately, never a row)
+
+The core's two client trust settings (`GroundHeadDrop`, `WalkClaimZone`, default 0 = v15 behaviour) are measured
+as a variant of the same `TRUUTComp_v20` package: `TRUUTComp_v20.MutUTComp__trust` with
+`netcodes/TRUUTComp_v20__trust.ini` (1.0 and 30, the candidates of `tools/netbench/studies/trust-*`).
+`server-bench.sh` copies the ini's `[TRUUTComp_v20.MutUTComp]` section into `BenchServer.ini`, and the run's
+`server-start.txt` shows `variant settings: ...`. The variant is in no suite and not in `lineup.json`.
+
+Scenario set `review-std2-trust` (`scen-review-std2-trust-1..4.txt`): 29 std2 rows, each with the defaults (`rta-`)
+and with the variant (`rtb-`) on the same instance, 58 runs, about an hour. Rows: the 9 Lightning Gun, Shock and
+Classic Sniper lie rows, honest LG head and body rows (jit and bad-move, s1..s4) and the Shock body and Classic
+Sniper head weapon rows. Compare with `host_diff.py compare TRUUTComp_v20 TRUUTComp_v20.MutUTComp__trust` over the
+set's runs: lie rates should fall (head about 12.6 to 5-8 %, beside 47.8 to about 20 %), honest unreg and lost
+headshots must stay within 1 pp. Run it after `review-std2-host`, so both use the same release files.
+
 ## The criterion: do the two hosts measure the same?
 
 `host_diff.py` compares two keys row by row on the same suite rows. The rows are matched by seed, so every test is
