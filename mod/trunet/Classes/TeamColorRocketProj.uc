@@ -1,12 +1,7 @@
 class TeamColorRocketProj extends RocketProj;
 
-#exec AUDIO IMPORT FILE=Sounds\AirRocket.wav GROUP=Sounds
-#exec AUDIO IMPORT FILE=Sounds\torpedo.wav GROUP=Sounds
-
 var int TeamNum;
 var bool bColorSet;
-var Sound AirRocketSound;
-var Sound TorpedoSound;
 var Emitter RocketTrail;
 var vector InitialLocation;
 
@@ -235,14 +230,14 @@ function BlowUp(vector HitLocation)
     {
         if(PlayerController(Instigator.Controller) != None)
         {
-            class'TruHistory'.static.Award(Instigator.Controller, AirRocketSound,0.5, 2.0);
+            class'TruHistory'.static.Award(Instigator.Controller, 'AirRocket',0.5, 2.0);
         }
     }
     else if(bTorpedoedPlayer)
     {
         if(PlayerController(Instigator.Controller) != None)
         {
-            class'TruHistory'.static.Award(Instigator.Controller, TorpedoSound,0.5, 2.0);
+            class'TruHistory'.static.Award(Instigator.Controller, 'Torpedo',0.5, 2.0);
         }
     }
 }
@@ -250,8 +245,6 @@ function BlowUp(vector HitLocation)
 defaultproperties
 {
     TeamNum=255
-    AirRocketSound=Sound'Sounds.AirRocket'
-    TorpedoSound=Sound'Sounds.Torpedo'
     torpedoThreshold=1800.0
     torpedoAccuracy=30.0
     bKilledPlayerInAir=false

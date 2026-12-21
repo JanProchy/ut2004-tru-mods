@@ -5,7 +5,6 @@ var vector MuzzleTipLocation;
 var int TeamNum;
 var bool bColorSet, bAlphaSet;
 var ShockBeamCoil Coil;
-var Material TeamColorMaterial;
 var ColorModifier Alpha;
 var TruSettings Settings;
 
@@ -69,10 +68,13 @@ simulated function SetColors()
                 {
                     if(Alpha == None)
                     {
+                        // No material from the host: stock look.
+                        if(Settings.ShockBeamSkin == None)
+                            return;
                         Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
                         if(Alpha == None)
                             return;
-                        Alpha.Material = TeamColorMaterial;
+                        Alpha.Material = Settings.ShockBeamSkin;
                         Alpha.AlphaBlend = true;
                         Alpha.RenderTwoSided = true;
                         Alpha.Color.A = 255;
@@ -160,7 +162,6 @@ defaultproperties
 
     TeamNum=255
 
-    TeamColorMaterial=Texture'ShockBeamTex_white'
     CoilClass=Class'TeamColorShockBeamCoil'
 
     bAlwaysRelevant=true

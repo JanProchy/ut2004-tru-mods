@@ -1,11 +1,5 @@
 class UTComp_ShockProjectile extends TeamColorShockProjectile;
 
-#exec AUDIO IMPORT FILE=Sounds\Impressive.wav        GROUP=Sounds
-#exec AUDIO IMPORT FILE=Sounds\MostImpressive.wav    GROUP=Sounds
-
-var Sound ImpressiveSound;
-var Sound MostImpressiveSound;
-
 var class<WeaponDamageType> ComboRadiusDamageType;
 
 // total damage this combo dealt to enemy pawns (set in HurtRadiusEx)
@@ -149,9 +143,9 @@ function SuperExplosion()
         if(PlayerController(Instigator.Controller) != None)
         {
             if(bMostImpressive)
-                class'TruHistory'.static.Award(Instigator.Controller, MostImpressiveSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'MostImpressive',0.5, 2.0);
             else if(bIsImpressive)
-                class'TruHistory'.static.Award(Instigator.Controller, ImpressiveSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'Impressive',0.5, 2.0);
         }
     }
 
@@ -188,6 +182,4 @@ event TakeDamage( int Damage, Pawn EventInstigator, vector HitLocation, vector M
 defaultproperties
 {
     ComboRadiusDamageType=class'DamTypeShockCombo'
-     ImpressiveSound=Sound'Sounds.Impressive'
-     MostImpressiveSound=Sound'Sounds.MostImpressive'
 }

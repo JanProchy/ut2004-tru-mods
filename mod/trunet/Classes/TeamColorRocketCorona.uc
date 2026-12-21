@@ -4,7 +4,8 @@ class TeamColorRocketCorona extends RocketCorona;
 
 // #exec TEXTURE IMPORT NAME=RocketFlareRed FILE=TEXTURES\RocketFlareRed.dds DXT=5
 // #exec TEXTURE IMPORT NAME=RocketFlareBlue FILE=TEXTURES\RocketFlareBlue.dds DXT=5
-#exec TEXTURE IMPORT NAME=RocketFlareWhite FILE=TEXTURES\RocketFlareWhite.dds Alpha=1 DXT=5
+// UTComp's flare, not stock XEffects.RocketFlare: exported from its TeamColorTex.utx.
+#exec TEXTURE IMPORT NAME=RocketFlare FILE=Textures\RocketFlare.dds DXT=5
 
 var int TeamNum;
 var ColorModifier Alpha;
@@ -80,7 +81,6 @@ defaultproperties
     TeamNum=255
     Texture=Texture'RocketFlare'
     Skins(0)=Texture'RocketFlare'
-    TeamColorMaterial=Texture'RocketFlareWhite'
 
     DrawType=DT_Sprite
     Style=ST_Normal

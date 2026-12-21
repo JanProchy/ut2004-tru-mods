@@ -6,7 +6,7 @@ The one source of TRUnet. `build.sh` compiles `Classes/` into a package that dep
 | Adapter | Host |
 |---|---|
 | `../tus-hexednet` (`TUSNetSelect`) | TUS TAM (`TAMv45_Alpha`), per-player choice in the F7 menu |
-| `../patches/wsutcomp/0010-trunet-core.patch` (`MutUTComp`) | our fork `TRUUTComp` and, through it, `TRUTAM` and `TRUiTAM` |
+| `../patches/wsutcomp/0010-trunet-core.patch`, `0011-trunet-core-host-assets.patch` (`MutUTComp`) | our fork `TRUUTComp` and, through it, `TRUTAM` and `TRUiTAM` |
 
 Fix netcode here and nowhere else. An adapter holds only what its host needs: which weapons a player gets,
 the player and pawn subclasses for the knockback correction, statistics and menus.
@@ -20,6 +20,9 @@ export UT2004_HOME=/path/to/UT2004
 ```
 
 Every build gives the package a new identity. Build a release once and put that same file into every bundle.
+
+The build strips the script source from the package (`ucc editor.stripsource`): clients need the bytecode only,
+and the source was most of the file. The source archive next to the package has it.
 
 ## Test
 
@@ -40,9 +43,13 @@ The core runs alone with stock looks and no statistics. A host changes that thro
 
 | Class | Where | What |
 |---|---|---|
-| `TruHistory` | server and clients | rewind settings; callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`), third person aim and the muzzle tip |
+| `TruHistory` | server and clients | rewind settings; callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`, by name: `AirRocket`, `Torpedo`, `AirSnot`, `Shredded`, `EagleEye`, `Bullseye`, `Impressive`, `MostImpressive`; the host plays the sound), third person aim and the muzzle tip |
 | `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
-| `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams |
+| `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams, and the white materials they tint (`ShockBeamSkin` ... `FlakShellSkin`) |
+
+The core carries no UTComp assets. Team colours need the white materials from the host (our fork takes them
+from UTComp's `TeamColorTex.utx`); without them an effect keeps its stock look. The only texture of its own is
+UTComp's rocket flare (`Textures/RocketFlare.dds`), which every host's rockets show.
 
 ## Origin
 
@@ -53,4 +60,5 @@ inheritance are upstream's, so an upstream change can be compared file by file. 
 one-off conversion, kept as a record: it routes what the classes used from UTComp through the three classes above
 and applies the changes of the TUS port (Shock Core preview handoff, optional ground head-height limit,
 projectile contact count, shot callbacks, test diagnostics). Changes of upstream's enhanced netcode are merged by
-hand from here on.
+hand from here on. Later the same day the award sounds and team colour textures went back to the fork
+(`0011-trunet-core-host-assets.patch`): awards are reported by name, materials come through `TruSettings`.

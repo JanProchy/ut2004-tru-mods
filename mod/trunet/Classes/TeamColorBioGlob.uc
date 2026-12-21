@@ -1,9 +1,6 @@
 class TeamColorBioGlob extends BioGlob;
 
-#exec AUDIO IMPORT FILE=Sounds\AirSnot.wav GROUP=Sounds
-
 var int TeamNum;
-var Material TeamColorMaterial;
 var ColorModifier Alpha;
 var bool bColorSet, bAlphaSet;
 var TruSettings Settings;
@@ -12,9 +9,6 @@ var vector InitialLocation;
 var bool bKilledPlayerInAir;
 var bool bEagleEyedPlayer;
 var float EagleEyeThreshold;
-
-var Sound EagleEyeSound;
-var Sound AirSnotSound;
 
 replication
 {
@@ -104,10 +98,13 @@ simulated function SetColors()
 
     if(Alpha == None)
     {
+        // No material from the host: stock look.
+        if(Settings.GoopSkin == None)
+            return;
         Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
         if(Alpha == None)
             return;
-        Alpha.Material = TeamColorMaterial;
+        Alpha.Material = Settings.GoopSkin;
         Alpha.AlphaBlend = true;
         Alpha.RenderTwoSided = true;
         Alpha.Color.A = 255;
@@ -177,14 +174,14 @@ function BlowUp(Vector HitLocation)
         {
             if(PlayerController(Instigator.Controller) != None)
             {
-                class'TruHistory'.static.Award(Instigator.Controller, AirSnotSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'AirSnot',0.5, 2.0);
             }
         }
         else if(bEagleEyedPlayer)
         {
             if(PlayerController(Instigator.Controller) != None)
             {
-                class'TruHistory'.static.Award(Instigator.Controller, EagleEyeSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'EagleEye',0.5, 2.0);
             }
         }
 
@@ -298,10 +295,7 @@ defaultproperties
 {
     TeamNum=255
     bColorSet=false
-    TeamColorMaterial=FinalBlend'GoopFB'
 
-    AirSnotSound=Sound'Sounds.AirSnot'
-    EagleEyeSound=Sound'AnnouncerMale2K4.EagleEye'
     EagleEyeThreshold=5500.0
     bKilledPlayerInAir=false
     bEagleEyedPlayer=false

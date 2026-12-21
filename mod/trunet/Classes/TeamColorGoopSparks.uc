@@ -4,7 +4,6 @@ class TeamColorGoopSparks extends xEmitter;
 
 var int TeamNum;
 var bool bColorSet;
-var Texture WhiteSparks;
 var TruSettings Settings;
 
 simulated function PostNetBeginPlay()
@@ -46,9 +45,10 @@ simulated function SetColors()
         if(CanUseColors())
         {
             color = class'TeamColorManager'.static.GetColor(TeamNum, Level.GetLocalPlayerController());
-            if(TeamNum == 0 || TeamNum == 1)
+            // No material from the host: stock look.
+            if((TeamNum == 0 || TeamNum == 1) && Settings.GoopSparksSkin != None)
             {
-                Skins[0] = WhiteSparks;
+                Skins[0] = Settings.GoopSparksSkin;
                 mColorRange[0].R=color.R;
                 mColorRange[0].G=color.G;
                 mColorRange[0].B=color.B;
@@ -71,8 +71,6 @@ simulated function Tick(float DT)
 }
 defaultproperties
 {
-    WhiteSparks=Texture'link_spark_white'
-
     Style=STY_Additive
     Skins(0)=Texture'XEffectMat.Link.link_spark_green'
     mParticleType=PT_Line

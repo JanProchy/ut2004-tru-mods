@@ -3,7 +3,6 @@ class TeamColorShockComboFlash extends ShockComboFlash;
 var int TeamNum;
 var bool bColorSet;
 
-var Material TeamColorMaterial;
 var ColorModifier Alpha;
 var bool bAlphaSet;
 var TruSettings Settings;
@@ -44,10 +43,13 @@ function SetColors()
 
     if(Alpha == None)
     {
+        // No material from the host: stock look.
+        if(Settings.ShockFlashSkin == None)
+            return;
         Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
         if(Alpha == None)
             return;
-        Alpha.Material = TeamColorMaterial;
+        Alpha.Material = Settings.ShockFlashSkin;
         Alpha.AlphaBlend = true;
         Alpha.RenderTwoSided = true;
         Alpha.Color.A = 255;
@@ -106,7 +108,6 @@ simulated function Destroyed()
 
 defaultproperties
 {
-    TeamColorMaterial=Texture'ShockComboFlash_white'
     TeamNum=255
     bColorSet=false
 }

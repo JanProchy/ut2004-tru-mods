@@ -1,10 +1,6 @@
 class TeamColorFlakShell extends FlakShell;
 
-#exec TEXTURE IMPORT NAME=NewFlakSkinWhite FILE=textures\NewFlakSkin_white.dds MIPS=off ALPHA=1 DXT=5
-#exec AUDIO IMPORT FILE=Sounds\shredded.wav GROUP=Sounds
-
 var int TeamNum;
-var Material TeamColorMaterial;
 var ColorModifier Alpha;
 var bool bColorSet, bAlphaSet;
 var TruSettings Settings;
@@ -15,9 +11,6 @@ var bool bEagleEyedPlayer;
 var float EagleEyeThreshold;
 var float EagleEyeAccuracy;
 var int ShreddedThreshold;
-
-var Sound EagleEyeSound;
-var Sound ShreddedSound;
 
 replication
 {
@@ -109,10 +102,13 @@ simulated function SetColors()
 
     if(Alpha == None)
     {
+        // No material from the host: stock look.
+        if(Settings.FlakShellSkin == None)
+            return;
         Alpha = ColorModifier(Level.ObjectPool.AllocateObject(class'ColorModifier'));
         if(Alpha == None)
             return;
-        Alpha.Material = TeamColorMaterial;
+        Alpha.Material = Settings.FlakShellSkin;
         Alpha.AlphaBlend = true;
         Alpha.RenderTwoSided = true;
         Alpha.Color.A = 255;
@@ -188,14 +184,14 @@ simulated function Explode(vector HitLocation, vector HitNormal)
         {
             if(PlayerController(Instigator.Controller) != None)
             {
-                class'TruHistory'.static.Award(Instigator.Controller, ShreddedSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'Shredded',0.5, 2.0);
             }
         }
         else if(bEagleEyedPlayer)
         {
             if(PlayerController(Instigator.Controller) != None)
             {
-                class'TruHistory'.static.Award(Instigator.Controller, EagleEyeSound,0.5, 2.0);
+                class'TruHistory'.static.Award(Instigator.Controller, 'EagleEye',0.5, 2.0);
             }
         }
 	}
@@ -296,10 +292,7 @@ defaultproperties
 {
     TeamNum=255
     bColorSet=false
-    TeamColorMaterial=Texture'NewFlakSkinWhite'
 
-    ShreddedSound=Sound'Sounds.Shredded'
-    EagleEyeSound=Sound'AnnouncerMale2K4.EagleEye'
     EagleEyeThreshold=5500.0
     EagleEyeAccuracy=30.0
     ShreddedThreshold=85
