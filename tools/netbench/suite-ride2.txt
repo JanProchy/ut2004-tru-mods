@@ -2,7 +2,7 @@
 # lag-lift-*      the target strafes and jumps on a lift that runs all the time; how smoothly the shooter sees it
 # lag-pad-*       the target runs a circuit of two jump pads: launch, flight, landing
 # lag-liftbody-*, lag-lifthead-*   Lightning Gun hits and headshots on the target on that lift
-# Run as review sets only (host_diff.py plan --suite ride); the netcode below only names the suite's host.
+# Run as review sets only (host_diff.py plan --suite ride2); the netcode below only names the suite's host.
 # name: ride2
 # map: DM-NetBench3
 # secs: 240
