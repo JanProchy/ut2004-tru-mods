@@ -36,7 +36,8 @@ class BuildChoiceTest(unittest.TestCase):
 
     def test_lift_and_jump_pad_tests_use_the_build_that_has_them(self):
         for aim, env in (("move-lift", {"TARGET": "none"}), ("move-pad", {"TARGET": "none"}), ("lift-body", {}), ("lift-head", {})):
-            self.assertEqual(self.build(aim, "DM-NetBench2", **env), "TRUNetBench_t38", aim)
+            for map in ("DM-NetBench2", "DM-NetBench3"):
+                self.assertEqual(self.build(aim, map, **env), "TRUNetBench_t38", aim)
         self.assertEqual(self.build("move-lift", "DM-NetBench", TARGET="none"), "TRUNetBench_t38")
         self.assertIsNone(self.build("move-pad", "DM-NetBench2"))   # needs a second client
         self.assertEqual(self.build("lift-body", "DM-Rankin"), "TRUNetBench_t25")

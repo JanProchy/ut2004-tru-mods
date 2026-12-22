@@ -38,7 +38,7 @@ RESULTS = Path(os.environ.get("OUT", Path.home() / "netbench-results"))
 DEFAULT = "std1"
 DEFAULT_MAP = "DM-Rankin"   # a suite without "# map:", and every status feed older than the map field
 MOVE_AIMS = ("move", "duel", "duel-wall", "move-lift", "move-pad")
-REVIEW_ONLY = ("ride",)       # suites run as review sets only: never a study on the public page
+REVIEW_ONLY = ("ride", "ride2")       # suites run as review sets only: never a study on the public page
 PARTS = ("lag", "weapons", "trust", "inbound")
 
 
