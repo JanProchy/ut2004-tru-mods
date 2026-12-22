@@ -35,7 +35,7 @@ var bool bRewind;
 var TruServerInfo ServerInfo;
 // The host's look (TruLook). None: the stock look.
 var class<TruLook> Look;
-// Players on a lift are sent to the others every tick, like players on the floor (TruLiftRider). Off: the engine's 0.09 s.
+// Players on a lift are sent to the others as often as players on the floor (TruLiftRider). Off: the engine's 0.09 s.
 var bool bLiftRiders;
 var TruLiftRider Riders;
 
@@ -191,8 +191,10 @@ function UpdateRiders()
     for (R = Riders; R != None; R = After)
     {
         After = R.Next;
-        if (R.Rider != None && R.Rider.Health > 0)
+        if (R.Rider != None && R.Rider.Health > 0 && R.Rider.Controller != None)
         {
+            if (!class'TruLiftRider'.static.Rides(R.Rider))
+                R.Lift = None;      // got off or jumped: no client may use what was sent before
             Prev = R;
             continue;
         }

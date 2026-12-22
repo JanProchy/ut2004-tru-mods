@@ -3,13 +3,13 @@
 // on a lift everybody else's picture of that player is up to 40 uu behind and jumps with every update. This actor sends
 // the missing updates: where the pawn stands on the lift, and its velocity. The client puts the pawn there the way the
 // engine does on the floor, so a player on a lift looks like a player on the floor.
-// Only the picture of another player changes. The server's movement, the player's own movement and everything off a
-// lift stay the engine's.
+// Only another player's pawn on this client changes, its collision included, as with the engine's updates on the floor.
+// The server's movement, the player's own movement and everything off a lift stay the engine's.
 class TruLiftRider extends ReplicationInfo;
 
 var Pawn Rider;
-var Mover Lift;
-var vector Offset, RiderVelocity;   // Offset: from the lift, which each client moves itself
+var Mover Lift;                     // None: not on a lift now, the rest is old
+var vector Offset, RiderVelocity;   // Offset: in the lift's own axes; each client moves the lift itself
 var TruLiftRider Next;              // server: TruHistory's list
 
 replication
@@ -31,7 +31,7 @@ function Update()
     if (Owner != Rider.Controller)
         SetOwner(Rider.Controller);
     Lift = Mover(Rider.Base);
-    Offset = Rider.Location - Lift.Location;
+    Offset = (Rider.Location - Lift.Location) << Lift.Rotation;
     RiderVelocity = Rider.Velocity;
 }
 
@@ -43,12 +43,13 @@ simulated event PostNetReceive()
     if (Rider == None || Lift == None || Rider.Role != ROLE_SimulatedProxy || Rider.Base != Lift
         || Rider.Physics != PHYS_Walking || Rider.Health <= 0)
         return;
-    Target = Lift.Location + Offset;
+    Target = Lift.Location + (Offset >> Lift.Rotation);
     if (Abs(Target.Z - Rider.Location.Z) < 10)
         Target.Z = Rider.Location.Z;    // it stands on the lift already; the sent height is rounded
     if (VSize(Target - Rider.Location) > 0.75)
     {
-        Rider.SetLocation(Target);
+        if (!Rider.SetLocation(Target))
+            return;                     // something is in the way here: the engine's next update decides
         if (Rider.Base != Lift)
             Rider.SetBase(Lift);
     }

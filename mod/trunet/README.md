@@ -65,10 +65,12 @@ UTComp's rocket flare (`Textures/RocketFlare.dds`), which every host's rockets s
 ## Players on a lift
 
 The engine sends the position of another player every tick, but only every 0.09 s of game time while the player stands
-on a mover (`APawn::GetOptimizedRepList`). Stock UT2004 has this too: on a lift the others see the player jump by up to
-40 uu, ten times a second. `TruLiftRider` (new in 1.9) sends the missing updates, so a player on a lift looks like one
-on the floor. It changes only the picture of other players: movement, speed, jumps, the player's own view and everything
-off a lift stay stock. `TruHistory.bLiftRiders` (server, on by default) turns it off.
+on a mover (`APawn::GetOptimizedRepList`). Stock UT2004 has this too: at running speed the others see the player jump
+by about 40 uu, ten times a second. `TruLiftRider` (new in 1.9) sends additional updates in between, about as often as
+on the floor. Server movement, speed, jumps, the player's own view and everything off a lift stay stock.
+
+What does change is where a client has *other* players on a lift, and the client's hit claims follow what it shows, as
+on the floor. `TruHistory.bLiftRiders` (server, on by default) turns it off.
 
 ## Origin
 
