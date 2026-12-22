@@ -11,11 +11,13 @@ NAMES = {
     "TRUUTComp_v19": "TRUnet v15",
     "TRUUTComp_v20": "TRUnet v17",
     "TRUUTComp_t23": "WSUTComp+",
-    "WSUTComp_V34": "WSUTComp",
+    "WSUTComp_V34": "WSUTComp V34",
+    "WSUTComp_V35": "WSUTComp",
     "UTCompv20": "UTComp v20",
     "UTCompv51": "F51 HitReg",
     "HexedNETv10": "HexedNET",
     "MiAHexedNET": "MiAHexedNET",
+    "HexedNET": "MiAHexedNET",
     "NetcodePlus_WS34": "NetcodePlus",
 }
 AIMS = {
