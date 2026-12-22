@@ -1,0 +1,8 @@
+# review-ride2-v20lift part 4/4: TRUUTComp_t64.MutUTComp__lift0 (rva-) vs TRUUTComp_t64.MutUTComp (rvb-) on ride2 rows, map DM-NetBench3, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rva-lag-lift-0-s2  newnet  move-lift  ""  704  TRUUTComp_t64.MutUTComp__lift0  ""  none  90  lg  ""  ""
+rvb-lag-lift-0-s2  newnet  move-lift  ""  704  TRUUTComp_t64.MutUTComp  ""  none  90  lg  ""  ""
+rva-lag-liftbody-bad-s1  newnet  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  714  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rvb-lag-liftbody-bad-s1  newnet  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  714  TRUUTComp_t64.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rva-lag-lifthead-bad-s1  newnet  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  718  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+rvb-lag-lifthead-bad-s1  newnet  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  718  TRUUTComp_t64.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
