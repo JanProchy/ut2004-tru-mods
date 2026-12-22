@@ -31,7 +31,7 @@ p.add_argument("--instance", default="auto")
 p.add_argument("--port", type=int, default=8790)
 p.add_argument("--bind", default="0.0.0.0")
 p.add_argument("--results", action="append", default=None,
-               help="results dirs with sets/*/status.json (default ~/netbench-results and ~/netbench-reviews/*)")
+               help="results dirs with sets/*/status.json (default ~/netbench-results, ~/netbench-reviews/* and ~/netbench-reviews/*/*)")
 p.add_argument("--host", default="ut2004")
 p.add_argument("--admin", default=os.environ.get("UT_ADMIN_URL", "https://ut.imorte.cz"))
 p.add_argument("--token-file", default=os.path.expanduser("~/.config/ut-netbench/runner_token"))
@@ -120,7 +120,10 @@ def run_start(inst):
 def results_dirs():
     if a.results:
         return [os.path.expanduser(d) for d in a.results]
-    return [os.path.expanduser("~/netbench-results")] + sorted(glob.glob(os.path.expanduser("~/netbench-reviews/*")))
+    # review studies write ~/netbench-reviews/<study>/sets; review jobs queued in ut-admin write
+    # ~/netbench-reviews/<job id>/<attempt>/sets (runner.review_plan)
+    reviews = os.path.expanduser("~/netbench-reviews")
+    return [os.path.expanduser("~/netbench-results")] + sorted(glob.glob(reviews + "/*") + glob.glob(reviews + "/*/*"))
 
 
 def pick_instance():
@@ -260,9 +263,10 @@ def status():
     return latest_sets((inst,)).get(inst)
 
 
-def netcode(label):
-    head = label.split("-", 1)[0]
-    return NETCODES.get(head, head)
+def netcode(run):
+    """The netcode's name; the label prefix only for the original TAMv45 runs (review jobs use rua/rub/...)."""
+    head = run["label"].split("-", 1)[0]
+    return NETCODES.get(head) or broadcast.title(run)
 
 
 def header():
@@ -273,7 +277,7 @@ def header():
     cur = next((r for r in runs if r["state"] == "running"), None)
     done = sum(r["state"] == "done" for r in runs)
     if not cur:
-        return "NetBench  |  %s  |  between runs (%d/%d done)" % (netcode(runs[-1]["label"]), done, len(runs))
+        return "NetBench  |  %s  |  between runs (%d/%d done)" % (netcode(runs[-1]), done, len(runs))
     el = ""
     if cur.get("started"):
         t = time.mktime(time.strptime(cur["started"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
@@ -283,7 +287,7 @@ def header():
     tgt = "bot" if tgt == "bot" else ("target on clean link" if tgt == "none" else
                                       "target on same link" if tgt == cur.get("netem") else "target link: " + tgt)
     move = "shooter moves" if cur.get("move") else "shooter still"
-    l1 = "NetBench  |  %s  |  run %d of %d in this set" % (netcode(cur["label"]), done + 1, len(runs))
+    l1 = "NetBench  |  %s  |  run %d of %d in this set" % (netcode(cur), done + 1, len(runs))
     l2 = "%s  |  aim %s  |  weapon %s  |  %s, %s  |  %s / %d s" % (
         cur["label"], cur["aim"], cur["weapon"], move, tgt, el, cur["secs"])
     l3 = "shooter link: %s  |  server tick %s" % (net, cur.get("tick"))
