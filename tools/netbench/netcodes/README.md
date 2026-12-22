@@ -63,6 +63,8 @@ bench mutator (`NBMut`) added. For package `<Package>`:
 - `TAMv45_Alpha__tru18gs104` and `TAMv45_Alpha__tru18sm`: TRUnet v18 at game speed 1.04 with its proxy smoothing off (as
   released) and on (0.04 s), the same files; sets `review-ride-v18` (lifts, jump pads), `review-std2-v18` (movement),
   `review-std2-v18hit` (hit registration); `review-std2-v17v18` compares v17 with v18, smoothing off.
+- `TAMv45_Alpha__tru19t62gs104`: test build t62 of TRUnet 1.9 (`TruLiftRider`: players on lifts), otherwise as `tru18gs104`;
+  set `review-ride2-v19`, pinned in `/srv/ut-netbench-tru19t62gs104/System`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
