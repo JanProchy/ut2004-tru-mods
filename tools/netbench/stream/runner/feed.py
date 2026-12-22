@@ -263,9 +263,10 @@ def status():
     return latest_sets((inst,)).get(inst)
 
 
-def netcode(label):
-    head = label.split("-", 1)[0]
-    return NETCODES.get(head, head)
+def netcode(run):
+    """The netcode's name; the label prefix only for the original TAMv45 runs (review jobs use rua/rub/...)."""
+    head = run["label"].split("-", 1)[0]
+    return NETCODES.get(head) or broadcast.title(run)
 
 
 def header():
@@ -276,7 +277,7 @@ def header():
     cur = next((r for r in runs if r["state"] == "running"), None)
     done = sum(r["state"] == "done" for r in runs)
     if not cur:
-        return "NetBench  |  %s  |  between runs (%d/%d done)" % (netcode(runs[-1]["label"]), done, len(runs))
+        return "NetBench  |  %s  |  between runs (%d/%d done)" % (netcode(runs[-1]), done, len(runs))
     el = ""
     if cur.get("started"):
         t = time.mktime(time.strptime(cur["started"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
@@ -286,7 +287,7 @@ def header():
     tgt = "bot" if tgt == "bot" else ("target on clean link" if tgt == "none" else
                                       "target on same link" if tgt == cur.get("netem") else "target link: " + tgt)
     move = "shooter moves" if cur.get("move") else "shooter still"
-    l1 = "NetBench  |  %s  |  run %d of %d in this set" % (netcode(cur["label"]), done + 1, len(runs))
+    l1 = "NetBench  |  %s  |  run %d of %d in this set" % (netcode(cur), done + 1, len(runs))
     l2 = "%s  |  aim %s  |  weapon %s  |  %s, %s  |  %s / %d s" % (
         cur["label"], cur["aim"], cur["weapon"], move, tgt, el, cur["secs"])
     l3 = "shooter link: %s  |  server tick %s" % (net, cur.get("tick"))
