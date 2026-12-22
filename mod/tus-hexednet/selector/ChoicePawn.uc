@@ -263,9 +263,11 @@ simulated function TakeCorrection(vector Expected)
     if (!bSmoothReady)
         return;
     Jump = Location - Expected;
-    if (VSize(Jump) > 150 || (Physics == PHYS_Walking && Abs(Jump.Z) > 4))
+    // A walking pawn keeps the new height (below), so a step shows at once; a jump or dodge that starts late on this
+    // client (still walking here, already in the air on the server) is smoothed like any other correction.
+    if (VSize(Jump) > 150)
     {
-        SmoothOff = vect(0,0,0);          // a teleport, a respawn or a step up or down: show it
+        SmoothOff = vect(0,0,0);          // a teleport or respawn: show it
         SmoothBaked = vect(0,0,0);
     }
     else if (VSize(Jump) > 0.25)
