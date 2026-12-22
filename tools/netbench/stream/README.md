@@ -17,6 +17,11 @@ A spectator client on UTDV (CT 111) joins the selected bench instance, films the
   - draws the view with `Canvas.DrawPortal`.
 
   Build it on UTDV in `/mnt/data/stream/build`.
+- `utdv/calm_textures.py`: the look of the bench maps on the stream. Their stock stone and brick change almost every pixel
+  when the camera moves, too much for the encoder, so the stream client alone loads a copy of `ArenaTex.utx` that shows
+  DM-Goliath's metal panels (same package GUID, so it still joins; maps and measuring clients are untouched). Generate it
+  from a UT2004 install, copy it to `/mnt/data/stream/UT2004/StreamTextures/` and put
+  `Paths=../StreamTextures/*.utx` before `Paths=../Textures/*.utx` in `Stream.ini` while the client is stopped.
 - `runner/feed.py` and `runner/netbench-stream-feed.service` (t3prox user unit): serve the current run, schedule and filtered log events as a single JSON snapshot over the LAN.
 - `utdv/`, installed as root in `/mnt/data/stream` and `/etc/systemd/system`:
   - `utdv-stream-xvfb.service`: display :1 in a unit of its own, so a client restart never replaces the display that

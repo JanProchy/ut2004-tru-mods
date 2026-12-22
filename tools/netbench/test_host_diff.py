@@ -275,7 +275,8 @@ class Setup(unittest.TestCase):
 
     def test_ride_is_no_public_study_and_needs_its_head_numbers(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertNotIn("ride", [s["name"] for s in suite.studies(suite.load_variants() + suite.canonical_lineup(), Path(tmp))])
+            names = [s["name"] for s in suite.studies(suite.load_variants() + suite.canonical_lineup(), Path(tmp))]
+            self.assertFalse({"ride", "ride2"} & set(names))
             sd = suite.load_suite("ride")
             row = next(r for r in sd["rows"] if r["aim"] == "lift-head")
             run = Path(tmp) / "20261222-120000-rea-x"
@@ -287,6 +288,11 @@ class Setup(unittest.TestCase):
             for extra, found in (({}, 0), ({"head_shots": 40, "head_lost_pct": 5.0}, 1)):
                 (run / "result.json").write_text(json.dumps({"shots": 90, "hits": 88} | extra))
                 self.assertEqual(len(list(suite.direct_runs(sd, [Path(tmp)], {row["id"]}, "", isolated=True))), found, extra)
+
+    def test_ride2_is_ride_on_the_one_hall_map(self):
+        old, new = suite.load_suite("ride"), suite.load_suite("ride2")
+        self.assertEqual((old["map"], new["map"]), ("DM-NetBench2", "DM-NetBench3"))
+        self.assertEqual((old["rows"], old["secs"]), (new["rows"], new["secs"]))
 
     def test_ride_aims_reach_the_runner(self):
         import re

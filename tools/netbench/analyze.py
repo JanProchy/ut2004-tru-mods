@@ -221,7 +221,7 @@ MAX_SHOT_GAP = 30   # s; the slowest weapon fires every 5 s
 def shooting_check(d, shots, cstat):
     """A dead player ends the measurement, and the rest of the run measures nothing (the translocator test telefragged its
     target). Only for the bench's own maps: the runs on DM-Rankin are published as they are."""
-    if wmetrics.run_info(d).get("map") not in ("DM-NetBench", "DM-NetBench2"):
+    if wmetrics.run_info(d).get("map") not in ("DM-NetBench", "DM-NetBench2", "DM-NetBench3"):
         return
     times = [float(x["t"]) for x in shots if "t" in x]
     if not times:
