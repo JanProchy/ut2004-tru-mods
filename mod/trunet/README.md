@@ -70,7 +70,13 @@ by about 40 uu, ten times a second. `TruLiftRider` (new in 1.9) sends additional
 on the floor. Server movement, speed, jumps, the player's own view and everything off a lift stay stock.
 
 What does change is where a client has *other* players on a lift, and the client's hit claims follow what it shows, as
-on the floor. `TruHistory.bLiftRiders` (server, on by default) turns it off.
+on the floor. A host can turn it off with
+`TruHistory.bLiftRiders` on the server (on by default); neither of our hosts has an ini setting for it in 1.9.
+
+Measured in NetBench on 22 December 2026 (set `review-ride2-v19`, 80 runs, 1.8 against the 1.9 code built as
+`TRUnet_t62`): position jumps on the lift x0.30 [0.21, 0.42], jump pads unchanged. Lost body hits -1.2 pp and lost
+headshots -0.2 pp are within noise. With 16 players a rider costs as much bandwidth as a player on the floor. Not
+tested: rotating movers.
 
 ## Origin
 
