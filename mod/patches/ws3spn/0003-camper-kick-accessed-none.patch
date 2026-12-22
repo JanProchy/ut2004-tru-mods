@@ -1,8 +1,8 @@
 diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
-index 90e5349..f0a3d72 100644
+index 5dfd30c..9111efb 100644
 --- a/Classes/ArenaMaster.uc
 +++ b/Classes/ArenaMaster.uc
-@@ -1371,15 +1371,18 @@ function bool ResetActor(Actor A)
+@@ -1382,15 +1382,18 @@ function bool ResetActor(Actor A)
  
  function CheckForCampers()
  {
@@ -23,7 +23,7 @@ index 90e5349..f0a3d72 100644
          if(Misc_PRI(c.PlayerReplicationInfo) == None || Misc_Pawn(c.Pawn) == None ||
              c.PlayerReplicationInfo.bOnlySpectator || c.PlayerReplicationInfo.bOutOfLives)
              continue;
-@@ -1422,7 +1425,8 @@ function CheckForCampers()
+@@ -1433,7 +1436,8 @@ function CheckForCampers()
              if(MaxDim < CampThreshold && p.ReWarnTime == 0)
              {
                  PunishCamper(c, p, pri);
@@ -34,10 +34,10 @@ index 90e5349..f0a3d72 100644
              else if(MaxDim > CampThreshold)
              {
 diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
-index 8e80c23..5d57547 100644
+index 65ad257..0ab35a7 100644
 --- a/Classes/Team_GameBase.uc
 +++ b/Classes/Team_GameBase.uc
-@@ -3402,15 +3402,18 @@ function byte PickTeam(byte num, Controller C)
+@@ -3413,15 +3413,18 @@ function byte PickTeam(byte num, Controller C)
  
  function CheckForCampers()
  {
@@ -58,7 +58,7 @@ index 8e80c23..5d57547 100644
          if(Misc_PRI(c.PlayerReplicationInfo) == None || Misc_Pawn(c.Pawn) == None ||
              c.PlayerReplicationInfo.bOnlySpectator || c.PlayerReplicationInfo.bOutOfLives)
              continue;
-@@ -3453,7 +3456,8 @@ function CheckForCampers()
+@@ -3464,7 +3467,8 @@ function CheckForCampers()
              if(MaxDim < CampThreshold && p.ReWarnTime == 0)
              {
                  PunishCamper(c, p, pri);

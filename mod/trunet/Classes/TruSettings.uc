@@ -6,6 +6,9 @@ var TruSettings instance;
 
 var bool bEnableEnhancedNetCode;
 var bool bTeamColorRockets, bTeamColorBio, bTeamColorFlak, bTeamColorShock, bTeamColorUseTeam;
+// The player's own choices from UTComp V35, off until a host sets them: show the own Shock Combo at once (COMBO-BLAST),
+// and send what the Link beam hit here so the host can tell the player when the server disagrees.
+var bool bInstantComboBlast, bHitMismatchSound;
 var Color TeamColorRed, TeamColorBlue;
 // The white materials the team colours tint. A host with team colours supplies them;
 // an effect without one keeps its stock look.

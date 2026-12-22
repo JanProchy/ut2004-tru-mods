@@ -1,8 +1,8 @@
 diff --git a/Classes/UTComp_Menu_Miscellaneous.uc b/Classes/UTComp_Menu_Miscellaneous.uc
-index 4d8dfea..3fe9c93 100644
+index fd34162..a5060d8 100644
 --- a/Classes/UTComp_Menu_Miscellaneous.uc
 +++ b/Classes/UTComp_Menu_Miscellaneous.uc
-@@ -40,7 +40,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
+@@ -42,7 +42,7 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
      ch_ShowKills.Checked(Settings.bShowKillsOnScoreboard);
      ch_WepStats.Checked(class'UTComp_Scoreboard'.default.bDrawStats);
      ch_PickupStats.Checked(class'UTComp_Scoreboard'.default.bDrawPickups);
@@ -11,7 +11,7 @@ index 4d8dfea..3fe9c93 100644
      ch_MatchHudColor.Checked(HUDSettings.bMatchHudColor);
      ch_UseEyeHeightAlgo.Checked(Settings.bUseNewEyeHeightAlgorithm);
      ch_UseNewNet.Checked(Settings.bEnableEnhancedNetCode);
-@@ -81,7 +81,7 @@ function InternalOnChange( GUIComponent C )
+@@ -93,7 +93,7 @@ function InternalOnChange( GUIComponent C )
          case ch_WepStats:  class'UTComp_Scoreboard'.default.bDrawStats=ch_WepStats.IsChecked();
                             BS_xPlayer(PlayerOwner()).SetBStats(class'UTComp_Scoreboard'.default.bDrawStats);break;
          case ch_PickupStats:  class'UTComp_Scoreboard'.default.bDrawPickups=ch_PickupStats.IsChecked(); break;
@@ -20,7 +20,7 @@ index 4d8dfea..3fe9c93 100644
          case ch_MatchHudColor:  HUDSettings.bMatchHudColor=ch_MatchHudColor.IsChecked(); break;
          case ch_UseEyeHeightAlgo:
              Settings.bUseNewEyeHeightAlgorithm=ch_UseEyeHeightAlgo.IsChecked();
-@@ -192,6 +192,42 @@ function bool InternalOnKeyEvent(out byte Key, out byte State, float delta)
+@@ -208,6 +208,42 @@ function bool InternalOnKeyEvent(out byte Key, out byte State, float delta)
      return true;
  }
  
@@ -64,13 +64,13 @@ index 4d8dfea..3fe9c93 100644
  {
      ActiveMenuButton=8
 diff --git a/Classes/UTComp_xPawn.uc b/Classes/UTComp_xPawn.uc
-index 447d906..f5c1662 100644
+index 5d3c613..6bed047 100644
 --- a/Classes/UTComp_xPawn.uc
 +++ b/Classes/UTComp_xPawn.uc
-@@ -1725,6 +1725,9 @@ function ApplySlopeClearance()
- 
+@@ -1908,6 +1908,9 @@ function ApplySlopeClearance()
  defaultproperties
  {
+     SpawnVehicleTeam=255
 +    // Stock UnrealPawn plays an extra own footstep every 0.35 s when weapon bob is off;
 +    // competitive configs turn it off, so that is the default here (F5 -> Misc can turn it on).
 +    bPlayOwnFootsteps=False

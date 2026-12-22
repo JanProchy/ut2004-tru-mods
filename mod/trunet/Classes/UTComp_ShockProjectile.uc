@@ -7,6 +7,10 @@ var float ComboDamageDealt;
 // The stock combo cost, kept before SetComboCost changes it: class defaults outlive a map change.
 var int StockComboCost;
 
+// COMBO-BLAST: server, set by NewNet_ShockBeamFire.DoTrace around the TakeDamage call when
+// the shooter's client already showed this combo (Settings.bInstantComboBlast)
+var bool bComboPredicted;
+
 // Cores a Shock Combo costs, for every shock core: stock, team colour, UTComp and TRUnet. 0 or less: stock (3).
 // Server only, once per map before the first shot: a core takes the cost of its class when it spawns.
 static function SetComboCost(int Cost)
@@ -118,6 +122,20 @@ function SuperExplosion()
     local bool bKilledPlayer;
     local bool bIsImpressive;
     local bool bMostImpressive;
+    local PlayerReplicationInfo PredictedBy;
+    local bool bSoundPlayed;
+
+    // COMBO-BLAST: the shooter's client already played the sound and showed the blast.
+    // PlayOwnedSound skips the owner's client when that owner is a remote pawn, so the
+    // sound goes to everyone else. Done before the damage, which could kill the shooter
+    // and unpossess the pawn.
+    if(bComboPredicted && Instigator != None)
+    {
+        PredictedBy = Instigator.PlayerReplicationInfo;
+        SetOwner(Instigator);
+        PlayOwnedSound(ComboSound, SLOT_None, 1.0,, 800,, true);
+        bSoundPlayed = true;
+    }
 
 	bKilledPlayer = HurtRadiusEx(ComboDamage, ComboRadius, ComboRadiusDamageType, ComboMomentumTransfer, Location );
 
@@ -126,6 +144,7 @@ function SuperExplosion()
     if(TeamColorShockCombo(combo) != None)
     {
         TeamColorShockCombo(combo).TeamNum = TeamNum;
+        TeamColorShockCombo(combo).PredictedBy = PredictedBy; // COMBO-BLAST: that client drops this copy
     }
 
     HitActor = Trace(HitLocation, HitNormal,Location - Vect(0,0,120), Location,false);
@@ -166,7 +185,8 @@ function SuperExplosion()
         }
     }
 
-	PlaySound(ComboSound, SLOT_None,1.0,,800);
+    if(!bSoundPlayed) // COMBO-BLAST
+	    PlaySound(ComboSound, SLOT_None,1.0,,800);
     DestroyTrails();
     Destroy();
 }

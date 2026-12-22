@@ -7,10 +7,6 @@ var private TruHistory StatsListener;
 var TimeStamp_Pawn T;
 var TruHistory M;
 
-// A NewNet shot the server's refire timer is holding back, see ServerStartFire
-var bool bNewNetDelayed;
-var float DelayStamp;
-
 struct ReplicatedRotator
 {
     var int Yaw;
@@ -40,7 +36,7 @@ function DisableNet()
 // Forgets the aim and position a client sent for a shot that hasn't fired
 function ClearClientAim()
 {
-    bNewNetDelayed = false;
+    NewNet_ClassicSniperFire(FireMode[0]).bStampPending = false; // EXACT-STAMP
     NewNet_ClassicSniperFire(FireMode[0]).bUseReplicatedInfo = false;
     NewNet_ClassicSniperFire(FireMode[0]).bUseReplicatedRot = false;
     NewNet_ClassicSniperFire(FireMode[0]).bFirstGo = false;
@@ -106,12 +102,13 @@ simulated event NewNet_ClientStartFire(int Mode)
 
             // What this client's own shot hits, so the server can check its answer. In
             // 3p the shot follows the crosshair aim (Adjust3pAim), not the view rotation.
+            // Only as far as the shot reaches (TraceRange), so an enemy past it isn't a believed hit
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
                 AimDir = Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start));
             else
                 AimDir = Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation));
-            A = Trace(HL,HN,Start+AimDir*40000.0,Start,true);
+            A = Trace(HL,HN,Start+AimDir*NewNet_ClassicSniperFire(FireMode[Mode]).TraceRange,Start,true);
             b = A != None && (A.IsA('xPawn') || A.IsA('Vehicle'));
             if(b && TRUClientHeadShot(Pawn(A), HL, Normal(HL - Start)))
                 bHead = true;
@@ -174,7 +171,10 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
         foreach DynamicActors(class'TruHistory', M)
 	        break;
 
-    F.PingDT = M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT + 0.5*M.AverDT;
+    // EXACT-STAMP: lag as of now; DoTrace adds the server time until the shot fires
+    F.PingDT = M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT;
+    F.StampTakenAt = M.ClientTimeStamp;
+    F.bStampPending = true;
     F.bUseEnhancedNetCode = true;
     F.AverDT = M.AverDT;
     F.bBelievesHit = bBelievesHit;
@@ -184,14 +184,13 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
 
     // Saved before the refire test, so a shot the server holds back keeps them too.
     // The aim is always the client's; its eye position only when it is believable.
-    bNewNetDelayed = false;
     F.SavedVec.X = V.X;
     F.SavedVec.Y = V.Y;
     F.SavedVec.Z = V.Z;
     F.SavedRot.Yaw = R.Yaw;
     F.SavedRot.Pitch = R.Pitch;
     F.SavedRot.Roll = 0;
-    F.bUseReplicatedInfo = M.IsReasonableFireStart(Pawn(Owner), F.SavedVec);
+    F.bUseReplicatedInfo = M.IsReasonableFireStart(Pawn(Owner), F.SavedVec, F.PingDT);
     F.bUseReplicatedRot = true;
 
     if ( (F.NextFireTime <= Level.TimeSeconds + F.PreFireTime) && StartFire(Mode) )
@@ -201,28 +200,14 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, Repli
     }
     else if ( F.AllowFire() )
     {
+        // A held-back shot keeps what its client sent; the engine restarts it
+        // (AWeapon::TickAuthoritative) and DoTrace adds the wait to its rewind (EXACT-STAMP)
         F.bServerDelayStartFire = true;
-        bNewNetDelayed = true;
-        DelayStamp = M.ClientTimeStamp;
     }
     else
     {
         ClearClientAim();
         ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));
-    }
-}
-
-// The engine starts a held-back shot through here (AWeapon::TickAuthoritative) once
-// the refire timer allows. A NewNet shot keeps what its client sent, and its rewind
-// grows by the time it waited, so it still goes back to when the client fired.
-function ServerStartFire(byte Mode)
-{
-    Super.ServerStartFire(Mode);
-
-    if(bNewNetDelayed && Mode == 0 && !FireMode[0].bServerDelayStartFire)
-    {
-        bNewNetDelayed = false;
-        NewNet_ClassicSniperFire(FireMode[0]).PingDT += M.ClientTimeStamp - DelayStamp;
     }
 }
 

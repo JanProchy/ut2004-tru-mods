@@ -22,10 +22,10 @@ index 0000000..cdf1a34
 +{
 +}
 diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
-index f0a3d72..868d5cd 100644
+index 9111efb..0088dd4 100644
 --- a/Classes/ArenaMaster.uc
 +++ b/Classes/ArenaMaster.uc
-@@ -1900,6 +1900,7 @@ function bool InWarmup()
+@@ -1911,6 +1911,7 @@ function bool InWarmup()
  
  defaultproperties
  {

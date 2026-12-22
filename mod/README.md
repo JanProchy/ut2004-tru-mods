@@ -1,6 +1,6 @@
 # WS3SPN / WSUTComp Fork (The Real Unreal)
 
-Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). Maintained as a patch series + asset overlay applied on top of upstream tags. The patches target **V34** (since 2026-12-12; V30 before, see git history).
+Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten/WSUTComp](https://github.com/zenakuten/WSUTComp) (GPL-3.0). Maintained as a patch series + asset overlay applied on top of upstream tags. The patches target **V35** (since 2026-12-22; V34 before, see git history: builds up to `TRUTAM_v22` / `TRUUTComp_v22` need the patches of commit `3857163`).
 
 | File | Purpose |
 |---|---|
@@ -18,7 +18,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/ws3spn/0008-speed-berserk-without-team-combos.patch` | Fixes Speed/Berserk combos when team combos are disabled under OldUnreal 3374's `ComboList` check |
 | `patches/ws3spn/0009-menu-ranks-layout-and-tru-info.patch` | F7 Ranks tab laid out inside its section box and scaled with it (upstream drew at a fixed offset, so rows ran over the tab buttons at high resolutions); Info tab describes The Real Unreal, TRUnet, force res, ranks and Elo, with the upstream credits kept below |
 | `patches/ws3spn/0010-shock-combo-cost-setting.patch` | `ShockComboCost` in `[TRUTAM_vN.TeamArenaMaster]`: cores a Shock Combo costs, for every netcode; 0 (default) = stock 3. `TAM_Mutator` sets it through the core (`UTComp_ShockProjectile.SetComboCost`) |
-| [0002-trunet.patch](patches/wsutcomp/0002-trunet.patch) | (Record only: netcode fixes go into the core in [`trunet/`](trunet/README.md). The patch stays in the series so the later patches apply; the build removes the netcode classes it touches.) Complete TRUnet change against WSUTComp V34. Read the Lightning Gun report and headshot decision first, then Classic Sniper, Shock and projectile changes. |
+| `patches/ws3spn/0011-reduce-damage-without-victim.patch` | Fixes `Accessed None 'injured'` in `ReduceDamage` when the victim is gone |
 | `patches/wsutcomp/0004-import-other-utcomp-settings.patch` | First-run import of brightskins, forced models, and colored names from other UTComp installs (`compimport/`), with TUS-like defaults when none exist |
 | `patches/wsutcomp/0005-scoreboard-tru-logo.patch` | UTComp scoreboard draws its own logo texture (`TRULogo`: emblem + THE REAL UNREAL) instead of the F5 menu logo, which read "UTComp Settings" |
 | `patches/wsutcomp/0006-utcomp-scoreboard-stats-default.patch` | UTComp scoreboard with weapon stats, pickup stats and kills is the client default (F5 → Misc); players with older saved settings are switched once (`bTRUScoreboardDefaults`), turning it off afterwards sticks. Only visible in plain UTComp game types (Duel, TDM); TAM/AM/iTAM have their own scoreboard |
@@ -28,6 +28,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0010-trunet-core.patch` | `MutUTComp` on the TRUnet core: its own rewind and stamp code is gone, it starts the core's `TruHistory`, hands it the server settings, and connects UTComp's statistics, awards, third person aim and F5 settings to it |
 | `patches/wsutcomp/0011-trunet-core-host-assets.patch` | UTComp's team colour materials and award sounds stay in `TRUUTComp`, not the core: `MutUTComp` loads `TeamColorTex.utx` and the award sounds again, hands the white materials to `TruSettings` and plays an award sound by the name the core reports |
 | `patches/wsutcomp/0012-stock-shock-combo-cost-each-map.patch` | `MutUTComp` puts the Shock Combo cost back to stock at the start of every map: a cost a TAM map set does not carry over to the next game type |
+| `patches/wsutcomp/0013-v35-switches-for-the-trunet-core.patch` | Hands V35's netcode settings and ours (`bLiftRiders`, `bExactStamp`, `bLocalLinkBeam`, `bHideComboedCore`) to the core, and turns off by default what changes what a player sees or how far the server trusts the client (table in [`trunet/README.md`](trunet/README.md#from-utcomp-v35)) |
 
 ## Rules
 
@@ -38,7 +39,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V34 TRUTAM_v22 TRUUTComp_v22 TRUnet_v19   # build in /srv/ut-build-mod; builds the core if it is new
+bash build-fork.sh V35 TRUTAM_v23 TRUUTComp_v23 TRUnet_v20   # build in /srv/ut-build-mod; builds the core if it is new
 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20         # deploy when server is empty (or --force); installs the core too
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```

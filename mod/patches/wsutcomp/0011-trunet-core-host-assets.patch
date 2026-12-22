@@ -1,5 +1,5 @@
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index 05af3fa..7876b3a 100644
+index 615fc87..4e6421b 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
 @@ -3,6 +3,17 @@ class MutUTComp extends Mutator
@@ -20,7 +20,7 @@ index 05af3fa..7876b3a 100644
  
  var config bool bEnableVoting;
  var config bool bEnableBrightskinsVoting;
-@@ -174,6 +185,9 @@ var PowerupInfoStruct PowerupInfo[8];
+@@ -191,6 +202,9 @@ var PowerupInfoStruct PowerupInfo[8];
  //==========================
  // The rewind, the weapons and their settings are in the TruCore core package.
  var TruHistory TruCore;
@@ -30,7 +30,7 @@ index 05af3fa..7876b3a 100644
  
  var array<float> DeltaHistory;
  var bool bEnhancedNetCodeEnabledAtStartOfMap;
-@@ -683,6 +697,8 @@ simulated function ClientSyncTRUnet(BS_xPlayer PC)
+@@ -704,6 +718,8 @@ simulated function ClientSyncTRUnet(BS_xPlayer PC)
      if (PC.Settings == None)
          return;
      T = class'TruSettings'.static.Get();
@@ -39,7 +39,7 @@ index 05af3fa..7876b3a 100644
      T.bEnableEnhancedNetCode = PC.Settings.bEnableEnhancedNetCode;
      T.bTeamColorRockets = PC.Settings.bTeamColorRockets;
      T.bTeamColorBio = PC.Settings.bTeamColorBio;
-@@ -706,10 +722,35 @@ function TRUnetShotStat(Controller C, bool bAlt, int Index, int Amount)
+@@ -727,10 +743,35 @@ function TRUnetShotStat(Controller C, bool bAlt, int Index, int Amount)
          uPRI.NormalWepStatsPrim[Index] += Amount;
  }
  
@@ -78,7 +78,7 @@ index 05af3fa..7876b3a 100644
  }
  
  simulated function rotator TRUnetAdjust3pAim(PlayerController PC, vector Start)
-@@ -2155,6 +2196,23 @@ function InitStatsOverride()
+@@ -2193,6 +2234,23 @@ function InitStatsOverride()
  
  defaultproperties
  {
@@ -99,6 +99,6 @@ index 05af3fa..7876b3a 100644
 +    AwardNames(7)=EagleEye
 +    AwardSounds(7)=Sound'AnnouncerMale2K4.EagleEye'
 +
-      FriendlyName="Wicked Sick UTComp V34"
+      FriendlyName="Wicked Sick UTComp V35"
       FriendlyVersionPrefix="UTComp Version"
       FriendlyVersionName="Wicked Sick"

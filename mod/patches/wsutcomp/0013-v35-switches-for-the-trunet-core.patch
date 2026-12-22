@@ -1,0 +1,124 @@
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index 792463f..b094868 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -153,6 +153,10 @@ var config bool bChargedWeaponsNoSpawnProtection;
+ var config float GroundHeadDrop;
+ // Walking target: a hitscan hit found only by the rewind's time search or near-miss tolerance counts within this many uu of the top, 0 = anywhere
+ var config float WalkClaimZone;
++// TRUnet 1.10: players on lifts sent as often as on the floor, and hitscan shots rewound to exactly what the shooter saw
++var config bool bLiftRiders, bExactStamp;
++// Off by default, they change what the shooter sees: the own Link beam drawn at once, the own Shock core gone at the hit
++var config bool bLocalLinkBeam, bHideComboedCore;
+ var config bool bUseUTCompStats;
+ 
+ var config int StartingHealth;
+@@ -683,6 +687,9 @@ function SyncTRUnet()
+         TruCore.OnAward = TRUnetAward;
+         TruCore.OnAdjust3pAim = TRUnetAdjust3pAim;
+         TruCore.OnMuzzleTip = TRUnetMuzzleTip;
++        TruCore.OnRecentPush = TRUnetRecentPush;
++        TruCore.OnBeginHitCheck = TRUnetBeginHitCheck;
++        TruCore.OnHitCheck = TRUnetHitCheck;
+         class'ShieldFire'.default.AutoFireTestFreq = 0.05;
+     }
+     TruCore.bRewind = bEnhancedNetCodeEnabledAtStartOfMap;
+@@ -694,6 +701,12 @@ function SyncTRUnet()
+     TruCore.bChargedWeaponsNoSpawnProtection = bChargedWeaponsNoSpawnProtection;
+     TruCore.GroundHeadDrop = GroundHeadDrop;
+     TruCore.WalkClaimZone = WalkClaimZone;
++    TruCore.bLiftRiders = bLiftRiders;
++    TruCore.bExactStamp = bExactStamp;
++    TruCore.bPushedFireStartGrace = bPushedFireStartGrace;
++    TruCore.ServerInfo.bClientLinkBeamHits = bClientLinkBeamHits;
++    TruCore.ServerInfo.bLocalLinkBeam = bLocalLinkBeam;
++    TruCore.ServerInfo.bHideComboedCore = bHideComboedCore;
+     TruCore.ServerInfo.NewNetUpdateFrequency = NewNetUpdateFrequency;
+     TruCore.ServerInfo.PingTweenTime = PingTweenTime;
+     TruCore.ServerInfo.bAllowColorWeapons = bAllowColorWeapons;
+@@ -728,10 +741,37 @@ simulated function ClientSyncTRUnet(BS_xPlayer PC)
+     T.bTeamColorFlak = PC.Settings.bTeamColorFlak;
+     T.bTeamColorShock = PC.Settings.bTeamColorShock;
+     T.bTeamColorUseTeam = PC.Settings.bTeamColorUseTeam;
++    T.bInstantComboBlast = PC.Settings.bInstantComboBlast;
++    T.bHitMismatchSound = PC.Settings.bHitMismatchSound;
+     T.TeamColorRed = PC.Settings.TeamColorRed;
+     T.TeamColorBlue = PC.Settings.TeamColorBlue;
+ }
+ 
++function bool TRUnetRecentPush(Pawn P, out float Start, out float Last, out float Speed)
++{
++    local UTComp_xPawn X;
++
++    X = UTComp_xPawn(P);
++    if (X == None || X.NewNetPushSpeed == 0)
++        return false;
++    Start = X.NewNetPushStart;
++    Last = X.NewNetPushLast;
++    Speed = X.NewNetPushSpeed;
++    return true;
++}
++
++function TRUnetBeginHitCheck(PlayerController PC)
++{
++    if (BS_xPlayer(PC) != None)
++        BS_xPlayer(PC).bHitCounted = false;
++}
++
++function TRUnetHitCheck(PlayerController PC, bool bBelievesHit, Actor BelievedHitActor, Actor Other)
++{
++    if (BS_xPlayer(PC) != None)
++        BS_xPlayer(PC).CheckHitMismatch(bBelievesHit, BelievedHitActor, Other);
++}
++
+ function TRUnetShotStat(Controller C, bool bAlt, int Index, int Amount)
+ {
+     local UTComp_PRI uPRI;
+@@ -2040,8 +2080,8 @@ static event string GetDescriptionText(string PropName)
+         case "bLimitLinkBeamTraces": return "Between hits, the link beam reuses its last lag-compensated trace for up to the trace interval instead of tracing every server tick. Hits always get a fresh trace. (default off)";
+         case "LinkBeamTraceInterval": return "Seconds between lag-compensated link beam traces between hits. Higher saves more CPU; lower keeps linking and other players' view of the beam closer to every tick. (default 0.020)";
+         case "bSinglePassTimeTravelTrace": return "Finds lag-compensated hits with one engine trace instead of two, saving a trace per shot and per projectile catch-up step. Same hits; hit locations on rewound players can differ only in the last decimal places. (default off)";
+-        case "bPushedFireStartGrace": return "A shot fired just as an enemy's hit pushes you still starts where you were on your screen, instead of from where the push already moved you on the server, so trades where both shots hit register for both players. Off: such shots fire from the pushed position and often miss. Applies to shock, super shock, lightning gun, classic sniper, rockets and flak, and the link beam when Link Beam Client Aim is on. (default on)"; // PUSH-GRACE
+-        case "bClientLinkBeamHits": return "Link beam damage follows the aim and position you had on your screen when each hit happened, instead of the server's slightly older copy of your view. Fixes the beam trailing strafing targets and the first hit after a flick. Turn on Limit Link Beam Lag-Comp Traces with it: then each hit's trace replaces a tick trace, otherwise each hit costs one extra lag-compensated trace. Off: the server aims each hit itself. (default on)"; // LINK-AIM
++        case "bPushedFireStartGrace": return "A shot fired just as an enemy's hit pushes you still starts where you were on your screen, instead of from where the push already moved you on the server, so trades where both shots hit register for both players. Off: such shots fire from the pushed position and often miss. Applies to shock, super shock, lightning gun, classic sniper, rockets and flak, and the link beam when Link Beam Client Aim is on. (default off)"; // PUSH-GRACE
++        case "bClientLinkBeamHits": return "Link beam damage follows the aim and position you had on your screen when each hit happened, instead of the server's slightly older copy of your view. Fixes the beam trailing strafing targets and the first hit after a flick. Turn on Limit Link Beam Lag-Comp Traces with it: then each hit's trace replaces a tick trace, otherwise each hit costs one extra lag-compensated trace. Off: the server aims each hit itself. (default off)"; // LINK-AIM
+         case "VehicleUpdateMode": return "How often players in vehicles send their controls and aim to the server. Off is stock: drivers send every frame (about 20 KB/s at 460 FPS) and passengers every second frame (about 14 KB/s). The move rate modes send at the NetMoveDelta rate, about 4-5 KB/s, and immediately whenever a fire button changes, or for drivers throttle, steering, jump or crouch, and for passengers crouch. 'Stock while firing' keeps the stock rate while a fire button is held, so held fire aims exactly as with Off. 'Move rate' keeps the lower rate while firing too, so shots fired while turning use aim up to one NetMoveDelta older. (default off)";
+         case "SpectatorUpdateRate": return "How often spectators send their camera to the server while it is still: watching, following a player, or waiting for the match. Stock sends every second frame, about 13 KB/s at 460 FPS; 50, 20 and 10 per second are about 3, 1.5 and 1 KB/s. Stock already keeps only the newest of these moves, so the only effect is that the server gets the spectator's view a little later, which it only uses to pick what is in view when spectating from behind. A spectator flying the camera keeps the stock rate. (default off)";
+         case "SpectatorCameraRate": return "How often the server works out the camera of each spectator, and of each dead player waiting to respawn, when they watch a player or vehicle. The server only uses it to pick what to send them; their screen is drawn from their own camera either way. Stock works it out every server tick, which for a vehicle in behind view costs two collision traces; 20 or 10 per second save most of that. In between, the server moves the last camera along with the player being watched, so after the watched view turns, something that only the new camera angle reveals can show up to 1/20 or 1/10 s later for the spectator. Players who are alive see no difference. (default off)"; // SPEC-CAM
+@@ -2332,8 +2372,8 @@ defaultproperties
+      LinkBeamTraceInterval=0.020
+      bSinglePassTimeTravelTrace=false
+      // PUSH-GRACE
+-     bPushedFireStartGrace=true
+-     bClientLinkBeamHits=true // LINK-AIM
++     bPushedFireStartGrace=False
++     bClientLinkBeamHits=False // LINK-AIM
+      VehicleUpdateMode=0
+      SpectatorUpdateRate=0
+      SpectatorCameraRate=0 // SPEC-CAM
+@@ -2506,6 +2546,10 @@ defaultproperties
+      bChargedWeaponsNoSpawnProtection=false
+      GroundHeadDrop=0
+      WalkClaimZone=0
++     bLiftRiders=True
++     bExactStamp=True
++     bLocalLinkBeam=False
++     bHideComboedCore=False
+ 
+      bKeepMomentumOnLanding=true
+      MaxSavedMoves=750
+diff --git a/Classes/UTComp_Settings.uc b/Classes/UTComp_Settings.uc
+index 8bba49b..968156c 100644
+--- a/Classes/UTComp_Settings.uc
++++ b/Classes/UTComp_Settings.uc
+@@ -210,8 +210,8 @@ defaultproperties
+ 	bDebug=false
+     MouseDPI=800
+     VehicleSnapMode=0
+-    bInstantComboBlast=true
+-    bHitMismatchSound=true
++    bInstantComboBlast=false
++    bHitMismatchSound=false
+ 
+     instance=none
+ }

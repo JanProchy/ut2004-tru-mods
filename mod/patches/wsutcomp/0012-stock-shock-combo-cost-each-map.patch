@@ -1,8 +1,8 @@
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index b1e72b5..1bedcd2 100644
+index 4e6421b..792463f 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
-@@ -260,6 +260,8 @@ function PreBeginPlay()
+@@ -273,6 +273,8 @@ function PreBeginPlay()
      SetupEmoticons();
      SetupInstagib();
      InitStatsOverride();

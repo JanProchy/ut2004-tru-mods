@@ -7,6 +7,8 @@ var config bool bLimitGroundHeadHeight;
 var config float GroundHeadDrop;
 var config float WalkClaimZone;
 var config bool bPreserveCoreLead;
+// TRUnet 1.10, see TUSHexedNET.ini
+var config bool bLiftRiders, bExactStamp, bPushedFireStartGrace, bClientLinkBeamHits, bLocalLinkBeam, bHideComboedCore;
 // Server auto-release check of a TRUnet player's Shield Gun, seconds. UTComp runs 0.05 with its
 // enhanced netcode; 0 keeps TAM's (stock 0.15).
 var config float TruShieldAutoFireTestFreq;
@@ -48,6 +50,13 @@ event PostBeginPlay()
     History.GroundHeadDrop = GroundHeadDrop;
     History.WalkClaimZone = WalkClaimZone;
     History.bPreserveCoreLead = bPreserveCoreLead;
+    History.bLiftRiders = bLiftRiders;
+    History.bExactStamp = bExactStamp;
+    History.bPushedFireStartGrace = bPushedFireStartGrace;
+    History.OnRecentPush = RecentPush;
+    History.ServerInfo.bClientLinkBeamHits = bClientLinkBeamHits;
+    History.ServerInfo.bLocalLinkBeam = bLocalLinkBeam;
+    History.ServerInfo.bHideComboedCore = bHideComboedCore;
     // TUS career looks (gold Shock, white Bio ...) on TRUnet's weapons; the history replicates it
     History.Look = class'TUSLook';
     OnWeaponFired = RecordShot;
@@ -58,7 +67,8 @@ event PostBeginPlay()
     MatchTAMWeapons();
     Log("TUSNET start build="$class'TruHistory'.static.VersionText()$" map="$Level.Title$" game="$Level.Game.Class
         $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
-        $" coreLead="$bPreserveCoreLead$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
+        $" coreLead="$bPreserveCoreLead$" lifts="$bLiftRiders$" exactStamp="$bExactStamp$" pushGrace="$bPushedFireStartGrace$" linkAim="$bClientLinkBeamHits
+        $" localBeam="$bLocalLinkBeam$" comboHide="$bHideComboedCore$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
     Level.Game.PlayerControllerClass = class'ChoicePlayer';
@@ -83,6 +93,19 @@ function MatchTAMWeapons()
     class'TUSHexedNET.HxNet_ShockProjectile'.default.ComboAmmoCost = Cost;
     class'TUSHexedNET.HxNet_ShockProjectilePredicted'.default.ComboAmmoCost = Cost;
     Log("TUSNET comboAmmoCost="$Cost, 'TUSChoice');
+}
+
+function bool RecentPush(Pawn P, out float Start, out float Last, out float Speed)
+{
+    local ChoicePawn C;
+
+    C = ChoicePawn(P);
+    if (C == None || C.PushSpeed == 0)
+        return false;
+    Start = C.PushStart;
+    Last = C.PushLast;
+    Speed = C.PushSpeed;
+    return true;
 }
 
 function RecordShot(Weapon W, int Mode, int Amount)
@@ -225,6 +248,8 @@ defaultproperties
     FriendlyName="TUS Netcode Selector"
     Description="Adds HexedNET and TRUnet to the TUS TAM menu."
     bPreserveCoreLead=True
+    bLiftRiders=True
+    bExactStamp=True
     // Values of the MiA server, the HexedNET setup measured in NetBench.
     MaxCollisionCheckRate=200
     PingSpikeTolerance=45

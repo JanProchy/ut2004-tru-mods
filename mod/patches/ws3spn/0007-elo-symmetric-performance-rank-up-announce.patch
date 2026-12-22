@@ -1,5 +1,5 @@
 diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
-index ce47632..a699658 100644
+index bdffe50..4e796f3 100644
 --- a/Classes/Misc_BaseGRI.uc
 +++ b/Classes/Misc_BaseGRI.uc
 @@ -77,6 +77,7 @@ var float ChallengeModeScale;
@@ -139,7 +139,7 @@ index 3592f19..91176a1 100644
       Lists(1)=(ListName="Top10 PPR 7 Day",StatType="PPR",Aggregate="Max",listsize=10,TimeRange=10080)
       Lists(2)=(ListName="Top10 Kills 7 Day*",StatType="Kills",Aggregate="sum",listsize=10,TimeRange=10080)
 diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
-index 1ae12a0..7fb1598 100644
+index 1fc8e03..5e37956 100644
 --- a/Classes/Team_GameBase.uc
 +++ b/Classes/Team_GameBase.uc
 @@ -229,6 +229,11 @@ var config float EloLimit;
@@ -154,7 +154,7 @@ index 1ae12a0..7fb1598 100644
  var config int EloRankHistoryDays;
  
  var config bool bSpawnAtPathNodes;
-@@ -331,6 +336,7 @@ function InitGameReplicationInfo()
+@@ -337,6 +342,7 @@ function InitGameReplicationInfo()
      Misc_BaseGRI(GameReplicationInfo).EloLimit = EloLimit;
      Misc_BaseGRI(GameReplicationInfo).EloProvisionalEncounters = EloProvisionalEncounters;
      Misc_BaseGRI(GameReplicationInfo).EloProvisionalRating = EloProvisionalRating;
@@ -162,7 +162,7 @@ index 1ae12a0..7fb1598 100644
  }
  
  function GetServerDetails(out ServerResponseLine ServerState)
-@@ -466,6 +472,8 @@ static function FillPlayInfo(PlayInfo PI)
+@@ -472,6 +478,8 @@ static function FillPlayInfo(PlayInfo PI)
      PI.AddSetting("3SPN", "EloLimit", "Elo Limit", 0, Weight++, "Text", "8;0:1000000");
      PI.AddSetting("3SPN", "EloProvisionalEncounters", "Elo Provisional Encounters", 0, Weight++, "Text", "8;0:1000000");
      PI.AddSetting("3SPN", "EloProvisionalRating", "Elo Provisional Rating", 0, Weight++, "Text", "8;0:1000000");
@@ -171,7 +171,7 @@ index 1ae12a0..7fb1598 100644
      PI.AddSetting("3SPN Local StatsDB", "EloRankHistoryDays", "Elo/Rank History Days", 0, Weight++, "Text", "4;0:9999");
      PI.AddSetting("3SPN", "bSpawnAtPathNodes", " Spawn at Path Nodes", 0, Weight++, "Check");
      PI.AddSetting("3SPN", "bSpawnAtJumpSpots", " Spawn at Jump Spots", 0, Weight++, "Check");
-@@ -608,6 +616,8 @@ static event string GetDescriptionText(string PropName)
+@@ -614,6 +622,8 @@ static event string GetDescriptionText(string PropName)
        case "EloLimit": return "Elo Scale (Max Elo)";
        case "EloProvisionalEncounters": return "Imaginary kills/deaths at the provisional rating mixed into every Elo (0 = off)";
        case "EloProvisionalRating": return "Scaled Elo a new player starts at";
@@ -180,7 +180,7 @@ index 1ae12a0..7fb1598 100644
        case "EloRankHistoryDays": return "Days of match history used for Elo and rank. Set to 0 for unlimited.";
        case "bSpawnAtPathNodes": return "Spawn at path nodes";
        case "bSpawnAtJumpSpots": return "Spawn at jump spots";
-@@ -4522,6 +4532,8 @@ defaultproperties
+@@ -4533,6 +4543,8 @@ defaultproperties
       EloLimit=1000     
       EloProvisionalEncounters=30
       EloProvisionalRating=250

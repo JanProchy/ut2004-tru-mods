@@ -1,8 +1,8 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 625b9c9..783799a 100644
+index 2eb9795..66bbe8d 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -5886,6 +5886,19 @@ function ServerDrive(float InForward, float InStrafe, float aUp, bool InJump, in
+@@ -6364,6 +6364,19 @@ function ServerDrive(float InForward, float InStrafe, float aUp, bool InJump, in
      ProcessDrive(InForward, InStrafe, aUp, InJump);
  }
  
@@ -22,7 +22,7 @@ index 625b9c9..783799a 100644
  /* ServerMove()
  - replicated function sent by client to server - contains client movement and firing info.
  */
-@@ -5966,7 +5979,9 @@ function ServerMove
+@@ -6452,7 +6465,9 @@ function ServerMove
              }
              //log("Recovered move from "$OldTimeStamp$" acceleration "$Accel$" from "$OldAccel);
              OldTimeStamp = FMin(OldTimeStamp, CurrentTimeStamp + MaxResponseTime);
@@ -32,20 +32,24 @@ index 625b9c9..783799a 100644
  			CurrentTimeStamp = OldTimeStamp;
          }
      }
-@@ -6038,7 +6053,11 @@ function ServerMove
- 
-     // Perform actual movement
-     if ( (Level.Pauser == None) && (DeltaTime > 0) )
-+    {
+@@ -6539,6 +6554,7 @@ function ServerMove
+     // (The lost-move recovery above still calls MoveAutonomous.)
+     if ( (Level.Pauser == None) && (DeltaTime > 0) && ((Pawn == None) || !Pawn.bHardAttach) )
+     {
 +        BeginOwnMove();
-         MoveAutonomous(DeltaTime, NewbRun, NewbDuck, NewbPressedJump, NewbDoubleJump, DoubleClickMove, Accel, DeltaRot);
+         if ( NewbRun )
+             bRun = 1;
+         else
+@@ -6563,6 +6579,7 @@ function ServerMove
+         else
+             AutonomousPhysics(DeltaTime);
+         bDoubleJump = false;
 +        EndOwnMove();
-+    }
+     }
  
-     if (RepInfo==None)
-         foreach DynamicActors(Class'UTComp_ServerReplicationInfo', RepInfo)
+     // Accumulate movement error.
 diff --git a/Classes/UTComp_xPawn.uc b/Classes/UTComp_xPawn.uc
-index f5c1662..8bd5989 100644
+index 6bed047..6e23415 100644
 --- a/Classes/UTComp_xPawn.uc
 +++ b/Classes/UTComp_xPawn.uc
 @@ -12,6 +12,10 @@ var PlayerController LocalPC;
@@ -59,7 +63,7 @@ index f5c1662..8bd5989 100644
  
  var UTComp_ServerReplicationInfo RepInfo;
  var color BrightSkinColors[8];
-@@ -1357,6 +1361,36 @@ function bool IsHeadshotDamageType(class<DamageType> damageType)
+@@ -1495,6 +1499,23 @@ function bool IsHeadshotDamageType(class<DamageType> damageType)
      return DamageType == class'DamTypeSniperHeadShot' || DamageType == class'DamTypeClassicHeadShot';
  }
  
@@ -67,19 +71,6 @@ index f5c1662..8bd5989 100644
 +{
 +    bInOwnMove = true;
 +    OwnMovePush = vect(0,0,0);
-+}
-+
-+function AddVelocity(vector NewVelocity)
-+{
-+    local vector PrevVelocity;
-+
-+    PrevVelocity = Velocity;
-+    super.AddVelocity(NewVelocity);
-+    if (!bInOwnMove)
-+        return;
-+    if (OwnMovePush == vect(0,0,0))
-+        OwnMoveOldVelocity = PrevVelocity;
-+    OwnMovePush += Velocity - PrevVelocity;
 +}
 +
 +// A player who walks into a projectile is hit inside the own move. The engine then sets the
@@ -96,3 +87,16 @@ index f5c1662..8bd5989 100644
  simulated function TakeDamage( int Damage, Pawn InstigatedBy, Vector Hitlocation, Vector Momentum, class<DamageType> damageType)
  {
      if (IsHeadshotDamageType(damageType) && BS_xPlayer(Controller) != None)
+@@ -1527,6 +1548,12 @@ function AddVelocity( vector NewVelocity)
+         SetPhysics(PHYS_Falling);
+     if ( (Velocity.Z > 380) && (NewVelocity.Z > 0) )
+         NewVelocity.Z *= 0.5;
++    if ( bInOwnMove ) // see EndOwnMove
++    {
++        if ( OwnMovePush == vect(0,0,0) )
++            OwnMoveOldVelocity = Velocity;
++        OwnMovePush += NewVelocity;
++    }
+     Velocity += NewVelocity;
+ }
+ 

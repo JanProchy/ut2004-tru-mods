@@ -5,7 +5,7 @@
 # The netcode is not part of the fork: it comes from the TRUnet core package (mod/trunet), which the
 # fork compiles against. The classes the core owns (trunet/tools/from-fork.classes) are removed here.
 # Run on the server as root from mod/:
-#   bash build-fork.sh V34 TRUTAM_v21 TRUUTComp_v21 TRUnet_v18
+#   bash build-fork.sh V35 TRUTAM_v23 TRUUTComp_v23 TRUnet_v20
 # The core is taken from the live install if it is deployed there, otherwise from trunet/dist/
 # (built here if missing). A released core is never rebuilt: every build gets a new GUID.
 # Output: /srv/ut-build-mod/System/<package>.{u,u.uz2,ucl,int} and the core. Does not deploy.

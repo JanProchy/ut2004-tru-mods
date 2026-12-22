@@ -1,8 +1,8 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 1a8ac8d..0c34941 100644
+index 5e11001..6294414 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -216,6 +216,11 @@ var sound HeadshotSound;
+@@ -231,6 +231,11 @@ var sound HeadshotSound;
  
  var bool bIsTempSpec;
  
@@ -14,7 +14,7 @@ index 1a8ac8d..0c34941 100644
  // Leave hook (see Disconnect/Reconnect/Exit/Quit below).
  var string PendingLeaveCommand; // client: command to run once the server has dropped us
  var float LeaveRequestTime;     // client: when ServerLeaving was sent
-@@ -830,18 +835,13 @@ simulated function InitializeClient()
+@@ -935,18 +940,13 @@ simulated function InitializeClient()
      {
          Settings.bFirstRun=False;
          ConsoleCommand("Set Input f5 MyMenu");
@@ -37,7 +37,7 @@ index 1a8ac8d..0c34941 100644
          SaveSettings();
      }
  
-@@ -864,6 +864,115 @@ simulated function PreloadMenus()
+@@ -994,6 +994,115 @@ simulated function PreloadMenus()
      PreloadedVoteMenuClass = class<GUIPage>(DynamicLoadObject(UTCompVotingMenuClass, class'Class'));
  }
  
@@ -153,7 +153,7 @@ index 1a8ac8d..0c34941 100644
  simulated function InitializeScoreboard()
  {
      local class<Scoreboard> ScoreboardClass;
-@@ -6402,6 +6511,10 @@ function MaybeSendCamOffsetToServer()
+@@ -6938,6 +7047,10 @@ ignores Timer, ServerReStartPlayer, BecomeActivePlayer, BecomeSpectator, ServerS
  
  defaultproperties
  {
@@ -165,10 +165,10 @@ index 1a8ac8d..0c34941 100644
       UTCompVotingMenuClass="WSUTComp.UTComp_Menu_VoteInProgress"
       redmessagecolor=(B=64,G=64,R=255,A=255)
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index b147744..6c3ac73 100644
+index 1d7b5cf..7f4d98e 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
-@@ -1101,6 +1101,23 @@ function SpawnReplicationClass()
+@@ -1187,6 +1187,23 @@ function SpawnReplicationClass()
      RepInfo.NetUpdateTime=Level.TimeSeconds-1;
  }
  
@@ -192,7 +192,7 @@ index b147744..6c3ac73 100644
  function PostBeginPlay()
  {
  	local UTComp_GameRules G;
-@@ -1119,6 +1136,7 @@ function PostBeginPlay()
+@@ -1205,6 +1222,7 @@ function PostBeginPlay()
  	FixVoice();
      if (bSpectatorVoiceChat)
          SetTimer(1.0, true);

@@ -285,7 +285,7 @@ index 4046d13..58b8ab0 100644
 +     RankTitle(29)="30. Real Unreal"
  }
 diff --git a/Classes/Misc_Player.uc b/Classes/Misc_Player.uc
-index 58daeaf..d72d68d 100644
+index a54ed1b..76ef6b8 100644
 --- a/Classes/Misc_Player.uc
 +++ b/Classes/Misc_Player.uc
 @@ -115,6 +115,7 @@ var int NumSpectators;
@@ -296,7 +296,7 @@ index 58daeaf..d72d68d 100644
  var bool bOverlayInitialized;
  
  replication
-@@ -619,6 +620,9 @@ simulated function InitInputSystem()
+@@ -610,6 +611,9 @@ simulated function InitInputSystem()
  	local PlayerController C;
  
  	Super.InitInputSystem();
@@ -306,13 +306,13 @@ index 58daeaf..d72d68d 100644
  	
  	C = Level.GetLocalPlayerController();
  	if(C != None)
-@@ -1431,8 +1435,107 @@ exec function ToggleTeamInfo()
+@@ -1422,8 +1426,107 @@ exec function ToggleTeamInfo()
  {
      class'Misc_Player'.default.bShowTeamInfo = !class'Misc_Player'.default.bShowTeamInfo;
      class'Misc_Player'.static.StaticSaveConfig();
 +    TRUExportSettings();
-+}
-+
+ }
+ 
 +// ---- Real Unreal: settings that survive package versions (see TRU_PlayerSettings) ----
 +
 +// Sound reference from the version-free store: our own package (any TRUTAM_vN / upstream name)
@@ -408,8 +408,8 @@ index 58daeaf..d72d68d 100644
 +    class'Misc_Player'.default.bTRUSettingsImported = true;
 +    class'Misc_Player'.static.StaticSaveConfig();
 +    TRUExportSettings();
- }
- 
++}
++
 +
  // The 1p-only rule is about players on foot, and a vehicle is the one case where third
  // person is the normal way to drive rather than an advantage: stock hands it out on entry
@@ -434,7 +434,7 @@ index 22f2362..b659de4 100644
  	SpecBoxX = C.ClipX * 0.42;
  	SpecBoxY = C.ClipY * 0.915;
 diff --git a/Classes/TAM_ScoreboardEx.uc b/Classes/TAM_ScoreboardEx.uc
-index 574f4f9..66c3069 100644
+index 2784192..5374244 100644
 --- a/Classes/TAM_ScoreboardEx.uc
 +++ b/Classes/TAM_ScoreboardEx.uc
 @@ -43,13 +43,13 @@ class TAM_ScoreboardEx extends TAM_Scoreboard;
@@ -511,7 +511,7 @@ index 574f4f9..66c3069 100644
  	local int EloX, EloY;
  	local string name;
  	local float XL, YL;
-@@ -841,18 +848,22 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
+@@ -846,18 +853,22 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
  	// SRANK
  	// The fixed pixel nudges that stack rank/elo/level/appr inside the cell must
  	// scale with RowScale too, or they overshoot into neighbouring rows when compressed.
@@ -537,7 +537,7 @@ index 574f4f9..66c3069 100644
  
      // AVG PPR2
  	if((Misc_BaseGRI(GRI).ServerLinkStatus != 1))
-@@ -861,7 +872,7 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
+@@ -866,7 +877,7 @@ simulated function DrawPlayerBarEx(Canvas C, int BarX, int BarY, int BarW, int B
  		C.DrawColor = HUDClass.default.WhiteColor * 0.55;
  		name = " "$class'Misc_PRI'.static.GetFormattedPPR(Misc_PRI(PRI).AvgPPR);
  		C.StrLen(name, XL, YL);
@@ -546,7 +546,7 @@ index 574f4f9..66c3069 100644
  		C.DrawText(name);
  	}
  
-@@ -1262,14 +1273,14 @@ simulated event UpdateScoreBoard(Canvas C)
+@@ -1267,14 +1278,14 @@ simulated event UpdateScoreBoard(Canvas C)
  	local Color RedBackgroundCol;
  	local Color BlueBackgroundCol;
  	
@@ -567,7 +567,7 @@ index 574f4f9..66c3069 100644
  	BlueBackgroundCol.A = BaseAlpha * 0.75;
  		
  	if(GRI==None)
-@@ -1352,10 +1363,11 @@ simulated event UpdateScoreBoard(Canvas C)
+@@ -1357,10 +1368,11 @@ simulated event UpdateScoreBoard(Canvas C)
  	ScoreBoardY = C.ClipY * 0.23;
  	ScoreBoardW = C.ClipX * 0.40;
  	

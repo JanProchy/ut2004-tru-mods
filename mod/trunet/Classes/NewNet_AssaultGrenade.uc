@@ -44,7 +44,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
                 h = Fmin(pingdt, f);
                 //Where will it be after deltaF, NewDir byRef for next tick
 
-                End = Start + NewExtrapolate(Dir, h, outDir);
+                End = Start + NewExtrapolate(Dir, h, outDir, Speed);
 
                 //Put pawns there
                 TimeTravel(pingdt - h);
@@ -65,6 +65,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
 
            Velocity = Speed * Vector(OutDir);
+           NewDir = OutDir;
            if(Other == none)
                g = Grenade(Weapon.Spawn(ProjectileClass,,, End, NewDir));
            else
@@ -83,12 +84,13 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
     return g;
 }
 
-function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
+// Speed is the launch speed of this grenade (hold time and the shooter's run), not the class default
+function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir, float Speed)
 {
     local vector V;
     local vector Pos;
 
-    V = vector(Dir)*ProjectileClass.default.speed;
+    V = vector(Dir)*Speed;
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;

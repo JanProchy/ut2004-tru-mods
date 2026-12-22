@@ -9,6 +9,9 @@ var rotator savedRot;
 var vector savedVec;
 
 var float PingDT;
+// EXACT-STAMP: server, the clock when NewNet_ServerStartFire measured PingDT, added once in DoTrace
+var float StampTakenAt;
+var bool bStampPending;
 var bool bSkipNextEffect;
 var bool bUseEnhancedNetCode;
 var bool bBelievesHit;
@@ -251,11 +254,28 @@ function DoTrace(Vector Start, Rotator Dir)
 	local vector AltHitlocation,altHitNormal,altpawnhitlocation;
 	local float f;
     local bool bPerfectShot;
+    local PlayerController MismatchPC;
 
 	if(!bUseEnhancedNetCode)
 	{
         super.DoTrace(Start,Dir);
         return;
+    }
+
+    // EXACT-STAMP: the shot fires a tick or more after the RPC measured PingDT; adding the
+    // server time since makes the rewind land on S + DT, what the client saw
+    if(bStampPending)
+    {
+        PingDT += NewNet_SniperRifle(Weapon).M.ShotWait(StampTakenAt);
+        bStampPending = false;
+    }
+
+    // Hit Mismatch Sound: the main arc's first segment is compared with the client's own trace
+    if(bFirstGo)
+    {
+        MismatchPC = PlayerController(Instigator.Controller);
+        if(MismatchPC != None)
+            class'TruHistory'.static.BeginHitCheck(MismatchPC);
     }
 
     if ( class'PlayerController'.Default.bSmallWeapons )
@@ -470,6 +490,15 @@ function DoTrace(Vector Start, Rotator Dir)
             HitLocation = End;
             HitNormal = Normal(Start - End);
         }
+
+        // Hit Mismatch Sound: a shield reflect is left out, the client's trace doesn't test it
+        if(MismatchPC != None)
+        {
+            if(!bDoReflect)
+                class'TruHistory'.static.CheckHit(MismatchPC, bBelievesHit, BelievedHitActor, Other);
+            MismatchPC = None;
+        }
+
         if ( Weapon == None )
         {
             TRUEndShot();
@@ -666,7 +695,7 @@ function bool TRUNearMiss(vector Start, vector End, out vector HitLoc, out vecto
     for (F = -Limit; F <= Limit + 0.0001; F += 0.01)
     {
         TimeTravel(PingDT - F);
-        // PendingLocation: where the rewind puts the copy, also when V34's bPlaceCopiesNearTracesOnly leaves it unplaced
+        // PendingLocation: where the rewind puts the copy; the copy itself only moves when a trace hits it
         D = TRUCylinderDist(Copy.PendingLocation, Copy.CollisionRadius, Copy.CollisionHeight, Start, End, P);
         if (D < BestD)
         {
