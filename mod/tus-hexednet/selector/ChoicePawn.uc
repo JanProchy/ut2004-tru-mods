@@ -213,13 +213,16 @@ simulated function Tick(float DeltaTime)
 // puts another player's pawn on each new position at once. Here a correction is spread out instead: the pawn keeps
 // where it was shown (offset SmoothOff from the replicated position) and closes the gap over ProxySmoothTime.
 // The collision goes with it, so what this client shows is what it hits.
+// On a lift (a Base that is not world geometry) the engine replicates the position relative to the lift and the lift
+// moves the pawn itself, so there is nothing to smooth and a lift step must not be taken for a correction.
 simulated function SmoothProxy(float DT)
 {
     local vector Expected, Jump;
     local float Keep;
 
     Keep = class'NetChoice'.default.ProxySmoothTime;
-    if (Keep <= 0 || Physics == PHYS_None || Physics == PHYS_Karma || Health <= 0 || DrivenVehicle != None || DT <= 0)
+    if (Keep <= 0 || Physics == PHYS_None || Physics == PHYS_Karma || Health <= 0 || DrivenVehicle != None || DT <= 0
+        || (Base != None && !Base.bWorldGeometry))
     {
         bSmoothReady = false;
         return;
