@@ -54,6 +54,9 @@ bench mutator (`NBMut`) added. For package `<Package>`:
 - `TAMv45_Alpha__tru17sm2`: as `tru17sm104`, the correction taken in `PostNetReceive` before any actor ticks (in
   sm104 an actor ticking before the pawn saw the replicated position for one frame); sets `review-std2-sm2` and
   `review-std2-sm2hit`, pinned in `/srv/ut-netbench-tru17sm2/System`.
+- `TAMv45_Alpha__tru17sm3`: as `tru17sm2` without its step rule (a walking pawn's height change over 4 uu was shown at
+  once, which also snapped late jump and dodge starts); sets `review-std2-sm3` and `review-std2-sm3hit`, pinned in
+  `/srv/ut-netbench-tru17sm3/System`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
