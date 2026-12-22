@@ -113,6 +113,8 @@ simulated function Pong()
 
     // From 50 ms of ping, and then until it falls below 40: a ping around 50 switched the copies on and off
     // from shot to shot.
+    if(numPings == 1)
+        default.bLocalPlasma = false; // not what the last server left
     if(default.PredictedPing >= 0.050)
         default.bLocalPlasma = true;
     else if(default.PredictedPing < 0.040)
