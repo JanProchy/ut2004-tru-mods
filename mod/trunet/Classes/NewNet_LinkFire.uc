@@ -590,6 +590,13 @@ function bool TakeBeamToken()
     return true;
 }
 
+// LINK-AIM: a press starts with at most one hit, whatever was saved while not firing
+function CapBeamTokens()
+{
+    BeamTokens = FMin(BeamTokens + (Level.TimeSeconds - BeamTokenTime) / FireRate, 1.0);
+    BeamTokenTime = Level.TimeSeconds;
+}
+
 // LINK-AIM: while the client sends the hits, the server's fire timer only keeps the beam
 // alive. It hits by itself (as before) only when the client's hits fall 2 behind it.
 function DoFireEffect()
@@ -606,6 +613,25 @@ function DoFireEffect()
         bDoHit = true;
         AcceptedHits++;
     }
+}
+
+// Client: removes the beam UpdateLocalBeam spawned. Stock LinkFire leaves beams alone on a client.
+simulated function DropLocalBeam()
+{
+    if(Weapon == None || Weapon.Level.NetMode != NM_Client)
+        return;
+    if(Beam != None && Beam.Role == ROLE_Authority)
+    {
+        Beam.Destroy();
+        Beam = None;
+    }
+    ServerBeam = None;
+}
+
+simulated function DestroyEffects()
+{
+    DropLocalBeam();
+    Super.DestroyEffects();
 }
 
 simulated function bool LocalBeamOn()

@@ -9,6 +9,7 @@ var float PingDT;
 // EXACT-STAMP: server, the clock when NewNet_ServerStartFire measured PingDT, added once in DoTrace
 var float StampTakenAt;
 var bool bStampPending;
+var bool bStampHeld; // the refire timer held this shot back (only bExactStamp=False asks)
 var bool bSkipNextEffect;
 var bool bUseEnhancedNetCode;
 var bool bBelievesHit;
@@ -83,7 +84,7 @@ function DoTrace(Vector Start, Rotator Dir)
     // server time since makes the rewind land on S + DT, what the client saw
     if(bStampPending)
     {
-        PingDT += NewNet_ShockRifle(Weapon).M.ShotWait(StampTakenAt);
+        PingDT += NewNet_ShockRifle(Weapon).M.ShotWait(StampTakenAt, bStampHeld);
         bStampPending = false;
     }
 

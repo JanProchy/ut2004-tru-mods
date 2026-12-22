@@ -41,12 +41,19 @@ function DisableNet()
 // Forgets the aim and position a client sent for a shot that hasn't fired
 function ClearClientAim()
 {
-    NewNet_SuperShockBeamFire(FireMode[0]).bStampPending = false; // EXACT-STAMP
-    NewNet_SuperShockBeamFire(FireMode[0]).bUseReplicatedInfo = false;
-    NewNet_SuperShockBeamFire(FireMode[0]).bUseReplicatedRot = false;
-    NewNet_SuperShockBeamFire(FireMode[1]).bStampPending = false;
-    NewNet_SuperShockBeamFire(FireMode[1]).bUseReplicatedInfo = false;
-    NewNet_SuperShockBeamFire(FireMode[1]).bUseReplicatedRot = false;
+    ClearModeAim(0);
+    ClearModeAim(1);
+}
+
+// One fire mode only: the other one may still hold a shot back
+function ClearModeAim(byte Mode)
+{
+    local NewNet_SuperShockBeamFire BF;
+
+    BF = NewNet_SuperShockBeamFire(FireMode[Mode]);
+    BF.bStampPending = false; // EXACT-STAMP
+    BF.bUseReplicatedInfo = false;
+    BF.bUseReplicatedRot = false;
 }
 
 // A weapon that changes hands must not fire its new owner's first shot from what
@@ -250,7 +257,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
 
     // Saved before the refire test, so a shot the server holds back keeps them too.
     // The aim is always the client's; its eye position only when it is believable.
-    ClearClientAim();
+    ClearModeAim(Mode);
     NewNet_SuperShockBeamFire(FireMode[Mode]).SavedVec.X = V.X;
     NewNet_SuperShockBeamFire(FireMode[Mode]).SavedVec.Y = V.Y;
     NewNet_SuperShockBeamFire(FireMode[Mode]).SavedVec.Z = V.Z;
@@ -258,8 +265,9 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
     NewNet_SuperShockBeamFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
     NewNet_SuperShockBeamFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_SuperShockBeamFire(FireMode[Mode]).SavedVec, NewNet_SuperShockBeamFire(FireMode[Mode]).PingDT);
     NewNet_SuperShockBeamFire(FireMode[Mode]).bUseReplicatedRot=true;
-    NewNet_SuperShockBeamFire(FireMode[Mode]).StampTakenAt = M.ClientTimeStamp; // EXACT-STAMP, after ClearClientAim
+    NewNet_SuperShockBeamFire(FireMode[Mode]).StampTakenAt = M.ClientTimeStamp; // EXACT-STAMP, after ClearModeAim
     NewNet_SuperShockBeamFire(FireMode[Mode]).bStampPending = true;
+    NewNet_SuperShockBeamFire(FireMode[Mode]).bStampHeld = false;
 
     if ( (FireMode[Mode].NextFireTime <= Level.TimeSeconds + FireMode[Mode].PreFireTime)
 		&& StartFire(Mode) )
@@ -272,10 +280,11 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
         // A held-back shot keeps what its client sent; the engine restarts it
         // (AWeapon::TickAuthoritative) and DoTrace adds the wait to its rewind (EXACT-STAMP)
         FireMode[Mode].bServerDelayStartFire = true;
+        NewNet_SuperShockBeamFire(FireMode[Mode]).bStampHeld = true;
 	}
 	else
 	{
-		ClearClientAim();
+		ClearModeAim(Mode);
 		ClientForceAmmoUpdate(Mode, AmmoAmount(Mode));
 	}
 }

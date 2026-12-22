@@ -46,6 +46,7 @@ simulated function BringUp(optional Weapon PrevWeapon)
 {
     if(Role == ROLE_Authority)
         NewNet_LinkFire(FireMode[1]).bClientBeamHits = false;
+    NewNet_LinkFire(FireMode[1]).DropLocalBeam(); // the stock code forgets the firing without StopFiring
     Super.BringUp(PrevWeapon);
 }
 
@@ -157,6 +158,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, optio
             LF.bClientBeamHits = bClientHits && M.ServerInfo.bClientLinkBeamHits;
             LF.ServerHits = 0;
             LF.AcceptedHits = 0;
+            LF.CapBeamTokens();
         }
     }
 
@@ -174,7 +176,7 @@ function NewNet_ServerBeamHit(byte ClientTimeStamp, float DT, int Aim, Replicate
 
     LF = NewNet_LinkFire(FireMode[1]);
     if(LF == None || !LF.bClientBeamHits || M == None || Instigator == None || Instigator.Weapon != self
-        || !(LF.bIsFiring || LF.bServerDelayStartFire) || !LF.TakeBeamToken())
+        || !LF.bIsFiring || !LF.TakeBeamToken()) // only once the server's own refire timer let the beam start
         return;
 
     R.Yaw = Aim & 65535;

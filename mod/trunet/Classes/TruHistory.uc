@@ -30,6 +30,8 @@ const AVERDT_SEND_PERIOD = 4.0;
 // client frame. The cap bounds how far from the server's eye a claimed fire start may be.
 const PUSH_GRACE_SLACK = 0.05;
 const PUSH_GRACE_MAX = 160.0;
+// No correction is on its way longer than this, whatever lag the client reports.
+const PUSH_GRACE_TIME = 0.35;
 
 // Rewind settings. A host with its own configuration sets them after spawning this actor.
 var float PawnCollisionHistoryLength, LinkBeamTraceInterval;
@@ -419,7 +421,7 @@ final function bool IsReasonableFireStart(Pawn P, vector V, float ClientLag)
         return false;
     X = xPawn(P);
     if(X == None || !OnRecentPush(P, PushStart, PushLast, PushSpeed)
-        || Level.TimeSeconds - PushLast > ClientLag + AverDT + PUSH_GRACE_SLACK)
+        || Level.TimeSeconds - PushLast > PushGraceTime(P, ClientLag) + AverDT + PUSH_GRACE_SLACK)
         return false;
     Extra = FMin((Level.TimeSeconds - PushStart) * (PushSpeed + X.DodgeSpeedFactor * X.GroundSpeed), PUSH_GRACE_MAX);
     if(Abs(D.Z) >= 50.0 + Extra)
@@ -430,18 +432,24 @@ final function bool IsReasonableFireStart(Pawn P, vector V, float ClientLag)
     return FastTrace(V, P.Location + P.BaseEyeHeight * vect(0,0,1));
 }
 
+// How long after a push P's client may still not know of it. ClientLag comes from the client's own stamp, so it counts
+// only up to the ping the server has for that player (PlayerReplicationInfo.Ping is in 4 ms steps).
+final function float PushGraceTime(Pawn P, float ClientLag)
+{
+    if(P.PlayerReplicationInfo == None)
+        return 0;
+    return FMin(ClientLag, FMin(0.004 * P.PlayerReplicationInfo.Ping, PUSH_GRACE_TIME) * Level.TimeDilation);
+}
+
 // EXACT-STAMP: what DoTrace adds to a hitscan shot's lag, measured at TakenAt when its report arrived: the server
 // time until it fired. Off, as in 1.9: half a tick, and the wait only of a shot the refire timer held back.
-final function float ShotWait(float TakenAt)
+final function float ShotWait(float TakenAt, bool bHeld)
 {
-    local float Wait;
-
-    Wait = ClientTimeStamp - TakenAt;
     if(bExactStamp)
-        return Wait;
-    if(Wait < 1.5 * AverDT)
-        return 0.5 * AverDT;
-    return Wait + 0.5 * AverDT;
+        return ClientTimeStamp - TakenAt;
+    if(bHeld)
+        return ClientTimeStamp - TakenAt + 0.5 * AverDT;
+    return 0.5 * AverDT;
 }
 
 // WalkClaimZone: may the time search or the near-miss tolerance accept a claimed hit on Target at PawnHitLocation

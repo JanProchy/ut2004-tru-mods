@@ -206,6 +206,7 @@ simulated function Timer()
         ShockBallEffect = Spawn(class'TeamColorShockBall', self);
         if(ShockBallEffect != None)
             ShockBallEffect.SetBase(self);
+        class'TruLook'.static.Apply(Self);
     }
 }
 

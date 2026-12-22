@@ -93,7 +93,7 @@ sees or how far the server trusts a client is off until it has been measured and
 | EXACT-STAMP | `bExactStamp` | on | Lightning Gun, Classic Sniper, Shock and Super Shock beam go back to exactly what the shooter saw; 1.9 was half a server tick off on average |
 | QUEUED-SHOT | none | on | A Shock beam or Flak shot held through the other mode's refire is sent when it fires, with the aim it fires along |
 | lag-compensated traces | none | on | Rewound players on foot are tested directly instead of being moved into place for each shot; vehicles are moved only when the shot passes near them. Same hits, less server time |
-| PUSH-GRACE | `bPushedFireStartGrace` | off | A shot fired while a hit pushes the shooter may start where the client was (up to 160 uu further than now) |
+| PUSH-GRACE | `bPushedFireStartGrace` | off | A shot fired while a hit pushes the shooter may start where the client was (up to 160 uu further than now), for at most the ping the server has for that player |
 | LINK-AIM | `bClientLinkBeamHits` | off | The Link beam hits along the client's own aim and position |
 | local Link beam | `bLocalLinkBeam` | off | The own Link beam is drawn from the press to the release, not a round trip late |
 | COMBO-HIDE | `bHideComboedCore` | off | The own Shock core disappears when the beam hits it, not a round trip later |

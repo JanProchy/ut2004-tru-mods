@@ -237,6 +237,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
     NewNet_ShockBeamFire(FireMode[Mode]).PingDT = M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT;
     NewNet_ShockBeamFire(FireMode[Mode]).StampTakenAt = M.ClientTimeStamp;
     NewNet_ShockBeamFire(FireMode[Mode]).bStampPending = true;
+    NewNet_ShockBeamFire(FireMode[Mode]).bStampHeld = false;
     NewNet_ShockBeamFire(FireMode[Mode]).bUseEnhancedNetCode = true;
     NewNet_ShockBeamFire(FireMode[Mode]).AverDT = M.AverDT;
 
@@ -273,6 +274,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
         // A held-back shot keeps what its client sent; the engine restarts it
         // (AWeapon::TickAuthoritative) and DoTrace adds the wait to its rewind (EXACT-STAMP)
         FireMode[Mode].bServerDelayStartFire = true;
+        NewNet_ShockBeamFire(FireMode[Mode]).bStampHeld = true;
 	}
 	else
 	{
