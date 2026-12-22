@@ -8,8 +8,8 @@ var vector OwnMovePush, OwnMoveOldVelocity;
 
 // Smoothing of another player's pawn on this client (see SmoothProxy)
 var bool bSmoothReady;
-var vector SmoothShown, SmoothVel, SmoothOff, SmoothBaked;
-var float SmoothDT;
+var vector SmoothShown, SmoothVel, SmoothOff, SmoothBaked;  // shown position and velocity when SmoothProxy last ran
+var bool bSetUp;                  // xPawn's PostNetReceive has set the character up
 
 
 function BeginOwnMove()
@@ -208,6 +208,39 @@ simulated function Tick(float DeltaTime)
         SmoothProxy(DeltaTime);
 }
 
+// xPawn sets the character up in its first PostNetReceive that knows the player, then turns bNetNotify off. With
+// smoothing on it stays on, so that a new replicated position is taken in here: before any actor ticks this frame,
+// so whatever reads the pawn's location in its Tick (aim, traces, effects) sees the smoothed position, never the
+// replicated one for a frame.
+simulated event PostNetReceive()
+{
+    if (!bSetUp)
+        SetUpCharacter();
+    if (Role == ROLE_SimulatedProxy && class'NetChoice'.default.ProxySmoothTime > 0)
+    {
+        bNetNotify = true;
+        // nothing has moved the pawn since SmoothProxy last ran (its physics comes later this frame)
+        if (SmoothOn())
+            TakeCorrection(SmoothShown);
+    }
+    else if (bSetUp)
+        bNetNotify = false;
+}
+
+// xPawn calls PostNetReceive when the player's team arrives, to set the character up again
+simulated function NotifyTeamChanged()
+{
+    SetUpCharacter();
+    if (Role == ROLE_SimulatedProxy && class'NetChoice'.default.ProxySmoothTime > 0)
+        bNetNotify = true;
+}
+
+simulated function SetUpCharacter()
+{
+    Super.PostNetReceive();
+    bSetUp = !bNetNotify;
+}
+
 // The server moves a pawn in steps of whole client moves: at 75 Hz a tick takes one or two of them, so the position it
 // replicates jumps back and forth by several uu around the true path, and a dodge arrives a tick or two late. The engine
 // puts another player's pawn on each new position at once. Here a correction is spread out instead: the pawn keeps
@@ -215,36 +248,60 @@ simulated function Tick(float DeltaTime)
 // The collision goes with it, so what this client shows is what it hits.
 // On a lift (a Base that is not world geometry) the engine replicates the position relative to the lift and the lift
 // moves the pawn itself, so there is nothing to smooth and a lift step must not be taken for a correction.
+simulated function bool SmoothOn()
+{
+    return class'NetChoice'.default.ProxySmoothTime > 0 && Physics != PHYS_None && Physics != PHYS_Karma && Health > 0
+        && DrivenVehicle == None && (Base == None || Base.bWorldGeometry);
+}
+
+// Expected: where the pawn would be without a new replicated position. A difference is one: the engine put the pawn
+// on it, so nothing of SmoothBaked is left in Location.
+simulated function TakeCorrection(vector Expected)
+{
+    local vector Jump;
+
+    if (!bSmoothReady)
+        return;
+    Jump = Location - Expected;
+    if (VSize(Jump) > 150 || (Physics == PHYS_Walking && Abs(Jump.Z) > 4))
+    {
+        SmoothOff = vect(0,0,0);          // a teleport, a respawn or a step up or down: show it
+        SmoothBaked = vect(0,0,0);
+    }
+    else if (VSize(Jump) > 0.25)
+    {
+        SmoothOff = -Jump;                // a new replicated position: keep showing the old one
+        if (Physics == PHYS_Walking)
+            SmoothOff.Z = 0;              // on the floor: its height is right
+        SmoothBaked = vect(0,0,0);
+        if (SetLocation(Location + SmoothOff))
+            SmoothBaked = SmoothOff;
+        else
+            SmoothOff = vect(0,0,0);
+    }
+    SmoothShown = Location;               // a second bunch of this frame finds the pawn where it is now
+    SmoothVel = Velocity;                 // the replicated velocity, which this frame's physics uses
+}
+
+// A simulated pawn's physics (APawn::TickSimulated) runs before its script Tick and moves it by the velocity it had
+// before gravity: by SmoothVel * DT since PostNetReceive or the last Tick.
 simulated function SmoothProxy(float DT)
 {
-    local vector Expected, Jump;
-    local float Keep;
-
-    Keep = class'NetChoice'.default.ProxySmoothTime;
-    if (Keep <= 0 || Physics == PHYS_None || Physics == PHYS_Karma || Health <= 0 || DrivenVehicle != None || DT <= 0
-        || (Base != None && !Base.bWorldGeometry))
+    if (DT <= 0 || !SmoothOn())
     {
         bSmoothReady = false;
+        SmoothOff = vect(0,0,0);
+        SmoothBaked = vect(0,0,0);
         return;
     }
+    // a position PostNetReceive did not see; while it sees them, a wall or gravity must not be taken for one
+    if (!bNetNotify)
+        TakeCorrection(SmoothShown + SmoothVel * DT);
     if (bSmoothReady)
     {
-        // where the engine's own movement alone would have put the pawn since the last frame
-        Expected = SmoothShown + SmoothVel * SmoothDT;
-        Jump = Location - Expected;
-        if (VSize(Jump) > 150)
-        {
-            SmoothOff = vect(0,0,0);          // a teleport or respawn: show it
-            SmoothBaked = vect(0,0,0);
-        }
-        else if (VSize(Jump) > 0.25)
-        {
-            SmoothOff = -Jump;                // a new replicated position: keep showing the old one
-            SmoothBaked = vect(0,0,0);        // the engine put the pawn on the replicated position
-        }
-        SmoothOff *= Exp(-DT / Keep);
+        SmoothOff *= Exp(-DT / class'NetChoice'.default.ProxySmoothTime);
         if (Physics == PHYS_Walking)
-            SmoothOff.Z = 0;                  // on the floor: its height is right
+            SmoothOff.Z = 0;
         if (VSize(SmoothOff) < 0.05)
             SmoothOff = vect(0,0,0);
         // Location holds the replicated position plus SmoothBaked; show it plus SmoothOff instead
@@ -258,6 +315,5 @@ simulated function SmoothProxy(float DT)
     }
     SmoothShown = Location;
     SmoothVel = Velocity;
-    SmoothDT = DT;
     bSmoothReady = true;
 }
