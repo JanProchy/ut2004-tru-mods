@@ -1,0 +1,73 @@
+diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
+index 66bbe8d..83562c5 100644
+--- a/Classes/BS_xPlayer.uc
++++ b/Classes/BS_xPlayer.uc
+@@ -5899,11 +5899,13 @@ function ReplicateMove
+ 				&& (PendingMove.DoubleClickMove == DCLICK_None)
+ 				&& (NewMove.DoubleClickMove == DCLICK_None);
+ 		// Both moves started in the air and the pending one ended there (so no landing to
+-		// replay), no double jump, and no dodge start (DCLICK_Active is the dodge's own flight)
++		// replay), no double jump, and no dodge. TRUnet: V35 also joined moves in a dodge's flight
++		// (DCLICK_Active), and then others saw a dodging player jump about a quarter more often
++		// when the ping varied.
+ 		else if ( Pawn.Physics == PHYS_Falling )
+ 			bMerge = (PendingMove.SavedPhysics == PHYS_Falling) && !NewMove.bDoubleJump
+ 				&& (PendingMove.DoubleClickMove == NewMove.DoubleClickMove)
+-				&& ((NewMove.DoubleClickMove == DCLICK_None) || (NewMove.DoubleClickMove == DCLICK_Active));
++				&& (NewMove.DoubleClickMove == DCLICK_None);
+ 
+ 		// Same direction held, or no input in both
+ 		if ( bMerge )
+@@ -5970,7 +5972,7 @@ function ReplicateMove
+ 		else
+ 			NetMoveDelta = FMax(0.0222,2 * Level.MoveRepSize/Player.CurrentNetSpeed);
+         */
+-        NetMoveDelta = 0.011;
++        NetMoveDelta = 0.007;
+         if(RepInfo != None && RepInfo.NetMoveDelta > 0)
+             NetMoveDelta = RepInfo.NetMoveDelta;
+ 
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index b094868..a8069c0 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -2006,7 +2006,7 @@ static function FillPlayInfo (PlayInfo PlayInfo)
+ 
+     weight++;
+     PlayInfo.AddSetting("UTComp Movement", "bKeepMomentumOnLanding", "UTComp style gliding movement", security, weight,"Check");
+-    PlayInfo.AddSetting("UTComp Movement", "NetMoveDelta", "How often clients send move updates (default 0.011)", security, weight, "Text","0.011;0.001:0.022",,False,False);
++    PlayInfo.AddSetting("UTComp Movement", "NetMoveDelta", "How often clients send move updates (default 0.007)", security, weight, "Text","0.007;0.001:0.022",,False,False);
+     PlayInfo.AddSetting("UTComp Movement", "MaxSavedMoves", "Max saved moves for warp fix (default 300)", security, weight, "Text","300;100:750",,False,False);
+     PlayInfo.AddSetting("UTComp Movement", "bTrimSavedMoves", "Trim saved moves instead of clearing", security, weight, "Check"); // MOVE-TRIM
+     PlayInfo.AddSetting("UTComp Movement", "MaxResponseTime", "delay for client move update (default 0.125)", security, weight, "Text","0.125;0.001:0.250",,False,False);
+@@ -2096,7 +2096,7 @@ static event string GetDescriptionText(string PropName)
+         case "bNodeHealBonusForConstructor": return "Player That Started Node Receives Node Heal Bonus";
+ 
+         case "bKeepMomentumOnLanding": return "UTComp style gliding movement";
+-        case "NetMoveDelta": return "How often clients send move updates, lower is faster (default 0.011)";
++        case "NetMoveDelta": return "How often clients send move updates, lower is faster (default 0.007; stock 0.011)";
+         case "MaxSavedMoves": return "Maximum saved moves for warping fix (default 300)";
+         case "bTrimSavedMoves": return "When a client's move history reaches Max saved moves, only its oldest moves are dropped, so the server's next position check still finds its move and nothing snaps. Off: the whole history is cleared, and the player snaps back and forward (rubber banding) at very high FPS and ping. No difference while the history stays under the limit. (default on)"; // MOVE-TRIM
+         case "MaxResponseTime": return "server delay for client move update before setting position (default 0.125)";
+@@ -2555,7 +2555,7 @@ defaultproperties
+      MaxSavedMoves=750
+      // MOVE-TRIM
+      bTrimSavedMoves=true
+-     NetMoveDelta=0.011
++     NetMoveDelta=0.007
+      MaxResponseTime=0.125000
+      bMoveErrorAccumFix=false
+      MoveErrorAccumFixValue=0.009
+diff --git a/Classes/UTComp_ServerReplicationInfo.uc b/Classes/UTComp_ServerReplicationInfo.uc
+index d356752..292dbf5 100644
+--- a/Classes/UTComp_ServerReplicationInfo.uc
++++ b/Classes/UTComp_ServerReplicationInfo.uc
+@@ -174,7 +174,7 @@ defaultproperties
+      MaxSavedMoves=750
+      // MOVE-TRIM
+      bTrimSavedMoves=true
+-     NetMoveDelta=0.011
++     NetMoveDelta=0.007
+      MaxResponseTime=0.125000
+      bMoveErrorAccumFix=false
+      MoveErrorAccumFixValue=0.009

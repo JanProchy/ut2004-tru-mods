@@ -115,6 +115,16 @@ and Instant Combo Blast, NetBench does not judge.
 The Assault Rifle grenade is now moved forward with its real launch speed (hold time and the shooter's run) instead of
 the class default.
 
+Also in 1.10, not from V35:
+
+- Assault Rifle grenades, flak shells and bio goo that are moved ahead for lag keep the speed of a stock launch (up to
+  5 % off before, when shot steeply up or down), and Link plasma keeps speeding up meanwhile (240 uu/s too slow before).
+  `test/host.sh` compares them with the stock weapons.
+- The local copy of Link and bio shots starts at 50 ms of ping and stays until it falls below 40. A ping around 50
+  switched it on and off between shots.
+- V35's movement (host side, `mod/patches/wsutcomp/0014`): moves are not joined during a dodge. NetBench
+  (`review-std2-v20rep`, 80 runs) had shown more position jumps of the opponent than 1.9 when the ping varies.
+
 ## Origin
 
 Started on 21 December 2026 from our WSUTComp V34 fork (zenakuten, commit

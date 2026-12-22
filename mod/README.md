@@ -29,6 +29,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 | `patches/wsutcomp/0011-trunet-core-host-assets.patch` | UTComp's team colour materials and award sounds stay in `TRUUTComp`, not the core: `MutUTComp` loads `TeamColorTex.utx` and the award sounds again, hands the white materials to `TruSettings` and plays an award sound by the name the core reports |
 | `patches/wsutcomp/0012-stock-shock-combo-cost-each-map.patch` | `MutUTComp` puts the Shock Combo cost back to stock at the start of every map: a cost a TAM map set does not carry over to the next game type |
 | `patches/wsutcomp/0013-v35-switches-for-the-trunet-core.patch` | Hands V35's netcode settings and ours (`bLiftRiders`, `bExactStamp`, `bLocalLinkBeam`, `bHideComboedCore`) to the core, and turns off by default what changes what a player sees or how far the server trusts the client (table in [`trunet/README.md`](trunet/README.md#from-utcomp-v35)) |
+| `patches/wsutcomp/0014-smooth-dodges-for-other-players.patch` | V35 joins a client's moves in the air. During a dodge that made the player jump about a quarter more often for the others when the ping varied, so dodges stay as in V34. `NetMoveDelta` defaults to 0.007 instead of 0.011 (about the traffic of V34) |
 
 ## Rules
 
