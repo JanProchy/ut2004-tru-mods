@@ -103,6 +103,8 @@ ssh "$HOST" "sudo BENCH_INSTANCE=$BI NB_TIMING=$TIMING UTC_EXTRA='${UTC_EXTRA:-}
 WF="$HERE/netcodes/${PU%%.*}.with"
 if [[ "$PU" == *__* && -f "$HERE/netcodes/${PU%%.*}__${PU##*__}.with" ]]; then WF="$HERE/netcodes/${PU%%.*}__${PU##*__}.with"; fi
 WITHP=$(sed -n -e 's/^\([A-Za-z0-9_]*\)\.[A-Za-z0-9_]*$/\1/p' -e 's/^\([A-Za-z0-9_]*\)$/\1/p' "$WF" 2>/dev/null || true)
+# a stock package's mutator (UnrealGame.MutGameSpeed) needs no copy: the client has the same stock file
+WITHP=$(grep -vxE 'UnrealGame|XGame' <<<"$WITHP" || true)
 for p in $WITHP "${PU%%.*}" "$PB"; do
   # a large unchanged package (a game-type netcode, ~100 MB) is not copied again
   if [[ -f "$UT/System/$p.u" && "$(ssh "$HOST" "sha256sum $TB/System/$p.u" | cut -d' ' -f1)" == "$(sha256sum "$UT/System/$p.u" | cut -d' ' -f1)" ]]; then continue; fi

@@ -19,6 +19,8 @@ it, e.g. the UTComp it is built on. server-bench.sh installs their packages (sam
 them to ServerPackages before it and puts them in front of it in the mutator list; run.sh copies them to the client.
 A bare `Package` line is a package they need without a mutator of its own. A variant can have its own list,
 `netcodes/<Package>__<variant>.with`, used instead of the package's.
+A mutator of a stock package (`UnrealGame`, `XGame`; e.g. `UnrealGame.MutGameSpeed`) runs from the install: it is
+added to the mutator list, but its package is not copied, listed in `ServerPackages` or required in a pin directory.
 
 Packages are taken from the newest `/srv/ut-build-*/System` that has them. A variant whose packages share their names
 with another build (the TUS bundles: `TUSNetSelect`, `TUSHexedNET`) keeps its own copies in

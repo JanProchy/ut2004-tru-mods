@@ -237,5 +237,19 @@ class Setup(unittest.TestCase):
         server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nr75.server.ini").read_text()
         self.assertIn("[TAMv45_Alpha.ReTAM]\nMinNetUpdateRate=75", server)
 
+    def test_game_speed_set(self):
+        # TUS runs at game speed 1.04: stock MutGameSpeed in the variant's list, its setting in the variant server ini
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TAMv45_Alpha.ReTAM__tru17", "game", "TAMv45_Alpha.ReTAM__tru17gs104", "game", sd75, Path(tmp),
+                   ("lag-duel", "hp-duel"), "gs104", ("rxa", "rxb"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-gs104-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        net = HERE / "netcodes"
+        self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17gs104.with").read_text().split())
+        self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04", (net / "TAMv45_Alpha__tru17gs104.server.ini").read_text())
+
 if __name__ == "__main__":
     unittest.main()
