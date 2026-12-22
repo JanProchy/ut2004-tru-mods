@@ -4,10 +4,10 @@ Version numbers now follow the TRUnet core: core TRUnet_v18 is version 1.8.
 Changes since RC2:
 - One package working with UTComp/TAM servers
 - Fix: rocket knockback on moving players (39 % lost -> 0 %)
-- Fix: TUS TAM career weapon skins
+- Fix: shock combo changed from 5 to 4 cores (in total, same as with legacy
+  netcodes; ShockComboCost under [TUSNetSelect.MutTUSChoice], 0 = TAM's)
+- Fix: TUS TAM career weapons skins
 - Fix: TRUnet version shown in F7 menu
-- Fix: Shock Combo costs TAM's 2 cores with every netcode
-  (ShockComboCost under [TUSNetSelect.MutTUSChoice], 0 = TAM's)
 Hit registration and Shock Core timing are unchanged since RC2.
 Known issue: TAMv45_Alpha.NewNet_ShockProjectile.TakeDamage can report
 Statistics_WeaponDamage out of bounds (21/18). Trigger not yet confirmed.
