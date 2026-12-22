@@ -45,6 +45,8 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
      "TRUUTComp_v20.MutUTComp__glide0": "TRUnet v17 (glide off)",   # review-std2-glide only: bKeepMomentumOnLanding=False
      "TAMv45_Alpha.ReTAM__tru17ndf": "TRUnet v17 (TUS, dodge fix off)",   # review-std2-dodgefix75 only (75 Hz)
      "TAMv45_Alpha.ReTAM__tru17nur": "TRUnet v17 (TUS, move rate off)",   # review-std2-nur75 only (75 Hz)
+     "TAMv45_Alpha.ReTAM__tru17nr75": "TRUnet v17 (TUS, move rate 75)",   # review-std2-nr75 only (75 Hz)
+     "TAMv45_Alpha.ReTAM__tru17nr120": "TRUnet v17 (TUS, move rate 120)",   # review-std2-nr120 only (75 Hz)
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
