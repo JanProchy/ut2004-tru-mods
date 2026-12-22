@@ -30,7 +30,7 @@ unmatched local preview so it cannot displace the next core. When the matching s
 arrives, the client blends to its replicated path without adding another ping offset.
 Unmatched cores keep the v15 fallback. Neither server projectile physics nor damage changes.
 
-RC2 defaults to `bPreserveCoreLead=True` in `[TUSNetSelect.MutTUSChoice]`.
+Since RC2, `bPreserveCoreLead=True` is the default in `[TUSNetSelect.MutTUSChoice]`.
 An explicit `False` in an older INI overrides this. The new timing keeps the shooter's measured forward preview lead (up to
 200 ms of travel) while correcting sideways drift. It does not advance other
 players' cores. The trade-off is that the local core can travel beyond the
@@ -63,6 +63,14 @@ uu of the top of the target's collision cylinder. `30` is recommended. Honest sh
 target pass at head height. A lying client's claim beside the target passes at chest height. The rule applies to the
 Lightning Gun, Classic Sniper and Shock beams (`tools/netbench/studies/trust-body/README.md`).
 
+`ProxySmoothTime=0` in `[TUSNetSelect.NetChoice]` of a client's `User.ini` (new in 1.8, off by default, not in the
+menu) spreads another player's network correction over that many seconds instead of showing it at once. TUS serves
+client moves as they arrive, so other players jump by 6 to 12 uu and start dodges late. NetBench at 75 Hz and game
+speed 1.04, `0.04` against `0` (sets `review-std2-sm4` and `review-std2-sm4hit`, build `tru17sm4`): 0.24 to 0.41
+times the snaps and at most 20 uu instead of 58, body hits equivalent, but lost headshots +1.3 percentage points
+(95 % interval +0.1 to +2.5), not settled. Keep it at 0 until that is explained. Players on lifts are not smoothed;
+jump pads and lifts are not measured.
+
 To remove it, take the mutator out of the URL and the voting and restart.
 
 ## How it works
@@ -82,8 +90,9 @@ To remove it, take the mutator out of the URL and the voting and restart.
   was ever kept on a real client's move (NetBench `w-rocket-knock`: 46 of 46 own-move pushes lost, v15 in UTComp 0 of 49). The v15 velocity correction only records pushes during TRUnet projectile contacts. The correction applies to every target the push hits, whatever netcode that player chose: a TUS or HexedNET player hit by a TRUnet rocket during their own move keeps the push too.
   It does not add momentum if TAM suppressed it. UTComp's menus, team colours and awards are not installed.
 - A Shock Combo costs TRUnet and HexedNET players TAM's 2 cores, not stock's 3: `MutTUSChoice` copies TAM's
-  `ComboAmmoCost` to their projectiles at server start (log `TUSNET comboAmmoCost=2`). The other gameplay defaults of
-  the weapons in TAM's loadout already match TAM's.
+  `ComboAmmoCost` to their projectiles at server start (log `TUSNET comboAmmoCost=2`). `ShockComboCost` in
+  `[TUSNetSelect.MutTUSChoice]` sets another cost for every netcode, TAM's own included (0 keeps TAM's). The other
+  gameplay defaults of the weapons in TAM's loadout already match TAM's.
 - TRUnet players keep TAM's career looks (`selector/TUSLook.uc`, the core's `TruLook`): gold, silver and bronze
   Shock Rifle and Lightning Gun, white Bio Rifle, from the counters on `RePRI` with TAM's thresholds. TAM's own
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
@@ -123,6 +132,7 @@ or a spectator behind him. Pictures go to `test/shots/`, the logs list what each
 
 `PROBE_BEAM=1` runs one client against bots, checks beam knockback and reads back TAM's client-side
 F3 records for one hit, one miss and an own combo. It uses TRUnet unless `OPPONENT=HexTest` is set.
+`COMBO_COST=N` sets `ShockComboCost` and expects a combo to cost N cores (default: TAM's 2).
 
 ## Updating HexedNET
 

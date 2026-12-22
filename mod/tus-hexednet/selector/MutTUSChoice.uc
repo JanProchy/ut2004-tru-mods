@@ -10,6 +10,10 @@ var config bool bPreserveCoreLead;
 // Server auto-release check of a TRUnet player's Shield Gun, seconds. UTComp runs 0.05 with its
 // enhanced netcode; 0 keeps TAM's (stock 0.15).
 var config float TruShieldAutoFireTestFreq;
+// Cores a Shock Combo costs, for every netcode TAM's own included. 0 keeps TAM's (2; stock 3).
+var config int ShockComboCost;
+// TAM's own cost, kept before ShockComboCost overwrites it: class defaults outlive a map change.
+var int TAMComboCost;
 var int NextSession;
 
 function bool MutatorIsAllowed()
@@ -52,7 +56,7 @@ event PostBeginPlay()
     History.OnShockCombo = RecordCombo;
     History.bTestLog = bLogReconciliation;
     MatchTAMWeapons();
-    Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
+    Log("TUSNET start build="$class'TruHistory'.static.VersionText()$" map="$Level.Title$" game="$Level.Game.Class
         $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
@@ -62,14 +66,20 @@ event PostBeginPlay()
 }
 
 // Gameplay values in which TAM's weapons differ from stock, copied to the other netcodes' weapons
-// so every netcode plays the same. A Shock Combo costs 2 cores in TAM, 3 in stock.
+// so every netcode plays the same. A Shock Combo costs 2 cores in TAM, 3 in stock; ShockComboCost
+// sets another cost for all of them, TAM's own netcode included.
 // Server only: combo ammo is taken on the server and replicated.
 function MatchTAMWeapons()
 {
     local int Cost;
 
-    Cost = class'TAMv45_Alpha.NewNet_ShockProjectile'.default.ComboAmmoCost;
-    class'TRUnet.NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+    if (default.TAMComboCost == 0)
+        default.TAMComboCost = class'TAMv45_Alpha.NewNet_ShockProjectile'.default.ComboAmmoCost;
+    Cost = default.TAMComboCost;
+    if (ShockComboCost > 0)
+        Cost = ShockComboCost;
+    class'TAMv45_Alpha.NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'TRUnet.UTComp_ShockProjectile'.static.SetComboCost(Cost);
     class'TUSHexedNET.HxNet_ShockProjectile'.default.ComboAmmoCost = Cost;
     class'TUSHexedNET.HxNet_ShockProjectilePredicted'.default.ComboAmmoCost = Cost;
     Log("TUSNET comboAmmoCost="$Cost, 'TUSChoice');

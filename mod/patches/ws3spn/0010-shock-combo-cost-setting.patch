@@ -1,0 +1,26 @@
+diff --git a/Classes/TAM_Mutator.uc b/Classes/TAM_Mutator.uc
+index 743075a..9f0f740 100644
+--- a/Classes/TAM_Mutator.uc
++++ b/Classes/TAM_Mutator.uc
+@@ -47,6 +47,9 @@ var class<Weapon> NewNetWeaponClasses[10];
+ function PreBeginPlay()
+ {		
+     super.PreBeginPlay();
++    // after MutUTComp set the stock cost for this map
++    if (Team_GameBase(Level.Game) != None)
++        class'UTComp_ShockProjectile'.static.SetComboCost(Team_GameBase(Level.Game).ShockComboCost);
+ }
+ 
+ function ReplacePawnAndPC()
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index 5e37956..e84ac75 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -23,6 +23,7 @@ var config bool     bDisableNecro;
+ var config bool     bDisableNecroMessage;
+ var config bool     bForceRes;              // "mutate resmeow": the dead player next to res uses a living teammate's adrenaline
+ var config int      MaxAdrenaline;          // adrenaline cap for players and bots (stock 100, WS3SPN 120)
++var config int      ShockComboCost;         // cores a Shock Combo costs, every netcode; 0 = stock (3)
+ var array<string>   EnabledCombos;
+ var bool NoStatsForThisMatch;
+ var config bool     bForceRUP;              // force players to ready up after...

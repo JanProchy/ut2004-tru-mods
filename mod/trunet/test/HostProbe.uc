@@ -24,6 +24,9 @@ simulated function Timer()
     {
         if (Steps % 8 != 0)
             return;
+        // Shock Combo cost of the TRUnet core and of stock, as the host set it for this map.
+        Log("PROBE combo cost" @ class'TRUnet.NewNet_ShockProjectile'.default.ComboAmmoCost
+            @ class'TRUnet.UTComp_ShockProjectile'.default.ComboAmmoCost @ class'XWeapons.ShockProjectile'.default.ComboAmmoCost);
         for (C = Level.ControllerList; C != None; C = C.NextController)
             if (PlayerController(C) != None && C.Pawn != None)
             {

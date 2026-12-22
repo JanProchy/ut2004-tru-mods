@@ -26,7 +26,8 @@ sed -i '/^ServerActors=/d; /^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alp
 /^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages='"$core"'\nEditPackages=TUSNetSelect\nEditPackages=F7Probe' UT2004.ini
 printf '\n[TAMv45_Alpha.ReTAM]\nEnableNewNet=True\nEnemyBoost=1.0\nbPlayersMustBeReady=False\n' >>UT2004.ini
 sed -e 's/^bLogReconciliation=False/bLogReconciliation=True/' -e '/^bPreserveCoreLead=/d' \
-    -e 's/^TruShieldAutoFireTestFreq=.*/TruShieldAutoFireTestFreq=0.05/' "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
+    -e 's/^TruShieldAutoFireTestFreq=.*/TruShieldAutoFireTestFreq=0.05/' \
+    -e "s/^ShockComboCost=.*/ShockComboCost=$((10#${COMBO_COST:-0}))/" "$OLDPWD/TUSHexedNET.ini" >TUSHexedNET.ini
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
     printf '[F7Probe.F7Test]\nbProbeMovement=True\n' >F7Probe.ini
 fi
@@ -42,8 +43,10 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     wait "$server" || test $? = 124
     grep -a F7BEAM f7.out
     grep -aq 'F7BEAM enemy pushed' f7.out
-    # TAM charges 2 cores per combo (stock 3): the other netcodes must match it
-    grep -aq "F7BEAM combo cost 2 " f7.out
+    # TAM charges 2 cores per combo (stock 3): the other netcodes must match it, or ShockComboCost
+    cost=$((10#${COMBO_COST:-0}))
+    (( cost > 0 )) || cost=2
+    grep -aq "F7BEAM combo cost $cost " f7.out
     grep -am1 'F3STAT XWeapons.DamTypeShockBeam 2 50' beamclient.log
     grep -am1 'F3STAT XWeapons.DamTypeShockCombo 1 ' beamclient.log
     if grep -a 'F3STAT XWeapons.DamTypeShockBall ' beamclient.log; then exit 1; fi
@@ -69,7 +72,7 @@ grep -aq 'TRUNET shot .* new=1 .*name=TruTest' f7.out
 for name in TruTest "$opponent"; do
     grep -am1 -E 'F3STAT XWeapons.DamTypeSniperShot [1-9]' "$name.log"
 done
-grep -a 'TUSNET start build=RC2 .*coreLead=True' f7server.log
+grep -a 'TUSNET start build=1\.[0-9]* .*coreLead=True' f7server.log
 grep -aq 'TUSNET join .*selectors=1' f7server.log
 grep -aq 'TUSNET choice .*requested=2' f7server.log
 grep -aq 'TUSNET spawn .*active=2' f7server.log
@@ -81,8 +84,8 @@ grep -aq "TUSNET state .*selectors=1 .*active=2 .*$core.NewNet_SniperRifle" f7se
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
 grep -aq 'F7CHANGED 1' TruTest.log
-grep -am1 -E 'TRUCMD TRUnet v.*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
-grep -am1 -o 'TRUCMD TRUnet v.*Your weapons use another netcode' "$opponent.log"
+grep -am1 -E 'TRUCMD TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
+grep -am1 -oE 'TRUCMD TRUnet [0-9.]+ .*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
     grep -aq 'F7BOX 6 4' HexTest.log

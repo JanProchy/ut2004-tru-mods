@@ -4,6 +4,22 @@ var class<WeaponDamageType> ComboRadiusDamageType;
 
 // total damage this combo dealt to enemy pawns (set in HurtRadiusEx)
 var float ComboDamageDealt;
+// The stock combo cost, kept before SetComboCost changes it: class defaults outlive a map change.
+var int StockComboCost;
+
+// Cores a Shock Combo costs, for every shock core: stock, team colour, UTComp and TRUnet. 0 or less: stock (3).
+// Server only, once per map before the first shot: a core takes the cost of its class when it spawns.
+static function SetComboCost(int Cost)
+{
+    if (class'UTComp_ShockProjectile'.default.StockComboCost <= 0)
+        class'UTComp_ShockProjectile'.default.StockComboCost = class'ShockProjectile'.default.ComboAmmoCost;
+    if (Cost <= 0)
+        Cost = class'UTComp_ShockProjectile'.default.StockComboCost;
+    class'ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'TeamColorShockProjectile'.default.ComboAmmoCost = Cost;
+    class'UTComp_ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+}
 
 // copy from projectile -> hurt radius, return true if anybody killed
 simulated function bool HurtRadiusEx( float DamageAmount, float DamageRadius, class<DamageType> DamageType, float Momentum, vector HitLocation )

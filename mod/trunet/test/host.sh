@@ -4,6 +4,7 @@
 # Usage: UT2004_HOME=/path/to/UT2004 ./host.sh <System dir with the built packages> <game URL> <core> <host package>...
 # The game URL ends with its mutator list, if it has one.
 #   ./host.sh /srv/ut-build-mod/System 'DM-Rankin?game=XGame.xDeathMatch?mutator=TRUUTComp_t91.MutUTComp' TRUnet TRUUTComp_t91
+# COMBO_COST=N expects a Shock Combo to cost N cores (the host's setting), default stock 3.
 # Needs a working client key and tools/netbench/setup-client.py. Run it without network:
 #   unshare -Urn bash -c 'ip link set lo up; ./host.sh ...'
 set -euo pipefail
@@ -32,6 +33,8 @@ listed=("${packages[@]}"); [[ ${SERVER_PACKAGES:-1} == 1 ]] || listed=()
 for p in "${listed[@]}" HostProbe; do lines+="ServerPackages=$p\\n"; done
 sed -i "/^ServerActors=/d; /^ServerPackages=AssaultBP/a${lines%\\n}
 /^EditPackages=AssaultBP/aEditPackages=$core\\nEditPackages=HostProbe" UT2004.ini
+# HOST_INI: more server settings, e.g. '[TRUTAM_t1.TeamArenaMaster]\nShockComboCost=2'
+[[ -z ${HOST_INI:-} ]] || printf '\n%b\n' "$HOST_INI" >> UT2004.ini
 ./ucc-bin make -nohomedir > testmake.log || { tail -7 testmake.log; exit 1; }
 test -s HostProbe.u
 if [[ $url == *mutator=* ]]; then url+=,HostProbe.HostProbe; else url+='?mutator=HostProbe.HostProbe'; fi
@@ -64,9 +67,12 @@ wait
 grep -am2 'PROBE loadout' server.out | cut -c1-400
 grep -aq "PROBE loadout .*$core.NewNet_SniperRifle" server.out
 grep -ac 'TRUNET shot .* new=1' server.out
+# COMBO_COST=N: the host set every shock core to N cores per combo (default stock, 3)
+grep -aq "PROBE combo cost ${COMBO_COST:-3} ${COMBO_COST:-3} ${COMBO_COST:-3}$" server.out \
+    || { grep -am1 'PROBE combo cost' server.out; exit 1; }
 grep -a 'PROBE stats' server.out | tail -2 | cut -c1-200
 for name in One Two; do
-    grep -am1 -E "PROBE command TRUnet v.*Your weapons use TRUnet.*Shots: [1-9]" "$name.log" | cut -c1-330
+    grep -am1 -E "PROBE command TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]" "$name.log" | cut -c1-330
 done
 if grep -aiE "Critical:|ScriptWarning: .*Function ($(IFS='|'; echo "${packages[*]}")|HostProbe)\\." server.log One.log Two.log | grep -avE 'StaticSaveConfig|No maps configured' | cut -c1-300 | sort | uniq -c | sort -rn | head -20 | grep .; then
     exit 1
