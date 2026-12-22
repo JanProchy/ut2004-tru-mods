@@ -19,6 +19,8 @@ it, e.g. the UTComp it is built on. server-bench.sh installs their packages (sam
 them to ServerPackages before it and puts them in front of it in the mutator list; run.sh copies them to the client.
 A bare `Package` line is a package they need without a mutator of its own. A variant can have its own list,
 `netcodes/<Package>__<variant>.with`, used instead of the package's.
+A mutator of a stock package (`UnrealGame`, `XGame`; e.g. `UnrealGame.MutGameSpeed`) runs from the install: it is
+added to the mutator list, but its package is not copied, listed in `ServerPackages` or required in a pin directory.
 
 Packages are taken from the newest `/srv/ut-build-*/System` that has them. A variant whose packages share their names
 with another build (the TUS bundles: `TUSNetSelect`, `TUSHexedNET`) keeps its own copies in
@@ -44,6 +46,20 @@ bench mutator (`NBMut`) added. For package `<Package>`:
   bench match needs);
 - `<Package>.system/*.ini` are copied to the instance's `System` (config files the game type reads by name);
 - `<Package>__<variant>.ini` is a **client** setting here: run.sh appends it to the bench client's `BenchUser.ini`.
+- `<Package>__<variant>.server.ini`, if present, holds the variant's own server settings: each key replaces the same
+  key of its section in the bench server ini (`TAMv45_Alpha__tru17nur`: `[TAMv45_Alpha.ReTAM] UseNetUpdateRate=False`).
+- `TAMv45_Alpha__tru17sm104`: TUS at game speed 1.04 with the selector's proxy smoothing (`[TUSNetSelect.NetChoice]
+  ProxySmoothTime=0.04`, client); sets `review-std2-sm104` (movement) and `review-std2-sm104hit` (hit registration)
+  against `tru17gs104`, pinned in `/srv/ut-netbench-tru17sm104/System`.
+- `TAMv45_Alpha__tru17sm2`: as `tru17sm104`, the correction taken in `PostNetReceive` before any actor ticks (in
+  sm104 an actor ticking before the pawn saw the replicated position for one frame); sets `review-std2-sm2` and
+  `review-std2-sm2hit`, pinned in `/srv/ut-netbench-tru17sm2/System`.
+- `TAMv45_Alpha__tru17sm3`: as `tru17sm2` without its step rule (a walking pawn's height change over 4 uu was shown at
+  once, which also snapped late jump and dodge starts); sets `review-std2-sm3` and `review-std2-sm3hit`, pinned in
+  `/srv/ut-netbench-tru17sm3/System`.
+- `TAMv45_Alpha__tru17sm4`: as `tru17sm3`, a correction measured against the position before or after the pawn's
+  physics step, whichever is nearer (in the air the step can come after PostNetReceive), and Tick looks for one too;
+  sets `review-std2-sm4` and `review-std2-sm4hit`, pinned in `/srv/ut-netbench-tru17sm4/System`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 

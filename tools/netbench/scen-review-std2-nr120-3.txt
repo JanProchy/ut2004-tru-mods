@@ -1,0 +1,8 @@
+# review-std2-nr120 part 3/4: TAMv45_Alpha.ReTAM__tru17 (rwa-) vs TAMv45_Alpha.ReTAM__tru17nr120 (rwb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rwa-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru17  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rwb-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru17nr120  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rwa-lag-duel-0-s3  game  duel  ""  530  TAMv45_Alpha.ReTAM__tru17  1530  none  75  lg  ""  ""
+rwb-lag-duel-0-s3  game  duel  ""  530  TAMv45_Alpha.ReTAM__tru17nr120  1530  none  75  lg  ""  ""
+rwa-lag-duel-jit-s4  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TAMv45_Alpha.ReTAM__tru17  1541  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rwb-lag-duel-jit-s4  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TAMv45_Alpha.ReTAM__tru17nr120  1541  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""

@@ -49,10 +49,13 @@ fi
 WITH=(); WPKGS=()
 WF="$NDIR/$PKG.with"
 if [[ -n "$VARIANT" && -f "$NDIR/${PKG}__$VARIANT.with" ]]; then WF="$NDIR/${PKG}__$VARIANT.with"; fi
+# A mutator of a stock package (UnrealGame.MutGameSpeed) runs from the install: no package to copy, list or pin.
+STOCK_PKGS=" UnrealGame XGame "
 if [[ -f "$WF" ]]; then
   while read -r m; do
-    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
-    elif [[ "$m" =~ ^[A-Za-z0-9_]+$ ]]; then WPKGS+=("$m"); fi
+    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ && "$STOCK_PKGS" == *" ${m%%.*} "* ]]; then WITH+=("$m")
+    elif [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
+    elif [[ "$m" =~ ^[A-Za-z0-9_]+$ && "$STOCK_PKGS" != *" $m "* ]]; then WPKGS+=("$m"); fi
   done < "$WF"
 fi
 
@@ -160,6 +163,44 @@ if [[ $MODE == game ]]; then
   # the game type's server settings, and config files it reads from System (TUS: NewNetSettings.ini)
   if [[ -f "$NDIR/$PKG.server.ini" ]]; then
     printf '\n' >> "$T/System/BenchServer.ini"; cat "$NDIR/$PKG.server.ini" >> "$T/System/BenchServer.ini"
+  fi
+  # a variant's own server settings (TAMv45_Alpha__tru17nur.server.ini): each key replaces the same key in its section
+  if [[ -n "$VARIANT" && -f "$NDIR/${PKG}__$VARIANT.server.ini" ]]; then
+    python3 -I - "$T/System/BenchServer.ini" "$NDIR/${PKG}__$VARIANT.server.ini" <<'PY2'
+import sys
+dst, var = sys.argv[1:]
+# UE2 matches section and key names regardless of case
+def parse(text):
+    sec, pairs = None, []
+    for l in text.split("\n"):
+        s = l.strip()
+        if s.startswith("["):
+            sec = s
+        elif sec and "=" in s and not s.startswith(";"):
+            pairs.append((sec, s.split("=", 1)[0].strip().lower(), s))
+    return pairs
+want = parse(open(var, encoding="latin-1").read())
+if not want:
+    raise SystemExit(f"no settings in {var}")
+lines = open(dst, encoding="latin-1").read().split("\n")
+keys = {(sec.lower(), k) for sec, k, _ in want}
+out, sec = [], None
+for l in lines:
+    s = l.strip()
+    if s.startswith("["):
+        sec = s.lower()
+    elif (sec, s.split("=", 1)[0].strip().lower()) in keys:
+        continue
+    out.append(l)
+for sec, k, line in want:
+    at = next((i for i, l in enumerate(out) if l.strip().lower() == sec.lower()), None)
+    if at is None:
+        out += ["", sec, line]
+    else:
+        out.insert(at + 1, line)
+open(dst, "w", encoding="latin-1").write("\n".join(out))
+print("variant server settings:", ", ".join(f"{sec}{line}" for sec, _, line in want))
+PY2
   fi
   if [[ -d "$NDIR/$PKG.system" ]]; then
     for f in "$NDIR/$PKG.system"/*; do

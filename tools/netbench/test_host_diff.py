@@ -207,5 +207,73 @@ class Setup(unittest.TestCase):
                  if line and not line.startswith("#")}
         self.assertEqual(ticks, {"75"})
 
+    def test_nur75_set_runs_at_75_hz(self):
+        # TUS's own move rate off on the server (variant server ini), against tru17, both at TUS's 75 Hz
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TAMv45_Alpha.ReTAM__tru17", "game", "TAMv45_Alpha.ReTAM__tru17nur", "game", sd75, Path(tmp),
+                   ("lag-duel", "lag-move", "lag-wall", "hp-duel"), "nur75", ("rua", "rub"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-nur75-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nur.server.ini").read_text()
+        self.assertIn("[TAMv45_Alpha.ReTAM]\nUseNetUpdateRate=False", server)
+
+    def test_move_rate_sets_use_duel_rows_at_75_hz(self):
+        # TUS's client move rate (DesiredNetUpdateRate) at 75 and 120: duel rows only, where both players move
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        for rate, tags in ((75, ("rva", "rvb")), (120, ("rwa", "rwb"))):
+            with tempfile.TemporaryDirectory() as tmp:
+                H.plan("TAMv45_Alpha.ReTAM__tru17", "game", f"TAMv45_Alpha.ReTAM__tru17nr{rate}", "game", sd75, Path(tmp),
+                       ("lag-duel", "hp-duel"), f"nr{rate}", tags)
+                for k in range(1, 5):
+                    name = f"scen-review-std2-nr{rate}-{k}.txt"
+                    self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+            client = (HERE / "netcodes" / f"TAMv45_Alpha__tru17nr{rate}.ini").read_text()
+            self.assertIn(f"[TAMv45_Alpha.RePlayer]\nDesiredNetUpdateRate={rate}", client)
+        # TUS clamps a rate below MinNetUpdateRate (default 90): the server must allow 75
+        server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nr75.server.ini").read_text()
+        self.assertIn("[TAMv45_Alpha.ReTAM]\nMinNetUpdateRate=75", server)
+
+    def test_game_speed_set(self):
+        # TUS runs at game speed 1.04: stock MutGameSpeed in the variant's list, its setting in the variant server ini
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TAMv45_Alpha.ReTAM__tru17", "game", "TAMv45_Alpha.ReTAM__tru17gs104", "game", sd75, Path(tmp),
+                   ("lag-duel", "hp-duel"), "gs104", ("rxa", "rxb"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-gs104-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        net = HERE / "netcodes"
+        self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17gs104.with").read_text().split())
+        self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04", (net / "TAMv45_Alpha__tru17gs104.server.ini").read_text())
+
+    def test_proxy_smoothing_sets(self):
+        # TUS proxy smoothing (ProxySmoothTime) against its baseline at the same game speed, movement and hitreg rows
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        move, hit = ("lag-duel", "lag-move", "lag-wall", "hp-duel"), ("lag-head", "lag-body")
+        for b, name, rows, tags in (("sm104", "sm104", move, ("rya", "ryb")), ("sm104", "sm104hit", hit, ("rza", "rzb")),
+                                    ("sm2", "sm2", move, ("rpa", "rpb")), ("sm2", "sm2hit", hit, ("rqa", "rqb")),
+                                    ("sm3", "sm3", move, ("rja", "rjb")), ("sm3", "sm3hit", hit, ("rka", "rkb")),
+                                    ("sm4", "sm4", move, ("rba", "rbb")), ("sm4", "sm4hit", hit, ("rca", "rcb"))):
+            with tempfile.TemporaryDirectory() as tmp:
+                H.plan("TAMv45_Alpha.ReTAM__tru17gs104", "game", f"TAMv45_Alpha.ReTAM__tru17{b}", "game", sd75,
+                       Path(tmp), rows, name, tags)
+                for k in range(1, 5):
+                    f = f"scen-review-std2-{name}-{k}.txt"
+                    self.assertEqual((Path(tmp) / f).read_text(), (HERE / f).read_text(), f)
+        net = HERE / "netcodes"
+        for b in ("sm104", "sm2", "sm3", "sm4"):
+            self.assertIn("ProxySmoothTime=0.04", (net / f"TAMv45_Alpha__tru17{b}.ini").read_text())
+            w = (net / f"TAMv45_Alpha__tru17{b}.with").read_text()
+            self.assertIn("UnrealGame.MutGameSpeed", w.split())
+            self.assertIn(f"/srv/ut-netbench-tru17{b}/System", w)
+            self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04",
+                          (net / f"TAMv45_Alpha__tru17{b}.server.ini").read_text())
+
 if __name__ == "__main__":
     unittest.main()

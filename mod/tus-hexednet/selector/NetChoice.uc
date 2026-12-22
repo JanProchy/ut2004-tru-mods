@@ -7,6 +7,8 @@ const TRU_INDEX = 5;
 
 var config bool bPreferHex;       // client: the saved choice
 var config bool bPreferTru;
+// client: how long another player's network correction is spread out on this screen, in seconds (0 = off)
+var config float ProxySmoothTime;
 var byte Family;
 var bool bChosen;                 // server: the client has sent its choice
 var bool bSent;                   // client: the saved choice was sent
