@@ -1,0 +1,16 @@
+# review-std2-sm104 part 1/4: TAMv45_Alpha.ReTAM__tru17gs104 (rya-) vs TAMv45_Alpha.ReTAM__tru17sm104 (ryb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rya-lag-move-0-s1  game  move  ""  410  TAMv45_Alpha.ReTAM__tru17gs104  ""  none  75  lg  ""  ""
+ryb-lag-move-0-s1  game  move  ""  410  TAMv45_Alpha.ReTAM__tru17sm104  ""  none  75  lg  ""  ""
+rya-lag-move-jit-s2  game  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  TAMv45_Alpha.ReTAM__tru17gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+ryb-lag-move-jit-s2  game  move  'delay 25ms 8ms distribution normal loss 0.5%'  421  TAMv45_Alpha.ReTAM__tru17sm104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rya-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru17gs104  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+ryb-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru17sm104  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rya-lag-duel-0-s3  game  duel  ""  530  TAMv45_Alpha.ReTAM__tru17gs104  1530  none  75  lg  ""  ""
+ryb-lag-duel-0-s3  game  duel  ""  530  TAMv45_Alpha.ReTAM__tru17sm104  1530  none  75  lg  ""  ""
+rya-lag-duel-jit-s4  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TAMv45_Alpha.ReTAM__tru17gs104  1541  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+ryb-lag-duel-jit-s4  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  541  TAMv45_Alpha.ReTAM__tru17sm104  1541  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rya-lag-wall-0-s1  game  duel-wall  ""  610  TAMv45_Alpha.ReTAM__tru17gs104  1610  none  75  lg  ""  ""
+ryb-lag-wall-0-s1  game  duel-wall  ""  610  TAMv45_Alpha.ReTAM__tru17sm104  1610  none  75  lg  ""  ""
+rya-lag-wall-jit-s2  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  621  TAMv45_Alpha.ReTAM__tru17gs104  1621  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+ryb-lag-wall-jit-s2  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  621  TAMv45_Alpha.ReTAM__tru17sm104  1621  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""

@@ -251,5 +251,24 @@ class Setup(unittest.TestCase):
         self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17gs104.with").read_text().split())
         self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04", (net / "TAMv45_Alpha__tru17gs104.server.ini").read_text())
 
+    def test_proxy_smoothing_sets(self):
+        # TUS proxy smoothing (ProxySmoothTime) against its baseline at the same game speed, movement and hitreg rows
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        for name, rows, tags in (("sm104", ("lag-duel", "lag-move", "lag-wall", "hp-duel"), ("rya", "ryb")),
+                                 ("sm104hit", ("lag-head", "lag-body"), ("rza", "rzb"))):
+            with tempfile.TemporaryDirectory() as tmp:
+                H.plan("TAMv45_Alpha.ReTAM__tru17gs104", "game", "TAMv45_Alpha.ReTAM__tru17sm104", "game", sd75,
+                       Path(tmp), rows, name, tags)
+                for k in range(1, 5):
+                    f = f"scen-review-std2-{name}-{k}.txt"
+                    self.assertEqual((Path(tmp) / f).read_text(), (HERE / f).read_text(), f)
+        net = HERE / "netcodes"
+        self.assertIn("ProxySmoothTime=0.04", (net / "TAMv45_Alpha__tru17sm104.ini").read_text())
+        self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17sm104.with").read_text().split())
+        self.assertIn("/srv/ut-netbench-tru17sm104/System", (net / "TAMv45_Alpha__tru17sm104.with").read_text())
+        self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04",
+                      (net / "TAMv45_Alpha__tru17sm104.server.ini").read_text())
+
 if __name__ == "__main__":
     unittest.main()
