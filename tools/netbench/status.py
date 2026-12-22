@@ -23,7 +23,7 @@ REMOTE = "/var/lib/ut-netbench/status.json" if _BI == "1" else f"/var/lib/ut-net
 # display names for ut-admin ("netcode" field): Stock, WSUTComp (official), WSUTComp+ (our rebuild with
 # telemetry, netcode unchanged), TRUnet vN = our modified WSUTComp
 # netcode (TRUUTComp test builds). A new build gets the next TRUnet version here.
-NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V30 (old)",
+NETCODE = {"": "Stock", "WSUTComp_V35": "WSUTComp", "WSUTComp_V34": "WSUTComp V34 (old)", "WSUTComp_V30": "WSUTComp V30 (old)",
            "TRUUTComp_t23": "WSUTComp+",    # official WSUTComp netcode, our rebuild with telemetry
            "TRUUTComp_t22": "TRUnet v1",    # 0003 v1 (delayed shot keeps client aim), broken
            "TRUUTComp_t24": "TRUnet v2",    # 0003 v2 (+ rewind lengthened by the delay)
@@ -62,7 +62,8 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",
            "MiA_NewNet_3e594e7.NewNetMut": "MiA NewNet (old 3SPN)",   # ukpiglet/3SPNv3225PIG NewNet, standalone (mod/mia-newnet)
-           "MiAHexedNET.MutHexedNET": "MiAHexedNET",   # MariosK145/HexedNET hit-registration-timing with MiA config (mod/mia-hexednet)
+           "HexedNET.MutHexedNET__mia": "MiAHexedNET",   # MiA's own package of 22 Dec 2026 with MiA's settings (netcodes/)
+           "MiAHexedNET.MutHexedNET": "MiAHexedNET 97f5a435 (old)",   # MariosK145/HexedNET hit-registration-timing with MiA config (mod/mia-hexednet)
            "HexedNETv10.MutHexedNET": "HexedNET", "HexedNETv10rc1.MutHexedNET": "HexedNET v10rc1 (old)",
            "NetcodePlus_WS34.MutNetcodePlus": "NetcodePlus",   # UFC servers, built against WSUTComp V34 (mod/netcodeplus)
            "UTCompv51.UTCompv20_MutUTComp__hr5": "F51 HitReg",   # Antowka's UTCompv51, HRFixLevel=5 (netcodes/)
