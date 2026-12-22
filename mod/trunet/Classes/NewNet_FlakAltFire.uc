@@ -4,6 +4,7 @@
 class NewNet_FlakAltFire extends UTComp_FlakAltFire;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 var bool bSkipNextEffect;
 
@@ -204,6 +205,14 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            else
                p = Weapon.Spawn(ProjectileClass,,, HitLocation - vector(dir)*20.0, NewDir);
+
+           // Spawning rebuilt the velocity from the rotation, which is off for shots steeply up or down
+           if(p != None && !p.bDeleteMe)
+           {
+               p.Velocity = LaunchVelocity;
+               if(FlakShell(p) != None)
+                   FlakShell(p).initialDir = LaunchVelocity;
+           }
         }
         else
             p = Weapon.Spawn(ProjectileClass,,, Start, Dir);
@@ -227,7 +236,8 @@ function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

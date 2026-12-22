@@ -1,6 +1,7 @@
 class NewNet_BioFire extends UTComp_BioFire;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 
 const PROJ_TIMESTEP = 0.0201;
@@ -75,6 +76,10 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            else
                p = Weapon.Spawn(ProjectileClass,,, HitLocation - Vector(Newdir)*16.0, NewDir);
+
+           // Spawning rebuilt the velocity from the rotation, which is off for shots steeply up or down
+           if(p != None && !p.bDeleteMe)
+               p.Velocity = LaunchVelocity;
         }
         else
             p = Weapon.Spawn(ProjectileClass,,, Start, Dir);
@@ -182,7 +187,8 @@ function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

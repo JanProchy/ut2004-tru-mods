@@ -1,6 +1,7 @@
 class NewNet_BioChargedFire extends UTComp_BioChargedFire;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 
 const PROJ_TIMESTEP = 0.0201;
@@ -97,6 +98,9 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
 		Glob.Damage *= DamageAtten;
 		Glob.SetGoopLevel(GoopLoad);
 		Glob.AdjustSpeed();
+		// AdjustSpeed rebuilt the velocity from the rotation, which is off after a launch further along the arc
+		if(PingDT > 0.0 && Weapon.Owner != None && !Glob.bDeleteMe)
+			Glob.Velocity = LaunchVelocity;
 		if(!Glob.bDeleteMe && Pawn(Other) != None)
 			Glob.ProcessTouch(Other, HitLocation);
     }
@@ -121,7 +125,8 @@ function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir, byte G
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

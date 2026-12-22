@@ -1,6 +1,7 @@
 class NewNet_AssaultGrenade extends UTComp_AssaultGrenade;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 
 const PROJ_TIMESTEP = 0.0201;
@@ -64,7 +65,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
                  Other=PawnCollisionCopy(Other).CopiedPawn;
            }
 
-           Velocity = Speed * Vector(OutDir);
+           Velocity = LaunchVelocity;
            NewDir = OutDir;
            if(Other == none)
                g = Grenade(Weapon.Spawn(ProjectileClass,,, End, NewDir));
@@ -84,17 +85,18 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
     return g;
 }
 
-// Speed is the launch speed of this grenade (hold time and the shooter's run), not the class default
+// Speed is the launch speed of this grenade (hold time and the shooter's run), not the class default.
+// Stock adds no TossZ to it.
 function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir, float Speed)
 {
     local vector V;
     local vector Pos;
 
     V = vector(Dir)*Speed;
-    V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

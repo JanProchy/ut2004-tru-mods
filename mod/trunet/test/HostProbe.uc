@@ -2,6 +2,7 @@
 class HostProbe extends Mutator;
 
 var int Steps;
+var bool bArcsDone;
 
 simulated event PostBeginPlay()
 {
@@ -24,6 +25,8 @@ simulated function Timer()
     {
         if (Steps % 8 != 0)
             return;
+        if (!bArcsDone)
+            CheckArcs();
         // Shock Combo cost of the TRUnet core and of stock, as the host set it for this map.
         Log("PROBE combo cost" @ class'TRUnet.NewNet_ShockProjectile'.default.ComboAmmoCost
             @ class'TRUnet.UTComp_ShockProjectile'.default.ComboAmmoCost @ class'XWeapons.ShockProjectile'.default.ComboAmmoCost);
@@ -81,6 +84,90 @@ simulated function Timer()
         PC.Pawn.Weapon.ClientStartFire(Mode);
     else
         PC.Pawn.Weapon.ClientStopFire(0);
+}
+
+// A shot that is moved ahead for lag must fly on along the arc of a stock launch: compare each arcing projectile
+// launched 60 ms ahead with one launched without lag, at several pitches.
+function CheckArcs()
+{
+    local Controller C;
+    local Weapon AR, Flak, Bio;
+    local int i;
+    local rotator R;
+
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+        if (PlayerController(C) != None && C.Pawn != None && C.Pawn.PhysicsVolume != None)
+            break;
+    if (C == None)
+        return;
+    bArcsDone = true;
+    AR = Held(C.Pawn, class'TRUnet.NewNet_AssaultRifle');
+    Flak = Held(C.Pawn, class'TRUnet.NewNet_FlakCannon');
+    Bio = Held(C.Pawn, class'TRUnet.NewNet_BioRifle');
+    for (i = -1; i < 4; i++)
+    {
+        R.Pitch = i * 4096;
+        Arc(C.Pawn, AR, 1, R, "ar-alt");
+        Arc(C.Pawn, Flak, 1, R, "flak-alt");
+        Arc(C.Pawn, Bio, 0, R, "bio");
+        Arc(C.Pawn, Bio, 1, R, "bio-charged");
+    }
+}
+
+// The pawn's own weapon of this class, or a new one
+function Weapon Held(Pawn P, class<Weapon> Kind)
+{
+    local Weapon W;
+
+    W = Weapon(P.FindInventoryType(Kind));
+    if (W == None)
+    {
+        W = Spawn(Kind, P);
+        W.GiveTo(P);
+    }
+    return W;
+}
+
+function Arc(Pawn P, Weapon W, int Mode, rotator R, string Label)
+{
+    local vector Start, V0, V1, P1, G, X, Y, Z;
+    local ProjectileFire F;
+    local Projectile Proj;
+    local float DT;
+
+    F = ProjectileFire(W.GetFireMode(Mode));
+    // Upwards and level from above the player's head; the yaw is the view's, where the player looks
+    R.Yaw = P.GetViewRotation().Yaw;
+    GetAxes(R, X, Y, Z);
+    Start = P.Location + vect(0,0,60) + 40 * X;
+    F.SetPropertyText("bUseEnhancedNetCode", "True");
+    G = P.PhysicsVolume.Gravity;
+
+    F.SetPropertyText("GoopLoad", "5");
+    F.SetPropertyText("PingDT", "0.0");
+    Proj = F.SpawnProjectile(Start, R);
+    if (Proj == None || Proj.bDeleteMe)
+    {
+        Log("PROBE arc" @ Label @ R.Pitch @ "blocked");
+        return;
+    }
+    V0 = Proj.Velocity;
+    Proj.Destroy();
+
+    DT = 0.06;
+    F.SetPropertyText("GoopLoad", "5");
+    F.SetPropertyText("PingDT", string(DT));
+    Proj = F.SpawnProjectile(Start, R);
+    if (Proj == None || Proj.bDeleteMe)
+    {
+        Log("PROBE arc" @ Label @ R.Pitch @ "blocked");
+        return;
+    }
+    V1 = Proj.Velocity;
+    P1 = Proj.Location;
+    Proj.Destroy();
+    Log("PROBE arc" @ Label @ R.Pitch @ "dv" @ VSize(V1 - (V0 + G * DT)) @ "dp" @ VSize(P1 - (Start + V0 * DT + 0.5 * Square(DT) * G))
+        @ "v0" @ V0 @ "v1" @ V1);
 }
 
 simulated function Take(PlayerController PC, name Kind)
