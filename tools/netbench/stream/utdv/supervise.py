@@ -12,7 +12,10 @@ ffmpeg's output rate to the feed (POST /utdv-status), which passes them on to ut
   - the client process exits,
   - no heartbeat arrived for BEAT_TIMEOUT seconds (hung client, or an old package without the heartbeat),
   - the client has not been connected for DISCONNECTED_MAX seconds (its own reconnects keep failing),
-  - it is connected but has not viewed the shooter for WRONG_VIEW_MAX seconds.
+  - it is connected but has not viewed the shooter for WRONG_VIEW_MAX seconds,
+  - the bench runs another netcode than the client joined: builds of one netcode can share package names (TUSHexedNET
+    in TRUnet 1.7 and 1.8), and the game keeps the old package in memory ("version mismatch") until it is restarted,
+  - it cannot join a run that has been going for JOIN_MAX seconds (once per run).
 """
 import json, os, re, signal, subprocess, time, urllib.request
 
@@ -24,6 +27,7 @@ STARTUP = 60           # seconds a fresh client gets before the first heartbeat 
 BEAT_TIMEOUT = 45
 DISCONNECTED_MAX = 1800   # its own reconnects run every 30 s; this is the last resort
 WRONG_VIEW_MAX = 90
+JOIN_MAX = 60             # two of its own reconnects
 BEAT = re.compile(r"beat connected=(\d) view=(\S+) (?:cam=\S* )?menu=(\d)")
 PROGRESS = f"{BASE}/run/ffmpeg-progress"
 CAM_KEY = {"director": "F9", "shooter": "F10", "target": "F11"}
@@ -60,6 +64,7 @@ class Client:
         self.connected_at = self.started   # counts as connected until the first beat says otherwise
         self.view_ok_at = self.started
         self.connected, self.view = False, ""
+        self.netcode = None                # the netcode running when it started
 
     def read_beats(self):
         """The heartbeat written since the last call, as [(connected, view, menu)] (empty if none is new)."""
@@ -85,6 +90,33 @@ def feed_control(last):
     except (OSError, ValueError, TypeError):
         pass
     return last
+
+
+def feed_run():
+    """(netcode, run, seconds it has been going) of the bench run on the stream; None between runs or if unknown."""
+    try:
+        o = json.loads(urllib.request.urlopen(f"{FEED}/overlay.json", timeout=3).read())
+        cur = o["current"]
+        if o["state"] == "running" and cur.get("name"):
+            return cur["name"], (o["instance"], cur["name"], cur.get("index")), float(o.get("elapsed") or 0)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return None
+
+
+def join_problem(c, run, retried, now):
+    """Why the client must be restarted to see this run, or None. Remembers the netcode of a fresh client."""
+    if not run:
+        return None
+    netcode, key, elapsed = run
+    if c.netcode is None:
+        c.netcode = netcode
+    elif c.netcode != netcode:
+        return f"netcode changed: {netcode}"
+    offline = now - max(c.connected_at, c.started)
+    if not c.connected and elapsed > JOIN_MAX and offline > JOIN_MAX and key != retried:
+        return f"not in the run after {int(offline)} s"
+    return None
 
 
 def ffmpeg_state():
@@ -118,6 +150,7 @@ def main():
     c.start(int(ctl["instance"]))
     say("client started on instance", c.inst)
     tick = 0
+    retried = None
     while True:
         time.sleep(3)
         tick += 1
@@ -157,6 +190,11 @@ def main():
                 why = f"not connected for {int(now - c.connected_at)} s"
             elif now - c.view_ok_at > WRONG_VIEW_MAX:
                 why = f"not viewing the shooter for {int(now - c.view_ok_at)} s"
+        if not why and tick % 2 == 0:
+            run = feed_run()
+            why = join_problem(c, run, retried, now)
+            if why:
+                retried = run[1]
         if why:
             say("restart:", why)
             c.start(c.inst)
