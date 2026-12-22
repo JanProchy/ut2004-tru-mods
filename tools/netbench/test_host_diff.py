@@ -221,10 +221,10 @@ class Setup(unittest.TestCase):
         self.assertIn("[TAMv45_Alpha.ReTAM]\nUseNetUpdateRate=False", server)
 
     def test_move_rate_sets_use_duel_rows_at_75_hz(self):
-        # TUS's client move rate (DesiredNetUpdateRate) at 60 and 120: duel rows only, where both players move
+        # TUS's client move rate (DesiredNetUpdateRate) at 75 and 120: duel rows only, where both players move
         sd = suite.load_suite("std2")
         sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
-        for rate, tags in ((60, ("rva", "rvb")), (120, ("rwa", "rwb"))):
+        for rate, tags in ((75, ("rva", "rvb")), (120, ("rwa", "rwb"))):
             with tempfile.TemporaryDirectory() as tmp:
                 H.plan("TAMv45_Alpha.ReTAM__tru17", "game", f"TAMv45_Alpha.ReTAM__tru17nr{rate}", "game", sd75, Path(tmp),
                        ("lag-duel", "hp-duel"), f"nr{rate}", tags)
@@ -233,9 +233,9 @@ class Setup(unittest.TestCase):
                     self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
             client = (HERE / "netcodes" / f"TAMv45_Alpha__tru17nr{rate}.ini").read_text()
             self.assertIn(f"[TAMv45_Alpha.RePlayer]\nDesiredNetUpdateRate={rate}", client)
-        # TUS clamps a rate below MinNetUpdateRate (default 90): the server must allow 60
-        server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nr60.server.ini").read_text()
-        self.assertIn("[TAMv45_Alpha.ReTAM]\nMinNetUpdateRate=60", server)
+        # TUS clamps a rate below MinNetUpdateRate (default 90): the server must allow 75
+        server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nr75.server.ini").read_text()
+        self.assertIn("[TAMv45_Alpha.ReTAM]\nMinNetUpdateRate=75", server)
 
 if __name__ == "__main__":
     unittest.main()
