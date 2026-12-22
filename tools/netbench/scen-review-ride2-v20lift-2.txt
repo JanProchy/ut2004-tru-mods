@@ -1,0 +1,10 @@
+# review-ride2-v20lift part 2/4: TRUUTComp_t64.MutUTComp__lift0 (tda-) vs TRUUTComp_t64.MutUTComp (tdb-) on ride2 rows, map DM-NetBench3, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tda-lag-lift-jit-s1  newnet  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  702  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tdb-lag-lift-jit-s1  newnet  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  702  TRUUTComp_t64.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tda-lag-lift-bad-s2  newnet  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  706  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tdb-lag-lift-bad-s2  newnet  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  706  TRUUTComp_t64.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tda-lag-liftbody-bad-s2  newnet  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  716  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tdb-lag-liftbody-bad-s2  newnet  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  716  TRUUTComp_t64.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tda-lag-lifthead-bad-s2  newnet  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  720  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tdb-lag-lifthead-bad-s2  newnet  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  720  TRUUTComp_t64.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
