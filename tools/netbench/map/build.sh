@@ -3,7 +3,7 @@
 # editor's own commands (import, rebuild, paths, save) through ued_shim.cpp. No lighting: the bench clients draw nothing.
 #   bash build.sh OUT.ut2          UT=<UT2004 client directory, default ~/ut2004-client>; needs uv (compiler: ziglang)
 # DM-NetBench.ut2 is never rebuilt: every std2 result was measured on that file. The same holds for DM-NetBench2.ut2
-# once results exist; a changed room is a new map name.
+# once results exist; a changed room is a new map name (decoration that cannot collide is not).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; UT="$(realpath "${UT:-$HOME/ut2004-client}")"
 OUT="$(realpath -m "${1:?output .ut2}")"
@@ -27,9 +27,11 @@ MAP REBUILD
 BSP REBUILD
 PATHS DEFINE
 MAP SAVE FILE=../Maps/DM-NetBench2.ut2
+MAP EXPORT FILE=../Maps/out.t3d
 C
 cd "$W/System"
 timeout -k 5 100 env HOME="$W" UED_CMDS="$W/cmds" SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy LD_PRELOAD="$W/shim.so" \
   ./ucc-bin editor.mapconvert a b -nohomedir log=ued.log > "$W/out" 2>&1 || { tail -40 "$W/out" >&2; exit 1; }
 [[ -s "$W/Maps/DM-NetBench2.ut2" ]] || { tail -40 "$W/out" >&2; exit 1; }
 cp "$W/Maps/DM-NetBench2.ut2" "$OUT"; ls -l "$OUT"
+[[ -z "${T3D:-}" ]] || cp "$W/Maps/out.t3d" "$T3D"   # what the editor made of it, to check
