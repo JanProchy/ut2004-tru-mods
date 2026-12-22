@@ -11,7 +11,7 @@ var float GroundHeadDrop;
 var float WalkClaimZone;
 var bool bTestLog;
 // Shown to players. Release N (package TRUnet_vN) is version 1.N.
-const Version = "1.8";
+const Version = "1.9";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
@@ -35,6 +35,9 @@ var bool bRewind;
 var TruServerInfo ServerInfo;
 // The host's look (TruLook). None: the stock look.
 var class<TruLook> Look;
+// Players on a lift are sent to the others as often as players on the floor (TruLiftRider). Off: the engine's 0.09 s.
+var bool bLiftRiders;
+var TruLiftRider Riders;
 
 replication
 {
@@ -149,6 +152,8 @@ simulated function Tick(float DeltaTime)
     // A host that turned its enhanced netcode off still uses this actor for its callbacks.
     if (!bRewind)
         return;
+    if (bLiftRiders)
+        UpdateRiders();
     ClientTimeStamp+=DeltaTime;
             counter+=1;
             StampArray[counter%256] = ClientTimeStamp;
@@ -176,6 +181,46 @@ simulated function Tick(float DeltaTime)
                 StampInfo.ReplicatedAverDT(AverDT);
                 LastReplicatedAverDT = ClientTimeStamp;
             }
+}
+
+function UpdateRiders()
+{
+    local Controller C;
+    local TruLiftRider R, Prev, After;
+
+    for (R = Riders; R != None; R = After)
+    {
+        After = R.Next;
+        if (R.Rider != None && R.Rider.Health > 0 && R.Rider.Controller != None)
+        {
+            if (!class'TruLiftRider'.static.Rides(R.Rider))
+                R.Lift = None;      // got off or jumped: no client may use what was sent before
+            Prev = R;
+            continue;
+        }
+        if (Prev == None)
+            Riders = After;
+        else
+            Prev.Next = After;
+        R.Destroy();
+    }
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+    {
+        if (!class'TruLiftRider'.static.Rides(C.Pawn))
+            continue;
+        for (R = Riders; R != None && R.Rider != C.Pawn; R = R.Next)
+            continue;
+        if (R == None)
+        {
+            R = Spawn(class'TruLiftRider',,, C.Pawn.Location);
+            if (R == None)
+                continue;
+            R.Rider = C.Pawn;
+            R.Next = Riders;
+            Riders = R;
+        }
+        R.Update();
+    }
 }
 
 function SpawnCollisionCopy(Pawn Other)
@@ -451,6 +496,7 @@ defaultproperties
     LinkBeamTraceInterval=0.020
     bUseLinkMesh=True
     bRewind=True
+    bLiftRiders=True
     bPreserveCoreLead=True
     bAlwaysRelevant=True
     RemoteRole=ROLE_SimulatedProxy

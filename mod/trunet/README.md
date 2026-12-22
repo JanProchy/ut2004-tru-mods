@@ -49,7 +49,7 @@ The core runs alone with stock looks and no statistics. A host changes that thro
 
 | Class | Where | What |
 |---|---|---|
-| `TruHistory` | server and clients | rewind settings, client trust (`GroundHeadDrop`, `WalkClaimZone`, both off by default: `tools/netbench/studies/trust-*`); callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`, by name: `AirRocket`, `Torpedo`, `AirSnot`, `Shredded`, `EagleEye`, `Bullseye`, `Impressive`, `MostImpressive`; the host plays the sound), third person aim and the muzzle tip |
+| `TruHistory` | server and clients | rewind settings, client trust (`GroundHeadDrop`, `WalkClaimZone`, both off by default: `tools/netbench/studies/trust-*`), players on lifts (`bLiftRiders`); callbacks for shot statistics (`OnShotStat`, `OnWeaponFired`, `OnShockCombo`), awards (`OnAward`, by name: `AirRocket`, `Torpedo`, `AirSnot`, `Shredded`, `EagleEye`, `Bullseye`, `Impressive`, `MostImpressive`; the host plays the sound), third person aim and the muzzle tip |
 | `TruServerInfo` | replicated | `bAllowColorWeapons`, ping interval, Link Gun heal bonus |
 | `TruSettings` | each client | `bEnableEnhancedNetCode`, team colours of projectiles and beams, and the white materials they tint (`ShockBeamSkin` ... `FlakShellSkin`) |
 | `TruLook` | server and clients | looks of the weapons: a subclass set in `TruHistory.Look` on the server, replicated with the history. `Swap` picks the class of a purely visual actor (third person attachment of the Shock Rifle, Lightning Gun and Bio Rifle; the shock combo explosion), `Dress` skins an actor that carries netcode (those weapons in first person, shock cores, bio globs, lightning bolts, the client-side predicted ones included), `Tint` colours the shock beam and its coil. The default changes nothing |
@@ -61,6 +61,16 @@ ones, so the shooter sees what everybody else sees.
 The core carries no UTComp assets. Team colours need the white materials from the host (our fork takes them
 from UTComp's `TeamColorTex.utx`); without them an effect keeps its stock look. The only texture of its own is
 UTComp's rocket flare (`Textures/RocketFlare.dds`), which every host's rockets show.
+
+## Players on a lift
+
+The engine sends the position of another player every tick, but only every 0.09 s of game time while the player stands
+on a mover (`APawn::GetOptimizedRepList`). Stock UT2004 has this too: at running speed the others see the player jump
+by about 40 uu, ten times a second. `TruLiftRider` (new in 1.9) sends additional updates in between, about as often as
+on the floor. Server movement, speed, jumps, the player's own view and everything off a lift stay stock.
+
+What does change is where a client has *other* players on a lift, and the client's hit claims follow what it shows, as
+on the floor. `TruHistory.bLiftRiders` (server, on by default) turns it off.
 
 ## Origin
 
