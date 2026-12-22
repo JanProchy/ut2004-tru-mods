@@ -1,0 +1,12 @@
+# review-ride-v18 part 3/4: TAMv45_Alpha.ReTAM__tru18gs104 (rea-) vs TAMv45_Alpha.ReTAM__tru18sm (reb-) on ride rows, map DM-NetBench2, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rea-lag-lift-bad-s1  game  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  703  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+reb-lag-lift-bad-s1  game  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  703  TAMv45_Alpha.ReTAM__tru18sm  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rea-lag-pad-0-s1  game  move-pad  ""  707  TAMv45_Alpha.ReTAM__tru18gs104  ""  none  75  lg  ""  ""
+reb-lag-pad-0-s1  game  move-pad  ""  707  TAMv45_Alpha.ReTAM__tru18sm  ""  none  75  lg  ""  ""
+rea-lag-pad-jit-s2  game  move-pad  'delay 25ms 8ms distribution normal loss 0.5%'  711  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+reb-lag-pad-jit-s2  game  move-pad  'delay 25ms 8ms distribution normal loss 0.5%'  711  TAMv45_Alpha.ReTAM__tru18sm  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rea-lag-liftbody-jit-s2  game  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  715  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+reb-lag-liftbody-jit-s2  game  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  715  TAMv45_Alpha.ReTAM__tru18sm  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rea-lag-lifthead-jit-s2  game  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  719  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+reb-lag-lifthead-jit-s2  game  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  719  TAMv45_Alpha.ReTAM__tru18sm  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""

@@ -57,6 +57,7 @@ class Stats(unittest.TestCase):
         for row in suite.load_suite("std2")["rows"]:   # every row has a family, primary ones among them
             self.assertTrue(H.family(row["id"]))
         fams = {H.family(r["id"]) for r in suite.load_suite("std2")["rows"]}
+        fams |= {H.family(r["id"]) for r in suite.load_suite("ride")["rows"]}
         self.assertLessEqual(set(H.PRIMARY_FAMILIES), fams)
 
 
@@ -250,6 +251,34 @@ class Setup(unittest.TestCase):
         net = HERE / "netcodes"
         self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17gs104.with").read_text().split())
         self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04", (net / "TAMv45_Alpha__tru17gs104.server.ini").read_text())
+
+    def test_v18_sets(self):
+        # TRUnet v18 with its smoothing off (as released) and on: lifts and jump pads, std2 movement and hits; and v17 to v18
+        off, on, v17 = (f"TAMv45_Alpha.ReTAM__{v}" for v in ("tru18gs104", "tru18sm", "tru17gs104"))
+        for name, base, a, b, rows, tags in (
+                ("v18", "ride", off, on, ("lag-lift", "lag-pad", "lag-liftbody", "lag-lifthead"), ("rea", "reb")),
+                ("v18", "std2", off, on, ("lag-duel", "lag-move", "lag-wall", "hp-duel"), ("rfa", "rfb")),
+                ("v18hit", "std2", off, on, ("lag-body", "lag-head"), ("rla", "rlb")),
+                ("v17v18", "std2", v17, off, H.REVIEW_ROWS, ("rna", "rnb"))):
+            sd = suite.load_suite(base)
+            with tempfile.TemporaryDirectory() as tmp:
+                H.plan(a, "game", b, "game", dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]]), Path(tmp), rows, name, tags)
+                for k in range(1, 5):
+                    f = f"scen-review-{base}-{name}-{k}.txt"
+                    self.assertEqual((Path(tmp) / f).read_text(), (HERE / f).read_text(), f)
+        net = HERE / "netcodes"
+        for v, seconds in (("tru18gs104", "0"), ("tru18sm", "0.04")):
+            self.assertIn(f"ProxySmoothTime={seconds}\n", (net / f"TAMv45_Alpha__{v}.ini").read_text())
+            self.assertIn(f"/srv/ut-netbench-{v}/System", (net / f"TAMv45_Alpha__{v}.with").read_text())
+            self.assertIn("TRUnet_v18", (net / f"TAMv45_Alpha__{v}.with").read_text().split())
+
+    def test_ride_aims_reach_the_runner(self):
+        import re
+        aims = {r["aim"] for r in suite.load_suite("ride")["rows"]}
+        text = (HERE / "runner.py").read_text()
+        pattern = "".join(re.findall(r'r"([^"]*)"', text[text.index('("aim",'):text.index('("netem",')]))
+        for aim in aims:
+            self.assertTrue(re.fullmatch(pattern, aim), aim)
 
     def test_proxy_smoothing_sets(self):
         # TUS proxy smoothing (ProxySmoothTime) against its baseline at the same game speed, movement and hitreg rows

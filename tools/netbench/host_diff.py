@@ -59,7 +59,8 @@ METRICS = {
 # The primary tier: the page's scored Lightning Gun metrics (scoring.json dmg, ghost, snaps) on the families with
 # enough rows to bound them with one suite run per host. SAME needs each of these shown equivalent.
 HEADLINE = ("hit.unreg_pct", "head_lost", "hit.ghost_pct", "snaps")
-PRIMARY_FAMILIES = ("lag-body", "lag-head", "lag-miss", "lag-duel", "lag-wall", "lag-move", "net-body", "net-head")
+PRIMARY_FAMILIES = ("lag-body", "lag-head", "lag-miss", "lag-duel", "lag-wall", "lag-move", "net-body", "net-head",
+                    "lag-lift", "lag-pad", "lag-liftbody", "lag-lifthead")   # suite ride
 WEAPON_MARGIN = 2.0   # percentage points for any share of a weapon test (w-*)
 # Quick review set: rows where a host can differ (weapons handed out by the host, its player and pawn classes,
 # the Shock Core handoff, head tolerance on the ground, movement) plus RC2's known differences: ghost hits on misses,

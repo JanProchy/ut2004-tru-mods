@@ -1,0 +1,33 @@
+# NetBench suite ride: moving on a lift and over jump pads, and hitting a player on a lift (DM-NetBench2).
+# lag-lift-*      the target strafes and jumps on a lift that runs all the time; how smoothly the shooter sees it
+# lag-pad-*       the target runs a circuit of two jump pads: launch, flight, landing
+# lag-liftbody-*, lag-lifthead-*   Lightning Gun hits and headshots on the target on that lift
+# Run as review sets only (host_diff.py plan --suite ride); the netcode below only names the suite's host.
+# name: ride
+# map: DM-NetBench2
+# secs: 240
+# netcodes: TAMv45_Alpha__tru17
+# short: Lifts, pads
+# title: Lifts and jump pads
+# why: Position smoothing must not add errors where the game itself moves a player fast: on lifts, in jump pad flight and at landings.
+# id  aim  netem  seed  move  target  tick  weapon
+lag-lift-0-s1  move-lift  ""  701  ""  none  90  lg
+lag-lift-jit-s1  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  702  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-lift-bad-s1  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  703  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-lift-0-s2  move-lift  ""  704  ""  none  90  lg
+lag-lift-jit-s2  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  705  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-lift-bad-s2  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  706  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-pad-0-s1  move-pad  ""  707  ""  none  90  lg
+lag-pad-jit-s1  move-pad  'delay 25ms 8ms distribution normal loss 0.5%'  708  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-pad-bad-s1  move-pad  'delay 30ms 15ms distribution pareto loss 1% 25%'  709  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-pad-0-s2  move-pad  ""  710  ""  none  90  lg
+lag-pad-jit-s2  move-pad  'delay 25ms 8ms distribution normal loss 0.5%'  711  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-pad-bad-s2  move-pad  'delay 30ms 15ms distribution pareto loss 1% 25%'  712  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-liftbody-jit-s1  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  713  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-liftbody-bad-s1  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  714  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-liftbody-jit-s2  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  715  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-liftbody-bad-s2  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  716  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-lifthead-jit-s1  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  717  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-lifthead-bad-s1  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  718  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg
+lag-lifthead-jit-s2  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  719  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg
+lag-lifthead-bad-s2  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  720  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg

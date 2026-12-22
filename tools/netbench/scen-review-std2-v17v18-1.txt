@@ -1,0 +1,14 @@
+# review-std2-v17v18 part 1/4: TAMv45_Alpha.ReTAM__tru17gs104 (rna-) vs TAMv45_Alpha.ReTAM__tru18gs104 (rnb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rna-lag-body-jit-s1  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TAMv45_Alpha.ReTAM__tru17gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rnb-lag-body-jit-s1  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rna-lag-head-bad-move-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TAMv45_Alpha.ReTAM__tru17gs104  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rnb-lag-head-bad-move-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TAMv45_Alpha.ReTAM__tru18gs104  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rna-lag-miss-jit-s2  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TAMv45_Alpha.ReTAM__tru17gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rnb-lag-miss-jit-s2  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rna-lag-wall-jit-s1  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TAMv45_Alpha.ReTAM__tru17gs104  1611  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rnb-lag-wall-jit-s1  game  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TAMv45_Alpha.ReTAM__tru18gs104  1611  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rna-w-shock-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TAMv45_Alpha.ReTAM__tru17gs104  ""  bot  75  shock  ""  ""
+rnb-w-shock-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  shock  ""  ""
+rna-w-shield-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TAMv45_Alpha.ReTAM__tru17gs104  ""  bot  75  shield  ""  ""
+rnb-w-shield-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  shield  ""  ""

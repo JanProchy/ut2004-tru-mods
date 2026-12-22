@@ -262,6 +262,8 @@ COMBO_NEAR, COMBO_FAR = 250, 300   # uu core-target at the beam: the combo's dam
 EDGE_DMG = 10   # a client-side splash prediction below this (not direct) is a graze, not a hit to register
 
 AIMS = ("body", "head", "miss", "feet", "self", "block", "knock", "move", "lie-body", "lie-head", "lie-wall", "lie-high", "lie-eye")
+# later aims by number; those left out (13-15 stuck fire, 18 lift-miss, 19-20 duels) stay "body", as their results were stored
+LATER_AIMS = {16: "lift-body", 17: "lift-head", 21: "move-lift", 22: "move-pad"}
 
 
 def pkey(cls):
@@ -433,7 +435,7 @@ def headline(weapon, aim):
     if weapon == "trans":
         return ["tele.ms", "tele.ok_pct", "tele.parity"]
     if weapon in INSTANT_ONE:
-        return (["base.head_lost_pct"] if aim == "head" else []) + ["hit.unreg_pct", "hit.ghost_pct", "hit.dmg_ratio"]
+        return (["base.head_lost_pct"] if aim in ("head", "lift-head") else []) + ["hit.unreg_pct", "hit.ghost_pct", "hit.dmg_ratio"]
     if weapon in INSTANT_MANY or weapon in MELEE:
         return ["hit.reg_ratio", "hit.dmg_ratio", "hit.brier"]
     return ["proj.unreg_pct", "proj.server_only_pct", "proj.spawn_ms", "proj.end_div_uu"]
@@ -448,7 +450,7 @@ def extend(d, base):
     prof = profile(srv, cli)
     wid, wm = prof["id"], prof["mode"]
     fix_early_shots(cli["NBPROJ"], cli["NBSHOT"], NOMINAL_FR.get(wid))
-    aim = AIMS[prof["aimkind"]] if prof["aimkind"] < len(AIMS) else "body"
+    aim = AIMS[prof["aimkind"]] if prof["aimkind"] < len(AIMS) else LATER_AIMS.get(prof["aimkind"], "body")
     cond, sid, fp = conditions(d, prof, aim)
     M = {}
 

@@ -11,7 +11,14 @@ every pair of PathNodes/PlayerStarts; the nodes here are laid out so the scoring
   aim, so other tests never pick it.
 - lie-wall test: a freestanding wall in the south part with a node 400 uu in front of it and one 400 uu
   behind it (800 uu apart, no line of sight).
-Usage: make_t3d.py OUT.t3d
+Usage: make_t3d.py OUT.t3d                      DM-NetBench (suite std2; its .ut2 never changes)
+       make_t3d.py --ride OUT.t3d LIFTBOX.t3d   DM-NetBench2: the same hall plus two sealed rooms far from it
+- lift room: a lift (StandOpenTimed, 512 uu in 1 s) beside a ledge, for the aims move-lift and lift-*
+- pad room: two jump pads. Each throws the player beside the other one, so running to the nearest pad is a circuit
+  of run, launch, flight and landing, for the aim move-pad
+Each room has one PathNode, the shooter's. PickSpots needs two that see each other (or two within 1400 uu behind a wall),
+so every aim of the hall picks the same spots on both maps. LIFTBOX.t3d is the lift's platform (a static mesh).
+build.sh builds DM-NetBench2.ut2 from them (Linux, no UnrealEd window).
 """
 import sys
 
@@ -24,6 +31,15 @@ ANCHOR_X = -800
 DISTS = [700, 800, 900, 1000, 1600]
 LIE_WALL = (-1000, 1000, -2264, -2136)        # x0 x1 y0 y1, full height
 MOVE_Y = HALL[3] - 300
+
+
+LIFT_ROOM = (-1600, 1600, -13200, -10800, 0, 1536)
+LIFT_AT = (0, -12000)
+LIFT_HALF = (160, 160, 8)                     # platform half size
+LIFT_TRAVEL = 512
+PAD_ROOM = (-1800, 1800, 10800, 13200, 0, 1536)
+# pad, where it throws the player
+PADS = [((-700, 12200), (400, 12200)), ((700, 11850), (-400, 11850))]
 
 
 def f(v):
@@ -99,7 +115,54 @@ def actor(cls, name, loc, *props):
     return s
 
 
-def main(out):
+def rooms(n):
+    """Brushes and actors of the ride rooms; n: the first free Light number."""
+    B, A = [], []
+    tex = {"floor": FLOOR_TEX, "ceil": CEIL_TEX, "wall": WALL_TEX}
+    for name, r in (("Brush3", LIFT_ROOM), ("Brush4", PAD_ROOM)):
+        B += brush(name, "CSG_Subtract", (0, 0, 0), box_polys(*r, tex.get))
+    lx, ly = LIFT_AT
+    top = LIFT_TRAVEL + 2 * LIFT_HALF[2]
+    # the ledge the lift leads to, 16 uu beside the platform and out of the shooter's line
+    B += brush("Brush5", "CSG_Add", (0, 0, 0), box_polys(lx + 176, lx + 560, ly - 160, ly + 160, 0, top, lambda k: WALL_TEX))
+    for i, r in enumerate((LIFT_ROOM, PAD_ROOM), 1):
+        x, y = (r[0] + r[1]) / 2, (r[2] + r[3]) / 2
+        A += actor("ZoneInfo", f"ZoneInfo{i}", (x, y, 1200), "AmbientBrightness=48", "bSoftKillZ=False")
+        for dx in (-900, 900):
+            A += actor("Light", f"Light{n}", (x + dx, y, r[5] - 96), "LightBrightness=180.000000",
+                       "LightRadius=96.000000", "LightSaturation=255", "bStatic=True")
+            n += 1
+    A += actor("Mover", "BenchLift", (lx, ly, LIFT_HALF[2]), "DrawType=DT_StaticMesh", "StaticMesh=StaticMesh'MyLevel.LiftBox'",
+               f"KeyPos(1)=(Z={LIFT_TRAVEL}.000000)", f"BasePos=(X={lx}.000000,Y={ly}.000000,Z={LIFT_HALF[2]}.000000)",
+               "MoveTime=1.000000", "StayOpenTime=1.500000", 'Tag="BenchLift"', 'InitialState="StandOpenTimed"')
+    A += actor("LiftCenter", "LiftCenter0", (lx, ly, 2 * LIFT_HALF[2] + 48), 'LiftTag="BenchLift"')
+    A += actor("LiftExit", "LiftExit0", (lx - 400, ly, NODE_Z), 'LiftTag="BenchLift"')
+    A += actor("LiftExit", "LiftExit1", (lx + 368, ly, top + NODE_Z), 'LiftTag="BenchLift"', "SuggestedKeyFrame=1")
+    A += actor("PathNode", "PathNode20", (lx, ly + 1000, NODE_Z))
+    for i, ((px, py), (tx, ty)) in enumerate(PADS):
+        A += actor("JumpSpot", f"JumpSpot{i}", (tx, ty, NODE_Z))
+        A += actor("UTJumpPad", f"UTJumpPad{i}", (px, py, NODE_Z), f'ForcedPaths(0)="JumpSpot{i}"', "JumpZModifier=1.000000")
+    A += actor("PathNode", "PathNode21", (0, PAD_ROOM[2] + 250, NODE_Z))
+    return B, A
+
+
+def lift_box(out):
+    """The platform as a static mesh, centred on its origin. The importer wants the opposite winding of a brush."""
+    hx, hy, hz = LIFT_HALF
+    s = ["Begin StaticMesh Name=LiftBox",
+         f"    Version=2.000000 BoundingBox.Min.X={-hx:.6f} BoundingBox.Min.Y={-hy:.6f} BoundingBox.Min.Z={-hz:.6f}"
+         f" BoundingBox.Max.X={hx:.6f} BoundingBox.Max.Y={hy:.6f} BoundingBox.Max.Z={hz:.6f}"]
+    for tex, o, n, u, w, v in box_polys(-hx, hx, -hy, hy, -hz, hz, lambda k: FLOOR_TEX):
+        uv = [(sum(a * b for a, b in zip(p, u)) / 256, sum(a * b for a, b in zip(p, w)) / 256) for p in v]
+        for tri in ((2, 1, 0), (3, 2, 0)):
+            s += ["    Begin Triangle", f"        Texture {tex}", "        SmoothingMask 0"]
+            s += [f"        Vertex {k} " + " ".join(f"{c:.6f}" for c in (*v[i], *uv[i])) for k, i in enumerate(tri)]
+            s.append("    End Triangle")
+    s.append("End StaticMesh")
+    open(out, "w", newline="\r\n").write("\n".join(s) + "\n")
+
+
+def main(out, ride=False):
     x0, x1, y0, y1, z0, z1 = HALL
     L = ["Begin Map"]
     # builder brush (the editor expects one first)
@@ -111,8 +174,10 @@ def main(out):
     wx0, wx1, wy0, wy1 = LIE_WALL
     L += brush("Brush2", "CSG_Add", (0, 0, 0), box_polys(wx0, wx1, wy0, wy1, z0, z1, lambda k: WALL_TEX))
 
+    extra, actors = rooms(15) if ride else ([], [])
+    L += extra
     L += ["Begin Actor Class=LevelInfo Name=LevelInfo0",
-          '    Title="NetBench Arena"',
+          f'    Title="NetBench Arena{" 2" if ride else ""}"',
           '    Author="TRU NetBench"',
           '    DefaultGameType="XGame.xDeathMatch"',
           "End Actor"]
@@ -135,9 +200,14 @@ def main(out):
     # spawns: well inside the hall, away from the special nodes
     for i, (sx, sy) in enumerate([(-3000, -1200), (3000, -1200), (-3000, 1200), (3000, 1200)]):
         L += actor("PlayerStart", f"PlayerStart{i}", (sx, sy, NODE_Z), "Rotation=(Yaw=0)")
+    L += actors
     L.append("End Map")
     open(out, "w", newline="\r\n").write("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--ride":
+        main(sys.argv[2], ride=True)
+        lift_box(sys.argv[3])
+    else:
+        main(sys.argv[1])

@@ -34,6 +34,12 @@ class BuildChoiceTest(unittest.TestCase):
         self.assertEqual(self.build("body", "DM-Rankin", WEAPON="shield", PU="NetcodePlus_WS34.MutNetcodePlus"), "TRUNetBench_t37")
         self.assertEqual(self.build("body", "DM-Rankin", WEAPON="rocket", PU="NetcodePlus_WS34.MutNetcodePlus"), "TRUNetBench_t21")
 
+    def test_lift_and_jump_pad_tests_use_the_build_that_has_them(self):
+        for aim, env in (("move-lift", {"TARGET": "none"}), ("move-pad", {"TARGET": "none"}), ("lift-body", {}), ("lift-head", {})):
+            self.assertEqual(self.build(aim, "DM-NetBench2", **env), "TRUNetBench_t38", aim)
+        self.assertIsNone(self.build("move-pad", "DM-NetBench2"))   # needs a second client
+        self.assertEqual(self.build("lift-body", "DM-Rankin"), "TRUNetBench_t25")
+
     def test_older_suites_keep_their_builds(self):
         for aim, env, pb in (("body", {}, "t19"), ("move", {}, "t20"), ("knock", {"WEAPON": "rocket"}, "t21"), ("lie-high", {}, "t23"), ("lie-body", {}, "t24")):
             self.assertEqual(self.build(aim, "DM-Rankin", **env), "TRUNetBench_" + pb, aim)

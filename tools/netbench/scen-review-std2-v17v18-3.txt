@@ -1,0 +1,14 @@
+# review-std2-v17v18 part 3/4: TAMv45_Alpha.ReTAM__tru17gs104 (rna-) vs TAMv45_Alpha.ReTAM__tru18gs104 (rnb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+rna-lag-head-jit-s1  game  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TAMv45_Alpha.ReTAM__tru17gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rnb-lag-head-jit-s1  game  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rna-lag-miss-bad-move-s1  game  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TAMv45_Alpha.ReTAM__tru17gs104  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rnb-lag-miss-bad-move-s1  game  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TAMv45_Alpha.ReTAM__tru18gs104  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rna-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TAMv45_Alpha.ReTAM__tru17gs104  1511  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rnb-lag-duel-jit-s1  game  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TAMv45_Alpha.ReTAM__tru18gs104  1511  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rna-w-mini-body-jit  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  TAMv45_Alpha.ReTAM__tru17gs104  ""  bot  75  mini  ""  ""
+rnb-w-mini-body-jit  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  mini  ""  ""
+rna-w-link-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TAMv45_Alpha.ReTAM__tru17gs104  ""  bot  75  link  ""  ""
+rnb-w-link-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  link  ""  ""
+rna-lie-head-jit  game  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TAMv45_Alpha.ReTAM__tru17gs104  ""  bot  75  lg  ""  ""
+rnb-lie-head-jit  game  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  lg  ""  ""

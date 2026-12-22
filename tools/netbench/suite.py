@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 RESULTS = Path(os.environ.get("OUT", Path.home() / "netbench-results"))
 DEFAULT = "std1"
 DEFAULT_MAP = "DM-Rankin"   # a suite without "# map:", and every status feed older than the map field
-MOVE_AIMS = ("move", "duel", "duel-wall")
+MOVE_AIMS = ("move", "duel", "duel-wall", "move-lift", "move-pad")
 PARTS = ("lag", "weapons", "trust", "inbound")
 
 

@@ -45,6 +45,8 @@ const AIM_TAP = 13;           // stuck-fire test: human-like LMB taps around the
 const AIM_TAPHOLD = 14;       // stuck-fire test, mostly long holds (several refires per press)
 const AIM_DUEL = 19;          // smoothness with both players moving on open floor, measured on both clients
 const AIM_DUELWALL = 20;      // same, the target does wall dodges only
+const AIM_MOVELIFT = 21;
+const AIM_MOVEPAD = 22;
 const AIM_DEATH = 15;         // stuck-fire test, taps; the server kills the shooter right after some presses (NBMut)
 
 const MAXPROJ = 64;
@@ -1361,6 +1363,8 @@ simulated function Tick(float DeltaTime)
         Mover = NBMoveInteraction(PC.Player.InteractionMaster.AddInteraction(string(class'NBMoveInteraction'), PC.Player));
         if (Mover != None && Duel())
             Mover.InitDuel(MoveSeed, 1.0, self, bTargetRole && AimKind == AIM_DUELWALL);
+        else if (Mover != None && bTargetRole && (AimKind == AIM_MOVELIFT || AimKind == AIM_MOVEPAD))
+            Mover.InitRide(MoveSeed, 1.0, self, AimKind == AIM_MOVEPAD);
         else if (Mover != None && bTargetRole && bMoveTest)
             Mover.InitMover(MoveSeed, 1.0, self);
         else if (Mover != None && bTargetRole)
