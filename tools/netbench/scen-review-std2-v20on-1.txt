@@ -1,6 +1,6 @@
-# review-std2-v20on part 1/4: TRUUTComp_t64.MutUTComp (rwa-) vs TRUUTComp_t64.MutUTComp__v35on (rwb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# review-std2-v20on part 1/4: TRUUTComp_t64.MutUTComp (tea-) vs TRUUTComp_t64.MutUTComp__v35on (teb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
 # label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
-rwa-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t64.MutUTComp  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rwb-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t64.MutUTComp__v35on  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
-rwa-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  TRUUTComp_t64.MutUTComp  ""  bot  90  link  ""  ""
-rwb-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  TRUUTComp_t64.MutUTComp__v35on  ""  bot  90  link  ""  ""
+tea-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t64.MutUTComp  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+teb-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t64.MutUTComp__v35on  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tea-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  TRUUTComp_t64.MutUTComp  ""  bot  90  link  ""  ""
+teb-w-link-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  115  TRUUTComp_t64.MutUTComp__v35on  ""  bot  90  link  ""  ""
