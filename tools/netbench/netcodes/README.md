@@ -48,6 +48,9 @@ bench mutator (`NBMut`) added. For package `<Package>`:
 - `<Package>__<variant>.ini` is a **client** setting here: run.sh appends it to the bench client's `BenchUser.ini`.
 - `<Package>__<variant>.server.ini`, if present, holds the variant's own server settings: each key replaces the same
   key of its section in the bench server ini (`TAMv45_Alpha__tru17nur`: `[TAMv45_Alpha.ReTAM] UseNetUpdateRate=False`).
+- `TAMv45_Alpha__tru17sm104`: TUS at game speed 1.04 with the selector's proxy smoothing (`[TUSNetSelect.NetChoice]
+  ProxySmoothTime=0.04`, client); sets `review-std2-sm104` (movement) and `review-std2-sm104hit` (hit registration)
+  against `tru17gs104`, pinned in `/srv/ut-netbench-tru17sm104/System`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
