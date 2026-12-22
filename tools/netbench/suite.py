@@ -38,6 +38,7 @@ RESULTS = Path(os.environ.get("OUT", Path.home() / "netbench-results"))
 DEFAULT = "std1"
 DEFAULT_MAP = "DM-Rankin"   # a suite without "# map:", and every status feed older than the map field
 MOVE_AIMS = ("move", "duel", "duel-wall", "move-lift", "move-pad")
+REVIEW_ONLY = ("ride",)       # suites run as review sets only: never a study on the public page
 PARTS = ("lag", "weapons", "trust", "inbound")
 
 
@@ -183,7 +184,7 @@ def studies(lineup: list[dict], results: Path = RESULTS) -> list[dict]:
     [{name, short, title, why, secs, runs, done, requires, netcodes: {lineup key: {done, total, last}}}]. For /netcode/ and suite.py studies."""
     out = []
     for name in suite_names():
-        if name == DEFAULT:
+        if name == DEFAULT or name in REVIEW_ONLY:
             continue
         suite = load_suite(name)
         ncs = suite_lineup(suite, lineup)
@@ -330,9 +331,9 @@ def direct_runs(suite, dirs, ids, since="", *, isolated=False):
                     continue
             elif not res.get("shots"):
                 continue
-            if info["aim"] in ("body", "head") and res.get("hits") is None:
+            if info["aim"] in ("body", "head", "lift-body", "lift-head") and res.get("hits") is None:
                 continue
-            if info["aim"] == "head" and (not res.get("head_shots") or res.get("head_lost_pct") is None):
+            if info["aim"] in ("head", "lift-head") and (not res.get("head_shots") or res.get("head_lost_pct") is None):
                 continue
             if info["aim"] == "miss" and res.get("ghost_pct") is None:
                 continue

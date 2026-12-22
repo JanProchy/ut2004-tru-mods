@@ -29,6 +29,8 @@ AIMS = {
     "knock": "Knockback",
     "self": "Self damage",
     "block": "Blocked shots",
+    "move-lift": "Lift / movement",
+    "move-pad": "Jump pads",
     "lift-head": "Lift / head",
     "lift-body": "Lift / body",
     "lift-miss": "Lift / miss",
@@ -251,7 +253,7 @@ def server_view(lines, aim):
                 "heads": value(f, "head"),
                 "ping": value(f, "ping"),
             }
-            if aim in ("move", "duel", "duel-wall"):
+            if aim in ("move", "duel", "duel-wall", "move-lift", "move-pad"):
                 rows.append(row(t, "SAMPLE", value(f, "tick", " Hz"), value(f, "ping", " ms")))
         elif kind == "TRUNET shot":
             tag, detail, tone = verdict(f, aim)

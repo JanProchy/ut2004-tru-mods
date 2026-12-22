@@ -140,7 +140,7 @@ function RideTick(PlayerController PC, float Now, vector X, vector Y)
         ManCount[Man]++;
         if (bPads && bUp && VSize(P.Velocity * vect(1,1,0)) > 600)
             ManOk[M_JUMP]++;
-        else if (!bPads && !bUp && Mover(P.Base) != None)
+        else if (!bPads && bWasUp && !bUp && Mover(P.Base) != None)
             ManOk[M_JUMP]++;
         if (Client != None)
             Client.ServerManeuver(Man);

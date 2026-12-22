@@ -31,9 +31,9 @@ fi
 if [[ "$MAP" == DM-NetBench && "$WEAPON" == shield ]]; then PBDEF=TRUNetBench_t37
 # std1's shield rows were measured on t21, which has the same gap: NetcodePlus alone runs them on t37 (Morte, 20 Dec 2026).
 elif [[ "$WEAPON" == shield && "$PU" == NetcodePlus_* ]]; then PBDEF=TRUNetBench_t37
-elif [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
 # t38 = t37 + the aims move-lift and move-pad
 elif [[ "$MAP" == DM-NetBench2 || "$AIM" == move-lift || "$AIM" == move-pad ]]; then PBDEF=TRUNetBench_t38
+elif [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
 elif [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
 elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then PBDEF=TRUNetBench_t26
 elif [[ "$AIM" == lie-body ]]; then PBDEF=TRUNetBench_t24
