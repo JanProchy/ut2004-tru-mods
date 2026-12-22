@@ -263,9 +263,9 @@ simulated function TakeCorrection(vector Expected)
     if (!bSmoothReady)
         return;
     Jump = Location - Expected;
-    if (VSize(Jump) > 150)
+    if (VSize(Jump) > 150 || (Physics == PHYS_Walking && Abs(Jump.Z) > 4))
     {
-        SmoothOff = vect(0,0,0);          // a teleport or respawn: show it
+        SmoothOff = vect(0,0,0);          // a teleport, a respawn or a step up or down: show it
         SmoothBaked = vect(0,0,0);
     }
     else if (VSize(Jump) > 0.25)
@@ -283,8 +283,8 @@ simulated function TakeCorrection(vector Expected)
     SmoothVel = Velocity;                 // the replicated velocity, which this frame's physics uses
 }
 
-// A simulated pawn's physics runs before its script Tick: Location has moved by about Velocity * DT since PostNetReceive
-// or the last Tick.
+// A simulated pawn's physics (APawn::TickSimulated) runs before its script Tick and moves it by the velocity it had
+// before gravity: by SmoothVel * DT since PostNetReceive or the last Tick.
 simulated function SmoothProxy(float DT)
 {
     if (DT <= 0 || !SmoothOn())
@@ -294,8 +294,9 @@ simulated function SmoothProxy(float DT)
         SmoothBaked = vect(0,0,0);
         return;
     }
-    // a position PostNetReceive did not see (bNetNotify off before set-up)
-    TakeCorrection(SmoothShown + 0.5 * (SmoothVel + Velocity) * DT);
+    // a position PostNetReceive did not see; while it sees them, a wall or gravity must not be taken for one
+    if (!bNetNotify)
+        TakeCorrection(SmoothShown + SmoothVel * DT);
     if (bSmoothReady)
     {
         SmoothOff *= Exp(-DT / class'NetChoice'.default.ProxySmoothTime);
