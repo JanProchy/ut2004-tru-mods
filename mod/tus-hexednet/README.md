@@ -63,6 +63,14 @@ uu of the top of the target's collision cylinder. `30` is recommended. Honest sh
 target pass at head height. A lying client's claim beside the target passes at chest height. The rule applies to the
 Lightning Gun, Classic Sniper and Shock beams (`tools/netbench/studies/trust-body/README.md`).
 
+`ProxySmoothTime=0` in `[TUSNetSelect.NetChoice]` of a client's `User.ini` (new in 1.8, off by default, not in the
+menu) spreads another player's network correction over that many seconds instead of showing it at once. TUS serves
+client moves as they arrive, so other players jump by 6 to 12 uu and start dodges late. NetBench at 75 Hz and game
+speed 1.04, `0.04` against `0` (sets `review-std2-sm4` and `review-std2-sm4hit`, build `tru17sm4`): 0.24 to 0.41
+times the snaps and at most 20 uu instead of 58, body hits equivalent, but lost headshots +1.3 percentage points
+(95 % interval +0.1 to +2.5), not settled. Keep it at 0 until that is explained. Players on lifts are not smoothed;
+jump pads and lifts are not measured.
+
 To remove it, take the mutator out of the URL and the voting and restart.
 
 ## How it works
