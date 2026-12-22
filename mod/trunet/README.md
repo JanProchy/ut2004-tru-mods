@@ -71,12 +71,40 @@ on the floor. Server movement, speed, jumps, the player's own view and everythin
 
 What does change is where a client has *other* players on a lift, and the client's hit claims follow what it shows, as
 on the floor. A host can turn it off with
-`TruHistory.bLiftRiders` on the server (on by default); neither of our hosts has an ini setting for it in 1.9.
+`TruHistory.bLiftRiders` on the server (on by default); since 1.10 both hosts have `bLiftRiders` in their ini (`[TRUUTComp_vN.MutUTComp]`, `TUSHexedNET.ini`).
 
 Measured in NetBench on 22 December 2026 (set `review-ride2-v19`, 80 runs, 1.8 against the 1.9 code built as
 `TRUnet_t62`): position jumps on the lift x0.30 [0.21, 0.42], jump pads unchanged. Lost body hits -1.2 pp and lost
 headshots -0.2 pp are within noise. With 16 players a rider costs as much bandwidth as a player on the floor. Not
 tested: rotating movers.
+
+UTComp V35 does not replace it. Its movement fix is about a player's own movement at high FPS (client to server); this is
+about what the others receive. Checked on 22 December 2026 on a workstation (`move-lift`, 60 s, 25 ms each way), position
+jumps on the lift: V34 without `TruLiftRider` 353, V35 without 420, V34 with it 29, 31 and 26, V35 with it 71, 22 and 31
+(the 71 has one lift blocked by the jumping player).
+
+## From UTComp V35
+
+1.10 takes over the enhanced netcode of WSUTComp V35 (tag `V35`, 28bfc0b). Fixes are on. Whatever changes what a player
+sees or how far the server trusts a client is off until it has been measured and approved.
+
+| V35 | Setting (both hosts) | Default | What |
+|---|---|---|---|
+| EXACT-STAMP | `bExactStamp` | on | Lightning Gun, Classic Sniper, Shock and Super Shock beam go back to exactly what the shooter saw; 1.9 was half a server tick off on average |
+| QUEUED-SHOT | none | on | A Shock beam or Flak shot held through the other mode's refire is sent when it fires, with the aim it fires along |
+| lag-compensated traces | none | on | Rewound players on foot are tested directly instead of being moved into place for each shot; vehicles are moved only when the shot passes near them. Same hits, less server time |
+| PUSH-GRACE | `bPushedFireStartGrace` | off | A shot fired while a hit pushes the shooter may start where the client was (up to 160 uu further than now) |
+| LINK-AIM | `bClientLinkBeamHits` | off | The Link beam hits along the client's own aim and position |
+| local Link beam | `bLocalLinkBeam` | off | The own Link beam is drawn from the press to the release, not a round trip late |
+| COMBO-HIDE | `bHideComboedCore` | off | The own Shock core disappears when the beam hits it, not a round trip later |
+| COMBO-BLAST | UTComp's F5 menu | off | The own Shock Combo is shown at once |
+| Hit Mismatch Sound | UTComp's F5 menu | off | A sound when the server disagrees with the client about a hit |
+
+The last two belong to the player (`TruSettings`); TUS has no menu for them. Not taken over: V35 skips the server's
+aim pass of the Link beam when no bots play, which needs UTComp's player class.
+
+The Assault Rifle grenade is now moved forward with its real launch speed (hold time and the shooter's run) instead of
+the class default.
 
 ## Origin
 
@@ -87,5 +115,5 @@ inheritance are upstream's, so an upstream change can be compared file by file. 
 one-off conversion, kept as a record: it routes what the classes used from UTComp through the three classes above
 and applies the changes of the TUS port (Shock Core preview handoff, optional ground head-height limit,
 projectile contact count, shot callbacks, test diagnostics). Changes of upstream's enhanced netcode are merged by
-hand from here on. Later the same day the award sounds and team colour textures went back to the fork
+hand from here on (V35: 22 December 2026). Later the same day the award sounds and team colour textures went back to the fork
 (`0011-trunet-core-host-assets.patch`): awards are reported by name, materials come through `TruSettings`.
