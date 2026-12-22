@@ -70,6 +70,8 @@ bench mutator (`NBMut`) added. For package `<Package>`:
 - `TRUUTComp_t64`: test build t64 of TRUnet 1.10 (UTComp V35) in our UTComp fork, `/srv/ut-build-trunet20t64/System`; set
   `review-std2-v20` against `TRUUTComp_v22` (1.9). `__lift0` turns the lift fix off (`review-ride2-v20lift`), `__v35on` turns the
   optional V35 parts on (`review-std2-v20on`). These three run as mutators (90 Hz), not in TUS.
+- `TRUUTComp_t66`: t64 with exact launch speeds of arcing shots and Link plasma, `/srv/ut-build-trunet20t66/System`; set
+  `review-std2-v20arc` against t64.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
