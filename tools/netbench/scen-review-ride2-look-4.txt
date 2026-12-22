@@ -1,0 +1,4 @@
+# review-ride2-look part 4/4: TAMv45_Alpha.ReTAM__tru18gs104 (ria-) vs TAMv45_Alpha.ReTAM__tru18sm (rib-) on ride2 rows, map DM-NetBench3, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+ria-lag-lifthead-jit-s1  game  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  717  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rib-lag-lifthead-jit-s1  game  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  717  TAMv45_Alpha.ReTAM__tru18sm  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
