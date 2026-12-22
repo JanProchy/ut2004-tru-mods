@@ -72,7 +72,7 @@ grep -aq 'TRUNET shot .* new=1 .*name=TruTest' f7.out
 for name in TruTest "$opponent"; do
     grep -am1 -E 'F3STAT XWeapons.DamTypeSniperShot [1-9]' "$name.log"
 done
-grep -a 'TUSNET start build=RC2 .*coreLead=True' f7server.log
+grep -a 'TUSNET start build=1\.[0-9]* .*coreLead=True' f7server.log
 grep -aq 'TUSNET join .*selectors=1' f7server.log
 grep -aq 'TUSNET choice .*requested=2' f7server.log
 grep -aq 'TUSNET spawn .*active=2' f7server.log
@@ -84,8 +84,8 @@ grep -aq "TUSNET state .*selectors=1 .*active=2 .*$core.NewNet_SniperRifle" f7se
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
 grep -aq 'F7CHANGED 1' TruTest.log
-grep -am1 -E 'TRUCMD TRUnet v.*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
-grep -am1 -o 'TRUCMD TRUnet v.*Your weapons use another netcode' "$opponent.log"
+grep -am1 -E 'TRUCMD TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
+grep -am1 -oE 'TRUCMD TRUnet [0-9.]+ .*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
     grep -aq 'F7BOX 6 4' HexTest.log

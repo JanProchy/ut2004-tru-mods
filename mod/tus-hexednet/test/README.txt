@@ -1,8 +1,16 @@
-TUS-TRUnet RC2 | Release candidate
+TUS-TRUnet 1.8 | TRUnet core TRUnet_v18
 
-TRUnet: a new core retires any stale preview. Own cores keep their forward
-prediction for combos while correcting lateral drift. A preview can briefly
-pass the server impact point. No changes to server physics or damage.
+Version numbers now follow the TRUnet core: core TRUnet_v18 is version 1.8.
+Changes since RC2:
+- One TRUnet core shared with our UTComp/TAM servers.
+- Rocket knockback on a player who is moving is no longer lost
+  (TUS: 39 % of such pushes were dropped, now 0 %).
+- TRUnet players keep TAM's career looks (gold Shock, white Bio ...).
+- The F7 menu shows the TRUnet version.
+- A Shock Combo costs TRUnet and HexedNET players TAM's 2 cores, like TAM's
+  own netcode. New setting ShockComboCost under [TUSNetSelect.MutTUSChoice]
+  sets another cost for every netcode; 0 keeps TAM's.
+Hit registration and Shock Core timing are unchanged since RC2.
 Known issue: TAMv45_Alpha.NewNet_ShockProjectile.TakeDamage can report
 Statistics_WeaponDamage out of bounds (21/18). Trigger not yet confirmed.
 
@@ -10,9 +18,9 @@ Requires TAMv45_Alpha.ReTAM (19 Nov 2026). Keep TAMv45_Alpha.u unchanged.
 1. Stop the server. Back up the old extension, INI and redirect files.
 2. Copy System/ to the server's System/ and Redirect/ to the HTTP redirect.
    If keeping an existing TUSHexedNET.ini, merge the test settings.
-   Under [TUSNetSelect.MutTUSChoice] set bPreserveCoreLead=True (RC2 default)
+   Under [TUSNetSelect.MutTUSChoice] set bPreserveCoreLead=True (default)
    and bLogReconciliation=False. Enable diagnostics only for test matches.
-   Check "TUSNET start build=RC2" and "coreLead=True" after restart.
+   Check "TUSNET start build=1.8" and "coreLead=True" after restart.
 3. Set EnableNewNet=True under [TAMv45_Alpha.ReTAM] in the active server INI.
    Set EnemyBoost=1.0 in the same section for normal enemy knockback.
    ReTAM defaults to 0, which disables enemy knockback for all modes.

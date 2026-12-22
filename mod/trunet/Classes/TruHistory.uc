@@ -10,7 +10,8 @@ var float GroundHeadDrop;
 // 0 = anywhere (v15). Refuses such hits at body height, honest ones too. Candidate 30, pending NetBench: tools/netbench/studies/trust-body.
 var float WalkClaimZone;
 var bool bTestLog;
-const Version = "v17";
+// Shown to players. Release N (package TRUnet_vN) is version 1.N.
+const Version = "1.8";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;

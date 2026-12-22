@@ -37,7 +37,13 @@ to prove that the host puts itself and the core in the package map.
 
 Players type `trunet` in the console for the version and their own hit registration.
 
+Versions: release N is the package `TRUnet_vN` and is shown to players as 1.N (`TruHistory.Version`), from
+`TRUnet_v18` = 1.8 on. Every release of a host (our fork, the TUS bundle) carries the version of its core.
+
 ## What a host can set
+
+A host sets the cost of a Shock Combo with `UTComp_ShockProjectile.SetComboCost(N)` on the server at map start
+(stock shock cores included; 0 = stock 3). Class defaults outlive a map change: a host that sets it sets it every map.
 
 The core runs alone with stock looks and no statistics. A host changes that through four classes:
 

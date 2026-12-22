@@ -1,0 +1,13 @@
+diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
+index b1e72b5..1bedcd2 100644
+--- a/Classes/MutUTComp.uc
++++ b/Classes/MutUTComp.uc
+@@ -260,6 +260,8 @@ function PreBeginPlay()
+     SetupEmoticons();
+     SetupInstagib();
+     InitStatsOverride();
++    // Stock combo cost on every map: a game type that wants another sets it after this (TAM_Mutator).
++    class'UTComp_ShockProjectile'.static.SetComboCost(0);
+ 
+     super.PreBeginPlay();
+     if (bDebugLogging) log("Finished PreBeginPlay...",'MutUTComp');

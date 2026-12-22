@@ -30,7 +30,7 @@ unmatched local preview so it cannot displace the next core. When the matching s
 arrives, the client blends to its replicated path without adding another ping offset.
 Unmatched cores keep the v15 fallback. Neither server projectile physics nor damage changes.
 
-RC2 defaults to `bPreserveCoreLead=True` in `[TUSNetSelect.MutTUSChoice]`.
+Since RC2, `bPreserveCoreLead=True` is the default in `[TUSNetSelect.MutTUSChoice]`.
 An explicit `False` in an older INI overrides this. The new timing keeps the shooter's measured forward preview lead (up to
 200 ms of travel) while correcting sideways drift. It does not advance other
 players' cores. The trade-off is that the local core can travel beyond the

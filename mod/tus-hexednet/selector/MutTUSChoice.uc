@@ -56,7 +56,7 @@ event PostBeginPlay()
     History.OnShockCombo = RecordCombo;
     History.bTestLog = bLogReconciliation;
     MatchTAMWeapons();
-    Log("TUSNET start build=RC2 map="$Level.Title$" game="$Level.Game.Class
+    Log("TUSNET start build="$class'TruHistory'.static.VersionText()$" map="$Level.Title$" game="$Level.Game.Class
         $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
@@ -79,7 +79,7 @@ function MatchTAMWeapons()
     if (ShockComboCost > 0)
         Cost = ShockComboCost;
     class'TAMv45_Alpha.NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
-    class'TRUnet.NewNet_ShockProjectile'.default.ComboAmmoCost = Cost;
+    class'TRUnet.UTComp_ShockProjectile'.static.SetComboCost(Cost);
     class'TUSHexedNET.HxNet_ShockProjectile'.default.ComboAmmoCost = Cost;
     class'TUSHexedNET.HxNet_ShockProjectilePredicted'.default.ComboAmmoCost = Cost;
     Log("TUSNET comboAmmoCost="$Cost, 'TUSChoice');
