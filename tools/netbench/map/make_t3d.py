@@ -115,6 +115,57 @@ def actor(cls, name, loc, *props):
     return s
 
 
+# How a jump pad looks and sounds, as on DM-Morpheus3: a glowing grid and light streaks rising from a metal base. Nothing
+# here collides, so the pads throw as they did without it.
+PAD_FX = """\
+    Begin Object Class=SpriteEmitter Name=PadGrid{i}
+        UseDirectionAs=PTDU_Normal
+        UseColorScale=True
+        FadeOut=True
+        FadeIn=True
+        Acceleration=(Z=75.000000)
+        ColorScale(0)=(Color=(B=225,G=225,R=225,A=255))
+        ColorScale(1)=(RelativeTime=1.000000,Color=(B=183,G=183,R=183,A=50))
+        FadeOutStartTime=0.800000
+        FadeInEndTime=0.100000
+        MaxParticles=6
+        StartSizeRange=(X=(Min=35.000000,Max=35.000000),Y=(Min=30.000000,Max=30.000000),Z=(Min=40.000000,Max=40.000000))
+        Texture=Texture'EpicParticles.JumpPad.GridPlate'
+        LifetimeRange=(Min=1.400000,Max=1.400000)
+        WarmupTicksPerSecond=2.000000
+        RelativeWarmupTime=2.000000
+    End Object
+    Emitters(0)=SpriteEmitter'MyLevel.PadGrid{i}'
+    Begin Object Class=SpriteEmitter Name=PadStreaks{i}
+        UseDirectionAs=PTDU_Right
+        UseColorScale=True
+        FadeOut=True
+        FadeIn=True
+        Acceleration=(Z=100.000000)
+        ColorScale(0)=(Color=(B=209,G=209,R=209))
+        ColorScale(1)=(RelativeTime=1.000000,Color=(B=157,G=157,R=157))
+        FadeOutStartTime=0.750000
+        FadeInEndTime=0.200000
+        MaxParticles=40
+        StartLocationRange=(X=(Min=-30.000000,Max=30.000000),Y=(Min=-24.000000,Max=24.000000))
+        StartSpinRange=(X=(Min=-0.250000,Max=-0.250000))
+        StartSizeRange=(X=(Min=6.000000,Max=6.000000),Y=(Min=4.000000,Max=4.000000))
+        Texture=Texture'EpicParticles.Beams.WhiteStreak01aw'
+        LifetimeRange=(Min=1.250000,Max=1.500000)
+        StartVelocityRange=(Z=(Max=200.000000))
+        WarmupTicksPerSecond=2.000000
+        RelativeWarmupTime=2.000000
+    End Object
+    Emitters(1)=SpriteEmitter'MyLevel.PadStreaks{i}'"""
+
+
+def pad_fx(i, x, y):
+    solid = ("bCollideActors=False", "bBlockActors=False", "bBlockKarma=False", "bBlockNonZeroExtentTraces=False",
+             "bBlockZeroExtentTraces=False")
+    return (actor("StaticMeshActor", f"PadBase{i}", (x, y, 0), "StaticMesh=StaticMesh'XGame_rc.AmmoChargerMesh'", *solid)
+            + actor("Emitter", f"PadEmitter{i}", (x, y, 3), *PAD_FX.replace("{i}", str(i)).split("\n")))
+
+
 def rooms(n):
     """Brushes and actors of the ride rooms; n: the first free Light number."""
     B, A = [], []
@@ -141,7 +192,9 @@ def rooms(n):
     A += actor("PathNode", "PathNode20", (lx, ly + 1000, NODE_Z))
     for i, ((px, py), (tx, ty)) in enumerate(PADS):
         A += actor("JumpSpot", f"JumpSpot{i}", (tx, ty, NODE_Z))
-        A += actor("UTJumpPad", f"UTJumpPad{i}", (px, py, NODE_Z), f'ForcedPaths(0)="JumpSpot{i}"', "JumpZModifier=1.000000")
+        A += actor("UTJumpPad", f"UTJumpPad{i}", (px, py, NODE_Z), f'ForcedPaths(0)="JumpSpot{i}"', "JumpZModifier=1.000000",
+                   "JumpSound=Sound'wm_sounds.wm_BootJmp'")
+        A += pad_fx(i, px, py)
     A += actor("PathNode", "PathNode21", (0, PAD_ROOM[2] + 250, NODE_Z))
     return B, A
 
