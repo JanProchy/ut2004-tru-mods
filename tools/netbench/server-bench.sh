@@ -49,9 +49,12 @@ fi
 WITH=(); WPKGS=()
 WF="$NDIR/$PKG.with"
 if [[ -n "$VARIANT" && -f "$NDIR/${PKG}__$VARIANT.with" ]]; then WF="$NDIR/${PKG}__$VARIANT.with"; fi
+# A mutator of a stock package (UnrealGame.MutGameSpeed) runs from the install: no package to copy, list or pin.
+STOCK_PKGS=" UnrealGame XGame "
 if [[ -f "$WF" ]]; then
   while read -r m; do
-    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
+    if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ && "$STOCK_PKGS" == *" ${m%%.*} "* ]]; then WITH+=("$m")
+    elif [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
     elif [[ "$m" =~ ^[A-Za-z0-9_]+$ ]]; then WPKGS+=("$m"); fi
   done < "$WF"
 fi

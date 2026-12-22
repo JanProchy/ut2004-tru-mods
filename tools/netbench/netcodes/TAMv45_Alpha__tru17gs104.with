@@ -1,0 +1,7 @@
+# TRUnet v17 in TUS TAM at game speed 1.04 (variant tru17gs104, review-std2-gs104 (75 Hz)): the same release files as
+# TAMv45_Alpha__tru17, copied with their SHA256SUMS to /srv/ut-netbench-tru17gs104/System, and stock MutGameSpeed.
+TUSHexedNET
+TRUnet_v17
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe
+UnrealGame.MutGameSpeed
