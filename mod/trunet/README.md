@@ -83,6 +83,10 @@ about what the others receive. Checked on 22 December 2026 on a workstation (`mo
 jumps on the lift: V34 without `TruLiftRider` 353, V35 without 420, V34 with it 29, 31 and 26, V35 with it 71, 22 and 31
 (the 71 has one lift blocked by the jumping player).
 
+NetBench confirms it (set `review-ride2-v20lift`, 28 runs on 22 December 2026, 1.10 test build with `bLiftRiders` off
+against on): position jumps on the lift x0.27 [0.20, 0.36], better in each of the 6 pairs. Lost body hits -0.3 pp
+[-3.4, +2.8] and lost headshots -0.3 pp [-3.5, +2.9]: no difference seen.
+
 ## From UTComp V35
 
 1.10 takes over the enhanced netcode of WSUTComp V35 (tag `V35`, 28bfc0b). Fixes are on. Whatever changes what a player
@@ -102,6 +106,11 @@ sees or how far the server trusts a client is off until it has been measured and
 
 The last two belong to the player (`TruSettings`); TUS has no menu for them. Not taken over: V35 skips the server's
 aim pass of the Link beam when no bots play, which needs UTComp's player class.
+
+The four `off` settings of the host were measured together (set `review-std2-v20on`, 16 runs on 22 December 2026, all off
+against all on): no gain and no loss shown. Shock hits and Link hits only the server saw are equivalent; position jumps in
+a duel, combo registration and lost Link hits stay open (Link: -0.6 pp [-11.4, +10.3]). What they change in the picture,
+and Instant Combo Blast, NetBench does not judge.
 
 The Assault Rifle grenade is now moved forward with its real launch speed (hold time and the shooter's run) instead of
 the class default.
