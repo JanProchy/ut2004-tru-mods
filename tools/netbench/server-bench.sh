@@ -55,7 +55,7 @@ if [[ -f "$WF" ]]; then
   while read -r m; do
     if [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ && "$STOCK_PKGS" == *" ${m%%.*} "* ]]; then WITH+=("$m")
     elif [[ "$m" =~ ^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$ ]]; then WITH+=("$m"); WPKGS+=("${m%%.*}")
-    elif [[ "$m" =~ ^[A-Za-z0-9_]+$ ]]; then WPKGS+=("$m"); fi
+    elif [[ "$m" =~ ^[A-Za-z0-9_]+$ && "$STOCK_PKGS" != *" $m "* ]]; then WPKGS+=("$m"); fi
   done < "$WF"
 fi
 
