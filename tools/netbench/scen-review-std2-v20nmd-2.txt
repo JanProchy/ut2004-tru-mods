@@ -1,0 +1,12 @@
+# review-std2-v20nmd part 2/4: TRUUTComp_t67.MutUTComp (tha-) vs TRUUTComp_t67.MutUTComp__nmd7 (thb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tha-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t67.MutUTComp  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+thb-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_t67.MutUTComp__nmd7  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tha-lag-duel-bad-s2  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TRUUTComp_t67.MutUTComp  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+thb-lag-duel-bad-s2  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  522  TRUUTComp_t67.MutUTComp__nmd7  1522  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tha-lag-duel-0-s4  newnet  duel  ""  540  TRUUTComp_t67.MutUTComp  1540  none  90  lg  ""  ""
+thb-lag-duel-0-s4  newnet  duel  ""  540  TRUUTComp_t67.MutUTComp__nmd7  1540  none  90  lg  ""  ""
+tha-lag-wall-jit-s1  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TRUUTComp_t67.MutUTComp  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+thb-lag-wall-jit-s1  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TRUUTComp_t67.MutUTComp__nmd7  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tha-lag-wall-bad-s2  newnet  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  622  TRUUTComp_t67.MutUTComp  1622  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+thb-lag-wall-bad-s2  newnet  duel-wall  'delay 30ms 15ms distribution pareto loss 1% 25%'  622  TRUUTComp_t67.MutUTComp__nmd7  1622  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""

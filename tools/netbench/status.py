@@ -57,6 +57,8 @@ NETCODE = {"": "Stock", "WSUTComp_V35": "WSUTComp", "WSUTComp_V34": "WSUTComp V3
      "TRUUTComp_v22.MutUTComp": "TRUnet 1.9",   # review-std2-v20, -v20rep
      "TRUUTComp_t64.MutUTComp": "TRUnet 1.10 test",   # review-std2-v20, -v20rep, -v20on, review-ride2-v20lift: build t64 (UTComp V35, PR #98)
      "TRUUTComp_t66.MutUTComp": "TRUnet 1.10 test 2",   # review-std2-v20arc: build t66 (launch speeds, PR #98)
+     "TRUUTComp_t67.MutUTComp": "TRUnet 1.10 test 3",   # review-std2-v20nmd: build t67 (PR #98)
+     "TRUUTComp_t67.MutUTComp__nmd7": "TRUnet 1.10 test 3 (moves sent more often)",   # review-std2-v20nmd
      "TRUUTComp_t64.MutUTComp__lift0": "TRUnet 1.10 test (lift fix off)",   # review-ride2-v20lift
      "TRUUTComp_t64.MutUTComp__v35on": "TRUnet 1.10 test (all V35 parts on)",   # review-std2-v20on
      "TAMv45_Alpha.ReTAM__tru18sm": "TRUnet v18 (TUS, 1.04, smoothing on)",   # the same sets

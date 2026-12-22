@@ -72,6 +72,8 @@ bench mutator (`NBMut`) added. For package `<Package>`:
   optional V35 parts on (`review-std2-v20on`). These three run as mutators (90 Hz), not in TUS.
 - `TRUUTComp_t66`: t64 with exact launch speeds of arcing shots and Link plasma, `/srv/ut-build-trunet20t66/System`; set
   `review-std2-v20arc` against t64.
+- `TRUUTComp_t67`: t66 with review fixes, `/srv/ut-build-trunet20t67/System`; `__nmd7` sends moves more often
+  (`NetMoveDelta=0.007`), set `review-std2-v20nmd`: position jumps with jitter.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
