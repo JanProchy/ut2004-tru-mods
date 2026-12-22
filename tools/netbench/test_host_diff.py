@@ -207,5 +207,18 @@ class Setup(unittest.TestCase):
                  if line and not line.startswith("#")}
         self.assertEqual(ticks, {"75"})
 
+    def test_nur75_set_runs_at_75_hz(self):
+        # TUS's own move rate off on the server (variant server ini), against tru17, both at TUS's 75 Hz
+        sd = suite.load_suite("std2")
+        sd75 = dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            H.plan("TAMv45_Alpha.ReTAM__tru17", "game", "TAMv45_Alpha.ReTAM__tru17nur", "game", sd75, Path(tmp),
+                   ("lag-duel", "lag-move", "lag-wall", "hp-duel"), "nur75", ("rua", "rub"))
+            for k in range(1, 5):
+                name = f"scen-review-std2-nur75-{k}.txt"
+                self.assertEqual((Path(tmp) / name).read_text(), (HERE / name).read_text(), name)
+        server = (HERE / "netcodes" / "TAMv45_Alpha__tru17nur.server.ini").read_text()
+        self.assertIn("[TAMv45_Alpha.ReTAM]\nUseNetUpdateRate=False", server)
+
 if __name__ == "__main__":
     unittest.main()
