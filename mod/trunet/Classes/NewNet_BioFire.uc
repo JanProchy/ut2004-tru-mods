@@ -57,6 +57,10 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            UnTimeTravel();
 
+           // Something was hit part of the way through the last step: gravity has not worked for all of it
+           if(Other != None && End != Start)
+               LaunchVelocity -= Weapon.Owner.PhysicsVolume.Gravity*g*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
+
            if(Other!=None && Other.IsA('PawnCollisionCopy'))
            {
                  HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
@@ -257,7 +261,7 @@ simulated function projectile SpawnFakeProjectile(Vector Start, Rotator Dir)
     if(FPM==None)
         FindFPM();
 
-    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_BioRifle(Weapon).CurIndex) && class'NewNet_PRI'.default.predictedping >= 0.050)
+    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_BioRifle(Weapon).CurIndex) && class'NewNet_PRI'.default.bLocalPlasma)
     {
         p = Spawn(FakeProjectileClass,Weapon.Owner,, Start, Dir);
     }

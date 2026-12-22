@@ -19,6 +19,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 class NewNet_PRI extends LinkedReplicationInfo;
 
 var float PredictedPing;
+var bool bLocalPlasma; // client, default only: Link and bio shots show a local copy at once (see Pong)
 var float PingSendTime;
 var bool bPingReceived;
 var int numPings;
@@ -109,6 +110,13 @@ simulated function Pong()
     numPings++;
     if(NumPings < 8)
         default.PredictedPing = (Level.TimeSeconds - PingSendTime);
+
+    // From 50 ms of ping, and then until it falls below 40: a ping around 50 switched the copies on and off
+    // from shot to shot.
+    if(default.PredictedPing >= 0.050)
+        default.bLocalPlasma = true;
+    else if(default.PredictedPing < 0.040)
+        default.bLocalPlasma = false;
 }
 
 simulated function Tick(float deltatime)

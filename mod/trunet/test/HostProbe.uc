@@ -87,7 +87,7 @@ simulated function Timer()
 }
 
 // A shot that is moved ahead for lag must fly on along the arc of a stock launch: compare each arcing projectile
-// launched 60 ms ahead with one launched without lag, at several pitches.
+// launched 60 ms ahead with a launch of the stock weapon, at several pitches.
 function CheckArcs()
 {
     local Controller C;
@@ -108,12 +108,12 @@ function CheckArcs()
     for (i = -1; i < 4; i++)
     {
         R.Pitch = i * 4096;
-        Arc(C.Pawn, AR, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "ar-alt");
-        Arc(C.Pawn, Flak, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "flak-alt");
-        Arc(C.Pawn, Bio, 0, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio");
-        Arc(C.Pawn, Bio, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio-charged");
+        Arc(C.Pawn, AR, class'XWeapons.AssaultRifle', 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "ar-alt");
+        Arc(C.Pawn, Flak, class'XWeapons.FlakCannon', 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "flak-alt");
+        Arc(C.Pawn, Bio, class'XWeapons.BioRifle', 0, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio");
+        Arc(C.Pawn, Bio, class'XWeapons.BioRifle', 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio-charged");
         // Link bolts speed up by 3000 and are moved one step of 20.1 ms further
-        Arc(C.Pawn, Link, 0, R, vect(0,0,0), 0.0801, "link");
+        Arc(C.Pawn, Link, class'XWeapons.LinkGun', 0, R, vect(0,0,0), 0.0801, "link");
     }
 }
 
@@ -132,10 +132,11 @@ function Weapon Held(Pawn P, class<Weapon> Kind)
 }
 
 // A: acceleration in flight (the Link's follows its aim), DT: how far the shot is moved ahead for 60 ms of lag
-function Arc(Pawn P, Weapon W, int Mode, rotator R, vector A, float DT, string Label)
+function Arc(Pawn P, Weapon W, class<Weapon> StockKind, int Mode, rotator R, vector A, float DT, string Label)
 {
     local vector Start, V0, V1, P1, X, Y, Z;
     local ProjectileFire F;
+    local Weapon Stock;
     local Projectile Proj;
 
     F = ProjectileFire(W.GetFireMode(Mode));
@@ -147,9 +148,12 @@ function Arc(Pawn P, Weapon W, int Mode, rotator R, vector A, float DT, string L
     if (Label == "link")
         A = 3000 * X;
 
-    F.SetPropertyText("GoopLoad", "5");
-    F.SetPropertyText("PingDT", "0.0");
-    Proj = F.SpawnProjectile(Start, R);
+    // The launch to compare with is the stock weapon's
+    Stock = Spawn(StockKind, P);
+    Stock.Instigator = P;
+    Stock.GetFireMode(Mode).Instigator = P;
+    Stock.GetFireMode(Mode).SetPropertyText("GoopLoad", "5");
+    Proj = ProjectileFire(Stock.GetFireMode(Mode)).SpawnProjectile(Start, R);
     if (Proj == None || Proj.bDeleteMe)
     {
         Log("PROBE arc" @ Label @ R.Pitch @ "blocked");
@@ -157,6 +161,7 @@ function Arc(Pawn P, Weapon W, int Mode, rotator R, vector A, float DT, string L
     }
     V0 = Proj.Velocity;
     Proj.Destroy();
+    Stock.Destroy();
 
     F.SetPropertyText("GoopLoad", "5");
     F.SetPropertyText("PingDT", "0.06");

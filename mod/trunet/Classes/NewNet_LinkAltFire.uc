@@ -70,6 +70,10 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
        }
        UnTimeTravel();
 
+       // Something was hit part of the way through the last step
+       if(Other != None && End != Start)
+           Flown -= Step*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
+
        if(Other!=None && Other.IsA('PawnCollisionCopy'))
        {
              HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
@@ -239,7 +243,7 @@ simulated function projectile SpawnFakeProjectile(Vector Start, Rotator Dir)
     if(FPM==None)
         FindFPM();
 
-    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_LinkGun(Weapon).CurIndex) && class'NewNet_PRI'.default.predictedping >= 0.050)
+    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_LinkGun(Weapon).CurIndex) && class'NewNet_PRI'.default.bLocalPlasma)
     {
         p = Spawn(FakeProjectileClass,Weapon.Owner,, Start, Dir);
     }
