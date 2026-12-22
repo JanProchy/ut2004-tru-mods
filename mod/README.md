@@ -57,13 +57,18 @@ BUILD_DIR=/srv/ut-build-trunet17 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20   
 `tus-hexednet/build.sh` refuses to build a missing release core (`TRUnet_vN`) itself: a second build of the name would
 not load next to the first. The NetBench measurement of a release: `docs/netbench/trunet-v17-measurement.md`.
 
-Built, not deployed: **TRUnet 1.9** (22 December 2026, commit `eed84cb`), `TRUnet_v19` + `TRUTAM_v22` + `TRUUTComp_v22`
-in `/srv/ut-build-trunet19/System`, TUS bundle in `/srv/ut-netbench-tru19/System`. What it changes and how it measured:
-[`trunet/README.md`](trunet/README.md#players-on-a-lift). `TRUnet_v19.u` is sha256 `08ef7437147fd728a713299a64633219086c8a60e5c910afbb02f40ac24674a0`; never build that name again.
+Currently live since 22 December 2026, 18:35 CET: **TRUnet 1.9** on V34, `TRUnet_v19` + `TRUTAM_v22` + `TRUUTComp_v22` on TAM
+(with `TRUiTAM_v17`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`), `TRUnet_v19` + `TRUUTComp_v22` on Duel and TDM.
+Built from commit `eed84cb` in `/srv/ut-build-trunet19/System`; never build those names again. `TRUnet_v19.u` is sha256
+`08ef7437147fd728a713299a64633219086c8a60e5c910afbb02f40ac24674a0`. What it changes and how it measured:
+[`trunet/README.md`](trunet/README.md#players-on-a-lift). TUS does not get 1.9: its next bundle comes with the version based on V35
+(the 1.9 bundle is in `/srv/ut-netbench-tru19/System`).
 
-Currently live since 2026-12-17: **`TRUTAM_v19` + `TRUUTComp_v19`** (V34 + TRUnet v15) on TAM (+ `TRUiTAM_v16`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v19`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only).
+Before it, since 17 December: `TRUTAM_v19` + `TRUUTComp_v19` (TRUnet v15) and `TRUiTAM_v16`. To go back, run
+`deploy-fork.sh TRUTAM_v19 TRUUTComp_v19` and rebuild or restore `TRUiTAM_v16` (`/srv/rollback-v19-*`); Duel and TDM have
+`*.bak-v22-*` copies of their ini and env files.
 
-Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). From the first core-based release on, Duel and TDM also need the core `TRUnet_vN.u` in their System. Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
+Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). Duel and TDM also need the core `TRUnet_vN.u` in their System. Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
 NetBench: a core-based test build needs `tools/netbench/netcodes/<UTComp package>.with` with one line, the core package name, so the bench instance installs and serves the core.
 
