@@ -258,7 +258,8 @@ class Setup(unittest.TestCase):
         move, hit = ("lag-duel", "lag-move", "lag-wall", "hp-duel"), ("lag-head", "lag-body")
         for b, name, rows, tags in (("sm104", "sm104", move, ("rya", "ryb")), ("sm104", "sm104hit", hit, ("rza", "rzb")),
                                     ("sm2", "sm2", move, ("rpa", "rpb")), ("sm2", "sm2hit", hit, ("rqa", "rqb")),
-                                    ("sm3", "sm3", move, ("rja", "rjb")), ("sm3", "sm3hit", hit, ("rka", "rkb"))):
+                                    ("sm3", "sm3", move, ("rja", "rjb")), ("sm3", "sm3hit", hit, ("rka", "rkb")),
+                                    ("sm4", "sm4", move, ("rba", "rbb")), ("sm4", "sm4hit", hit, ("rca", "rcb"))):
             with tempfile.TemporaryDirectory() as tmp:
                 H.plan("TAMv45_Alpha.ReTAM__tru17gs104", "game", f"TAMv45_Alpha.ReTAM__tru17{b}", "game", sd75,
                        Path(tmp), rows, name, tags)
@@ -266,7 +267,7 @@ class Setup(unittest.TestCase):
                     f = f"scen-review-std2-{name}-{k}.txt"
                     self.assertEqual((Path(tmp) / f).read_text(), (HERE / f).read_text(), f)
         net = HERE / "netcodes"
-        for b in ("sm104", "sm2", "sm3"):
+        for b in ("sm104", "sm2", "sm3", "sm4"):
             self.assertIn("ProxySmoothTime=0.04", (net / f"TAMv45_Alpha__tru17{b}.ini").read_text())
             w = (net / f"TAMv45_Alpha__tru17{b}.with").read_text()
             self.assertIn("UnrealGame.MutGameSpeed", w.split())

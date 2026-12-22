@@ -1,0 +1,8 @@
+# TRUnet v17 in TUS TAM at game speed 1.04 with proxy smoothing taken in PostNetReceive, no step rule, either physics order (variant tru17sm4,
+# review-std2-sm4 and -sm4hit (75 Hz)): the TUS bundle built from mod/tus-hexednet against TRUnet_v17, copied with
+# their SHA256SUMS to /srv/ut-netbench-tru17sm4/System, and stock MutGameSpeed.
+TUSHexedNET
+TRUnet_v17
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe
+UnrealGame.MutGameSpeed

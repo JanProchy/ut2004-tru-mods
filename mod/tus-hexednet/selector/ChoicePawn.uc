@@ -9,6 +9,7 @@ var vector OwnMovePush, OwnMoveOldVelocity;
 // Smoothing of another player's pawn on this client (see SmoothProxy)
 var bool bSmoothReady;
 var vector SmoothShown, SmoothVel, SmoothOff, SmoothBaked;  // shown position and velocity when SmoothProxy last ran
+var float SmoothDT;                                          // and that frame's DeltaTime
 var bool bSetUp;                  // xPawn's PostNetReceive has set the character up
 
 
@@ -219,9 +220,8 @@ simulated event PostNetReceive()
     if (Role == ROLE_SimulatedProxy && class'NetChoice'.default.ProxySmoothTime > 0)
     {
         bNetNotify = true;
-        // nothing has moved the pawn since SmoothProxy last ran (its physics comes later this frame)
         if (SmoothOn())
-            TakeCorrection(SmoothShown);
+            TakeCorrection(0);
     }
     else if (bSetUp)
         bNetNotify = false;
@@ -254,15 +254,23 @@ simulated function bool SmoothOn()
         && DrivenVehicle == None && (Base == None || Base.bWorldGeometry);
 }
 
-// Expected: where the pawn would be without a new replicated position. A difference is one: the engine put the pawn
-// on it, so nothing of SmoothBaked is left in Location.
-simulated function TakeCorrection(vector Expected)
+// Without a new replicated position the pawn is where SmoothProxy left it, or one step of its physics further (the
+// last frame's step, or this frame's in Tick): which depends on whether its physics ran before or after its script
+// Tick (walking or in the air), so the nearest is taken. A difference from it is a new replicated position: the engine
+// put the pawn on it, so nothing of SmoothBaked is left in Location.
+simulated function TakeCorrection(float ThisDT)
 {
-    local vector Jump;
+    local vector Jump, Moved;
 
     if (!bSmoothReady)
         return;
-    Jump = Location - Expected;
+    Jump = Location - SmoothShown;
+    Moved = Jump - SmoothVel * SmoothDT;
+    if (VSize(Moved) < VSize(Jump))
+        Jump = Moved;
+    Moved = Location - SmoothShown - SmoothVel * ThisDT;
+    if (VSize(Moved) < VSize(Jump))
+        Jump = Moved;
     // A walking pawn keeps the new height (below), so a step shows at once; a jump or dodge that starts late on this
     // client (still walking here, already in the air on the server) is smoothed like any other correction.
     if (VSize(Jump) > 150)
@@ -283,10 +291,9 @@ simulated function TakeCorrection(vector Expected)
     }
     SmoothShown = Location;               // a second bunch of this frame finds the pawn where it is now
     SmoothVel = Velocity;                 // the replicated velocity, which this frame's physics uses
+    SmoothDT = 0;
 }
 
-// A simulated pawn's physics (APawn::TickSimulated) runs before its script Tick and moves it by the velocity it had
-// before gravity: by SmoothVel * DT since PostNetReceive or the last Tick.
 simulated function SmoothProxy(float DT)
 {
     if (DT <= 0 || !SmoothOn())
@@ -296,9 +303,7 @@ simulated function SmoothProxy(float DT)
         SmoothBaked = vect(0,0,0);
         return;
     }
-    // a position PostNetReceive did not see; while it sees them, a wall or gravity must not be taken for one
-    if (!bNetNotify)
-        TakeCorrection(SmoothShown + SmoothVel * DT);
+    TakeCorrection(DT);                   // a position PostNetReceive did not see
     if (bSmoothReady)
     {
         SmoothOff *= Exp(-DT / class'NetChoice'.default.ProxySmoothTime);
@@ -317,5 +322,6 @@ simulated function SmoothProxy(float DT)
     }
     SmoothShown = Location;
     SmoothVel = Velocity;
+    SmoothDT = DT;
     bSmoothReady = true;
 }
