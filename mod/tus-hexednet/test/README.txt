@@ -1,7 +1,11 @@
-TUS-TRUnet 1.8 | TRUnet core TRUnet_v18
+TUS-TRUnet 1.9 | TRUnet core TRUnet_v19
 
-Version numbers now follow the TRUnet core: core TRUnet_v18 is version 1.8.
-Changes since RC2:
+Version numbers follow the TRUnet core: core TRUnet_v19 is version 1.9.
+Changes since 1.8:
+- Fix: other players on a lift no longer jump about ten times a second (the
+  engine sends their position less often there). Movement, speed and your own
+  view are unchanged. No setting; to undo it, go back to 1.8.
+Changes in 1.8, since RC2:
 - One package working with UTComp/TAM servers
 - Fix: rocket knockback on moving players (39 % lost -> 0 %)
 - Fix: shock combo changed from 5 to 4 cores (in total, same as with legacy
@@ -18,7 +22,7 @@ Requires TAMv45_Alpha.ReTAM (19 Nov 2026). Keep TAMv45_Alpha.u unchanged.
    If keeping an existing TUSHexedNET.ini, merge the test settings.
    Under [TUSNetSelect.MutTUSChoice] set bPreserveCoreLead=True (default)
    and bLogReconciliation=False. Enable diagnostics only for test matches.
-   Check "TUSNET start build=1.8" and "coreLead=True" after restart.
+   Check "TUSNET start build=1.9" and "coreLead=True" after restart.
 3. Set EnableNewNet=True under [TAMv45_Alpha.ReTAM] in the active server INI.
    Set EnemyBoost=1.0 in the same section for normal enemy knockback.
    ReTAM defaults to 0, which disables enemy knockback for all modes.

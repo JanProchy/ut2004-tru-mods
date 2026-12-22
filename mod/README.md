@@ -38,7 +38,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V34 TRUTAM_v21 TRUUTComp_v21 TRUnet_v18   # build in /srv/ut-build-mod; builds the core if it is new
+bash build-fork.sh V34 TRUTAM_v22 TRUUTComp_v22 TRUnet_v19   # build in /srv/ut-build-mod; builds the core if it is new
 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20         # deploy when server is empty (or --force); installs the core too
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
@@ -49,15 +49,19 @@ A core release and both hosts on it, in one go (the core once, the fork and the 
 then a check that every output holds the identical core):
 
 ```bash
-BUILD_DIR=/srv/ut-build-trunet18 TUS_OUT=/srv/ut-netbench-tru18/System \
-  bash build-trunet-release.sh TRUnet_v18 TRUTAM_v21 TRUUTComp_v21 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
+BUILD_DIR=/srv/ut-build-trunet19 TUS_OUT=/srv/ut-netbench-tru19/System \
+  bash build-trunet-release.sh TRUnet_v19 TRUTAM_v22 TRUUTComp_v22 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
 BUILD_DIR=/srv/ut-build-trunet17 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20   # later: deploy the files that were measured
 ```
 
 `tus-hexednet/build.sh` refuses to build a missing release core (`TRUnet_vN`) itself: a second build of the name would
 not load next to the first. The NetBench measurement of a release: `docs/netbench/trunet-v17-measurement.md`.
 
-Currently live since 2026-12-17: **`TRUTAM_v19` + `TRUUTComp_v19`** (V34 + TRUnet v15) on TAM (+ `TRUiTAM_v16`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v19`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only). Next release is `v20`.
+Built, not deployed: **TRUnet 1.9** (22 December 2026, commit `eed84cb`), `TRUnet_v19` + `TRUTAM_v22` + `TRUUTComp_v22`
+in `/srv/ut-build-trunet19/System`, TUS bundle in `/srv/ut-netbench-tru19/System`. What it changes and how it measured:
+[`trunet/README.md`](trunet/README.md#players-on-a-lift). `TRUnet_v19.u` is sha256 `08ef7437147fd728a713299a64633219086c8a60e5c910afbb02f40ac24674a0`; never build that name again.
+
+Currently live since 2026-12-17: **`TRUTAM_v19` + `TRUUTComp_v19`** (V34 + TRUnet v15) on TAM (+ `TRUiTAM_v16`, `TRUWelcome_v10`, `TRUBrowser_v2`, `TRUCompImport*_v1`); Duel and TDM also run **`TRUUTComp_v19`**. Test builds: `TRUTAM_t59` + `TRUUTComp_t59` = v12 (NetBench); `TRUUTComp_t61` = v17 code (bench instance 5 only).
 
 Duel and TDM have their own System copies: `deploy-fork.sh` only updates TAM. Copy the `TRUUTComp_vN` `.u/.ucl/.int` into `/opt/ut2004-duel/System` and `/opt/ut2004-tdm/System` and rename the package in `DuelServer.ini` / `TDMServer.ini`, `WSUTComp_Whitelist.ini` and `/etc/ut2004/duel.env` / `tdm.env` (server stopped). From the first core-based release on, Duel and TDM also need the core `TRUnet_vN.u` in their System. Rebuild `TRUiTAM` after every fork upgrade (`itam/`).
 
