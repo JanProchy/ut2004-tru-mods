@@ -267,12 +267,11 @@ class Setup(unittest.TestCase):
         net = HERE / "netcodes"
         for b in ("sm104", "sm2"):
             self.assertIn("ProxySmoothTime=0.04", (net / f"TAMv45_Alpha__tru17{b}.ini").read_text())
-            self.assertIn(f"/srv/ut-netbench-tru17{b}/System", (net / f"TAMv45_Alpha__tru17{b}.with").read_text())
-        self.assertIn("ProxySmoothTime=0.04", (net / "TAMv45_Alpha__tru17sm104.ini").read_text())
-        self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17sm104.with").read_text().split())
-        self.assertIn("/srv/ut-netbench-tru17sm104/System", (net / "TAMv45_Alpha__tru17sm104.with").read_text())
-        self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04",
-                      (net / "TAMv45_Alpha__tru17sm104.server.ini").read_text())
+            w = (net / f"TAMv45_Alpha__tru17{b}.with").read_text()
+            self.assertIn("UnrealGame.MutGameSpeed", w.split())
+            self.assertIn(f"/srv/ut-netbench-tru17{b}/System", w)
+            self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04",
+                          (net / f"TAMv45_Alpha__tru17{b}.server.ini").read_text())
 
 if __name__ == "__main__":
     unittest.main()

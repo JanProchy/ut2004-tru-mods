@@ -8,8 +8,7 @@ var vector OwnMovePush, OwnMoveOldVelocity;
 
 // Smoothing of another player's pawn on this client (see SmoothProxy)
 var bool bSmoothReady;
-var vector SmoothShown, SmoothVel, SmoothOff, SmoothBaked;
-var float SmoothDT;
+var vector SmoothShown, SmoothVel, SmoothOff, SmoothBaked;  // shown position and velocity when SmoothProxy last ran
 var bool bSetUp;                  // xPawn's PostNetReceive has set the character up
 
 
@@ -212,22 +211,34 @@ simulated function Tick(float DeltaTime)
 // xPawn sets the character up in its first PostNetReceive that knows the player, then turns bNetNotify off. With
 // smoothing on it stays on, so that a new replicated position is taken in here: before any actor ticks this frame,
 // so whatever reads the pawn's location in its Tick (aim, traces, effects) sees the smoothed position, never the
-// replicated one for a frame. A bunch without a new position leaves the pawn where SmoothProxy expects it.
+// replicated one for a frame.
 simulated event PostNetReceive()
 {
     if (!bSetUp)
-    {
-        Super.PostNetReceive();
-        bSetUp = !bNetNotify;
-    }
+        SetUpCharacter();
     if (Role == ROLE_SimulatedProxy && class'NetChoice'.default.ProxySmoothTime > 0)
     {
         bNetNotify = true;
+        // nothing has moved the pawn since SmoothProxy last ran (its physics comes later this frame)
         if (SmoothOn())
-            TakeCorrection();
+            TakeCorrection(SmoothShown);
     }
     else if (bSetUp)
         bNetNotify = false;
+}
+
+// xPawn calls PostNetReceive when the player's team arrives, to set the character up again
+simulated function NotifyTeamChanged()
+{
+    SetUpCharacter();
+    if (Role == ROLE_SimulatedProxy && class'NetChoice'.default.ProxySmoothTime > 0)
+        bNetNotify = true;
+}
+
+simulated function SetUpCharacter()
+{
+    Super.PostNetReceive();
+    bSetUp = !bNetNotify;
 }
 
 // The server moves a pawn in steps of whole client moves: at 75 Hz a tick takes one or two of them, so the position it
@@ -243,15 +254,15 @@ simulated function bool SmoothOn()
         && DrivenVehicle == None && (Base == None || Base.bWorldGeometry);
 }
 
-// Compare the location with where the engine's own movement alone would have put the pawn since SmoothProxy last ran:
-// a difference is a new replicated position (the engine put the pawn on it, so nothing of SmoothBaked is left in it).
-simulated function TakeCorrection()
+// Expected: where the pawn would be without a new replicated position. A difference is one: the engine put the pawn
+// on it, so nothing of SmoothBaked is left in Location.
+simulated function TakeCorrection(vector Expected)
 {
     local vector Jump;
 
     if (!bSmoothReady)
         return;
-    Jump = Location - (SmoothShown + SmoothVel * SmoothDT);
+    Jump = Location - Expected;
     if (VSize(Jump) > 150)
     {
         SmoothOff = vect(0,0,0);          // a teleport or respawn: show it
@@ -269,9 +280,11 @@ simulated function TakeCorrection()
             SmoothOff = vect(0,0,0);
     }
     SmoothShown = Location;               // a second bunch of this frame finds the pawn where it is now
-    SmoothDT = 0;
+    SmoothVel = Velocity;                 // the replicated velocity, which this frame's physics uses
 }
 
+// A simulated pawn's physics runs before its script Tick: Location has moved by about Velocity * DT since PostNetReceive
+// or the last Tick.
 simulated function SmoothProxy(float DT)
 {
     if (DT <= 0 || !SmoothOn())
@@ -281,7 +294,8 @@ simulated function SmoothProxy(float DT)
         SmoothBaked = vect(0,0,0);
         return;
     }
-    TakeCorrection();                     // a position PostNetReceive did not see (bNetNotify off before set-up)
+    // a position PostNetReceive did not see (bNetNotify off before set-up)
+    TakeCorrection(SmoothShown + 0.5 * (SmoothVel + Velocity) * DT);
     if (bSmoothReady)
     {
         SmoothOff *= Exp(-DT / class'NetChoice'.default.ProxySmoothTime);
@@ -300,6 +314,5 @@ simulated function SmoothProxy(float DT)
     }
     SmoothShown = Location;
     SmoothVel = Velocity;
-    SmoothDT = DT;
     bSmoothReady = true;
 }
