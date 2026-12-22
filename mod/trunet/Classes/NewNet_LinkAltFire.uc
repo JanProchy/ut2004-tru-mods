@@ -9,6 +9,7 @@ var bool bUseEnhancedNetCode;
 const PROJ_TIMESTEP = 0.0201;
 const MAX_PROJECTILE_FUDGE = 0.075;
 const SLACK = 0.025;
+const LINK_ACCEL = 3000.0; // LinkProjectile.PostNetBeginPlay
 
 var class<Projectile> FakeProjectileClass;
 var FakeProjectileManager FPM;
@@ -24,7 +25,7 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     local vector HitLocation, HitNormal, End;
     local actor Other;
     local TruHistory uPRI;
-    local float f,g;
+    local float f,g,Step,Flown;
 
     if(Level.NetMode == NM_Client && class'TruSettings'.static.UseNewNet())
         return SpawnFakeProjectile(Start,Dir);
@@ -51,9 +52,11 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
             g = Fmin(pingdt, f);
             //Where will it be after deltaF, Dir byRef for next tick
             if(f >= pingDT)
-               End = Start + Extrapolate(Dir, (pingDT-f+PROJ_TIMESTEP));
+               Step = pingDT-f+PROJ_TIMESTEP;
             else
-               End = Start + Extrapolate(Dir, PROJ_TIMESTEP);
+               Step = PROJ_TIMESTEP;
+            End = Start + Extrapolate(Dir, Flown, Step);
+            Flown += Step;
             //Put pawns there
             TimeTravel(pingdt - g);
             //Trace between the start and extrapolated end
@@ -94,6 +97,9 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     {
 		Proj.Links = LinkGun(Weapon).Links;
 		Proj.LinkAdjust();
+		// As fast as the shooter's own copy is by now
+		if(Flown > 0.0 && !Proj.bDeleteMe)
+			Proj.Velocity = vector(Dir)*FMin(Proj.MaxSpeed, ProjectileClass.default.Speed + LINK_ACCEL*Flown);
 	}
 	if(NewNet_LinkProjectile(proj)!=None)
     {
@@ -106,9 +112,10 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     return Proj;
 }
 
-function vector Extrapolate(out rotator Dir, float dF)
+// The way of a Link projectile that has flown for Flown seconds in the next dF. It speeds up all the time.
+function vector Extrapolate(rotator Dir, float Flown, float dF)
 {
-    return vector(Dir)*ProjectileClass.default.speed*dF;
+    return vector(Dir)*dF*(ProjectileClass.default.Speed + LINK_ACCEL*(Flown + 0.5*dF));
 }
 
 // Lag-compensated trace, see TruHistory.TimeTravelTrace

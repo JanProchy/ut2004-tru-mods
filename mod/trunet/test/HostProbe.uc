@@ -91,7 +91,7 @@ simulated function Timer()
 function CheckArcs()
 {
     local Controller C;
-    local Weapon AR, Flak, Bio;
+    local Weapon AR, Flak, Bio, Link;
     local int i;
     local rotator R;
 
@@ -104,13 +104,16 @@ function CheckArcs()
     AR = Held(C.Pawn, class'TRUnet.NewNet_AssaultRifle');
     Flak = Held(C.Pawn, class'TRUnet.NewNet_FlakCannon');
     Bio = Held(C.Pawn, class'TRUnet.NewNet_BioRifle');
+    Link = Held(C.Pawn, class'TRUnet.NewNet_LinkGun');
     for (i = -1; i < 4; i++)
     {
         R.Pitch = i * 4096;
-        Arc(C.Pawn, AR, 1, R, "ar-alt");
-        Arc(C.Pawn, Flak, 1, R, "flak-alt");
-        Arc(C.Pawn, Bio, 0, R, "bio");
-        Arc(C.Pawn, Bio, 1, R, "bio-charged");
+        Arc(C.Pawn, AR, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "ar-alt");
+        Arc(C.Pawn, Flak, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "flak-alt");
+        Arc(C.Pawn, Bio, 0, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio");
+        Arc(C.Pawn, Bio, 1, R, C.Pawn.PhysicsVolume.Gravity, 0.06, "bio-charged");
+        // Link bolts speed up by 3000 and are moved one step of 20.1 ms further
+        Arc(C.Pawn, Link, 0, R, vect(0,0,0), 0.0801, "link");
     }
 }
 
@@ -128,12 +131,12 @@ function Weapon Held(Pawn P, class<Weapon> Kind)
     return W;
 }
 
-function Arc(Pawn P, Weapon W, int Mode, rotator R, string Label)
+// A: acceleration in flight (the Link's follows its aim), DT: how far the shot is moved ahead for 60 ms of lag
+function Arc(Pawn P, Weapon W, int Mode, rotator R, vector A, float DT, string Label)
 {
-    local vector Start, V0, V1, P1, G, X, Y, Z;
+    local vector Start, V0, V1, P1, X, Y, Z;
     local ProjectileFire F;
     local Projectile Proj;
-    local float DT;
 
     F = ProjectileFire(W.GetFireMode(Mode));
     // Upwards and level from above the player's head; the yaw is the view's, where the player looks
@@ -141,7 +144,8 @@ function Arc(Pawn P, Weapon W, int Mode, rotator R, string Label)
     GetAxes(R, X, Y, Z);
     Start = P.Location + vect(0,0,60) + 40 * X;
     F.SetPropertyText("bUseEnhancedNetCode", "True");
-    G = P.PhysicsVolume.Gravity;
+    if (Label == "link")
+        A = 3000 * X;
 
     F.SetPropertyText("GoopLoad", "5");
     F.SetPropertyText("PingDT", "0.0");
@@ -154,9 +158,8 @@ function Arc(Pawn P, Weapon W, int Mode, rotator R, string Label)
     V0 = Proj.Velocity;
     Proj.Destroy();
 
-    DT = 0.06;
     F.SetPropertyText("GoopLoad", "5");
-    F.SetPropertyText("PingDT", string(DT));
+    F.SetPropertyText("PingDT", "0.06");
     Proj = F.SpawnProjectile(Start, R);
     if (Proj == None || Proj.bDeleteMe)
     {
@@ -166,7 +169,7 @@ function Arc(Pawn P, Weapon W, int Mode, rotator R, string Label)
     V1 = Proj.Velocity;
     P1 = Proj.Location;
     Proj.Destroy();
-    Log("PROBE arc" @ Label @ R.Pitch @ "dv" @ VSize(V1 - (V0 + G * DT)) @ "dp" @ VSize(P1 - (Start + V0 * DT + 0.5 * Square(DT) * G))
+    Log("PROBE arc" @ Label @ R.Pitch @ "dv" @ VSize(V1 - (V0 + A * DT)) @ "dp" @ VSize(P1 - (Start + V0 * DT + 0.5 * Square(DT) * A))
         @ "v0" @ V0 @ "v1" @ V1);
 }
 
