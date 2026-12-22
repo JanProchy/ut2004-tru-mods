@@ -1,0 +1,6 @@
+# TRUnet v17 in TUS TAM with TUS's own move rate off on the server (variant tru17nur, review-std2-nur75 (75 Hz)): the same
+# release files as TAMv45_Alpha__tru17, copied with their SHA256SUMS to /srv/ut-netbench-tru17nur/System.
+TUSHexedNET
+TRUnet_v17
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe

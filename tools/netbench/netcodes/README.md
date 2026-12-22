@@ -44,6 +44,8 @@ bench mutator (`NBMut`) added. For package `<Package>`:
   bench match needs);
 - `<Package>.system/*.ini` are copied to the instance's `System` (config files the game type reads by name);
 - `<Package>__<variant>.ini` is a **client** setting here: run.sh appends it to the bench client's `BenchUser.ini`.
+- `<Package>__<variant>.server.ini`, if present, holds the variant's own server settings: each key replaces the same
+  key of its section in the bench server ini (`TAMv45_Alpha__tru17nur`: `[TAMv45_Alpha.ReTAM] UseNetUpdateRate=False`).
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 
