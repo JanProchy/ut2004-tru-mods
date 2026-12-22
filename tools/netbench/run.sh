@@ -2,7 +2,7 @@
 # One benchmark run: starts the bench server on netcup (server-bench.sh), connects the bench client from this
 # machine (Docker, null renderer, optional tc netem), collects both logs and prints the result (analyze.py).
 #
-# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|duel|duel-wall|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye> <seconds> ["netem options"] [seed] [tick] [map]
+# Usage: bash run.sh <label> <newnet|stock> <body|head|miss|move|duel|duel-wall|feet|self|block|knock|lie-body|lie-high|lie-head|lie-wall|lie-eye|move-lift|move-pad|lift-body|lift-head|lift-miss> <seconds> ["netem options"] [seed] [tick] [map]
 #   e.g. bash run.sh newnet-body-20ms newnet body 300 "delay 20ms 4ms" 1 90
 # Env: BENCH_INSTANCE (1-3: which bench server, port 7807/7817/7827; default 1),
 #      TARGET (set = the target is a second client "BenchTarget" with this netem, "none" = no netem; unset = scripted bot target),
@@ -10,6 +10,8 @@
 #      WEAPON (bench weapon profile, e.g. rocket, flak, shock, combo; empty = lg, see docs/netbench/universal-benchmark.md),
 #      PB (bench package; default TRUNetBench_t19, t20 for aim move, t21 for any other weapon and the aims feet/self/block/knock),
 #      all of them TRUNetBench_t36 on DM-NetBench (t37 for WEAPON=shield),
+#      TRUNetBench_t38 on DM-NetBench2 (suite ride: the hall of DM-NetBench plus a lift and jump pads),
+#      RIDE: the aims move-lift and move-pad need TARGET and DM-NetBench2 (move-lift: any map with a lift) and use t38,
 #      DUEL: the aims duel and duel-wall need TARGET and MOVE (both players move) and use t26,
 #      FPS (client frame cap, default 120), NETSPEED (default 25000), OUT (default ~/netbench-results)
 set -euo pipefail
@@ -21,11 +23,16 @@ PU="${PU:-TRUUTComp_t13}"; WEAPON="${WEAPON:-}"
 if [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then
   [[ -n ${TARGET:-} && ${MOVE:-} =~ ^[1-9][0-9]*$ && ${WEAPON:-lg} == lg ]] || { echo "aim $AIM needs TARGET (a second client), MOVE (the shooter's movement seed) and no WEAPON" >&2; exit 1; }
 fi
+if [[ "$AIM" == move-lift || "$AIM" == move-pad ]]; then
+  [[ -n ${TARGET:-} && ${WEAPON:-lg} == lg ]] || { echo "aim $AIM needs TARGET (a second client) and no WEAPON" >&2; exit 1; }
+fi
 # t37 = t36 + a direct switch to the bench weapon when GetWeapon leaves none pending (NetcodePlus kept the Assault Rifle
 # in the shield gun tests, no shot). Only the shield gun rows use it: every other test keeps the build it was measured on.
 if [[ "$MAP" == DM-NetBench && "$WEAPON" == shield ]]; then PBDEF=TRUNetBench_t37
 # std1's shield rows were measured on t21, which has the same gap: NetcodePlus alone runs them on t37 (Morte, 20 Dec 2026).
 elif [[ "$WEAPON" == shield && "$PU" == NetcodePlus_* ]]; then PBDEF=TRUNetBench_t37
+# t38 = t37 + the aims move-lift and move-pad
+elif [[ "$MAP" == DM-NetBench2 || "$AIM" == move-lift || "$AIM" == move-pad ]]; then PBDEF=TRUNetBench_t38
 elif [[ "$MAP" == DM-NetBench ]]; then PBDEF=TRUNetBench_t36
 elif [[ "$AIM" =~ ^lift-(body|head|miss)$ ]]; then PBDEF=TRUNetBench_t25
 elif [[ "$AIM" == duel || "$AIM" == duel-wall ]]; then PBDEF=TRUNetBench_t26

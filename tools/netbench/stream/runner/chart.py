@@ -37,7 +37,7 @@ def netcode(i):
 
 def metric(aim, weapon):
     """(title, unit, best value, where the result keeps it) of the one metric a test is about, None = no chart."""
-    if aim in ("move", "duel", "duel-wall"):
+    if aim in ("move", "duel", "duel-wall", "move-lift", "move-pad"):
         return "Position snaps", "/min", "low", "snaps"
     if aim in ("miss", "lift-miss"):
         return "Ghost hits", "%", "low", ("ghost_pct", "shots")

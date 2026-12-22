@@ -40,7 +40,8 @@ bash tools/netbench/matrix.sh 300                            # all scenarios fro
 - Scenario files take a 10th column, `weapon` (empty = `lg`): `label mode aim netem seed package move target tick weapon`.
 - Profiles: `lg sniper shock shock-alt combo mini mini-alt ar ar-alt link link-alt flak flak-alt rocket rocket-alt bio bio-alt shield trans mine gl avril redeemer`.
 - Aims added in t21: `feet` (splash), `self` (own knockback), `block` (shield protection angle), `knock` (knockback from another player, needs a human target).
-- `run.sh` picks `TRUNetBench_t21` for weapon runs and the new aims, and `TRUNetBench_t36` for every test on DM-NetBench, except the shield gun rows, which run on `TRUNetBench_t37` (`PB=` overrides).
+- `run.sh` picks `TRUNetBench_t21` for weapon runs and the new aims, and `TRUNetBench_t36` for every test on DM-NetBench, except the shield gun rows, which run on `TRUNetBench_t37` (`PB=` overrides). DM-NetBench2 runs on `TRUNetBench_t38`.
+- Suite `ride` (`suite-ride.txt`) runs on **DM-NetBench2**: the hall of DM-NetBench plus two sealed rooms, one with a lift and one with two jump pads (`map/build.sh` builds it on Linux). `move-lift` and `move-pad` measure how smoothly a player on a lift or over jump pads is seen; `lift-body` and `lift-head` shoot at a player on the lift. DM-NetBench itself never changes: the std2 results were measured on it.
 - Sets: `scen-weapons-smoke-{1..4}.txt` (clean network, one file per bench instance and netcode) and `scen-weapons-{1..4}.txt` (jitter and bad network).
 - `result.json` of t21 runs has `schema: 2`, `scenario_id`, `cond`, `cond_fp` and `w` (profile, metrics with 95 % intervals, warnings); `analyze.py` prints them. Older runs are analysed as before.
 - Export and compare across runs, sets and netcodes:

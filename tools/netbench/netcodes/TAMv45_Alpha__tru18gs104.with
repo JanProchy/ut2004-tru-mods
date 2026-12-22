@@ -1,0 +1,7 @@
+# TRUnet v18 in TUS TAM at game speed 1.04, proxy smoothing off (variant tru18gs104): the release files of TRUnet_v18
+# (built from ut2004-tru-mods 117f168), with their SHA256SUMS in /srv/ut-netbench-tru18gs104/System, and stock MutGameSpeed.
+TUSHexedNET
+TRUnet_v18
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe
+UnrealGame.MutGameSpeed

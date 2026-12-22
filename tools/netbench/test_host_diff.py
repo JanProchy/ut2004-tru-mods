@@ -1,4 +1,5 @@
 """host_diff.py and the TRUnet v17 measurement setup (docs/netbench/trunet-v17-measurement.md). No network, no bench."""
+import json
 import math
 import sys
 import re
@@ -57,6 +58,7 @@ class Stats(unittest.TestCase):
         for row in suite.load_suite("std2")["rows"]:   # every row has a family, primary ones among them
             self.assertTrue(H.family(row["id"]))
         fams = {H.family(r["id"]) for r in suite.load_suite("std2")["rows"]}
+        fams |= {H.family(r["id"]) for r in suite.load_suite("ride")["rows"]}
         self.assertLessEqual(set(H.PRIMARY_FAMILIES), fams)
 
 
@@ -250,6 +252,49 @@ class Setup(unittest.TestCase):
         net = HERE / "netcodes"
         self.assertIn("UnrealGame.MutGameSpeed", (net / "TAMv45_Alpha__tru17gs104.with").read_text().split())
         self.assertIn("[UnrealGame.MutGameSpeed]\nNewGameSpeed=1.04", (net / "TAMv45_Alpha__tru17gs104.server.ini").read_text())
+
+    def test_v18_sets(self):
+        # TRUnet v18 with its smoothing off (as released) and on: lifts and jump pads, std2 movement and hits; and v17 to v18
+        off, on, v17 = (f"TAMv45_Alpha.ReTAM__{v}" for v in ("tru18gs104", "tru18sm", "tru17gs104"))
+        for name, base, a, b, rows, tags in (
+                ("v18", "ride", off, on, ("lag-lift", "lag-pad", "lag-liftbody", "lag-lifthead"), ("rea", "reb")),
+                ("v18", "std2", off, on, ("lag-duel", "lag-move", "lag-wall", "hp-duel"), ("rfa", "rfb")),
+                ("v18hit", "std2", off, on, ("lag-body", "lag-head"), ("rla", "rlb")),
+                ("v17v18", "std2", v17, off, H.REVIEW_ROWS, ("rna", "rnb"))):
+            sd = suite.load_suite(base)
+            with tempfile.TemporaryDirectory() as tmp:
+                H.plan(a, "game", b, "game", dict(sd, rows=[dict(r, tick=75) for r in sd["rows"]]), Path(tmp), rows, name, tags)
+                for k in range(1, 5):
+                    f = f"scen-review-{base}-{name}-{k}.txt"
+                    self.assertEqual((Path(tmp) / f).read_text(), (HERE / f).read_text(), f)
+        net = HERE / "netcodes"
+        for v, seconds in (("tru18gs104", "0"), ("tru18sm", "0.04")):
+            self.assertIn(f"ProxySmoothTime={seconds}\n", (net / f"TAMv45_Alpha__{v}.ini").read_text())
+            self.assertIn(f"/srv/ut-netbench-{v}/System", (net / f"TAMv45_Alpha__{v}.with").read_text())
+            self.assertIn("TRUnet_v18", (net / f"TAMv45_Alpha__{v}.with").read_text().split())
+
+    def test_ride_is_no_public_study_and_needs_its_head_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertNotIn("ride", [s["name"] for s in suite.studies(suite.load_variants() + suite.canonical_lineup(), Path(tmp))])
+            sd = suite.load_suite("ride")
+            row = next(r for r in sd["rows"] if r["aim"] == "lift-head")
+            run = Path(tmp) / "20261222-120000-rea-x"
+            run.mkdir()
+            (run / "run.txt").write_text(
+                f"label=rea-{row['id']} mode=game aim=lift-head secs=240 netem={row['netem']} seed={row['seed']} tick=90 "
+                f"map=DM-NetBench2 fps=120 netspeed=25000 move= target={row['target']} bench_instance=1\n"
+                "pu=TAMv45_Alpha.ReTAM__tru18sm pb=TRUNetBench_t38 weapon=lg date=2026-12-22T12:00:00+00:00\n")
+            for extra, found in (({}, 0), ({"head_shots": 40, "head_lost_pct": 5.0}, 1)):
+                (run / "result.json").write_text(json.dumps({"shots": 90, "hits": 88} | extra))
+                self.assertEqual(len(list(suite.direct_runs(sd, [Path(tmp)], {row["id"]}, "", isolated=True))), found, extra)
+
+    def test_ride_aims_reach_the_runner(self):
+        import re
+        aims = {r["aim"] for r in suite.load_suite("ride")["rows"]}
+        text = (HERE / "runner.py").read_text()
+        pattern = "".join(re.findall(r'r"([^"]*)"', text[text.index('("aim",'):text.index('("netem",')]))
+        for aim in aims:
+            self.assertTrue(re.fullmatch(pattern, aim), aim)
 
     def test_proxy_smoothing_sets(self):
         # TUS proxy smoothing (ProxySmoothTime) against its baseline at the same game speed, movement and hitreg rows

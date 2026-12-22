@@ -17,6 +17,8 @@
 //             lie-body: aims beside target but spoofs local target onto ray, lie-head: aims at body but spoofs
 //             local head onto ray, lie-wall: target behind solid wall, spoofs local target in front of wall),
 //             lift-body/lift-head/lift-miss: target rides the map lift and jumps on it, lift-miss aims 2-130 uu above the head)
+//             move-lift, move-pad: smoothness as in move, the target rides a lift (strafes and jumps on it) or runs from jump
+//             pad to jump pad. Both need HumanTarget and a map with a lift or two pads (DM-NetBench2)
 //   Seed      target movement sequence (same seed = same movement)
 //   HumanTarget  1 = the target is a second client named BenchTarget (moves itself, NBMoveInteraction), not a bot (URL NBHumanTarget)
 //   MoveSeed  shooter strafes and dodges (NBMoveInteraction) with this seed, 0 = shooter stands (URL NBMove)
@@ -259,6 +261,8 @@ function ApplyAim()
         case "lift-miss": AimKind = 18; break;
         case "duel":      AimKind = 19; break;
         case "duel-wall": AimKind = 20; break;
+        case "move-lift": AimKind = 21; break;
+        case "move-pad":  AimKind = 22; break;
         default:         AimKind = 0;
     }
     ShooterLeash = 450;
@@ -272,6 +276,8 @@ function ApplyAim()
         if (!bHumanTarget || MoveSeed == 0)
             Log("NBERR "$Aim$" needs NBHumanTarget=1 and a move seed");
     }
+    if (RideTest() && !bHumanTarget)
+        Log("NBERR "$Aim$" needs NBHumanTarget=1");
 }
 
 // melee: the shooter stands right in front of the target's strafe line
@@ -365,6 +371,54 @@ function float OpenWallSpace(vector L, vector P, vector Eye)
 function bool LiftTest()
 {
     return AimKind >= 16 && AimKind <= 18;
+}
+
+// smoothness on a lift or on jump pads
+function bool RideTest()
+{
+    return AimKind == 21 || AimKind == 22;
+}
+
+// move-pad: the target starts where the first pad throws it, the shooter stands at the nearest node that sees both pads
+function PickPadSpots()
+{
+    local NavigationPoint N;
+    local JumpPad A, B;
+    local float D, Best;
+    local vector Mid;
+
+    for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+        if (JumpPad(N) != None && JumpPad(N).JumpTarget != None)
+        {
+            if (A == None)
+                A = JumpPad(N);
+            else if (B == None)
+                B = JumpPad(N);
+        }
+    if (B == None)
+    {
+        Log("NBERR no two jump pads on this map");
+        return;
+    }
+    Mid = (A.Location + B.Location) / 2;
+    Best = 1000000;
+    for (N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
+    {
+        D = VSize(N.Location - Mid);
+        if (IsSpot(N) && D < Best && FastTrace(A.Location, N.Location) && FastTrace(B.Location, N.Location))
+        {
+            Best = D;
+            ShooterSpot = N;
+        }
+    }
+    if (ShooterSpot == None)
+    {
+        Log("NBERR no shooter spot sees the jump pads");
+        return;
+    }
+    TargetSpot = NavigationPoint(A.JumpTarget);
+    Perp = Normal((Mid - ShooterSpot.Location) * vect(1,1,0)) cross vect(0,0,1);
+    Log("NBSPOT pads="$A.Name$","$B.Name$" v="$A.JumpVelocity$" shooter="$ShooterSpot.Name$" target="$TargetSpot.Name$" dist="$int(Best));
 }
 
 function PickLiftSpots()
@@ -461,7 +515,7 @@ function string LiftState()
 
 function bool MoveTest()
 {
-    return Aim ~= "move" || DuelTest();
+    return Aim ~= "move" || DuelTest() || RideTest();
 }
 
 // smoothness with both players moving (duel, duel-wall)
@@ -521,7 +575,12 @@ function PickSpots()
     local vector Dir, P, HL, HN;
     local float W1, W2, Wall, FrontDist;
 
-    if (LiftTest())
+    if (AimKind == 22)
+    {
+        PickPadSpots();
+        return;
+    }
+    if (LiftTest() || AimKind == 21)
     {
         PickLiftSpots();
         return;
@@ -1313,6 +1372,8 @@ function CheckTeleport()
 // movement on an open map (7-22 resets per run).
 function float TargetLeash()
 {
+    if (AimKind == 22)
+        return 2000;    // the pads' circuit is 1400 uu long
     return 1000;
 }
 

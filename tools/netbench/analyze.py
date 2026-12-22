@@ -220,8 +220,8 @@ MAX_SHOT_GAP = 30   # s; the slowest weapon fires every 5 s
 
 def shooting_check(d, shots, cstat):
     """A dead player ends the measurement, and the rest of the run measures nothing (the translocator test telefragged its
-    target). Only for suite std2's map: the runs on DM-Rankin are published as they are."""
-    if wmetrics.run_info(d).get("map") != "DM-NetBench":
+    target). Only for the bench's own maps: the runs on DM-Rankin are published as they are."""
+    if wmetrics.run_info(d).get("map") not in ("DM-NetBench", "DM-NetBench2"):
         return
     times = [float(x["t"]) for x in shots if "t" in x]
     if not times:
@@ -308,7 +308,7 @@ def result(d):
     if lines(d / "client.log", "NBANGLE"):
         out |= duel_result(d)
     elif obs:
-        # smoothness test (aim=move): how the watcher saw the moving player, and the mover's own corrections
+        # smoothness test (aim=move, move-lift, move-pad): how the watcher saw the moving player, and the mover's own corrections
         mine = [x for x in lines(d / "target.log", "NBSMOOTH") if x.get("role") == "self"]
         mans = lines(d / "target.log", "NBMAN")
         out["shots"] = 0

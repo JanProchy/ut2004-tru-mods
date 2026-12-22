@@ -10,6 +10,9 @@
 // makes: run (forward/back), strafe, jump, double jump, dodge, dodge jump, wall dodge, wall dodge jump.
 // In a duel (InitDuel) both players move: every maneuver except the wall ones on open floor, or only wall dodges
 // and wall dodge jumps for the player beside the wall. Launches head back to the spot, so nobody leaves the arena.
+// On a lift or on jump pads (InitRide) it strafes and jumps in the middle of the platform, or runs to the nearest pad
+// after every landing, one time in four with a jump on the way. The maneuver is run on the ground and jump in the air;
+// the ok count of jump is the throws by a pad, or the landings on the lift.
 //-----------------------------------------------------------
 class NBMoveInteraction extends Interaction;
 
@@ -29,6 +32,8 @@ var int Man, MDir, WallSide;
 var float ManStart, ManEnd, PhaseAt, TapAt;
 var int Phase;
 var bool bJumped2, bChecked;
+var bool bRide, bPads, bWasUp;
+var float RideJump;
 var float WallDist;
 var int ManCount[8], ManOk[8];
 
@@ -97,6 +102,97 @@ function InitDuel(int Seed, float Delay, NBClient C, bool bWall)
     InitMover(Seed, Delay, C);
     bWallOnly = bWall;
     bOpenFloor = !bWall;
+}
+
+function InitRide(int Seed, float Delay, NBClient C, bool bJumpPads)
+{
+    InitMover(Seed, Delay, C);
+    bRide = true;
+    bPads = bJumpPads;
+}
+
+// hold the keys that lead along D (a player's view turns, so the direction is split over both axes)
+function Steer(PlayerController PC, vector D, vector X, vector Y)
+{
+    D = Normal(D * vect(1,1,0));
+    if (Abs(D dot Y) > 0.25)
+        PC.aStrafe += 6000.0 * (D dot Y);
+    if (Abs(D dot X) > 0.25)
+        PC.aBaseY += 6000.0 * (D dot X);
+}
+
+function RideTick(PlayerController PC, float Now, vector X, vector Y)
+{
+    local Pawn P;
+    local JumpPad J, Pad;
+    local LiftCenter L;
+    local vector D;
+    local bool bUp;
+    local float Off;
+
+    P = PC.Pawn;
+    bUp = P.Physics == PHYS_Falling;
+    if (Man == -1 || bUp != bWasUp)
+    {
+        Man = M_RUN;
+        if (bUp)
+            Man = M_JUMP;
+        ManCount[Man]++;
+        if (bPads && bUp && VSize(P.Velocity * vect(1,1,0)) > 600)
+            ManOk[M_JUMP]++;
+        else if (!bPads && bWasUp && !bUp && Mover(P.Base) != None)
+            ManOk[M_JUMP]++;
+        if (Client != None)
+            Client.ServerManeuver(Man);
+        bWasUp = bUp;
+        // the next jump: on the way to one pad in four, on the lift every 0.6-2.0 s
+        if (!bUp)
+        {
+            RideJump = Now + 0.6 + 1.4 * Rand01();
+            if (bPads)
+            {
+                RideJump = Now + 1000;
+                if (Rand01() < 0.25)
+                    RideJump = Now + 0.1 + 0.3 * Rand01();
+            }
+        }
+    }
+    if (!bUp && Now >= RideJump)
+    {
+        PC.bPressedJump = true;
+        RideJump = Now + 1000;
+    }
+    if (bPads)
+    {
+        if (bUp)
+            return;     // no air control: the pad throws it to its target
+        foreach P.AllActors(class'JumpPad', J)
+            if (Pad == None || VSize(J.Location - P.Location) < VSize(Pad.Location - P.Location))
+                Pad = J;
+        if (Pad != None)
+            Steer(PC, Pad.Location - P.Location, X, Y);
+        return;
+    }
+    foreach P.AllActors(class'LiftCenter', L)
+        break;
+    if (L == None)
+        return;
+    D = (P.Location - L.Location) * vect(1,1,0);
+    if (VSize(D) > 90)
+    {
+        Steer(PC, -D, X, Y);
+        return;
+    }
+    Off = D dot Y;
+    if (Now >= SegEnd || Off * Dir > 50)
+    {
+        if (Off > 25) Dir = -1;
+        else if (Off < -25) Dir = 1;
+        else if (Rand01() < 0.5) Dir = -1;
+        else Dir = 1;
+        SegEnd = Now + 0.3 + 0.5 * Rand01();
+    }
+    PC.aStrafe += Dir * 6000.0;
 }
 
 function float WallTrace(PlayerController PC, vector From, vector Dir)
@@ -393,6 +489,11 @@ function Tick(float DeltaTime)
         Home = LaneHome;
     }
     GetAxes(R, X, Y, Z);
+    if (bRide)
+    {
+        RideTick(PC, Now, X, Y);
+        return;
+    }
     if (bMover)
     {
         MoverTick(PC, Now, X, Y);
