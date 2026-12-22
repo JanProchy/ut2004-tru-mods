@@ -38,7 +38,7 @@ Upstream: [zenakuten/WS3SPN](https://github.com/zenakuten/WS3SPN) and [zenakuten
 ## Build & Deploy
 
 ```bash
-bash build-fork.sh V34 TRUTAM_v20 TRUUTComp_v20 TRUnet_v17   # build in /srv/ut-build-mod; builds the core if it is new
+bash build-fork.sh V34 TRUTAM_v21 TRUUTComp_v21 TRUnet_v18   # build in /srv/ut-build-mod; builds the core if it is new
 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20         # deploy when server is empty (or --force); installs the core too
 bash deploy-fork.sh WS3SPN_V30 WSUTComp_V30        # roll back to upstream
 ```
@@ -49,8 +49,8 @@ A core release and both hosts on it, in one go (the core once, the fork and the 
 then a check that every output holds the identical core):
 
 ```bash
-BUILD_DIR=/srv/ut-build-trunet17 TUS_OUT=/srv/ut-netbench-tru17/System \
-  bash build-trunet-release.sh TRUnet_v17 TRUTAM_v20 TRUUTComp_v20 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
+BUILD_DIR=/srv/ut-build-trunet18 TUS_OUT=/srv/ut-netbench-tru18/System \
+  bash build-trunet-release.sh TRUnet_v18 TRUTAM_v21 TRUUTComp_v21 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
 BUILD_DIR=/srv/ut-build-trunet17 bash deploy-fork.sh TRUTAM_v20 TRUUTComp_v20   # later: deploy the files that were measured
 ```
 
