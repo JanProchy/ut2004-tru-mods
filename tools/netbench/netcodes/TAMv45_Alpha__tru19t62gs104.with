@@ -1,0 +1,7 @@
+# TRUnet 1.9 test build t62 in TUS TAM at game speed 1.04 (variant tru19t62gs104): built from branch trunet-lift (PR #92),
+# with its SHA256SUMS in /srv/ut-netbench-tru19t62gs104/System, and stock MutGameSpeed.
+TUSHexedNET
+TRUnet_t62
+TUSNetSelect.MutTUSChoice
+TRUNetBenchTusProbe4.NBTusProbe
+UnrealGame.MutGameSpeed

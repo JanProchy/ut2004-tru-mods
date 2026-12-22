@@ -53,6 +53,7 @@ NETCODE = {"": "Stock", "WSUTComp_V34": "WSUTComp", "WSUTComp_V30": "WSUTComp V3
      "TAMv45_Alpha.ReTAM__tru17sm3": "TRUnet v17 (TUS, 1.04, proxy smoothing 3)",   # review-std2-sm3, -sm3hit only (75 Hz)
      "TAMv45_Alpha.ReTAM__tru17sm4": "TRUnet v17 (TUS, 1.04, proxy smoothing 4)",   # review-std2-sm4, -sm4hit only (75 Hz)
      "TAMv45_Alpha.ReTAM__tru18gs104": "TRUnet v18 (TUS, 1.04)",   # review-ride-v18, review-std2-v18* (75 Hz), smoothing off
+     "TAMv45_Alpha.ReTAM__tru19t62gs104": "TRUnet 1.9 test (TUS, 1.04)",   # review-ride2-v19 (75 Hz), players on lifts
      "TAMv45_Alpha.ReTAM__tru18sm": "TRUnet v18 (TUS, 1.04, smoothing on)",   # the same sets
            # bench-only comparisons, not ours (third-party package or TUS formulas rebuilt on WSUTComp+)
            "MiA_NewNetv4.NewNetMut": "MiA NewNet (old v4)",

@@ -1,0 +1,12 @@
+# review-ride2-v19 part 2/4: TAMv45_Alpha.ReTAM__tru18gs104 (roa-) vs TAMv45_Alpha.ReTAM__tru19t62gs104 (rob-) on ride2 rows, map DM-NetBench3, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+roa-lag-lift-jit-s1  game  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  702  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+rob-lag-lift-jit-s1  game  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  702  TAMv45_Alpha.ReTAM__tru19t62gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+roa-lag-lift-bad-s2  game  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  706  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rob-lag-lift-bad-s2  game  move-lift  'delay 30ms 15ms distribution pareto loss 1% 25%'  706  TAMv45_Alpha.ReTAM__tru19t62gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+roa-lag-pad-0-s2  game  move-pad  ""  710  TAMv45_Alpha.ReTAM__tru18gs104  ""  none  75  lg  ""  ""
+rob-lag-pad-0-s2  game  move-pad  ""  710  TAMv45_Alpha.ReTAM__tru19t62gs104  ""  none  75  lg  ""  ""
+roa-lag-liftbody-bad-s1  game  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  714  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rob-lag-liftbody-bad-s1  game  lift-body  'delay 30ms 15ms distribution pareto loss 1% 25%'  714  TAMv45_Alpha.ReTAM__tru19t62gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+roa-lag-lifthead-bad-s1  game  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  718  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+rob-lag-lifthead-bad-s1  game  lift-head  'delay 30ms 15ms distribution pareto loss 1% 25%'  718  TAMv45_Alpha.ReTAM__tru19t62gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
