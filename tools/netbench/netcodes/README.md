@@ -10,6 +10,8 @@ A netcode given as `Package.MutatorClass__<variant>` (scenario file, ut-admin, `
 | `UTCompv51__hr5.ini` | UTCompv51, `HRFixLevel=5`: client hit claims checked against server history (body and head) |
 | `UTCompv20__nn.ini` | UTComp v20, recommended defaults (`MaxHitscanRewind=0.125`), all weapon netcode on |
 | `UTCompv20__fleet.ini` | UTComp v20 with the rewind cap of production 2.1.1 servers: `__nn` with `MaxHitscanRewind=0.200` (read by the Strict weapons, not by the Lightning Gun or Shock primary). The fleet's `MaxSavedMoves=1500` is a client-side move-buffer setting (`ModernPlayer`), not settable by a server ini and not a hit-registration setting, so it is out of scope |
+| `HexedNET__mia.ini` | MiAHexedNET: MiA's own `HexedNET.u` of 22 December 2026 with MiA's server settings, both as supplied. The package is pinned in `/srv/ut-netbench-mia/System` (see `mod/mia-hexednet/README.md`) |
+
 Each file starts with the marker line `; netbench variant`; server-bench.sh removes a marked file before the next run.
 
 ## Companion mutators
@@ -65,6 +67,15 @@ bench mutator (`NBMut`) added. For package `<Package>`:
   `review-std2-v18hit` (hit registration); `review-std2-v17v18` compares v17 with v18, smoothing off.
 - `TAMv45_Alpha__tru19t62gs104`: test build t62 of TRUnet 1.9 (`TruLiftRider`: players on lifts), otherwise as `tru18gs104`;
   set `review-ride2-v19`, pinned in `/srv/ut-netbench-tru19t62gs104/System`.
+- `TRUUTComp_t64`: test build t64 of TRUnet 1.10 (UTComp V35) in our UTComp fork, `/srv/ut-build-trunet20t64/System`; set
+  `review-std2-v20` against `TRUUTComp_v22` (1.9). `__lift0` turns the lift fix off (`review-ride2-v20lift`), `__v35on` turns the
+  optional V35 parts on (`review-std2-v20on`). These three run as mutators (90 Hz), not in TUS.
+- `TRUUTComp_t66`: t64 with exact launch speeds of arcing shots and Link plasma, `/srv/ut-build-trunet20t66/System`; set
+  `review-std2-v20arc` against t64.
+- `TRUUTComp_t67`: t66 with review fixes, `/srv/ut-build-trunet20t67/System`; `__nmd7` sends moves more often
+  (`NetMoveDelta=0.007`), set `review-std2-v20nmd`: position jumps with jitter.
+- `TRUUTComp_t68`: release candidate of 1.10, t67 with smooth dodges in the fork, `/srv/ut-build-trunet20t68/System`; set
+  `review-std2-v20rc` against 1.9; `__nmd11` with the stock `NetMoveDelta` 0.011, set `review-std2-v20rate`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 

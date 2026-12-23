@@ -1,0 +1,8 @@
+# review-std2-v20arc part 1/4: TRUUTComp_t64.MutUTComp (tga-) vs TRUUTComp_t66.MutUTComp (tgb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tga-w-ar-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  TRUUTComp_t64.MutUTComp  ""  bot  90  ar-alt  ""  ""
+tgb-w-ar-alt-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  114  TRUUTComp_t66.MutUTComp  ""  bot  90  ar-alt  ""  ""
+tga-w-bio-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t64.MutUTComp  ""  bot  90  bio  ""  ""
+tgb-w-bio-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_t66.MutUTComp  ""  bot  90  bio  ""  ""
+tga-w-flak-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  TRUUTComp_t64.MutUTComp  ""  bot  90  flak-alt  ""  ""
+tgb-w-flak-alt-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  158  TRUUTComp_t66.MutUTComp  ""  bot  90  flak-alt  ""  ""

@@ -1,0 +1,6 @@
+# review-std2-v20on part 2/4: TRUUTComp_t64.MutUTComp (tea-) vs TRUUTComp_t64.MutUTComp__v35on (teb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tea-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_t64.MutUTComp  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+teb-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_t64.MutUTComp__v35on  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tea-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TRUUTComp_t64.MutUTComp  ""  bot  90  shock  ""  ""
+teb-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TRUUTComp_t64.MutUTComp__v35on  ""  bot  90  shock  ""  ""

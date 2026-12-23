@@ -1,0 +1,10 @@
+# review-ride2-v20lift part 1/4: TRUUTComp_t64.MutUTComp__lift0 (tda-) vs TRUUTComp_t64.MutUTComp (tdb-) on ride2 rows, map DM-NetBench3, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tda-lag-lift-0-s1  newnet  move-lift  ""  701  TRUUTComp_t64.MutUTComp__lift0  ""  none  90  lg  ""  ""
+tdb-lag-lift-0-s1  newnet  move-lift  ""  701  TRUUTComp_t64.MutUTComp  ""  none  90  lg  ""  ""
+tda-lag-lift-jit-s2  newnet  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  705  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tdb-lag-lift-jit-s2  newnet  move-lift  'delay 25ms 8ms distribution normal loss 0.5%'  705  TRUUTComp_t64.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tda-lag-liftbody-jit-s2  newnet  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  715  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tdb-lag-liftbody-jit-s2  newnet  lift-body  'delay 25ms 8ms distribution normal loss 0.5%'  715  TRUUTComp_t64.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tda-lag-lifthead-jit-s2  newnet  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  719  TRUUTComp_t64.MutUTComp__lift0  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tdb-lag-lifthead-jit-s2  newnet  lift-head  'delay 25ms 8ms distribution normal loss 0.5%'  719  TRUUTComp_t64.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""

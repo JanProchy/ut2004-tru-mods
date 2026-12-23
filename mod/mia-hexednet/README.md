@@ -1,5 +1,22 @@
 # MiAHexedNET (bench-only)
 
+## Current: MiA's own package, 22 December 2026
+
+The lineup entry is `HexedNET__mia` (`HexedNET.MutHexedNET__mia`): the `HexedNET.u` MiA supplied, not a build of ours.
+
+- `HexedNET.u` sha256 `ba26b4a9ec4f1050e05b7c792672472b8956762e28a08cea35810645848c2f92`. The script of all 66 classes
+  equals MariosK145/HexedNET `hit-registration-timing` at 15a1f2fe (the last commit that changes `Classes`; the branch
+  head is bbc63912).
+- Settings: `tools/netbench/netcodes/HexedNET__mia.ini`, as MiA supplied them. The package's own defaults differ
+  (ping frequency, rewind limits, tolerances, historical headshots off).
+- Bench host: `/srv/ut-netbench-mia/System` holds `HexedNET.u`, `.ucl`, `.int` and `SHA256SUMS`, so no other build of
+  the common name `HexedNET` can be measured in its place. No `.u.uz2` there: it is not offered on our redirect.
+
+A newer MiA package keeps the name `HexedNET`: replace the pinned files, `SHA256SUMS` and the ini, then set `since` and
+remove `was` in the lineup entry.
+
+Everything below is the previous entry (`MiAHexedNET`), built by us until 22 December 2026.
+
 Standalone HexedNET from [MariosK145/HexedNET (`hit-registration-timing`)](https://github.com/MariosK145/HexedNET/tree/hit-registration-timing) compiled with MiA's server configuration (verified on `ut2004://37.187.146.47:5777`, where MiA runs `MiAStandaloneNet.u` + `MiA3SPNNetBridge.u`).
 
 ## Build
