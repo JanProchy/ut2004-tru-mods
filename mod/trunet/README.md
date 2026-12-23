@@ -124,11 +124,13 @@ Also in 1.10, not from V35:
   switched it on and off between shots.
 - V35's movement (host side, `mod/patches/wsutcomp/0014`): moves are not joined during a dodge. NetBench
   (`review-std2-v20rep`, 80 runs) had shown more position jumps of the opponent than 1.9 when the ping varies.
-  The rate alone is not the cause: `NetMoveDelta` 0.007 against 0.011 without this fix gave x1.063 [1.010, 1.120] jumps
-  in a duel (`review-std2-v20nmd`, 36 runs), and with it, on 18 local paths, x0.98 [0.91, 1.05].
-- Server load, 12 local clients that all run, dodge and shoot (90 ticks, 25 ms each way, 23 December 2026): 1.9 uses
-  16.3 and 16.5 % of a core, 1.10 uses 15.3 and 16.8 %. No difference. Packets: about 15 % more than 1.9 with
-  `NetMoveDelta` 0.007.
+  With the fix there is none left: `review-std2-v20rc` (124 runs, 1.9 against the candidate) gives x0.950 [0.899, 1.005]
+  jumps in a duel and x1.003 [0.883, 1.139] at a wall, and body hits, headshots and ghost hits equivalent to 1.9.
+  `NetMoveDelta` stays at the stock 0.011. Sending moves more often (0.007, about 15 % more packets than 1.9) brings
+  nothing: with the fix, 0.011 against 0.007 gives x1.011 [0.965, 1.058] jumps in a duel and x0.936 [0.850, 1.031] at a
+  wall (`review-std2-v20rate`, 36 runs).
+- Server load, 12 local clients that all run, dodge and shoot (90 ticks, 25 ms each way, `NetMoveDelta` 0.007,
+  23 December 2026): 1.9 uses 16.3 and 16.5 % of a core, 1.10 uses 15.3 and 16.8 %. No difference.
 
 ## Origin
 
