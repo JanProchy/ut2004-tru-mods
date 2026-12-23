@@ -129,6 +129,11 @@ Also in 1.10, not from V35:
   `NetMoveDelta` stays at the stock 0.011. Sending moves more often (0.007, about 15 % more packets than 1.9) brings
   nothing: with the fix, 0.011 against 0.007 gives x1.011 [0.965, 1.058] jumps in a duel and x0.936 [0.850, 1.031] at a
   wall (`review-std2-v20rate`, 36 runs).
+- Two weapon rows were repeated (`review-std2-v20w`, 34 valid runs of 40; all sets of 22 and 23 December pooled):
+  lost Link hits 20.3 % in 1.9 and 21.0 % in the 1.10 builds, and the same with and without the local copy (20.6 and
+  21.1 %). Assault Rifle grenades: hits the shooter saw as a miss, 4.9 % in 1.9 and 8.0 % in 1.10; hits in total 65.3 and
+  64.7 %. Server and client launch every grenade with the same speed and direction. The likely cause is the bench: it
+  learns the arc from the launch speed it sees, which is now the stock one, and aims about 0.4 degrees higher.
 - Server load, 12 local clients that all run, dodge and shoot (90 ticks, 25 ms each way, `NetMoveDelta` 0.007,
   23 December 2026): 1.9 uses 16.3 and 16.5 % of a core, 1.10 uses 15.3 and 16.8 %. No difference.
 
