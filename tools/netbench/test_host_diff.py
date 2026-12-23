@@ -154,7 +154,13 @@ class Setup(unittest.TestCase):
         self.assertEqual(lineup["TRUUTComp_v20"]["was"], "TRUUTComp_v19")
         self.assertEqual(lineup["TAMv45_Alpha__tru17"]["was"], "TAMv45_Alpha__tustru")
         std2 = suite.load_suite("std2")["netcodes"]
-        self.assertIn("TRUUTComp_v20", std2)
+        self.assertIn("TRUUTComp_v23", std2)
+        self.assertNotIn("TRUUTComp_v20", std2)
+        shown = {name: next(n for n in suite.suite_lineup(suite.load_suite(name), suite.load_lineup()) if n["key"] == "TRUUTComp_v23")
+                 for name in ("std1", "std2")}
+        self.assertEqual({k: (n["was"], n["was_version"]) for k, n in shown.items()},
+                         {"std1": ("TRUUTComp_v18", "v14"), "std2": ("TRUUTComp_v20", "v17")})
+        self.assertNotIn("suites", shown["std1"])
         self.assertIn("TAMv45_Alpha__tru17", std2)
         self.assertNotIn("TRUUTComp_v19", std2)
         self.assertNotIn("TAMv45_Alpha__tustru", std2)

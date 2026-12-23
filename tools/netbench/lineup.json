@@ -1,5 +1,5 @@
 {
-  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. outdated (optional) = a short label: the page marks the entry's current results outdated with it (e.g. a re-test running under a separate entry that is not in the lineup yet). Descriptions explain the mechanism only, the numbers come from the data (lint-lineup.py rejects percentages in tag/desc/pros/cons).",
+  "_doc": "The netcodes published on /netcode/ and run in the standard suite (docs/netbench/universal-benchmark.md, \"Standard suite\"). key = how results are keyed (package without the mutator class, config variant kept); package and mode = what a scenario row gets; slug = run label prefix; since (optional, YYYYMMDD-HHMM) = a new version under the same key: older runs no longer count. author, version and source (optional URL) show on the page's Netcodes tab. A new package = a new entry that replaces the old one: was / was_version (optional) = the old entry's key and version, so the page shows the old version's complete suite parts marked outdated until the new ones are complete; the runner skips queued suite jobs of slugs no longer in the lineup. suites (optional) = other values of was / was_version on the page of one suite, when the suites last measured different versions. outdated (optional) = a short label: the page marks the entry's current results outdated with it (e.g. a re-test running under a separate entry that is not in the lineup yet). Descriptions explain the mechanism only, the numbers come from the data (lint-lineup.py rejects percentages in tag/desc/pros/cons).",
   "netcodes": [
     {
       "key": "UTCompv51__hr5",
@@ -24,8 +24,8 @@
       ]
     },
     {
-      "key": "TRUUTComp_v19",
-      "package": "TRUUTComp_v19",
+      "key": "TRUUTComp_v23",
+      "package": "TRUUTComp_v23",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -33,12 +33,13 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "v15 (TRUUTComp_v19, on WSUTComp V34)",
+      "version": "1.10 (TRUUTComp_v23, on WSUTComp V35)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
-      "tag": "The Real Unreal’s take on WSUTComp V34. The goal is to make headshots match what you saw.",
-      "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air.",
+      "tag": "The Real Unreal’s netcode core in our WSUTComp V35 fork. The goal is to make headshots match what you saw.",
+      "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air. The netcode is one package, TRUnet_v20, that every host game type loads; here the host is our UTComp fork, TRUUTComp_v23. 1.10 takes over WSUTComp V35's netcode fixes: Lightning Gun, Classic Sniper and Shock beam shots go back to exactly what the shooter saw. Players on lifts are sent as often as on the floor.",
       "was": "TRUUTComp_v18",
       "was_version": "v14",
+      "suites": {"std2": {"was": "TRUUTComp_v20", "was_version": "v17"}},
       "pros": [
         "Head and body tolerances recover hits and headshots that server-pose netcodes drop, subject to server checks",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
@@ -370,7 +371,7 @@
     },
     {
       "key": "TRUUTComp_v20",
-      "base": "TRUUTComp_v19",
+      "base": "TRUUTComp_v23",
       "package": "TRUUTComp_v20",
       "mode": "newnet",
       "slug": "trunet17",

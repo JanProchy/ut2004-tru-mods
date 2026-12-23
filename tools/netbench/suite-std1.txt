@@ -5,7 +5,7 @@
 #        + 8 symmetric high-ping scenarios (~100 ms & ~150 ms RTT: body, head, miss, move via eth0 + ifb0)
 # w-*    every weapon profile under jit and bad (Lightning Gun body/head/near miss: the lag test covers them)
 # name: std1
-# netcodes: UTCompv51__hr5 TRUUTComp_v19 WSUTComp_V35 UTCompv20__nn UTCompv18c HexedNETv10 TAMv45_Alpha__legacy TAMv45_Alpha__softmax TAMv45_Alpha__clampultra TAMv45_Alpha__clamp HexedNET__mia NetcodePlus_WS34 stock TAMv45_Alpha__tushex TAMv45_Alpha__tustru
+# netcodes: UTCompv51__hr5 TRUUTComp_v23 WSUTComp_V35 UTCompv20__nn UTCompv18c HexedNETv10 TAMv45_Alpha__legacy TAMv45_Alpha__softmax TAMv45_Alpha__clampultra TAMv45_Alpha__clamp HexedNET__mia NetcodePlus_WS34 stock TAMv45_Alpha__tushex TAMv45_Alpha__tustru
 # secs: 240
 # id  aim  netem  seed  move  target  tick  weapon
 lag-body-0-s1  body  ""  120  ""  none  90  lg
