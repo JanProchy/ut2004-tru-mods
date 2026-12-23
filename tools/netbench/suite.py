@@ -157,8 +157,15 @@ def load_variants() -> list[dict]:
     return json.loads((HERE / "lineup.json").read_text()).get("variants", [])
 
 
+def for_suite(n: dict, name: str | None) -> dict:
+    """A lineup entry as one suite shows it: "suites": {name: {"was", "was_version"}} replaces the entry's own
+    predecessor where that suite last measured another version."""
+    return {**{k: v for k, v in n.items() if k != "suites"}, **n.get("suites", {}).get(name, {})}
+
+
 def suite_lineup(suite: dict, lineup: list[dict]) -> list[dict]:
     """The netcodes a suite runs on: its "# netcodes:" keys (lineup entries or variants), else the whole lineup."""
+    lineup = [for_suite(n, suite.get("name")) for n in lineup]
     if not suite.get("netcodes"):
         return lineup
     by_key = {n["key"]: n for n in lineup + load_variants()}
