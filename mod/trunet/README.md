@@ -134,6 +134,11 @@ Also in 1.10, not from V35:
   21.1 %). Assault Rifle grenades: hits the shooter saw as a miss, 4.9 % in 1.9 and 8.0 % in 1.10; hits in total 65.3 and
   64.7 %. Server and client launch every grenade with the same speed and direction. The likely cause is the bench: it
   learns the arc from the launch speed it sees, which is now the stock one, and aims about 0.4 degrees higher.
+- In TUS TAM (release files, 75 Hz, game speed 1.04, 1.10 against 1.8; `review-std2-v20tus2`, 76 runs): position jumps in
+  a duel x1.011 [0.934, 1.094], equivalent; at a wall x0.933 [0.827, 1.053]. Lost hits in the headshot rows +0.04 pp
+  [-0.76, +0.83], equivalent. Lost headshots 90 of 3310 in 1.8 and 112 of 3309 in 1.10, +0.67 pp [-0.43, +1.76]: no
+  difference shown, equivalence not shown either. `review-std2-v20tus` (48 runs) shows no difference in the other
+  weapons; its one flagged row, a single pair at the wall, did not repeat.
 - Server load, 12 local clients that all run, dodge and shoot (90 ticks, 25 ms each way, `NetMoveDelta` 0.007,
   23 December 2026): 1.9 uses 16.3 and 16.5 % of a core, 1.10 uses 15.3 and 16.8 %. No difference.
 
