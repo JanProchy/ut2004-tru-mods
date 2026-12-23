@@ -1,0 +1,14 @@
+# review-std2-v20tus part 2/4: TAMv45_Alpha.ReTAM__tru18gs104 (tla-) vs TAMv45_Alpha.ReTAM__tru20gs104 (tlb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tla-lag-body-bad-s1  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  122  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tlb-lag-body-bad-s1  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  122  TAMv45_Alpha.ReTAM__tru20gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tla-lag-miss-jit-s1  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  131  TAMv45_Alpha.ReTAM__tru18gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+tlb-lag-miss-jit-s1  game  miss  'delay 25ms 8ms distribution normal loss 0.5%'  131  TAMv45_Alpha.ReTAM__tru20gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+tla-lag-miss-bad-move-s2  game  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  TAMv45_Alpha.ReTAM__tru18gs104  652  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tlb-lag-miss-bad-move-s2  game  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  152  TAMv45_Alpha.ReTAM__tru20gs104  652  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tla-w-combo-body-jit  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  combo  ""  ""
+tlb-w-combo-body-jit  game  body  'delay 25ms 8ms distribution normal loss 0.5%'  109  TAMv45_Alpha.ReTAM__tru20gs104  ""  bot  75  combo  ""  ""
+tla-w-mini-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  mini  ""  ""
+tlb-w-mini-body-bad  game  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  151  TAMv45_Alpha.ReTAM__tru20gs104  ""  bot  75  mini  ""  ""
+tla-w-shield-self-bad  game  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  TAMv45_Alpha.ReTAM__tru18gs104  ""  bot  75  shield  ""  ""
+tlb-w-shield-self-bad  game  self  'delay 30ms 15ms distribution pareto loss 1% 25%'  169  TAMv45_Alpha.ReTAM__tru20gs104  ""  bot  75  shield  ""  ""
