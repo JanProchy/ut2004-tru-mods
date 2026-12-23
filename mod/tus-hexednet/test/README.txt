@@ -7,7 +7,6 @@ Changes since 1.8 (1.9 was not released for TUS):
     against exactly what you saw (was half a server tick off on average).
   - A Shock beam or Flak shot held through the other mode's refire is sent
     when it fires, with that aim.
-  - Rewinding players for a shot takes less work on the server.
 - Fix: other players on a lift no longer jump about ten times a second (the
   engine sends their position less often there). Movement, speed and your own
   view are unchanged. To turn it off: bLiftRiders=False in TUSHexedNET.ini.
