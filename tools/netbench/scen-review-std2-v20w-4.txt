@@ -1,0 +1,4 @@
+# review-std2-v20w part 4/4: TRUUTComp_v22.MutUTComp (tka-) vs TRUUTComp_t68.MutUTComp (tkb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tka-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TRUUTComp_v22.MutUTComp  ""  bot  90  link  ""  ""
+tkb-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TRUUTComp_t68.MutUTComp  ""  bot  90  link  ""  ""
