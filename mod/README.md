@@ -66,6 +66,14 @@ Built from commit `eed84cb` in `/srv/ut-build-trunet19/System`; never build thos
 [`trunet/README.md`](trunet/README.md#players-on-a-lift). TUS does not get 1.9: its next bundle comes with the version based on V35
 (the 1.9 bundle is in `/srv/ut-netbench-tru19/System`).
 
+Built and tested, not deployed (23 December 2026): **TRUnet 1.10** on V35, `TRUnet_v20` + `TRUTAM_v23` + `TRUUTComp_v23` in
+`/srv/ut-build-trunet20/System`, the TUS bundle in `/srv/ut-netbench-tru20/System`, from commit `af93450`; never build those
+names again. `TRUnet_v20.u` is sha256 `b9ae6e2a17afad98bafe5f176e24f04b6d2b3a69e4e32b37cd298edc63ee1401`. On these files
+`host.sh` passes for deathmatch (default settings, and the four optional ones on) and `menu.sh` in all four modes. `host.sh`
+for TAM passes in 2 of 4 runs; the other two stop at `Accessed None 'RelatedPRI_1'` in `Message_PlayerIsOut`, a message
+about a player the client does not know yet. That class is the same file as in 1.9. `TRUiTAM` has to be rebuilt against
+`TRUTAM_v23` before a deploy.
+
 Before it, since 17 December: `TRUTAM_v19` + `TRUUTComp_v19` (TRUnet v15) and `TRUiTAM_v16`. To go back, run
 `deploy-fork.sh TRUTAM_v19 TRUUTComp_v19` and rebuild or restore `TRUiTAM_v16` (`/srv/rollback-v19-*`); Duel and TDM have
 `*.bak-v22-*` copies of their ini and env files.
