@@ -71,12 +71,71 @@ on the floor. Server movement, speed, jumps, the player's own view and everythin
 
 What does change is where a client has *other* players on a lift, and the client's hit claims follow what it shows, as
 on the floor. A host can turn it off with
-`TruHistory.bLiftRiders` on the server (on by default); neither of our hosts has an ini setting for it in 1.9.
+`TruHistory.bLiftRiders` on the server (on by default); since 1.10 both hosts have `bLiftRiders` in their ini (`[TRUUTComp_vN.MutUTComp]`, `TUSHexedNET.ini`).
 
 Measured in NetBench on 22 December 2026 (set `review-ride2-v19`, 80 runs, 1.8 against the 1.9 code built as
 `TRUnet_t62`): position jumps on the lift x0.30 [0.21, 0.42], jump pads unchanged. Lost body hits -1.2 pp and lost
 headshots -0.2 pp are within noise. With 16 players a rider costs as much bandwidth as a player on the floor. Not
 tested: rotating movers.
+
+UTComp V35 does not replace it. Its movement fix is about a player's own movement at high FPS (client to server); this is
+about what the others receive. Checked on 22 December 2026 on a workstation (`move-lift`, 60 s, 25 ms each way), position
+jumps on the lift: V34 without `TruLiftRider` 353, V35 without 420, V34 with it 29, 31 and 26, V35 with it 71, 22 and 31
+(the 71 has one lift blocked by the jumping player).
+
+NetBench confirms it (set `review-ride2-v20lift`, 28 runs on 22 December 2026, 1.10 test build with `bLiftRiders` off
+against on): position jumps on the lift x0.27 [0.20, 0.36], better in each of the 6 pairs. Lost body hits -0.3 pp
+[-3.4, +2.8] and lost headshots -0.3 pp [-3.5, +2.9]: no difference seen.
+
+## From UTComp V35
+
+1.10 takes over the enhanced netcode of WSUTComp V35 (tag `V35`, 28bfc0b). Fixes are on. Whatever changes what a player
+sees or how far the server trusts a client is off until it has been measured and approved.
+
+| V35 | Setting (both hosts) | Default | What |
+|---|---|---|---|
+| EXACT-STAMP | `bExactStamp` | on | Lightning Gun, Classic Sniper, Shock and Super Shock beam go back to exactly what the shooter saw; 1.9 was half a server tick off on average |
+| QUEUED-SHOT | none | on | A Shock beam or Flak shot held through the other mode's refire is sent when it fires, with the aim it fires along |
+| lag-compensated traces | none | on | Rewound players on foot are tested directly instead of being moved into place for each shot; vehicles are moved only when the shot passes near them. Same hits, less server time |
+| PUSH-GRACE | `bPushedFireStartGrace` | off | A shot fired while a hit pushes the shooter may start where the client was (up to 160 uu further than now), for at most the ping the server has for that player |
+| LINK-AIM | `bClientLinkBeamHits` | off | The Link beam hits along the client's own aim and position |
+| local Link beam | `bLocalLinkBeam` | off | The own Link beam is drawn from the press to the release, not a round trip late |
+| COMBO-HIDE | `bHideComboedCore` | off | The own Shock core disappears when the beam hits it, not a round trip later |
+| COMBO-BLAST | UTComp's F5 menu | off | The own Shock Combo is shown at once |
+| Hit Mismatch Sound | UTComp's F5 menu | off | A sound when the server disagrees with the client about a hit |
+
+The last two belong to the player (`TruSettings`); TUS has no menu for them. Not taken over: V35 skips the server's
+aim pass of the Link beam when no bots play, which needs UTComp's player class.
+
+The four `off` settings of the host were measured together (set `review-std2-v20on`, 16 runs on 22 December 2026, all off
+against all on): no gain and no loss shown. Shock hits and Link hits only the server saw are equivalent; position jumps in
+a duel, combo registration and lost Link hits stay open (Link: -0.6 pp [-11.4, +10.3]). What they change in the picture,
+and Instant Combo Blast, NetBench does not judge.
+
+The Assault Rifle grenade is now moved forward with its real launch speed (hold time and the shooter's run) instead of
+the class default.
+
+Also in 1.10, not from V35:
+
+- Assault Rifle grenades, flak shells and bio goo that are moved ahead for lag keep the speed of a stock launch (up to
+  5 % off before, when shot steeply up or down), and Link plasma keeps speeding up meanwhile (240 uu/s too slow before).
+  `test/host.sh` compares them with the stock weapons.
+- The local copy of Link and bio shots starts at 50 ms of ping and stays until it falls below 40. A ping around 50
+  switched it on and off between shots.
+- V35's movement (host side, `mod/patches/wsutcomp/0014`): moves are not joined during a dodge. NetBench
+  (`review-std2-v20rep`, 80 runs) had shown more position jumps of the opponent than 1.9 when the ping varies.
+  With the fix there is none left: `review-std2-v20rc` (124 runs, 1.9 against the candidate) gives x0.950 [0.899, 1.005]
+  jumps in a duel and x1.003 [0.883, 1.139] at a wall, and body hits, headshots and ghost hits equivalent to 1.9.
+  `NetMoveDelta` stays at the stock 0.011. Sending moves more often (0.007, about 15 % more packets than 1.9) brings
+  nothing: with the fix, 0.011 against 0.007 gives x1.011 [0.965, 1.058] jumps in a duel and x0.936 [0.850, 1.031] at a
+  wall (`review-std2-v20rate`, 36 runs).
+- Two weapon rows were repeated (`review-std2-v20w`, 34 valid runs of 40; all sets of 22 and 23 December pooled):
+  lost Link hits 20.3 % in 1.9 and 21.0 % in the 1.10 builds, and the same with and without the local copy (20.6 and
+  21.1 %). Assault Rifle grenades: hits the shooter saw as a miss, 4.9 % in 1.9 and 8.0 % in 1.10; hits in total 65.3 and
+  64.7 %. Server and client launch every grenade with the same speed and direction. The likely cause is the bench: it
+  learns the arc from the launch speed it sees, which is now the stock one, and aims about 0.4 degrees higher.
+- Server load, 12 local clients that all run, dodge and shoot (90 ticks, 25 ms each way, `NetMoveDelta` 0.007,
+  23 December 2026): 1.9 uses 16.3 and 16.5 % of a core, 1.10 uses 15.3 and 16.8 %. No difference.
 
 ## Origin
 
@@ -87,5 +146,5 @@ inheritance are upstream's, so an upstream change can be compared file by file. 
 one-off conversion, kept as a record: it routes what the classes used from UTComp through the three classes above
 and applies the changes of the TUS port (Shock Core preview handoff, optional ground head-height limit,
 projectile contact count, shot callbacks, test diagnostics). Changes of upstream's enhanced netcode are merged by
-hand from here on. Later the same day the award sounds and team colour textures went back to the fork
+hand from here on (V35: 22 December 2026). Later the same day the award sounds and team colour textures went back to the fork
 (`0011-trunet-core-host-assets.patch`): awards are reported by name, materials come through `TruSettings`.

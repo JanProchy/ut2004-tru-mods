@@ -5,6 +5,9 @@ var byte Family;
 
 var bool bInOwnMove;
 var vector OwnMovePush, OwnMoveOldVelocity;
+// Pushes this pawn got lately, less than PUSH_BURST_GAP apart: first, latest, sum of sizes (MutTUSChoice.RecentPush)
+var float PushStart, PushLast, PushSpeed;
+const PUSH_BURST_GAP = 0.5;
 
 // Smoothing of another player's pawn on this client (see SmoothProxy)
 var bool bSmoothReady;
@@ -25,6 +28,16 @@ function AddVelocity(vector NewVelocity)
 
     PrevVelocity = Velocity;
     super.AddVelocity(NewVelocity);
+    if (Velocity != PrevVelocity)
+    {
+        if (Level.TimeSeconds - PushLast > PUSH_BURST_GAP)
+        {
+            PushStart = Level.TimeSeconds;
+            PushSpeed = 0;
+        }
+        PushSpeed += VSize(Velocity - PrevVelocity);
+        PushLast = Level.TimeSeconds;
+    }
     if (bInOwnMove && (Selector == None || Selector.History == None
         || Selector.History.ProjectileContacts == 0))
     {

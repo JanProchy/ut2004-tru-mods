@@ -1,5 +1,5 @@
 diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
-index 8724220..ce47632 100644
+index d8a529a..bdffe50 100644
 --- a/Classes/Misc_BaseGRI.uc
 +++ b/Classes/Misc_BaseGRI.uc
 @@ -76,6 +76,7 @@ var bool bShowNumSpecs;
@@ -45,7 +45,7 @@ index 7dda855..d36130d 100644
  
  // https://en.wikipedia.org/wiki/Elo_rating_system#Performance_rating
 diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
-index c853a65..1ae12a0 100644
+index 5328e34..1fc8e03 100644
 --- a/Classes/Team_GameBase.uc
 +++ b/Classes/Team_GameBase.uc
 @@ -225,6 +225,10 @@ var config float PureRFFScale;
@@ -59,7 +59,7 @@ index c853a65..1ae12a0 100644
  var config int EloRankHistoryDays;
  
  var config bool bSpawnAtPathNodes;
-@@ -325,6 +329,8 @@ function InitGameReplicationInfo()
+@@ -331,6 +335,8 @@ function InitGameReplicationInfo()
      Misc_BaseGRI(GameReplicationInfo).FRankLimit = FRankLimit;
      Misc_BaseGRI(GameReplicationInfo).SRankLimit = SRankLimit;
      Misc_BaseGRI(GameReplicationInfo).EloLimit = EloLimit;
@@ -68,7 +68,7 @@ index c853a65..1ae12a0 100644
  }
  
  function GetServerDetails(out ServerResponseLine ServerState)
-@@ -458,6 +464,8 @@ static function FillPlayInfo(PlayInfo PI)
+@@ -464,6 +470,8 @@ static function FillPlayInfo(PlayInfo PI)
      PI.AddSetting("3SPN", "FRankLimit", "F Rank Limit", 0, Weight++, "Text", "8;0:1000000");
      PI.AddSetting("3SPN", "SRankLimit", "S Rank Limit", 0, Weight++, "Text", "8;0:1000000");
      PI.AddSetting("3SPN", "EloLimit", "Elo Limit", 0, Weight++, "Text", "8;0:1000000");
@@ -77,7 +77,7 @@ index c853a65..1ae12a0 100644
      PI.AddSetting("3SPN Local StatsDB", "EloRankHistoryDays", "Elo/Rank History Days", 0, Weight++, "Text", "4;0:9999");
      PI.AddSetting("3SPN", "bSpawnAtPathNodes", " Spawn at Path Nodes", 0, Weight++, "Check");
      PI.AddSetting("3SPN", "bSpawnAtJumpSpots", " Spawn at Jump Spots", 0, Weight++, "Check");
-@@ -598,6 +606,8 @@ static event string GetDescriptionText(string PropName)
+@@ -604,6 +612,8 @@ static event string GetDescriptionText(string PropName)
        case "SRankLimit": return "Elo value needed for S Rank";
        case "FRankLimit": return "Elo value needed for F Rank";
        case "EloLimit": return "Elo Scale (Max Elo)";
@@ -86,7 +86,7 @@ index c853a65..1ae12a0 100644
        case "EloRankHistoryDays": return "Days of match history used for Elo and rank. Set to 0 for unlimited.";
        case "bSpawnAtPathNodes": return "Spawn at path nodes";
        case "bSpawnAtJumpSpots": return "Spawn at jump spots";
-@@ -1131,8 +1141,8 @@ function ScoreKill(Controller Killer, Controller Other)
+@@ -1137,8 +1147,8 @@ function ScoreKill(Controller Killer, Controller Other)
          KilledPRI.UpdateVsStats(KillerPRI.GetcoloredName(), KillerPRI.PlayerID,false);
  
          // calc elo
@@ -97,7 +97,7 @@ index c853a65..1ae12a0 100644
          {
              KillerPRI.ScoreElo(KilledPRI);
          }
-@@ -4510,6 +4520,8 @@ defaultproperties
+@@ -4521,6 +4531,8 @@ defaultproperties
       SRankLimit=450
       FRankLimit=150
       EloLimit=1000     

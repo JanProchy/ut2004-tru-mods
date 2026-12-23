@@ -26,7 +26,7 @@ index 82169b1..2dd5a7a 100644
  {
       TeamTex=Texture'HUDContent.Generic.HUD'
 diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
-index 868d5cd..a371649 100644
+index 0088dd4..17e72fb 100644
 --- a/Classes/ArenaMaster.uc
 +++ b/Classes/ArenaMaster.uc
 @@ -14,6 +14,7 @@ var config bool     bDisableInvis;
@@ -37,7 +37,7 @@ index 868d5cd..a371649 100644
  var array<string>   EnabledCombos;
  
  var config bool     bChallengeMode;
-@@ -150,6 +151,7 @@ function InitGameReplicationInfo()
+@@ -156,6 +157,7 @@ function InitGameReplicationInfo()
      TAM_GRI(GameReplicationInfo).bDisableBerserk = bDisableBerserk;
      TAM_GRI(GameReplicationInfo).bDisableNecro = bDisableNecro;
      TAM_GRI(GameReplicationInfo).bDisableNecroMessage = bDisableNecroMessage;
@@ -45,7 +45,7 @@ index 868d5cd..a371649 100644
  
      TAM_GRI(GameReplicationInfo).bForceRUP = bForceRUP;
      TAM_GRI(GameReplicationInfo).ForceRUPMinPlayers = ForceRUPMinPlayers;
-@@ -1932,6 +1934,7 @@ defaultproperties
+@@ -1943,6 +1945,7 @@ defaultproperties
       FlagTextureShowAcronym=True
       bDisableNecro=true
       bDisableNecroMessage=true
@@ -54,7 +54,7 @@ index 868d5cd..a371649 100644
       ADR_MinorError=-5.000000
       LoginMenuClass="WS3SPN.Menu_TAMLoginMenu"
 diff --git a/Classes/Misc_BaseGRI.uc b/Classes/Misc_BaseGRI.uc
-index 7ca7b4c..8724220 100644
+index c8eb93a..d8a529a 100644
 --- a/Classes/Misc_BaseGRI.uc
 +++ b/Classes/Misc_BaseGRI.uc
 @@ -35,6 +35,8 @@ var bool bDisableInvis;
@@ -115,7 +115,7 @@ index 35a27e6..12cffb4 100644
  {
  	local Controller C;
 diff --git a/Classes/Misc_Player.uc b/Classes/Misc_Player.uc
-index d72d68d..8944f9b 100644
+index 76ef6b8..2582edd 100644
 --- a/Classes/Misc_Player.uc
 +++ b/Classes/Misc_Player.uc
 @@ -592,6 +592,9 @@ function ServerThrowWeapon()
@@ -128,7 +128,7 @@ index d72d68d..8944f9b 100644
      if(bAdrenalineEnabled)
      {
          if((TAM_GRI(GameReplicationInfo) == None || TAM_GRI(GameReplicationInfo).bDisableTeamCombos) && (Pawn != None && Pawn.InCurrentCombo()))
-@@ -1612,6 +1615,17 @@ exec function UseBerserk()
+@@ -1603,6 +1606,17 @@ exec function UseBerserk()
      DoCombo(class'ComboBerserk');
  }
  
@@ -147,7 +147,7 @@ index d72d68d..8944f9b 100644
  {
      if(Adrenaline < class'NecroCombo'.default.AdrenalineCost)
 diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
-index 5d57547..c853a65 100644
+index 0ab35a7..5328e34 100644
 --- a/Classes/Team_GameBase.uc
 +++ b/Classes/Team_GameBase.uc
 @@ -21,6 +21,8 @@ var config bool     bDisableInvis;
@@ -159,7 +159,7 @@ index 5d57547..c853a65 100644
  var array<string>   EnabledCombos;
  var bool NoStatsForThisMatch;
  var config bool     bForceRUP;              // force players to ready up after...
-@@ -274,6 +276,8 @@ function InitGameReplicationInfo()
+@@ -280,6 +282,8 @@ function InitGameReplicationInfo()
      Misc_BaseGRI(GameReplicationInfo).bDisableBooster = bDisableBooster;
      Misc_BaseGRI(GameReplicationInfo).bDisableBerserk = bDisableBerserk;
      Misc_BaseGRI(GameReplicationInfo).bDisableNecro = bDisableNecro;
@@ -168,7 +168,7 @@ index 5d57547..c853a65 100644
  
      Misc_BaseGRI(GameReplicationInfo).bForceRUP = bForceRUP;
      Misc_BaseGRI(GameReplicationInfo).ForceRUPMinPlayers = ForceRUPMinPlayers;
-@@ -406,6 +410,8 @@ static function FillPlayInfo(PlayInfo PI)
+@@ -412,6 +416,8 @@ static function FillPlayInfo(PlayInfo PI)
      PI.AddSetting("3SPN", "bDisableBooster", "Disable Booster", 0, Weight++, "Check");
      PI.AddSetting("3SPN", "bDisableNecro", "Disable Necro", 0, Weight++, "Check");
      PI.AddSetting("3SPN", "bDisableNecroMessage", "Disable 'Mate out res' message", 0, Weight++, "Check");
@@ -177,7 +177,7 @@ index 5d57547..c853a65 100644
      PI.AddSetting("3SPN", "Timeouts", "TimeOuts Per Team", 0, Weight++, "Text", "3;0:999",, False);
      PI.AddSetting("3SPN", "TimeOutDuration", "Time Out Duration", 0, Weight++, "Text", "3;0:999",, False);
  
-@@ -512,6 +518,8 @@ static event string GetDescriptionText(string PropName)
+@@ -518,6 +524,8 @@ static event string GetDescriptionText(string PropName)
        case "bDisableBerserk":     return "Disable the Berserk adrenaline combo.";
        case "bDisableNecro":       return "Disable the Necro adrenaline combo.";
        case "bDisableNecroMessage":return "Disable 'Mate out rez' message.";
@@ -186,7 +186,7 @@ index 5d57547..c853a65 100644
  
        case "bForceRUP":           return "Force players to ready up after a set amount of time";
        case "ForceRUPMinPlayers":  return "Force players to ready only when at least this many players present.";
-@@ -2827,6 +2835,66 @@ function RestartLevel()
+@@ -2838,6 +2846,66 @@ function RestartLevel()
  }
  */
  
@@ -253,7 +253,7 @@ index 5d57547..c853a65 100644
  function RestartPlayer(Controller C)
  {
      local Misc_Player MP;
-@@ -4426,6 +4494,8 @@ defaultproperties
+@@ -4437,6 +4505,8 @@ defaultproperties
       bAllowPauseSounds=true
       bDisableNecro=false
       bDisableNecroMessage=false
@@ -291,14 +291,14 @@ index 24a8390..c6e26b2 100644
 -  if ( GRI == None )
 +
 +  if ( (GRI.NextWhoToRes[0] != PlayerOwner.PlayerReplicationInfo) && (GRI.NextWhoToRes[1] != PlayerOwner.PlayerReplicationInfo) )
-+  {
+   {
 +    bForceResShown = false;
 +    return;
 +  }
 +
 +  // force res: a living teammate has the adrenaline and we are next, tell how to res ourselves
 +  if(GRI.bForceRes && !GRI.bDisableNecro)
-   {
++  {
 +    DrawForceRes(C);
      return;
    }

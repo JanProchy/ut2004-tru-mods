@@ -1,8 +1,8 @@
 diff --git a/Classes/Misc_Player.uc b/Classes/Misc_Player.uc
-index 8944f9b..1754071 100644
+index 2582edd..b980ee0 100644
 --- a/Classes/Misc_Player.uc
 +++ b/Classes/Misc_Player.uc
-@@ -1115,8 +1115,23 @@ function bool CanDoCombo(class<Combo> ComboClass)
+@@ -1106,8 +1106,23 @@ function bool CanDoCombo(class<Combo> ComboClass)
      return true;
  }
  
@@ -26,7 +26,7 @@ index 8944f9b..1754071 100644
      if(class<ComboBerserk>(ComboClass) != None)
          ComboClass = class<Combo>(DynamicLoadObject("WS3SPN.Misc_ComboBerserk", class'Class'));
      else if(class<ComboSpeed>(ComboClass) != None && class<Misc_ComboSpeed>(ComboClass) == None)
-@@ -1130,7 +1145,15 @@ function ServerDoCombo(class<Combo> ComboClass)
+@@ -1121,7 +1136,15 @@ function ServerDoCombo(class<Combo> ComboClass)
  
      if(TAM_GRI(GameReplicationInfo) == None || TAM_GRI(Level.GRI).bDisableTeamCombos || ComboClass.default.Duration<=1)
      {

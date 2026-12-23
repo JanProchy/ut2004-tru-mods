@@ -1,6 +1,10 @@
 class NewNet_ClassicSniperFire extends UTComp_ClassicSniperFire;
 
 var float PingDT;
+// EXACT-STAMP: server, the clock when NewNet_ServerStartFire measured PingDT, added once in DoTrace
+var float StampTakenAt;
+var bool bStampPending;
+var bool bStampHeld; // the refire timer held this shot back (only bExactStamp=False asks)
 var bool bUseEnhancedNetCode;
 
 // What the client sent with the shot, see NewNet_ClassicSniperRifle.NewNet_ServerStartFire
@@ -102,11 +106,28 @@ function DoTrace(Vector Start, Rotator Dir)
     local Pawn HeadShotPawn;
     local vector PawnHitLocation, AltHitLocation, AltHitNormal, AltPawnHitLocation;
     local float f;
+    local PlayerController MismatchPC;
 
     if(!bUseEnhancedNetCode)
     {
         super.DoTrace(Start,Dir);
         return;
+    }
+
+    // EXACT-STAMP: the shot fires a tick or more after the RPC measured PingDT; adding the
+    // server time since makes the rewind land on S + DT, what the client saw
+    if(bStampPending)
+    {
+        PingDT += NewNet_ClassicSniperRifle(Weapon).M.ShotWait(StampTakenAt, bStampHeld);
+        bStampPending = false;
+    }
+
+    // Hit Mismatch Sound: the shot is compared with the client's own trace
+    if(bFirstGo)
+    {
+        MismatchPC = PlayerController(Instigator.Controller);
+        if(MismatchPC != None)
+            class'TruHistory'.static.BeginHitCheck(MismatchPC);
     }
 
     Weapon.GetViewAxes(X, Y, Z);
@@ -207,6 +228,9 @@ function DoTrace(Vector Start, Rotator Dir)
     }
 
     UnTimeTravel();
+
+    if(MismatchPC != None)
+        class'TruHistory'.static.CheckHit(MismatchPC, bBelievesHit, BelievedHitActor, Other);
 
     if ( (HitNormal != Vect(0,0,0)) && (HitScanBlockingVolume(Other) == None) )
     {

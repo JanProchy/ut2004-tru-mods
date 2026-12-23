@@ -1,8 +1,8 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index 0c34941..f903b44 100644
+index 6294414..2a2d03e 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -823,8 +823,25 @@ simulated function ApplyServerSettings()
+@@ -928,8 +928,25 @@ simulated function ApplyServerSettings()
          SpecVoice = UTComp_SpecVoice(Player.InteractionMaster.AddInteraction(string(class'UTComp_SpecVoice'), Player));
  }
  
@@ -44,7 +44,7 @@ index 22a981e..a093d93 100644
       ScoreboardDefaultColor=(R=0,G=0,B=0,A=0)
  }
 diff --git a/Classes/UTComp_Settings.uc b/Classes/UTComp_Settings.uc
-index de34dc3..a3404d8 100644
+index aa46dfb..8bba49b 100644
 --- a/Classes/UTComp_Settings.uc
 +++ b/Classes/UTComp_Settings.uc
 @@ -23,6 +23,9 @@ var config bool bCPMAStyleHitsounds;
@@ -57,7 +57,7 @@ index de34dc3..a3404d8 100644
  var config bool bShowKillsOnScoreboard;
  var config bool bShowSelfInTeamOverlay;
  var config bool bEnableEnhancedNetCode;
-@@ -165,7 +168,7 @@ defaultproperties
+@@ -178,7 +181,7 @@ defaultproperties
  
      bEnemyBasedSkins=False
      bEnemyBasedModels=False

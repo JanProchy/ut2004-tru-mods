@@ -1,5 +1,5 @@
 diff --git a/Classes/MutUTComp.uc b/Classes/MutUTComp.uc
-index 6c3ac73..c80f8e2 100644
+index 7f4d98e..615fc87 100644
 --- a/Classes/MutUTComp.uc
 +++ b/Classes/MutUTComp.uc
 @@ -3,7 +3,6 @@ class MutUTComp extends Mutator
@@ -10,7 +10,7 @@ index 6c3ac73..c80f8e2 100644
  
  var config bool bEnableVoting;
  var config bool bEnableBrightskinsVoting;
-@@ -129,6 +128,10 @@ var config bool bNoTeamBoosting;
+@@ -139,6 +138,10 @@ var config bool bNoTeamBoosting;
  var config bool bNoTeamBoostingVehicles;
  
  var config bool bChargedWeaponsNoSpawnProtection;
@@ -21,7 +21,7 @@ index 6c3ac73..c80f8e2 100644
  var config bool bUseUTCompStats;
  
  var config int StartingHealth;
-@@ -155,9 +158,6 @@ var bool bHasInteraction;
+@@ -168,9 +171,6 @@ var bool bHasInteraction;
  var string origcontroller;
  var class<PlayerController> origcclass;
  
@@ -31,7 +31,7 @@ index 6c3ac73..c80f8e2 100644
  
  var string FriendlyVersionPrefix;
  var string FriendlyVersionName;
-@@ -176,21 +176,12 @@ var PowerupInfoStruct PowerupInfo[8];
+@@ -189,27 +189,12 @@ var PowerupInfoStruct PowerupInfo[8];
  //==========================
  //  Begin Enhanced Netcode stuff
  //==========================
@@ -52,10 +52,16 @@ index 6c3ac73..c80f8e2 100644
 -const AVERDT_SEND_PERIOD = 4.00;
 -var float LastReplicatedAverDT;
 -
+-// PUSH-GRACE, see IsReasonableFireStart. The slack covers the server's correction
+-// throttle (180/NetSpeed s), the tick before the correction is sent and a client frame.
+-// The cap bounds how far from the server's eye a claimed fire start may be.
+-const PUSH_GRACE_SLACK = 0.05; // PUSH-GRACE
+-const PUSH_GRACE_MAX = 160.0;  // PUSH-GRACE
+-
  // newnet 
  var class<weapon> WeaponClasses[13];
  var string WeaponClassNames[13];
-@@ -273,20 +264,20 @@ function SetupInstagib()
+@@ -292,20 +277,20 @@ function SetupInstagib()
      if(bEnableEnhancedNetCode)
      {
          instagib.default.WeaponName='NewNet_SuperShockRifle';
@@ -84,7 +90,7 @@ index 6c3ac73..c80f8e2 100644
      }
  }
  
-@@ -568,8 +559,8 @@ function ModifyPlayer(Pawn Other)
+@@ -588,8 +573,8 @@ function ModifyPlayer(Pawn Other)
  
      if(bEnhancedNetCodeEnabledAtStartOfMap)
      {
@@ -95,7 +101,7 @@ index 6c3ac73..c80f8e2 100644
      }
  
      if (UTComp_xPawn(Other) != none) {
-@@ -612,7 +603,7 @@ function DriverEnteredVehicle(Vehicle V, Pawn P)
+@@ -634,7 +619,7 @@ function DriverEnteredVehicle(Vehicle V, Pawn P)
      local PawnCollisionCopy C;
      if(RepInfo != none && RepInfo.bEnableEnhancedNetCode)
      {
@@ -104,7 +110,7 @@ index 6c3ac73..c80f8e2 100644
          while(C != None)
          {
              if(C.CopiedPawn == P)
-@@ -634,7 +625,7 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+@@ -656,7 +641,7 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
  
      if(RepInfo != None && RepInfo.bEnableEnhancedNetCode)
      {
@@ -113,7 +119,7 @@ index 6c3ac73..c80f8e2 100644
          while(C != None)
          {
              if(C.CopiedPawn == V)
-@@ -650,151 +641,98 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
+@@ -672,207 +657,97 @@ function DriverLeftVehicle(Vehicle V, Pawn P)
  		NextMutator.DriverLeftVehicle(V, P);
  }
  
@@ -138,7 +144,6 @@ index 6c3ac73..c80f8e2 100644
 +    TruCore.PawnCollisionHistoryLength = PawnCollisionHistoryLength;
 +    TruCore.bLimitLinkBeamTraces = bLimitLinkBeamTraces;
 +    TruCore.LinkBeamTraceInterval = LinkBeamTraceInterval;
-+    TruCore.bPlaceCopiesNearTracesOnly = bPlaceCopiesNearTracesOnly;
 +    TruCore.bSinglePassTimeTravelTrace = bSinglePassTimeTravelTrace;
 +    TruCore.bUseLinkMesh = bUseLinkMesh;
 +    TruCore.bChargedWeaponsNoSpawnProtection = bChargedWeaponsNoSpawnProtection;
@@ -215,9 +220,8 @@ index 6c3ac73..c80f8e2 100644
  }
  
 -// Lag compensation for the NewNet weapons. Rewinds every collision copy except
--// the shooter's (traces ignore it) to Delta seconds ago and moves it into place
--// with collision on. With bPlaceCopiesNearTracesOnly, that last step is left to
--// TimeTravelTrace, for only the copies a trace can reach.
+-// the shooter's (traces ignore it) to Delta seconds ago. Moving a copy into place
+-// with collision on is left to TimeTravelTrace, for only the copies a trace can reach.
 -function TimeTravelCopies(float Delta, Pawn Shooter)
 +simulated function bool TRUnetMuzzleTip(Pawn P, out vector Tip)
  {
@@ -225,11 +229,7 @@ index 6c3ac73..c80f8e2 100644
 -
 -    for(C = PCC; C != None; C = C.Next)
 -        if(C.CopiedPawn != Shooter)
--        {
 -            C.TimeTravelPawn(Delta);
--            if(!bPlaceCopiesNearTracesOnly && C.bPendingPlace)
--                C.Place();
--        }
 +    if (UTComp_xPawn(P) == None || !UTComp_xPawn(P).bHasMuzzleTip)
 +        return false;
 +    Tip = UTComp_xPawn(P).LastMuzzleTip;
@@ -252,19 +252,27 @@ index 6c3ac73..c80f8e2 100644
 -    local Actor Other;
 -    local vector Dir, NewEnd, CopyHitLocation, CopyHitNormal;
 -    local float DirSizeSq;
+-    local bool bCopyInHash;
+-    local vector BestNormal;
 -
--    if(bPlaceCopiesNearTracesOnly)
+-    // Cylinder copies (players on foot) are never moved or given collision. After the
+-    // usual passes find where the shot stops, each rewound one is tested with
+-    // TraceThisActor up to that point, and the nearest hit wins. Mesh copies (vehicles)
+-    // go through placement, for only those this trace passes near, and the TraceActors
+-    // passes.
+-    Dir = End - Start;
+-    DirSizeSq = Dir dot Dir;
+-    for(C = PCC; C != None; C = C.Next)
 -    {
--        Dir = End - Start;
--        DirSizeSq = Dir dot Dir;
--        for(C = PCC; C != None; C = C.Next)
--            if(C.bPendingPlace)
--                C.PlaceNear(Start, Dir, DirSizeSq);
+-        if(C.bPendingPlace && !C.bNativeTrace)
+-            C.PlaceNear(Start, Dir, DirSizeSq);
+-        if(C.bCollideActors)
+-            bCopyInHash = true;
 -    }
 -
+-    // Where the shot stops, against anything including placed mesh copies
 -    HitLocation = vect(0,0,0);
 -    HitNormal = vect(0,0,0);
--
 -    if(bSinglePassTimeTravelTrace)
 -    {
 -        // Hits come back nearest first, so the first copy in front of anything
@@ -281,85 +289,136 @@ index 6c3ac73..c80f8e2 100644
 -                break;
 -            Other = None;
 -        }
--        return Other;
+-    }
+-    else
+-    {
+-        // First find where the shot stops against anything that isn't lag
+-        // compensated, then look for a placed copy in front of that point
+-        foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+-        {
+-            if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+-                break;
+-            Other = None;
+-        }
+-        // Only placed mesh copies can be in the collision hash
+-        if(bCopyInHash)
+-        {
+-            if(Other != None)
+-                NewEnd = HitLocation;
+-            else
+-                NewEnd = End;
+-            // TraceActors runs this body for every hit, not just copies; for other
+-            // hits C keeps its last value (None at first), so check it
+-            foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
+-            {
+-                if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+-                {
+-                    Other = C;
+-                    HitLocation = CopyHitLocation;
+-                    HitNormal = CopyHitNormal;
+-                    break;
+-                }
+-            }
+-        }
 -    }
 -
--    // First find where the shot stops against anything that isn't lag
--    // compensated, then look for a copy in front of that point
--    foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
--    {
--        if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
--            break;
--        Other = None;
--    }
+-    // Rewound cylinder copies in front of that. Each hit shortens the line,
+-    // so the last one found is the nearest.
 -    if(Other != None)
 -        NewEnd = HitLocation;
 -    else
 -        NewEnd = End;
--
--    foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
--    {
--        if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+-    for(C = PCC; C != None; C = C.Next)
+-        if(C.bPendingPlace && C.bNativeTrace && C.CopiedPawn != None && C.CopiedPawn != Shooter
+-            && C.NativeTrace(CopyHitLocation, CopyHitNormal, Start, NewEnd))
 -        {
 -            HitCopy = C;
--            break;
+-            NewEnd = CopyHitLocation;
+-            BestNormal = CopyHitNormal;
 -        }
--    }
 -    if(HitCopy == None)
 -        return Other;
--
--    HitLocation = CopyHitLocation;
--    HitNormal = CopyHitNormal;
+-    // Callers map the hit onto the real pawn with CopiedPawn.Location -
+-    // Location, so move just this copy there. Collision stays off, which makes
+-    // the move skip the hash and the encroachment check.
+-    HitCopy.SetLocation(HitCopy.PendingLocation);
+-    HitLocation = NewEnd;
+-    HitNormal = BestNormal;
 -    return HitCopy;
 -}
 -
--static function bool IsPredicted(actor A)
+-// Runs for every hit in the TraceActors loops: final skips the by-name function
+-// lookup, and one cast replaces each IsA + cast pair
+-static final function bool IsPredicted(actor A)
 -{
--   if(A == none || A.IsA('xPawn'))
+-   local Vehicle V;
+-
+-   if(A == none || xPawn(A) != None)
 -       return true;
 -   //Fix up vehicle a bit, we still wanna predict if its in the list w/o a driver
--   if((A.IsA('Vehicle') && Vehicle(A).Driver!=None))
--       return true;
--   return false;
+-   V = Vehicle(A);
+-   return V != None && V.Driver != None;
 -}
 -
 -// Whether a NewNet shot may start from the eye position V its client sent. The
 -// client's eye is smoothed (steps, crouching, view bob) and the server's isn't, so
--// the height is judged against the range a smoothed eye can be in.
--final function bool IsReasonableFireStart(Pawn P, vector V)
+-// the height is judged against the range a smoothed eye can be in. ClientLag is the
+-// shot's uncapped rewind time (PingDT), about the shooter's round trip.
+-final function bool IsReasonableFireStart(Pawn P, vector V, float ClientLag)
 -{
 -    local vector D;
+-    local UTComp_xPawn X;  // PUSH-GRACE
+-    local float Extra;     // PUSH-GRACE
 -
 -    if(P == None)
 -        return true;
 -
 -    D = V - P.Location;
 -    D.Z -= P.BaseEyeHeight;
--    return D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0;
+-    if(D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0)
+-        return true;
+-
+-    // PUSH-GRACE: a hit that reached the server first pushed the shooter (and put a
+-    // walking pawn in falling physics, which drops its dodges and most of its control).
+-    // The client only learns of it from the position correction, about one round trip
+-    // later, so a shot fired meanwhile starts where the client was without the push.
+-    // Allow for the drift since the push began, if the client can't have been corrected
+-    // yet and the start is in sight of the server's eye.
+-    if(!bPushedFireStartGrace)                                                      // PUSH-GRACE
+-        return false;                                                               // PUSH-GRACE
+-    X = UTComp_xPawn(P);                                                            // PUSH-GRACE
+-    if(X == None || Level.TimeSeconds - X.NewNetPushLast > ClientLag + AverDT + PUSH_GRACE_SLACK) // PUSH-GRACE
+-        return false;                                                               // PUSH-GRACE
+-    Extra = FMin((Level.TimeSeconds - X.NewNetPushStart)                            // PUSH-GRACE
+-        * (X.NewNetPushSpeed + X.DodgeSpeedFactor * X.GroundSpeed), PUSH_GRACE_MAX); // PUSH-GRACE
+-    if(Abs(D.Z) >= 50.0 + Extra)                                                    // PUSH-GRACE
+-        return false;                                                               // PUSH-GRACE
+-    Extra += 35.36;                                                                 // PUSH-GRACE
+-    if(D.X*D.X + D.Y*D.Y >= Extra*Extra)                                            // PUSH-GRACE
+-        return false;                                                               // PUSH-GRACE
+-    return FastTrace(V, P.Location + P.BaseEyeHeight * vect(0,0,1));               // PUSH-GRACE
 -}
 -
 -
  function SetupTeamOverlay()
  {
      if((!bEnableTeamOverlay && !bEnablePowerupsOverlay) || !Level.Game.bTeamGame)
-@@ -896,9 +834,7 @@ simulated function Tick(float DeltaTime)
- {
+@@ -975,8 +850,6 @@ simulated function Tick(float DeltaTime)
      local PlayerController PC;
      local Mutator M;
--    local int x, i;
+     local int x;
 -    local rotator R;
 -    local Pawn P;
-+    local int x;
  
      if(Role == ROLE_Authority && Level.Game != None && Level.Game.bGameEnded && !bEndGameSoundPlayed)
      {
-@@ -921,33 +857,6 @@ simulated function Tick(float DeltaTime)
+@@ -999,32 +872,6 @@ simulated function Tick(float DeltaTime)
                                  M.DefaultWeaponName = string(WeaponClasses[x]);
              }
  
 -            ClientTimeStamp+=DeltaTime;
 -            counter+=1;
--            StampArray[counter%256] = ClientTimeStamp;
+-            StampArray[counter & 255] = ClientTimeStamp; // & is native int math; % is float-only
 -            AverDT = (9.0*AverDT + DeltaTime) * 0.1;
 -
 -            // Send the tick count to clients in the rotation of the TimeStamp pawn
@@ -372,9 +431,8 @@ index 6c3ac73..c80f8e2 100644
 -                countercontroller.Possess(P);
 -            }
 -
--            R.Yaw = (counter%256)*256;
--            i=counter/256;
--            R.Pitch = i*256;
+-            R.Yaw = (counter & 255) << 8;
+-            R.Pitch = counter & ~255; // (counter/256)*256
 -
 -            if(countercontroller.Pawn != None)
 -                countercontroller.Pawn.SetRotation(R);
@@ -387,7 +445,7 @@ index 6c3ac73..c80f8e2 100644
          }
          else
          {
-@@ -969,8 +878,8 @@ simulated function Tick(float DeltaTime)
+@@ -1046,8 +893,8 @@ simulated function Tick(float DeltaTime)
          return;
      }
  
@@ -398,7 +456,7 @@ index 6c3ac73..c80f8e2 100644
  
      if(!bHasInteraction)
      {
-@@ -984,15 +893,6 @@ simulated function Tick(float DeltaTime)
+@@ -1061,15 +908,6 @@ simulated function Tick(float DeltaTime)
          }
      }
  
@@ -408,13 +466,13 @@ index 6c3ac73..c80f8e2 100644
 -        Disable('Tick');
 -}
 -
--simulated function float GetStamp(int stamp)
+-simulated final function float GetStamp(int stamp)
 -{
--   return StampArray[stamp%256];
+-   return StampArray[stamp & 255]; // also keeps a bad (negative) client stamp in range
  }
  
  function ReplacePawnAndPC()
-@@ -1059,6 +959,7 @@ function SpawnReplicationClass()
+@@ -1136,6 +974,7 @@ function SpawnReplicationClass()
      RepInfo.bUseDefaultScoreboardColor = bUseDefaultScoreboardColor;
      RepInfo.bDebugLogging = bDebugLogging;
      RepInfo.bAllowColorWeapons = bAllowColorWeapons;
@@ -422,7 +480,7 @@ index 6c3ac73..c80f8e2 100644
      RepInfo.bDamageIndicator = bDamageIndicator;
      RepInfo.bEnableEmoticons = bEnableEmoticons;
      RepInfo.bKeepMomentumOnLanding = bKeepMomentumOnLanding;
-@@ -1136,6 +1037,8 @@ function PostBeginPlay()
+@@ -1222,6 +1061,8 @@ function PostBeginPlay()
  	FixVoice();
      if (bSpectatorVoiceChat)
          SetTimer(1.0, true);
@@ -431,7 +489,7 @@ index 6c3ac73..c80f8e2 100644
      AddTRUImportPackages();
  
      G = spawn(class'UTComp_GameRules');
-@@ -1154,8 +1057,6 @@ function PostBeginPlay()
+@@ -1240,8 +1081,6 @@ function PostBeginPlay()
  
      }
  
@@ -440,7 +498,7 @@ index 6c3ac73..c80f8e2 100644
  
      for(M=Level.Game.BaseMutator; M!=None; M=M.NextMutator)
      {
-@@ -2187,18 +2088,7 @@ function Reset()
+@@ -2281,18 +2120,7 @@ function Reset()
      }
  
      // delete these server side, they get recreated in Tick
@@ -460,7 +518,7 @@ index 6c3ac73..c80f8e2 100644
  
      // fix for vehicle list not updating between rounds on ONS randomizers
      foreach DynamicActors(class'UTComp_ONSPlayerReplicationInfo', ONSInfo)
-@@ -2422,19 +2312,19 @@ defaultproperties
+@@ -2521,19 +2349,19 @@ defaultproperties
       WeaponPickupClasses(10)=Class'NewNet_ONSMineLayerPickup'
       WeaponPickupClasses(11)=Class'NewNet_ONSGrenadePickup'
       WeaponPickupClasses(12)=Class'NewNet_SuperShockRiflePickup'
@@ -493,7 +551,7 @@ index 6c3ac73..c80f8e2 100644
  
      // replaced UTComp classes
       WeaponClassesUTComp(0)=Class'UTComp_ShockRifle'
-@@ -2463,19 +2353,19 @@ defaultproperties
+@@ -2562,19 +2390,19 @@ defaultproperties
       WeaponPickupClassesUTComp(10)=Class'UTComp_ONSMineLayerPickup'
       WeaponPickupClassesUTComp(11)=Class'UTComp_ONSGrenadePickup'
       WeaponPickupClassesUTComp(12)=Class'UTComp_SuperShockRiflePickup'
@@ -526,7 +584,7 @@ index 6c3ac73..c80f8e2 100644
  
       bShieldFix=true
  
-@@ -2517,6 +2407,8 @@ defaultproperties
+@@ -2616,6 +2444,8 @@ defaultproperties
       bEnableEmoticons=true
       bFastWeaponSwitch=true
       bChargedWeaponsNoSpawnProtection=false

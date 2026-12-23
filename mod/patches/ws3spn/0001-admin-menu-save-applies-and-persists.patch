@@ -1,8 +1,8 @@
 diff --git a/Classes/ArenaMaster.uc b/Classes/ArenaMaster.uc
-index 21a59ee..90e5349 100644
+index d392c55..5dfd30c 100644
 --- a/Classes/ArenaMaster.uc
 +++ b/Classes/ArenaMaster.uc
-@@ -1827,8 +1827,16 @@ function AnnounceSurvivors()
+@@ -1838,8 +1838,16 @@ function AnnounceSurvivors()
  
  function SetMapString(Misc_Player Sender, string s)
  {
@@ -22,10 +22,10 @@ index 21a59ee..90e5349 100644
  
  function EndGame(PlayerReplicationInfo PRI, string Reason)
 diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
-index a56c1a9..8e80c23 100644
+index 616ad98..65ad257 100644
 --- a/Classes/Team_GameBase.uc
 +++ b/Classes/Team_GameBase.uc
-@@ -4206,8 +4206,16 @@ function AnnounceWinners()
+@@ -4217,8 +4217,16 @@ function AnnounceWinners()
  
  function SetMapString(Misc_Player Sender, string s)
  {

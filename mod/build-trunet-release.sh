@@ -8,7 +8,7 @@
 #            bash build-trunet-release.sh TRUnet_v18 TRUTAM_v21 TRUUTComp_v21 /srv/ut-build-thirdparty/System/TAMv45_Alpha.u
 #     local test build: UT_HOME=<UT2004> BUILD_DIR=<new dir> TUS_OUT=<new dir> RUN_USER= COMPIMPORT_DIR=<dir> ...
 #
-# UT_HOME (default /opt/ut2004), BUILD_DIR, RUN_USER, COMPIMPORT_DIR and TAG (default V34) go to build-fork.sh;
+# UT_HOME (default /opt/ut2004), BUILD_DIR, RUN_USER, COMPIMPORT_DIR and TAG (default V35) go to build-fork.sh;
 # TUS_OUT is the bundle's output (mod/tus-hexednet/build.sh OUTPUT_DIR). BUILD_DIR is wiped by build-fork.sh first.
 # The core comes from UT_HOME/System when it is deployed there (its .uz2 from System or REDIRECT_DIR, default
 # /var/www/ut2004-redirect), else from trunet/dist (built here once if missing).
@@ -41,7 +41,7 @@ fi
 [[ -f "$DIST/$CORE.u.uz2" ]] || { echo "Missing $DIST/$CORE.u.uz2" >&2; exit 1; }
 
 # 2. the fork against it
-BUILD_DIR="$B" UT_HOME="$UT_HOME" bash "$HERE/build-fork.sh" "${TAG:-V34}" "$P3" "$PU" "$CORE"
+BUILD_DIR="$B" UT_HOME="$UT_HOME" bash "$HERE/build-fork.sh" "${TAG:-V35}" "$P3" "$PU" "$CORE"
 
 # 3. the TUS bundle against the same file (its build refuses to build a missing release core itself)
 TRUNET_PACKAGE="$CORE" OUTPUT_DIR="$OUT" UT2004_HOME="$UT_HOME" bash "$HERE/tus-hexednet/build.sh" "$TAM"

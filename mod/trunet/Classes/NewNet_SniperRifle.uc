@@ -24,7 +24,6 @@ var float lastDT;
 // A NewNet shot the server's refire timer is holding back, see ServerStartFire
 var bool bNewNetDelayed;
 var byte DelayedMode;
-var float DelayStamp;
 // Retry the stop after release in case the server missed the first request.
 var int TRUStopResends;       // client: resends left
 var float TRUStopResendAt;    // client: when the next resend is due
@@ -65,6 +64,7 @@ function DisableNet()
 function ClearClientAim()
 {
     bNewNetDelayed = false;
+    NewNet_SniperFire(FireMode[0]).bStampPending = false; // EXACT-STAMP
     NewNet_SniperFire(FireMode[0]).bUseReplicatedInfo = false;
     NewNet_SniperFire(FireMode[0]).bUseReplicatedRot = false;
     NewNet_SniperFire(FireMode[0]).TRUEndShot();
@@ -89,8 +89,8 @@ simulated function BringUp(optional Weapon PrevWeapon)
 }
 
 // The engine starts a held-back shot through here (AWeapon::TickAuthoritative) once
-// the refire timer allows. A NewNet shot keeps what its client sent, and its rewind
-// grows by the time it waited, so it still goes back to when the client fired.
+// the refire timer allows. A NewNet shot keeps what its client sent, and DoTrace adds the
+// time it waited to its rewind (EXACT-STAMP). This override only serves the stop guard and its log.
 function ServerStartFire(byte Mode)
 {
     local bool bNN;
@@ -112,8 +112,7 @@ function ServerStartFire(byte Mode)
 
     if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
     {
-        bNewNetDelayed = false;
-        NewNet_SniperFire(FireMode[Mode]).PingDT += M.ClientTimeStamp - DelayStamp;
+        bNewNetDelayed = false; // DoTrace adds the wait to the rewind (EXACT-STAMP)
     }
 }
 
@@ -189,11 +188,12 @@ simulated function NewNet_ClientStartFire(int mode)
             // In 3p the shot follows the crosshair aim (Adjust3pAim), not the raw view
             // rotation; tracing the latter misses the enemy the beam hit (offset by cam-Y), so
             // b stays false and the server reverse-fixes a legitimate hit online.
+            // Only as far as the shot reaches (TraceRange), so an enemy past it isn't a believed hit
             bsp = PlayerController(Pawn(Owner).Controller);
             if(bsp != None && bsp.bBehindView)
-                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start))*40000.0,Start,true);
+                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.Adjust3pAim(bsp, Start))*NewNet_SniperFire(FireMode[mode]).TraceRange,Start,true);
             else
-                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation))*40000.0,Start,true);
+                A = Trace(HN,HL,Start+Vector(class'TruHistory'.static.AlignToView(Pawn(Owner).Controller.Rotation))*NewNet_SniperFire(FireMode[mode]).TraceRange,Start,true);
             if(A!=None && (A.IsA('xPawn') || A.IsA('Vehicle')))
             {
                 b=true;
@@ -283,7 +283,11 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
         foreach DynamicActors(class'TruHistory', M)
 	        break;
 
-    NewNet_SniperFire(FireMode[Mode]).PingDT = M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT + 0.5*M.AverDT;
+    // EXACT-STAMP: lag as of now; DoTrace adds the server time until the shot fires
+    NewNet_SniperFire(FireMode[Mode]).PingDT = M.ClientTimeStamp - M.GetStamp(ClientTimeStamp)-DT;
+    NewNet_SniperFire(FireMode[Mode]).StampTakenAt = M.ClientTimeStamp;
+    NewNet_SniperFire(FireMode[Mode]).bStampPending = true;
+    NewNet_SniperFire(FireMode[Mode]).bStampHeld = false;
     NewNet_SniperFire(FireMode[Mode]).AverDT = M.AverDT;
     if(bBelievesHit)
     {
@@ -318,7 +322,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
     NewNet_SniperFire(FireMode[Mode]).SavedVec.Z = V.Z;
     NewNet_SniperFire(FireMode[Mode]).SavedRot.Yaw = R.Yaw;
     NewNet_SniperFire(FireMode[Mode]).SavedRot.Pitch = R.Pitch;
-    NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_SniperFire(FireMode[Mode]).SavedVec);
+    NewNet_SniperFire(FireMode[Mode]).bUseReplicatedInfo=M.IsReasonableFireStart(Pawn(Owner), NewNet_SniperFire(FireMode[Mode]).SavedVec, NewNet_SniperFire(FireMode[Mode]).PingDT);
     NewNet_SniperFire(FireMode[Mode]).bUseReplicatedRot=true;
     NewNet_SniperFire(FireMode[Mode]).ShotClErr = ShotEyeErr(NewNet_SniperFire(FireMode[Mode]).SavedVec);
 
@@ -331,12 +335,14 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
     }
     else if ( FireMode[Mode].AllowFire() )
     {
+        // A held-back shot keeps what its client sent; the engine restarts it
+        // (AWeapon::TickAuthoritative) and DoTrace adds the wait to its rewind (EXACT-STAMP)
         FireMode[Mode].bServerDelayStartFire = true;
+        NewNet_SniperFire(FireMode[Mode]).bStampHeld = true;
         if (Mode == 0)
             bTRUWaitLogged = false;
         bNewNetDelayed = true;
         DelayedMode = Mode;
-        DelayStamp = M.ClientTimeStamp;
 	}
 	else
 	{

@@ -11,7 +11,7 @@ var float GroundHeadDrop;
 var float WalkClaimZone;
 var bool bTestLog;
 // Shown to players. Release N (package TRUnet_vN) is version 1.N.
-const Version = "1.9";
+const Version = "1.10";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
@@ -26,10 +26,21 @@ var float StampArray[256], ClientTimeStamp, AverDT, LastReplicatedAverDT;
 var bool bLegacyTrig;
 var int ProjectileContacts;
 const AVERDT_SEND_PERIOD = 4.0;
+// The slack covers the server's correction throttle (180/NetSpeed s), the tick before the correction is sent and a
+// client frame. The cap bounds how far from the server's eye a claimed fire start may be.
+const PUSH_GRACE_SLACK = 0.05;
+const PUSH_GRACE_MAX = 160.0;
+// No correction is on its way longer than this, whatever lag the client reports.
+const PUSH_GRACE_TIME = 0.35;
 
 // Rewind settings. A host with its own configuration sets them after spawning this actor.
 var float PawnCollisionHistoryLength, LinkBeamTraceInterval;
-var bool bUseLinkMesh, bPlaceCopiesNearTracesOnly, bSinglePassTimeTravelTrace, bLimitLinkBeamTraces;
+var bool bUseLinkMesh, bSinglePassTimeTravelTrace, bLimitLinkBeamTraces;
+// Hitscan shots go back to exactly what the shooter saw (EXACT-STAMP, UTComp V35). Off: 1.9, half a tick off on average.
+var bool bExactStamp;
+// PUSH-GRACE (UTComp V35): a shot fired while an enemy's hit pushes the shooter may start where the client was, although
+// the push already moved it on the server. Trusts the client's position further than without it.
+var bool bPushedFireStartGrace;
 var bool bChargedWeaponsNoSpawnProtection;
 var bool bRewind;
 var TruServerInfo ServerInfo;
@@ -125,7 +136,6 @@ simulated function Tick(float DeltaTime)
 {
     local Pawn P;
     local rotator R;
-    local int i;
 
     if (Level.NetMode == NM_Client)
     {
@@ -156,7 +166,7 @@ simulated function Tick(float DeltaTime)
         UpdateRiders();
     ClientTimeStamp+=DeltaTime;
             counter+=1;
-            StampArray[counter%256] = ClientTimeStamp;
+            StampArray[counter & 255] = ClientTimeStamp; // & is native int math; % is float-only
             AverDT = (9.0*AverDT + DeltaTime) * 0.1;
 
             // Send the tick count to clients in the rotation of the TimeStamp pawn
@@ -169,9 +179,8 @@ simulated function Tick(float DeltaTime)
                 countercontroller.Possess(P);
             }
 
-            R.Yaw = (counter%256)*256;
-            i=counter/256;
-            R.Pitch = i*256;
+            R.Yaw = (counter & 255) << 8;
+            R.Pitch = counter & ~255; // (counter/256)*256
 
             if(countercontroller.Pawn != None)
                 countercontroller.Pawn.SetRotation(R);
@@ -249,20 +258,15 @@ function ListPawns()
 }
 
 // Lag compensation for the NewNet weapons. Rewinds every collision copy except
-// the shooter's (traces ignore it) to Delta seconds ago and moves it into place
-// with collision on. With bPlaceCopiesNearTracesOnly, that last step is left to
-// TimeTravelTrace, for only the copies a trace can reach.
+// the shooter's (traces ignore it) to Delta seconds ago. Moving a copy into place
+// with collision on is left to TimeTravelTrace, for only the copies a trace can reach.
 function TimeTravelCopies(float Delta, Pawn Shooter)
 {
     local PawnCollisionCopy C;
 
     for(C = PCC; C != None; C = C.Next)
         if(C.CopiedPawn != Shooter)
-        {
             C.TimeTravelPawn(Delta);
-            if(!bPlaceCopiesNearTracesOnly && C.bPendingPlace)
-                C.Place();
-        }
 }
 
 function UnTimeTravelCopies()
@@ -281,19 +285,27 @@ function Actor TimeTravelTrace(Actor Tracer, Pawn Shooter, out vector HitLocatio
     local Actor Other;
     local vector Dir, NewEnd, CopyHitLocation, CopyHitNormal;
     local float DirSizeSq;
+    local bool bCopyInHash;
+    local vector BestNormal;
 
-    if(bPlaceCopiesNearTracesOnly)
+    // Cylinder copies (players on foot) are never moved or given collision. After the
+    // usual passes find where the shot stops, each rewound one is tested with
+    // TraceThisActor up to that point, and the nearest hit wins. Mesh copies (vehicles)
+    // go through placement, for only those this trace passes near, and the TraceActors
+    // passes.
+    Dir = End - Start;
+    DirSizeSq = Dir dot Dir;
+    for(C = PCC; C != None; C = C.Next)
     {
-        Dir = End - Start;
-        DirSizeSq = Dir dot Dir;
-        for(C = PCC; C != None; C = C.Next)
-            if(C.bPendingPlace)
-                C.PlaceNear(Start, Dir, DirSizeSq);
+        if(C.bPendingPlace && !C.bNativeTrace)
+            C.PlaceNear(Start, Dir, DirSizeSq);
+        if(C.bCollideActors)
+            bCopyInHash = true;
     }
 
+    // Where the shot stops, against anything including placed mesh copies
     HitLocation = vect(0,0,0);
     HitNormal = vect(0,0,0);
-
     if(bSinglePassTimeTravelTrace)
     {
         // Hits come back nearest first, so the first copy in front of anything
@@ -310,61 +322,134 @@ function Actor TimeTravelTrace(Actor Tracer, Pawn Shooter, out vector HitLocatio
                 break;
             Other = None;
         }
-        return Other;
+    }
+    else
+    {
+        // First find where the shot stops against anything that isn't lag
+        // compensated, then look for a placed copy in front of that point
+        foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
+        {
+            if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
+                break;
+            Other = None;
+        }
+        // Only placed mesh copies can be in the collision hash
+        if(bCopyInHash)
+        {
+            if(Other != None)
+                NewEnd = HitLocation;
+            else
+                NewEnd = End;
+            // TraceActors runs this body for every hit, not just copies; for other
+            // hits C keeps its last value (None at first), so check it
+            foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
+            {
+                if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+                {
+                    Other = C;
+                    HitLocation = CopyHitLocation;
+                    HitNormal = CopyHitNormal;
+                    break;
+                }
+            }
+        }
     }
 
-    // First find where the shot stops against anything that isn't lag
-    // compensated, then look for a copy in front of that point
-    foreach Tracer.TraceActors(class'Actor', Other, HitLocation, HitNormal, End, Start)
-    {
-        if(Other.bWorldGeometry || ((Other.bBlockActors || Other.bProjTarget) && !IsPredicted(Other)))
-            break;
-        Other = None;
-    }
+    // Rewound cylinder copies in front of that. Each hit shortens the line,
+    // so the last one found is the nearest.
     if(Other != None)
         NewEnd = HitLocation;
     else
         NewEnd = End;
-
-    foreach Tracer.TraceActors(class'PawnCollisionCopy', C, CopyHitLocation, CopyHitNormal, NewEnd, Start)
-    {
-        if(C != None && C.CopiedPawn != None && C.CopiedPawn != Shooter)
+    for(C = PCC; C != None; C = C.Next)
+        if(C.bPendingPlace && C.bNativeTrace && C.CopiedPawn != None && C.CopiedPawn != Shooter
+            && C.NativeTrace(CopyHitLocation, CopyHitNormal, Start, NewEnd))
         {
             HitCopy = C;
-            break;
+            NewEnd = CopyHitLocation;
+            BestNormal = CopyHitNormal;
         }
-    }
     if(HitCopy == None)
         return Other;
-
-    HitLocation = CopyHitLocation;
-    HitNormal = CopyHitNormal;
+    // Callers map the hit onto the real pawn with CopiedPawn.Location -
+    // Location, so move just this copy there. Collision stays off, which makes
+    // the move skip the hash and the encroachment check.
+    HitCopy.SetLocation(HitCopy.PendingLocation);
+    HitLocation = NewEnd;
+    HitNormal = BestNormal;
     return HitCopy;
 }
 
-static function bool IsPredicted(actor A)
+// Runs for every hit in the TraceActors loops: final skips the by-name function
+// lookup, and one cast replaces each IsA + cast pair
+static final function bool IsPredicted(actor A)
 {
-   if(A == none || A.IsA('xPawn'))
+   local Vehicle V;
+
+   if(A == none || xPawn(A) != None)
        return true;
    //Fix up vehicle a bit, we still wanna predict if its in the list w/o a driver
-   if((A.IsA('Vehicle') && Vehicle(A).Driver!=None))
-       return true;
-   return false;
+   V = Vehicle(A);
+   return V != None && V.Driver != None;
 }
 
 // Whether a NewNet shot may start from the eye position V its client sent. The
 // client's eye is smoothed (steps, crouching, view bob) and the server's isn't, so
-// the height is judged against the range a smoothed eye can be in.
-final function bool IsReasonableFireStart(Pawn P, vector V)
+// the height is judged against the range a smoothed eye can be in. ClientLag is the
+// shot's uncapped rewind time (PingDT), about the shooter's round trip.
+final function bool IsReasonableFireStart(Pawn P, vector V, float ClientLag)
 {
     local vector D;
+    local xPawn X;
+    local float Extra, PushStart, PushLast, PushSpeed;
 
     if(P == None)
         return true;
 
     D = V - P.Location;
     D.Z -= P.BaseEyeHeight;
-    return D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0;
+    if(D.X*D.X + D.Y*D.Y < 1250.0 && Abs(D.Z) < 50.0)
+        return true;
+
+    // PUSH-GRACE: a hit that reached the server first pushed the shooter (and put a
+    // walking pawn in falling physics, which drops its dodges and most of its control).
+    // The client only learns of it from the position correction, about one round trip
+    // later, so a shot fired meanwhile starts where the client was without the push.
+    // Allow for the drift since the push began, if the client can't have been corrected
+    // yet and the start is in sight of the server's eye.
+    if(!bPushedFireStartGrace)
+        return false;
+    X = xPawn(P);
+    if(X == None || !OnRecentPush(P, PushStart, PushLast, PushSpeed)
+        || Level.TimeSeconds - PushLast > PushGraceTime(P, ClientLag) + AverDT + PUSH_GRACE_SLACK)
+        return false;
+    Extra = FMin((Level.TimeSeconds - PushStart) * (PushSpeed + X.DodgeSpeedFactor * X.GroundSpeed), PUSH_GRACE_MAX);
+    if(Abs(D.Z) >= 50.0 + Extra)
+        return false;
+    Extra += 35.36;
+    if(D.X*D.X + D.Y*D.Y >= Extra*Extra)
+        return false;
+    return FastTrace(V, P.Location + P.BaseEyeHeight * vect(0,0,1));
+}
+
+// How long after a push P's client may still not know of it. ClientLag comes from the client's own stamp, so it counts
+// only up to the ping the server has for that player (PlayerReplicationInfo.Ping is in 4 ms steps).
+final function float PushGraceTime(Pawn P, float ClientLag)
+{
+    if(P.PlayerReplicationInfo == None)
+        return 0;
+    return FMin(ClientLag, FMin(0.004 * P.PlayerReplicationInfo.Ping, PUSH_GRACE_TIME) * Level.TimeDilation);
+}
+
+// EXACT-STAMP: what DoTrace adds to a hitscan shot's lag, measured at TakenAt when its report arrived: the server
+// time until it fired. Off, as in 1.9: half a tick, and the wait only of a shot the refire timer held back.
+final function float ShotWait(float TakenAt, bool bHeld)
+{
+    if(bExactStamp)
+        return ClientTimeStamp - TakenAt;
+    if(bHeld)
+        return ClientTimeStamp - TakenAt + 0.5 * AverDT;
+    return 0.5 * AverDT;
 }
 
 // WalkClaimZone: may the time search or the near-miss tolerance accept a claimed hit on Target at PawnHitLocation
@@ -379,9 +464,9 @@ function bool ClaimHitAllowed(Actor Target, vector PawnHitLocation)
     return PawnHitLocation.Z - P.Location.Z >= P.CollisionHeight - WalkClaimZone;
 }
 
-simulated function float GetStamp(int stamp)
+simulated final function float GetStamp(int stamp)
 {
-   return StampArray[stamp%256];
+   return StampArray[stamp & 255]; // also keeps a bad (negative) client stamp in range
 }
 
 static final function int AlignAngle(int Angle)
@@ -424,6 +509,15 @@ delegate OnWeaponFired(Weapon W, int Mode, int Amount);
 delegate OnShockCombo(Pawn Shooter, Pawn CoreOwner);
 delegate OnShotStat(Controller C, bool bAlt, int Index, int Amount);
 delegate OnAward(Controller C, name AwardName, float Volume, float Duration);
+// The pushes (velocity changes from hits) P got lately: when they started, the latest one and the sum of their sizes
+// (uu/s). Only a host whose pawn records them can use bPushedFireStartGrace.
+delegate bool OnRecentPush(Pawn P, out float Start, out float Last, out float Speed)
+{
+    return false;
+}
+// Around a hitscan shot, for a host that tells the player when the server disagrees with the client about a hit.
+delegate OnBeginHitCheck(PlayerController PC);
+delegate OnHitCheck(PlayerController PC, bool bBelievesHit, Actor BelievedHitActor, Actor Other);
 delegate rotator OnAdjust3pAim(PlayerController PC, vector Start)
 {
     return PC.Pawn.Rotation;
@@ -472,6 +566,24 @@ static function Award(Controller C, name AwardName, float Volume, float Duration
         H.OnAward(C, AwardName, Volume, Duration);
 }
 
+static function BeginHitCheck(PlayerController PC)
+{
+    local TruHistory H;
+
+    H = For(PC);
+    if (H != None)
+        H.OnBeginHitCheck(PC);
+}
+
+static function CheckHit(PlayerController PC, bool bBelievesHit, Actor BelievedHitActor, Actor Other)
+{
+    local TruHistory H;
+
+    H = For(PC);
+    if (H != None)
+        H.OnHitCheck(PC, bBelievesHit, BelievedHitActor, Other);
+}
+
 static simulated function rotator Adjust3pAim(PlayerController PC, vector Start)
 {
     local TruHistory H;
@@ -497,6 +609,7 @@ defaultproperties
     bUseLinkMesh=True
     bRewind=True
     bLiftRiders=True
+    bExactStamp=True
     bPreserveCoreLead=True
     bAlwaysRelevant=True
     RemoteRole=ROLE_SimulatedProxy

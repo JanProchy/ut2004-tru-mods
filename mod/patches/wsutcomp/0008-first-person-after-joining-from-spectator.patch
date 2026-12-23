@@ -1,8 +1,8 @@
 diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
-index f903b44..625b9c9 100644
+index 2a2d03e..2eb9795 100644
 --- a/Classes/BS_xPlayer.uc
 +++ b/Classes/BS_xPlayer.uc
-@@ -3995,6 +3995,29 @@ function Possess(Pawn aPawn)
+@@ -4270,6 +4270,29 @@ function Possess(Pawn aPawn)
  {
      bDodgedThisFall = false;
      super.Possess(aPawn);

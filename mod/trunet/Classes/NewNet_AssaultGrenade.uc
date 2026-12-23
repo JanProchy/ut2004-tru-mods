@@ -1,6 +1,7 @@
 class NewNet_AssaultGrenade extends UTComp_AssaultGrenade;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 
 const PROJ_TIMESTEP = 0.0201;
@@ -44,7 +45,7 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
                 h = Fmin(pingdt, f);
                 //Where will it be after deltaF, NewDir byRef for next tick
 
-                End = Start + NewExtrapolate(Dir, h, outDir);
+                End = Start + NewExtrapolate(Dir, h, outDir, Speed);
 
                 //Put pawns there
                 TimeTravel(pingdt - h);
@@ -58,13 +59,18 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            UnTimeTravel();
 
+           // Something was hit part of the way through the last step: gravity has not worked for all of it
+           if(Other != None && End != Start)
+               LaunchVelocity -= Weapon.Owner.PhysicsVolume.Gravity*h*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
+
            if(Other!=None && Other.IsA('PawnCollisionCopy'))
            {
                  HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
                  Other=PawnCollisionCopy(Other).CopiedPawn;
            }
 
-           Velocity = Speed * Vector(OutDir);
+           Velocity = LaunchVelocity;
+           NewDir = OutDir;
            if(Other == none)
                g = Grenade(Weapon.Spawn(ProjectileClass,,, End, NewDir));
            else
@@ -83,16 +89,18 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
     return g;
 }
 
-function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
+// Speed is the launch speed of this grenade (hold time and the shooter's run), not the class default.
+// Stock adds no TossZ to it.
+function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir, float Speed)
 {
     local vector V;
     local vector Pos;
 
-    V = vector(Dir)*ProjectileClass.default.speed;
-    V.Z += ProjectileClass.default.TossZ;
+    V = vector(Dir)*Speed;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

@@ -34,6 +34,7 @@ NewNet_FlakChunk
 NewNet_FlakFire
 NewNet_FlakShell
 NewNet_LinkAltFire
+NewNet_LinkBeamEffect
 NewNet_LinkFire
 NewNet_LinkGun
 NewNet_LinkGunPickup

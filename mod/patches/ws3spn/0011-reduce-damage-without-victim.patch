@@ -1,0 +1,13 @@
+diff --git a/Classes/Team_GameBase.uc b/Classes/Team_GameBase.uc
+index e84ac75..367e18b 100644
+--- a/Classes/Team_GameBase.uc
++++ b/Classes/Team_GameBase.uc
+@@ -1575,7 +1575,7 @@ function int ReduceDamage (int Damage, Pawn injured, Pawn instigatedBy, Vector H
+   local byte WeaponNum;
+ 
+   Dam = ReduceDamageOld(Damage,injured,instigatedBy,HitLocation,Momentum,DamageType);
+-  if(Misc_PRI(injured.PlayerReplicationInfo) != None)
++  if(injured != None && Misc_PRI(injured.PlayerReplicationInfo) != None)
+   {
+       Misc_PRI(injured.PlayerReplicationInfo).DamageReceived += Dam;
+   }

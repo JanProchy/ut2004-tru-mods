@@ -4,8 +4,13 @@
 class NewNet_FlakAltFire extends UTComp_FlakAltFire;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 var bool bSkipNextEffect;
+
+// QUEUED-SHOT: client, StartFire queued this shot behind the other mode's refire, so
+// PlayFiring sends it when it fires (see NewNet_FlakCannon.NewNet_ClientStartFire)
+var bool bQueuedShot;
 
 var bool bUseReplicatedInfo; // fire from the eye position the client sent (savedVec)
 var bool bUseReplicatedRot;  // fire along the aim the client sent (savedRot)
@@ -30,15 +35,23 @@ function PlayFiring()
 
    if(Level.NetMode != NM_Client || !class'TruSettings'.static.UseNewNet())
        return;
-   if(!bSkipNextEffect)
-       CheckFireEffect();
-   else
+   if(bSkipNextEffect)
    {
       bSkipNextEffect=false;
       // Stops this mode, so the next shell starts over and sends its own aim and stamp.
       // Stopping mode 0 from alt-fire left alt running, and only its first shell did.
       Weapon.ClientStopFire(ThisModeNum);
    }
+   else if(bQueuedShot)
+   {
+      // QUEUED-SHOT: fires now, so send it now, then stop as an unqueued shot does
+      bQueuedShot=false;
+      NewNet_FlakCannon(Weapon).NewNet_SendStartFire(ThisModeNum);
+      bSkipNextEffect=false; // DoInstantFireEffect set it for a PlayFiring that already happened
+      Weapon.ClientStopFire(ThisModeNum);
+   }
+   else
+       CheckFireEffect();
 }
 
 function CheckFireEffect()
@@ -173,6 +186,10 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
 
            UnTimeTravel();
 
+           // Something was hit part of the way through the last step: gravity has not worked for all of it
+           if(Other != None && End != Start)
+               LaunchVelocity -= Weapon.Owner.PhysicsVolume.Gravity*g*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
+
            if(Other!=None && Other.IsA('PawnCollisionCopy'))
            {
                  HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
@@ -192,6 +209,14 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            else
                p = Weapon.Spawn(ProjectileClass,,, HitLocation - vector(dir)*20.0, NewDir);
+
+           // Spawning rebuilt the velocity from the rotation, which is off for shots steeply up or down
+           if(p != None && !p.bDeleteMe)
+           {
+               p.Velocity = LaunchVelocity;
+               if(FlakShell(p) != None)
+                   FlakShell(p).initialDir = LaunchVelocity;
+           }
         }
         else
             p = Weapon.Spawn(ProjectileClass,,, Start, Dir);
@@ -215,7 +240,8 @@ function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 

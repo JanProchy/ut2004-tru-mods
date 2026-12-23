@@ -1,0 +1,20 @@
+diff --git a/Classes/BS_xPlayer.uc b/Classes/BS_xPlayer.uc
+index 66bbe8d..83562c5 100644
+--- a/Classes/BS_xPlayer.uc
++++ b/Classes/BS_xPlayer.uc
+@@ -5899,11 +5899,13 @@ function ReplicateMove
+ 				&& (PendingMove.DoubleClickMove == DCLICK_None)
+ 				&& (NewMove.DoubleClickMove == DCLICK_None);
+ 		// Both moves started in the air and the pending one ended there (so no landing to
+-		// replay), no double jump, and no dodge start (DCLICK_Active is the dodge's own flight)
++		// replay), no double jump, and no dodge. TRUnet: V35 also joined moves in a dodge's flight
++		// (DCLICK_Active), and then others saw a dodging player jump about a quarter more often
++		// when the ping varied.
+ 		else if ( Pawn.Physics == PHYS_Falling )
+ 			bMerge = (PendingMove.SavedPhysics == PHYS_Falling) && !NewMove.bDoubleJump
+ 				&& (PendingMove.DoubleClickMove == NewMove.DoubleClickMove)
+-				&& ((NewMove.DoubleClickMove == DCLICK_None) || (NewMove.DoubleClickMove == DCLICK_Active));
++				&& (NewMove.DoubleClickMove == DCLICK_None);
+ 
+ 		// Same direction held, or no input in both
+ 		if ( bMerge )

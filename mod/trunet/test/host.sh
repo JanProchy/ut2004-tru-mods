@@ -71,6 +71,8 @@ grep -ac 'TRUNET shot .* new=1' server.out
 grep -aq "PROBE combo cost ${COMBO_COST:-3} ${COMBO_COST:-3} ${COMBO_COST:-3}$" server.out \
     || { grep -am1 'PROBE combo cost' server.out; exit 1; }
 grep -a 'PROBE stats' server.out | tail -2 | cut -c1-200
+# Arcing projectiles moved ahead for lag stay on the arc of a stock launch (2 uu, 2 uu/s)
+grep -a 'PROBE arc' server.out | grep -av blocked | awk '{ n++; seen[$3]++; if ($6 > 2 || $8 > 2) { print; bad = 1 } } END { print "arcs checked: " n + 0; split("ar-alt flak-alt bio bio-charged link", w); for (i in w) if (seen[w[i]] < 3) { print w[i] ": too few launches"; bad = 1 } exit bad }'
 for name in One Two; do
     grep -am1 -E "PROBE command TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]" "$name.log" | cut -c1-330
 done

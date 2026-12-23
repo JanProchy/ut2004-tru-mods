@@ -9,6 +9,7 @@ var bool bUseEnhancedNetCode;
 const PROJ_TIMESTEP = 0.0201;
 const MAX_PROJECTILE_FUDGE = 0.075;
 const SLACK = 0.025;
+const LINK_ACCEL = 3000.0; // LinkProjectile.PostNetBeginPlay
 
 var class<Projectile> FakeProjectileClass;
 var FakeProjectileManager FPM;
@@ -24,7 +25,7 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     local vector HitLocation, HitNormal, End;
     local actor Other;
     local TruHistory uPRI;
-    local float f,g;
+    local float f,g,Step,Flown;
 
     if(Level.NetMode == NM_Client && class'TruSettings'.static.UseNewNet())
         return SpawnFakeProjectile(Start,Dir);
@@ -51,9 +52,11 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
             g = Fmin(pingdt, f);
             //Where will it be after deltaF, Dir byRef for next tick
             if(f >= pingDT)
-               End = Start + Extrapolate(Dir, (pingDT-f+PROJ_TIMESTEP));
+               Step = pingDT-f+PROJ_TIMESTEP;
             else
-               End = Start + Extrapolate(Dir, PROJ_TIMESTEP);
+               Step = PROJ_TIMESTEP;
+            End = Start + Extrapolate(Dir, Flown, Step);
+            Flown += Step;
             //Put pawns there
             TimeTravel(pingdt - g);
             //Trace between the start and extrapolated end
@@ -66,6 +69,10 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
             Start=End;
        }
        UnTimeTravel();
+
+       // Something was hit part of the way through the last step
+       if(Other != None && End != Start)
+           Flown -= Step*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
 
        if(Other!=None && Other.IsA('PawnCollisionCopy'))
        {
@@ -94,6 +101,9 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     {
 		Proj.Links = LinkGun(Weapon).Links;
 		Proj.LinkAdjust();
+		// As fast as the shooter's own copy is by now
+		if(Flown > 0.0 && !Proj.bDeleteMe)
+			Proj.Velocity = vector(Dir)*FMin(Proj.MaxSpeed, ProjectileClass.default.Speed + LINK_ACCEL*Flown);
 	}
 	if(NewNet_LinkProjectile(proj)!=None)
     {
@@ -106,9 +116,10 @@ function Projectile SpawnProjectile(Vector Start, Rotator Dir)
     return Proj;
 }
 
-function vector Extrapolate(out rotator Dir, float dF)
+// The way of a Link projectile that has flown for Flown seconds in the next dF. It speeds up all the time.
+function vector Extrapolate(rotator Dir, float Flown, float dF)
 {
-    return vector(Dir)*ProjectileClass.default.speed*dF;
+    return vector(Dir)*dF*(ProjectileClass.default.Speed + LINK_ACCEL*(Flown + 0.5*dF));
 }
 
 // Lag-compensated trace, see TruHistory.TimeTravelTrace
@@ -232,7 +243,7 @@ simulated function projectile SpawnFakeProjectile(Vector Start, Rotator Dir)
     if(FPM==None)
         FindFPM();
 
-    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_LinkGun(Weapon).CurIndex) && class'NewNet_PRI'.default.predictedping >= 0.050)
+    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_LinkGun(Weapon).CurIndex) && class'NewNet_PRI'.default.bLocalPlasma)
     {
         p = Spawn(FakeProjectileClass,Weapon.Owner,, Start, Dir);
     }

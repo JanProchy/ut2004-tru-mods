@@ -9,8 +9,14 @@ var bool bOwned;
 var FakeProjectileManager FPM;
 var float FakeSearchEndTime; // owned: give up looking for a matching fake after this
 
+// COMBO-HIDE: client, hidden because our own beam hit it here (see ClientComboHide)
+var bool bComboHidden;
+var ELightType ComboSavedLightType;
+var Sound ComboSavedAmbientSound;
+
 const INTERP_TIME = 0.70;
 const PLACEBO_FIX = 0.025;
+const COMBO_HIDE_SLACK = 0.1; // COMBO-HIDE: seconds allowed beyond 2x the round trip
 
 replication
 {
@@ -135,6 +141,85 @@ simulated function FakeInterp(float dt)
         bInterpFake=False;
         //Turn off checking for fakes
     }
+}
+
+// COMBO-HIDE: our client-side beam (NewNet_ShockBeamFire.DoClientTrace) hit this ball,
+// our own, so the server combos it about one round trip from now. Hide it until then
+// instead of letting it fly on. Collision stays, so traces still stop here. If the
+// server's destroy never comes, Timer shows the ball again.
+// COMBO-BLAST: with Settings.bInstantComboBlast and bMayBlast (the shot is being sent with
+// its flag), also show the blast and play its sound now. Returns true then, so the fire
+// RPC tells the server not to send us its own.
+simulated function bool ClientComboHide(bool bMayBlast)
+{
+    local TeamColorShockCombo Combo;
+    local class<Actor> ComboClass;
+    local bool bBlast;
+
+    bBlast = bMayBlast && class'TruSettings'.static.Get().bInstantComboBlast;
+    if(bBlast)
+    {
+        // The server's copy must be one that this client can drop (TeamColorShockCombo.PredictedBy)
+        ComboClass = class'TruLook'.static.Pick(Self, class'TeamColorShockCombo');
+        bBlast = ClassIsChildOf(ComboClass, class'TeamColorShockCombo');
+    }
+    if(bComboHidden || (!bBlast && !class'TruServerInfo'.static.HideComboedCore(Self)))
+        return false;
+    bComboHidden = true;
+    bHidden = true;
+    ComboSavedLightType = LightType;
+    LightType = LT_None; // hidden actors still light
+    ComboSavedAmbientSound = AmbientSound;
+    AmbientSound = None;
+    if(ShockBallEffect != None)
+    {
+        ShockBallEffect.Destroy();
+        ShockBallEffect = None;
+    }
+    SetTimer(2.0*class'NewNet_PRI'.default.PredictedPing + COMBO_HIDE_SLACK, false);
+
+    // COMBO-BLAST: as UTComp_ShockProjectile.SuperExplosion does on the server
+    if(!bBlast)
+        return false;
+    Combo = TeamColorShockCombo(Spawn(ComboClass));
+    if(Combo == None)
+        return false;
+    Combo.TeamNum = TeamNum;
+    // On a client this plays locally only. Unlike PlaySound it also goes into a client demo.
+    Combo.PlayOwnedSound(ComboSound, SLOT_None, 1.0,, 800,, true);
+    return true;
+}
+
+// Server: ShockProjectile.Timer, inlined (grow the collision after 0.4 s).
+// COMBO-HIDE client: the server never comboed this ball, so show it again.
+simulated function Timer()
+{
+    if(Role == ROLE_Authority)
+        SetCollisionSize(20, 20);
+    else if(bComboHidden)
+    {
+        bComboHidden = false;
+        bHidden = false;
+        LightType = ComboSavedLightType;
+        AmbientSound = ComboSavedAmbientSound;
+        // as in TeamColorShockProjectile.PostBeginPlay
+        ShockBallEffect = Spawn(class'TeamColorShockBall', self);
+        if(ShockBallEffect != None)
+            ShockBallEffect.SetBase(self);
+        class'TruLook'.static.Apply(Self);
+    }
+}
+
+// COMBO-HIDE: a hidden ball that hits something here before the combo arrives
+// goes without the small explosion
+simulated function Explode(vector HitLocation, vector HitNormal)
+{
+    if(bComboHidden)
+    {
+        Destroy();
+        return;
+    }
+    super.Explode(HitLocation, HitNormal);
 }
 
 simulated function ProcessTouch(Actor Other, vector HitLocation)

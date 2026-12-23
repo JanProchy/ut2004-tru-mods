@@ -1,6 +1,7 @@
 class NewNet_BioFire extends UTComp_BioFire;
 
 var float PingDT;
+var vector LaunchVelocity; // set by NewExtrapolate: velocity at the point the projectile spawns
 var bool bUseEnhancedNetCode;
 
 const PROJ_TIMESTEP = 0.0201;
@@ -56,6 +57,10 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            UnTimeTravel();
 
+           // Something was hit part of the way through the last step: gravity has not worked for all of it
+           if(Other != None && End != Start)
+               LaunchVelocity -= Weapon.Owner.PhysicsVolume.Gravity*g*(1.0 - FMin(1.0, VSize(HitLocation - Start)/VSize(End - Start)));
+
            if(Other!=None && Other.IsA('PawnCollisionCopy'))
            {
                  HitLocation = HitLocation + PawnCollisionCopy(Other).CopiedPawn.Location - Other.Location;
@@ -75,6 +80,10 @@ function projectile SpawnProjectile(Vector Start, Rotator Dir)
            }
            else
                p = Weapon.Spawn(ProjectileClass,,, HitLocation - Vector(Newdir)*16.0, NewDir);
+
+           // Spawning rebuilt the velocity from the rotation, which is off for shots steeply up or down
+           if(p != None && !p.bDeleteMe)
+               p.Velocity = LaunchVelocity;
         }
         else
             p = Weapon.Spawn(ProjectileClass,,, Start, Dir);
@@ -182,7 +191,8 @@ function vector NewExtrapolate(rotator Dir, float dF, out rotator outDir)
     V.Z += ProjectileClass.default.TossZ;
 
     Pos = V*dF + 0.5*square(dF)*Weapon.Owner.PhysicsVolume.Gravity;
-    OutDir = rotator(V + dF*Weapon.Owner.PhysicsVolume.Gravity);
+    LaunchVelocity = V + dF*Weapon.Owner.PhysicsVolume.Gravity;
+    OutDir = rotator(LaunchVelocity);
     return Pos;
 }
 
@@ -251,7 +261,7 @@ simulated function projectile SpawnFakeProjectile(Vector Start, Rotator Dir)
     if(FPM==None)
         FindFPM();
 
-    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_BioRifle(Weapon).CurIndex) && class'NewNet_PRI'.default.predictedping >= 0.050)
+    if(FPM.AllowFakeProjectile(FakeProjectileClass, NewNet_BioRifle(Weapon).CurIndex) && class'NewNet_PRI'.default.bLocalPlasma)
     {
         p = Spawn(FakeProjectileClass,Weapon.Owner,, Start, Dir);
     }

@@ -250,32 +250,32 @@ index 2423185..e580709 100644
  		WinHeight=0.060000
  		WinLeft=0.225000
 diff --git a/Classes/UTComp_Menu_HitSounds.uc b/Classes/UTComp_Menu_HitSounds.uc
-index aa41ac5..8fe2a79 100644
+index 199263c..0f50fa6 100644
 --- a/Classes/UTComp_Menu_HitSounds.uc
 +++ b/Classes/UTComp_Menu_HitSounds.uc
-@@ -171,7 +171,7 @@ defaultproperties
+@@ -182,7 +182,7 @@ defaultproperties
  
       Begin Object Class=GUILabel Name=VolumeLabel
           Caption="Hitsound Volume"
 -         TextColor=(B=255,G=255,R=0)
 +         TextColor=(B=133,G=189,R=224)
-          WinTop=0.390000
+          WinTop=0.330000
           WinLeft=0.250000
       End Object
-@@ -179,7 +179,7 @@ defaultproperties
+@@ -190,7 +190,7 @@ defaultproperties
  
       Begin Object Class=GUILabel Name=PitchLabel
           Caption="CPMA Pitch Modifier"
 -         TextColor=(B=255,G=255,R=0)
 +         TextColor=(B=133,G=189,R=224)
-          WinTop=0.540000
+          WinTop=0.480000
           WinLeft=0.250000
       End Object
 diff --git a/Classes/UTComp_Menu_Miscellaneous.uc b/Classes/UTComp_Menu_Miscellaneous.uc
-index 0a9a784..4d8dfea 100644
+index 493b7b9..fd34162 100644
 --- a/Classes/UTComp_Menu_Miscellaneous.uc
 +++ b/Classes/UTComp_Menu_Miscellaneous.uc
-@@ -198,7 +198,7 @@ defaultproperties
+@@ -214,7 +214,7 @@ defaultproperties
  
      Begin Object Class=GUILabel Name=ScoreboardLabel
          Caption="Scoreboard"
@@ -284,7 +284,7 @@ index 0a9a784..4d8dfea 100644
          WinWidth=1.000000
          WinHeight=0.060000
          WinLeft=0.200000
-@@ -252,7 +252,7 @@ defaultproperties
+@@ -268,7 +268,7 @@ defaultproperties
  
      Begin Object Class=GUILabel Name=AdrenLabel
          Caption="Adrenaline Combos"
@@ -293,16 +293,16 @@ index 0a9a784..4d8dfea 100644
          WinWidth=0.500000
          WinHeight=0.060000
          WinLeft=0.500000
-@@ -306,7 +306,7 @@ defaultproperties
+@@ -322,7 +322,7 @@ defaultproperties
  
      Begin Object Class=GUILabel Name=GenericLabel
-         Caption="Generic UT2004 Settings"
+         Caption="General UT2004 Settings"
 -        TextColor=(B=255,G=255,R=0)
 +        TextColor=(B=133,G=189,R=224)
          WinWidth=1.000000
          WinHeight=0.060000
          WinLeft=0.200000
-@@ -364,7 +364,7 @@ defaultproperties
+@@ -380,7 +380,7 @@ defaultproperties
  
      Begin Object Class=GUILabel Name=NewNetLabel
          Caption="Net Code"
@@ -311,7 +311,7 @@ index 0a9a784..4d8dfea 100644
          WinWidth=0.500000
          WinHeight=0.060000
          WinLeft=0.500000
-@@ -398,7 +398,7 @@ defaultproperties
+@@ -438,7 +438,7 @@ defaultproperties
  
      Begin Object Class=GUILabel Name=Cm360Label
          Caption="cm/360:"
@@ -434,10 +434,10 @@ index a144b78..aab11c1 100644
  		WinHeight=0.060000
  		WinLeft=0.162000
 diff --git a/Classes/UTComp_ScoreBoard.uc b/Classes/UTComp_ScoreBoard.uc
-index 0294278..b03dff9 100644
+index daa69c5..c7a7e74 100644
 --- a/Classes/UTComp_ScoreBoard.uc
 +++ b/Classes/UTComp_ScoreBoard.uc
-@@ -131,7 +131,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
+@@ -147,7 +147,7 @@ simulated function DrawTCMBar(Canvas C , float Scale)
      // TCM Logo
      C.SetPos(0,0);
  //    C.DrawTile(material'UTCompLogo',(512*0.75)*Scale,(128*0.75)*Scale,0,0,256,64);
