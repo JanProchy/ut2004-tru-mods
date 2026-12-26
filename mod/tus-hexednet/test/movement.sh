@@ -33,7 +33,7 @@ weapon=lg
 cores=False
 case $scenario in
     move|head|lie-head|body) ;;
-    core) aim=body; cores=True ;;   # shock cores and flak shells in the way of the Lightning Gun
+    core) aim=body; cores=True ;;   # shock cores and other projectiles in the way of the Lightning Gun
     shock|shock-alt|combo) aim=body; weapon=$scenario ;;
     *) echo "Unknown scenario: $scenario" >&2; exit 1 ;;
 esac

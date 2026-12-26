@@ -200,7 +200,7 @@ simulated function NewNet_ClientStartFire(int mode)
             }
             // also tell the server whether this client saw a headshot (HN is the hit location here). Without a hit
             // the same flag says that a projectile stopped the shot: a shock core may exist on this client only.
-            // Flak shells, bio goop on a surface, translocator beacons and Redeemer missiles stop it too (bProjTarget).
+            // Bio goop on a surface, translocator beacons and Redeemer missiles stop it too (bProjTarget).
             if(b)
                 bH=TRUClientHeadShot(Pawn(A), HN, Normal(HN - Start));
             else

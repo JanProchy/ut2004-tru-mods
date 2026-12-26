@@ -118,8 +118,8 @@ To remove it, take the mutator out of the URL and the voting and restart.
   headshot apart, so those lines are missing.
 - "Stopped by a projectile" are Lightning Gun shots that ended on one on the shooter's screen and did not hit on the
   server. Next to a player the bolt looks like a hit that did not count. `CORE` is a shock core, `BLOCK` another one with
-  `bProjTarget`: a flak shell, bio goop on a surface, a translocator beacon, a Redeemer missile. Rockets, link plasma,
-  flak chunks and flying bio do not stop a shot. For HexedNET a `BLOCK` that only the shooter saw counts as `MISS`: the
+  `bProjTarget` and a size: bio goop on a surface, a translocator beacon, a Redeemer missile. Rockets, grenades, link
+  plasma, flak chunks, flying bio and dropped weapons do not stop a shot, nor does a flak shell (its size is 0). For HexedNET a `BLOCK` that only the shooter saw counts as `MISS`: the
   client's reference to such a projectile does not reach the server.
 - FPS and net updates (the packets of moves the client sends) are measured in play, not in menus (`NetChoice.Meter`):
   the average and the worst full second of the map. More can go out than TAM's setting says: `RePlayer` counts the pause in

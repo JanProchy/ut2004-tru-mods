@@ -1,4 +1,4 @@
-// The same as ProbeCore with a flak shell: the other kind of projectile that stops a Lightning Gun shot.
+// The same as ProbeCore with another projectile. A real flak shell has no size and stops nothing: this one is enlarged.
 class ProbeShell extends FlakShell;
 
 simulated function ProcessTouch(Actor Other, vector HitLocation);
