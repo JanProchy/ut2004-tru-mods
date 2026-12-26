@@ -36,6 +36,15 @@ var float RoundTrip[PROBES], WayUp[PROBES], WayDown[PROBES];
 var int SeqAt[PROBES], CountAt[PROBES];
 var int Pongs;
 var float ServerTick;
+
+// How evenly the game runs, over the whole map: ticks per second (on a client: frames) in full seconds of play.
+var float MeterTime, MeterSum;       // the second being measured, all of them
+var int MeterTicks, MeterMoves;
+var float TickSum, MoveSum;
+var float TickLow;                   // the worst second, 0 = nothing measured yet
+var bool bMeterWarm;                 // the first second after a spawn or the menu does not count
+var float LastMoveAt;
+var float ServerRate, ServerLow;     // client: the same from the server, while the page is open
 var bool bTestLog, bWasSpectator;
 var float NextSample;
 var Pawn LastPawn;
@@ -325,13 +334,72 @@ simulated function Timer()
         Page.TakeOver(Menu, Tab);
 }
 
+simulated function Meter(float DeltaTime, bool bPlaying, bool bMoved)
+{
+    if (!bPlaying)
+        bMeterWarm = false;
+    else
+    {
+        MeterTime += DeltaTime;
+        ++MeterTicks;
+        MeterMoves += int(bMoved);
+        if (MeterTime < 1)
+            return;
+        if (bMeterWarm)
+        {
+            MeterSum += MeterTime;
+            TickSum += MeterTicks;
+            MoveSum += MeterMoves;
+            if (TickLow == 0 || MeterTicks / MeterTime < TickLow)
+                TickLow = MeterTicks / MeterTime;
+        }
+        bMeterWarm = true;
+    }
+    MeterTime = 0;
+    MeterTicks = 0;
+    MeterMoves = 0;
+}
+
+simulated function float TickRate()
+{
+    if (MeterSum == 0)
+        return 0;
+    return TickSum / MeterSum;
+}
+
+// Moves this client sent per second. How many it may send is RePlayer.TimeBetweenUpdates.
+simulated function float MoveRate()
+{
+    if (MeterSum == 0)
+        return 0;
+    return MoveSum / MeterSum;
+}
+
+simulated function MeterClient(float DeltaTime)
+{
+    local PlayerController PC;
+    local bool bMoved;
+
+    PC = Level.GetLocalPlayerController();
+    if (PC == None || PC != PlayerOwner || PC.Player == None)
+        return;
+    bMoved = PC.ClientUpdateTime != LastMoveAt;   // RePlayer sends at most one packet of moves per frame
+    LastMoveAt = PC.ClientUpdateTime;
+    Meter(DeltaTime, PC.Pawn != None && Level.Pauser == None && GUIController(PC.Player.GUIController) != None
+        && GUIController(PC.Player.GUIController).ActivePage == None, bMoved);
+}
+
 simulated function Tick(float DeltaTime)
 {
     DeltaTime /= FMax(0.1, Level.TimeDilation);
     OwnClock += DeltaTime;
     TickTime += 0.05 * (DeltaTime - TickTime);
     if (Role == ROLE_Authority)
+    {
+        Meter(DeltaTime, Level.TimeSeconds > 10, false);
         return;
+    }
+    MeterClient(DeltaTime);
     if (Page == None)
     {
         ProbeSeq = 0;
@@ -360,10 +428,10 @@ function ServerProbe(int Seq, float Sent)
         OwnClock = 0;
     }
     ++ProbeCount;
-    ClientProbe(Seq, Sent, OwnClock, ProbeCount, TickTime);
+    ClientProbe(Seq, Sent, OwnClock, ProbeCount, TickTime, TickRate(), TickLow);
 }
 
-simulated function ClientProbe(int Seq, float Sent, float ServerClock, int Count, float NewServerTick)
+simulated function ClientProbe(int Seq, float Sent, float ServerClock, int Count, float NewServerTick, float NewServerRate, float NewServerLow)
 {
     local int i;
 
@@ -377,6 +445,8 @@ simulated function ClientProbe(int Seq, float Sent, float ServerClock, int Count
     SeqAt[i] = Seq;
     CountAt[i] = Count;
     ServerTick = NewServerTick;
+    ServerRate = NewServerRate;
+    ServerLow = NewServerLow;
     ++Pongs;
 }
 

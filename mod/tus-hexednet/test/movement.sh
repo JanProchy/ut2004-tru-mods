@@ -33,7 +33,7 @@ weapon=lg
 cores=False
 case $scenario in
     move|head|lie-head|body) ;;
-    core) aim=body; cores=True ;;   # shock cores in the way of the Lightning Gun
+    core) aim=body; cores=True ;;   # shock cores and flak shells in the way of the Lightning Gun
     shock|shock-alt|combo) aim=body; weapon=$scenario ;;
     *) echo "Unknown scenario: $scenario" >&2; exit 1 ;;
 esac
@@ -59,7 +59,7 @@ cp "$nb/map/DM-NetBench.ut2" "$work/Maps/"
 for map in "$ut"/Maps/*.ut2; do
     [[ ${map##*/} == DM-NetBench.ut2 ]] || ln -s "$map" "$work/Maps/"
 done
-cp "$nb/TRUNetBenchTusProbe4/Classes/NBTusProbe.uc" test/{NBChoice,ProbeCore}.uc "$work/NBChoiceProbe/Classes/"
+cp "$nb/TRUNetBenchTusProbe4/Classes/NBTusProbe.uc" test/{NBChoice,ProbeCore,ProbeShell}.uc "$work/NBChoiceProbe/Classes/"
 cp -r "$nb/TRUNetBench" "$work/LocalNetBench"
 if [[ $scenario == combo ]]; then
     # Sample before pressing the beam, not when the replicated core disappears.
@@ -67,9 +67,9 @@ if [[ $scenario == combo ]]; then
         "$work/LocalNetBench/Classes/NBClient.uc"
 fi
 if [[ $scenario == core ]]; then
-    # The bench fires only with a free line to the body: here a core in it counts too.
-    sed -i 's/^\( *bOnBody = (A == T)\);/\1 || ShockProjectile(A) != None;/' "$work/LocalNetBench/Classes/NBClient.uc"
-    grep -q 'bOnBody = (A == T) || ShockProjectile' "$work/LocalNetBench/Classes/NBClient.uc"
+    # The bench fires only with a free line to the body: here a projectile in it counts too.
+    sed -i 's/^\( *bOnBody = (A == T)\);/\1 || Projectile(A) != None;/' "$work/LocalNetBench/Classes/NBClient.uc"
+    grep -q 'bOnBody = (A == T) || Projectile' "$work/LocalNetBench/Classes/NBClient.uc"
 fi
 cp "$tam" "$work/System/TAMv45_Alpha.u"
 cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TRUnet,TUSNetSelect}.u "$work/System/"
@@ -209,7 +209,8 @@ else
         grep -q "NBVERDICTS name=Bench gun=$gun shots=[1-9]" "$out/server.log"
         if grep "NBVERDICTS name=Bench gun=[^$gun] shots=[1-9]" "$out/server.log"; then exit 1; fi
         if [[ $scenario == core ]]; then
-            grep -q "NBVERDICTS name=Bench gun=$gun .*core=[1-9]" "$out/server.log"
+            grep -q "NBVERDICTS name=Bench gun=$gun .*core=[1-9][0-9]* block=[1-9]" "$out/server.log"
+            grep -q "NBRATES name=Bench ticks=[1-9][0-9.]* low=[1-9][0-9.]* moves=[1-9]" "$out/client.log"
         fi
     fi
     if grep -q 'TUSNET start ' "$out/server.log"; then

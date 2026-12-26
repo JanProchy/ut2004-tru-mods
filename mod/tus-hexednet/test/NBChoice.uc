@@ -2,7 +2,7 @@
 class NBChoice extends NBTusProbe config(NBChoiceProbe);
 
 var config string Variant;
-var config bool bCores;   // scenario core: half of the time a core hangs in front of the shooter
+var config bool bCores;   // scenario core: a core, then a flak shell, then nothing hangs in front of the shooter
 var float NextCore;
 var int FastTicks, UpdatesDueLater;
 var Pawn Tracked;
@@ -61,8 +61,8 @@ event Tick(float DeltaTime)
     if (bCores && Level.TimeSeconds >= NextCore)
     {
         NextCore = Level.TimeSeconds + 0.25;
-        if (int(Level.TimeSeconds) % 12 < 6)
-            HangCore();
+        if (int(Level.TimeSeconds) % 15 < 10)
+            HangCore(int(Level.TimeSeconds) % 15 < 5);
     }
     if (Variant == "B" && Level.Game.PlayerControllerClass != class'AMPlayer')
     {
@@ -87,7 +87,7 @@ event Tick(float DeltaTime)
     }
 }
 
-function HangCore()
+function HangCore(bool bCore)
 {
     local Controller C;
     local Pawn Shooter, Target;
@@ -101,7 +101,12 @@ function HangCore()
                 Target = C.Pawn;
         }
     if (Shooter != None && Target != None)
-        Spawn(class'ProbeCore',,, Shooter.Location + 200 * Normal(Target.Location - Shooter.Location));
+    {
+        if (bCore)
+            Spawn(class'ProbeCore',,, Shooter.Location + 200 * Normal(Target.Location - Shooter.Location));
+        else
+            Spawn(class'ProbeShell',,, Shooter.Location + 200 * Normal(Target.Location - Shooter.Location));
+    }
 }
 
 // What F7 shows the player: index 0 and 1 for TRUnet, 2 and 3 for HexedNET.
@@ -115,7 +120,7 @@ function LogStats(PlayerReplicationInfo PRI)
         return;
     for (i = 0; i < 4; ++i)
         Log("NBVERDICTS name="$PRI.PlayerName$" gun="$i$" shots="$P.Shots[i]$" hit="$P.Hits[i]$" fix="$P.Fixed[i]
-            $" tol="$P.Tolerated[i]$" unreg="$P.Unreg[i]$" ghost="$P.Ghosts[i]$" rev="$P.Revoked[i]$" core="$P.Cores[i]
+            $" tol="$P.Tolerated[i]$" unreg="$P.Unreg[i]$" ghost="$P.Ghosts[i]$" rev="$P.Revoked[i]$" core="$P.Cores[i]$" block="$P.Blocked[i]
             $" host="$P.HostNetcode);
 }
 

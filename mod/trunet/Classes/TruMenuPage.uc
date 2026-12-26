@@ -51,7 +51,8 @@ static function string GunText(NewNet_PRI P, int Gun, string Title, string N)
     if (Gun < 2)   // a host's netcode does not say it
         Tolerance = "  registered by tolerance:" @ Share(P.Tolerated[Gun], Seen) $ N;
     if (Gun % 2 == 0)
-        Core = "Stopped by a shock core (CORE):" @ P.Cores[Gun] $ N;
+        Core = "Stopped by a shock core (CORE):" @ P.Cores[Gun] $ N
+            $ "Stopped by another projectile (BLOCK):" @ P.Blocked[Gun] $ N;
     return Title $ ", this match" $ N
         $ "Shots:" @ P.Shots[Gun] $ N
         $ "Hits you saw:" @ Seen $ N

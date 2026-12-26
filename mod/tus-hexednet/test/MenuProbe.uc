@@ -24,6 +24,7 @@ function FakeShots()
             P.Fixed[i] = 3;
             P.Unreg[i] = 1 + i;
             P.Cores[i] = 2 + i;
+            P.Blocked[i] = 1;
         }
 }
 
@@ -45,6 +46,8 @@ simulated function Timer()
     if (PC == None || PC.PlayerReplicationInfo == None)
         return;
     ++Steps;
+    if (Steps == 2)   // FPS is measured with no menu open
+        GUIController(PC.Player.GUIController).CloseAll(true);
     if (Steps == 6)
     {
         GUIController(PC.Player.GUIController).CloseAll(true);
@@ -84,6 +87,13 @@ simulated function Timer()
     N = Page.Choice();
     if (Steps == 16)
     {
+        if (N.TickLow == 0)   // no pawn in this test, so nothing was measured
+        {
+            N.MeterSum = 100;
+            N.TickSum = 23960;
+            N.MoveSum = 11930;
+            N.TickLow = 181.6;
+        }
         Say("first", N, Page);
         for (i = 0; i < Len(Page.Report()); i += 800)   // the log cuts long lines
             Log("MENUREPORT" @ Repl(Repl(Mid(Page.Report(), i, 800), Chr(13), ""), Chr(10), " | "));
@@ -121,7 +131,7 @@ simulated function Timer()
 simulated function Say(string Name, NetChoice N, NetPage Page)
 {
     Log("MENUSTATE" @ Name @ "enabled="$class'RePlayer'.default.bEnableEnhancedNetCode @ "offered="$N.Offered
-        @ "wanted="$N.WantedTitle() @ "gives="$N.Title(N.Resolve()) @ "active="$N.Active() @ "line="$Page.LineText @ "warning="$Page.Warning);
+        @ "wanted="$N.WantedTitle() @ "gives="$N.Title(N.Resolve()) @ "active="$N.Active() @ "line="$Page.LineText @ "rates="$Page.RateText @ "warning="$Page.Warning);
     Log("MENUSHOT" @ Name);
     Flush();
 }

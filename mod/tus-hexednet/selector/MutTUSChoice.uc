@@ -176,6 +176,8 @@ function RecordHexShot(Weapon W, Actor Hit, Actor Saw, bool bSearched)
         Res = "GHOST";
     else if (ShockProjectile(Saw) != None || ShockProjectile(Hit) != None)
         Res = "CORE";
+    else if (Gun == 2 && (Projectile(Saw) != None || Projectile(Hit) != None))
+        Res = "BLOCK";
     else if (bSearched)
         Res = "REV";
     else

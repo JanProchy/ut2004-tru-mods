@@ -34,7 +34,7 @@ const GUN_LIGHTNING = 0;
 const GUN_SHOCK = 1;
 const GUN_HOST = 2;
 var int Shots[4], Hits[4], Fixed[4], Tolerated[4], Unreg[4], Ghosts[4], Revoked[4], HeadsLost;
-var int Cores[4];   // Lightning Gun shots that a shock core stopped on the shooter's screen
+var int Cores[4], Blocked[4];   // Lightning Gun shots that a shock core or another projectile stopped on the shooter's screen
 var string LastVerdicts[4];
 var string HostNetcode;
 // The latest lost hits, a ring: the newest is at (UnregLines - 1) % 5. One entry changes per lost hit.
@@ -48,7 +48,7 @@ replication
     reliable if(Role == Role_Authority && bNetOwner)
         Pong;
     reliable if (Role == ROLE_Authority && bNetOwner)
-        Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, Cores, LastVerdicts, HostNetcode, UnregLine, UnregLines;
+        Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, Cores, Blocked, LastVerdicts, HostNetcode, UnregLine, UnregLines;
 }
 
 simulated function PostBeginPlay()
@@ -152,6 +152,7 @@ function Record(int Gun, string Res, bool bHeadLost, Pawn Shooter, Pawn Target)
     else if (Res == "GHOST") ++Ghosts[Gun];
     else if (Res == "REV") ++Revoked[Gun];
     else if (Res == "CORE") ++Cores[Gun];
+    else if (Res == "BLOCK") ++Blocked[Gun];
     if (bHeadLost)
     {
         ++HeadsLost;

@@ -199,11 +199,18 @@ simulated function NewNet_ClientStartFire(int mode)
                 b=true;
             }
             // also tell the server whether this client saw a headshot (HN is the hit location here). Without a hit
-            // the same flag says that a shock core stopped the shot: the core itself may exist on this client only.
+            // the same flag says that a projectile stopped the shot: a shock core may exist on this client only.
+            // Flak shells, bio goop on a surface, translocator beacons and Redeemer missiles stop it too (bProjTarget).
             if(b)
                 bH=TRUClientHeadShot(Pawn(A), HN, Normal(HN - Start));
             else
-                bH=ShockProjectile(A) != None;
+            {
+                bH=Projectile(A) != None;
+                // The server cannot find most of those by reference (bNetTemporary): name the shooter instead,
+                // whom a shot never hits, to say that it was not a core.
+                if(bH && ShockProjectile(A) == None)
+                    A=Instigator;
+            }
 
             NewNet_ServerStartFire(Mode, stamp, T.dt, R, V,b,A,bH);
         }
@@ -302,7 +309,8 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
         newNet_sniperFire(FireMode[Mode]).bBelievesHit=false;
     }
     NewNet_SniperFire(FireMode[Mode]).bBelievesHead = bBelievesHit && bBelievesHead;
-    NewNet_SniperFire(FireMode[Mode]).bSawCore = !bBelievesHit && bBelievesHead; // see NewNet_ClientStartFire
+    NewNet_SniperFire(FireMode[Mode]).bSawCore = !bBelievesHit && bBelievesHead && A != Instigator; // see NewNet_ClientStartFire
+    NewNet_SniperFire(FireMode[Mode]).bSawBlock = !bBelievesHit && bBelievesHead && A == Instigator;
     NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
     NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;

@@ -18,6 +18,7 @@ var bool bUseEnhancedNetCode;
 var bool bBelievesHit;
 var Actor BelievedHitActor;
 var bool bSawCore;        // the client's own trace ended on a shock core
+var bool bSawBlock;       // or on another projectile
 var vector BelievedHitLocation;
 var float averdt;
 var bool bFirstGo;
@@ -562,6 +563,7 @@ function TRUEndShot()
     bBelievesHead = false;
     BelievedHitActor = None;
     bSawCore = false;
+    bSawBlock = false;
     bFreshReport = false;
 }
 
@@ -765,7 +767,7 @@ function string TelClass(Actor A)
 // one line per shot. res = HIT (client and server agree on the hit), FIX (agreed after the
 // +-rewind search), UNREG (client saw a hit, server did not), GHOST (server hit a pawn the client missed),
 // REV (server hit removed because the client missed), CORE (no hit, a shock core stopped the shot on the client's
-// screen: next to a player that looks like a lost hit), MISS (both missed)
+// screen: next to a player that looks like a lost hit), BLOCK (the same with another projectile), MISS (both missed)
 function TelLog(Actor Other, vector Start, vector HitLocation)
 {
     local PlayerReplicationInfo PRI;
@@ -798,6 +800,8 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
         Res = "REV";
     else if (bSawCore)
         Res = "CORE";
+    else if (bSawBlock)
+        Res = "BLOCK";
     else
         Res = "MISS";
 

@@ -11,7 +11,7 @@ var Menu_TabNetcode Tab;
 var moCheckBox TamSwitch;                 // TAM's switch, taken off its Extra tab: ours works it
 var GUIScrollTextBox OldText;
 var float CopiedAt, LinkCopiedAt;
-var string Warning, Note, LineText;    // what the page says now, also for the tests
+var string Warning, Note, LineText, RateText;    // what the page says now, also for the tests
 
 // While painting
 var float LH, FS, Lead;                // line height, font scale, space above the letters in a line
@@ -155,12 +155,37 @@ function string Report()
             S = S $ "Round trip:" @ RoundTrips(N) $ NL
                 $ "Jitter:" @ One(JU) @ "ms up," @ One(JD) @ "ms down" $ NL
                 $ "Packet loss:" @ One(LU) @ "% up," @ One(LD) @ "% down, last" @ Min(N.Pongs, ArrayCount(N.RoundTrip)) @ "answers" $ NL
-                $ "Server tick:" @ One(1000 * N.ServerTick) @ "ms, your frame:" @ One(1000 * N.TickTime) @ "ms" $ NL;
+                $ "Server tick rate:" @ One(1 / FMax(0.001, N.ServerTick)) @ "now," @ Rate(N.ServerRate, N.ServerLow) $ NL;
+        S = S $ "Your FPS in play:" @ Rate(N.TickRate(), N.TickLow) $ NL
+            $ "Net updates sent:" @ Sent(N) $ "," @ UpdateSetting(PC) $ NL;
         if (PC.Pawn != None && PC.Pawn.Weapon != None)
             S = S $ "Weapon in hand:" @ PC.Pawn.Weapon.Class $ NL;
         S = S $ "Smoothing of other players:" @ class'NetChoice'.default.ProxySmoothTime $ NL;
     }
     return S $ NL $ class'TRUnet.TruMenuPage'.static.ReportText(PC, NL) $ NL;
+}
+
+static function string Rate(float Average, float Low)
+{
+    if (Low == 0)
+        return "not measured yet";
+    return One(Average) @ "average," @ One(Low) @ "in the worst second";
+}
+
+static function string Sent(NetChoice N)
+{
+    if (N.TickLow == 0)
+        return "not measured yet";
+    return One(N.MoveRate()) @ "per second";
+}
+
+// More can go out than the setting says: see README, "FPS and net updates".
+static function string UpdateSetting(PlayerController PC)
+{
+    if (RePlayer(PC) == None || RePlayer(PC).TimeBetweenUpdates <= 0)
+        return "setting unknown";
+    return "set to" @ int(class'RePlayer'.default.DesiredNetUpdateRate + 0.5) $ ", the server allows"
+        @ int(1 / RePlayer(PC).TimeBetweenUpdates + 0.5);
 }
 
 function string RoundTrips(NetChoice N)
@@ -335,21 +360,21 @@ function bool Paint(Canvas C)
     C.FontScaleX = 1;
     C.FontScaleY = 1;
     X = i_Paint.Bounds[0];
-    Y = i_Paint.Bounds[1];
+    Y = i_Paint.Bounds[1] + 0.009 * C.SizeY;   // with two rows of tabs the frame covers the top edge
     W = i_Paint.Bounds[2] - X;
     H = i_Paint.Bounds[3] - Y;
     // A small screen: shrink the text until everything fits
     FS = 1;
     C.TextSize("Wg", XL, YL);
-    if (YL * 27.5 > H)
-        FS = H / (YL * 27.5);
+    if (YL * 28.75 > H)
+        FS = H / (YL * 28.75);
     C.TextSize("The netcode of the MiA server. The rewind follows your average ping", XL, YL);
     if (XL * FS > W * 0.62)
         FS = W * 0.62 / XL;
     C.FontScaleX = FS;
     C.FontScaleY = FS;
     // Room left over goes between the lines
-    LH = YL * FS * FClamp(H / (YL * FS * 28.5), 1.0, 1.4);
+    LH = YL * FS * FClamp(H / (YL * FS * 29.75), 1.0, 1.4);
     Lead = 0.5 * (LH - YL * FS);
     PaintPage(C, N, X, Y, W, H);
     C.FontScaleX = OldSX;
@@ -389,6 +414,27 @@ function PaintPage(Canvas C, NetChoice N, float X, float Y, float W, float H)
         X2 = Say(C, X2, Y, "measuring", Plain);
         LineText = "";
     }
+    Y += 1.25 * LH;
+    // What the shots depend on besides the line, measured during play
+    RateText = "-";
+    if (N.TickLow > 0)
+        RateText = int(N.TickRate() + 0.5) @ "(low" @ int(N.TickLow + 0.5) $ ")";
+    X2 = Say(C, X, Y, "FPS ", Dim);
+    X2 = Say(C, X2, Y, RateText, Bright);
+    X2 = Say(C, X2 + 2 * LH, Y, "Netspeed ", Dim);
+    X2 = Say(C, X2, Y, string(PlayerOwner().Player.CurrentNetSpeed), Bright);
+    X2 = Say(C, X2 + 2 * LH, Y, "Net updates ", Dim);
+    S = "-";
+    if (N.TickLow > 0)
+        S = int(N.MoveRate() + 0.5) $ "/s";
+    RateText = RateText $ "," @ S;
+    X2 = Say(C, X2, Y, S, Bright);
+    X2 = Say(C, X2 + 2 * LH, Y, "Server tick ", Dim);
+    S = "-";
+    if (N.Pongs > 0)
+        S = int(1 / FMax(0.001, N.ServerTick) + 0.5) $ "/s";
+    RateText = RateText $ "," @ S;
+    Say(C, X2, Y, S, Bright);
     Y += 1.25 * LH;
     X2 = Say(C, X, Y, "You play with ", Dim);
     Say(C, X2, Y, ActiveTitle(N), Bright);
@@ -553,7 +599,7 @@ function PaintShots(Canvas C, NetChoice N, float X, float Y, float W)
     PaintCount(C, X, Y, A, B, "Hits you saw", string(SeenS), SeenL, Bright);
     PaintCount(C, X, Y, A, B, "Server counted", string(SeenS - P.Unreg[S]), SeenL - P.Unreg[L], Bright);
     PaintCount(C, X, Y, A, B, "Not counted (unreg)", string(P.Unreg[S]), P.Unreg[L], Warm);
-    PaintCount(C, X, Y, A, B, "Stopped by a core", "-", P.Cores[L], Bright);   // beams at cores are not counted
+    PaintCount(C, X, Y, A, B, "Stopped by a projectile", "-", P.Cores[L] + P.Blocked[L], Bright);   // beams at cores are not counted
 }
 
 function PaintCount(Canvas C, float X, out float Y, float A, float B, string S, string V1, int V0, color Col)

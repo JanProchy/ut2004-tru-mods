@@ -116,8 +116,14 @@ To remove it, take the mutator out of the URL and the voting and restart.
   use. "Copy report" puts the settings, the line, the verdicts of TRUnet and HexedNET and the latest unregs into the
   clipboard. HexedNET's verdicts come from `MutTUSChoice.ReconTrace`. It does not tell a hit by tolerance or a lost
   headshot apart, so those lines are missing.
-- "Stopped by a core" (`CORE`) are Lightning Gun shots that ended on a shock core on the shooter's screen and did not
-  hit on the server. Next to a player the bolt looks like a hit that did not count.
+- "Stopped by a projectile" are Lightning Gun shots that ended on one on the shooter's screen and did not hit on the
+  server. Next to a player the bolt looks like a hit that did not count. `CORE` is a shock core, `BLOCK` another one with
+  `bProjTarget`: a flak shell, bio goop on a surface, a translocator beacon, a Redeemer missile. Rockets, link plasma,
+  flak chunks and flying bio do not stop a shot. For HexedNET a `BLOCK` that only the shooter saw counts as `MISS`: the
+  client's reference to such a projectile does not reach the server.
+- FPS and net updates (the packets of moves the client sends) are measured in play, not in menus (`NetChoice.Meter`):
+  the average and the worst full second of the map. More can go out than TAM's setting says: `RePlayer` counts the pause in
+  game time, and a held back move that cannot be merged with the next one leaves with it at once. The server tick rate is the current one, the report adds average and worst.
 
 ## Defaults
 
