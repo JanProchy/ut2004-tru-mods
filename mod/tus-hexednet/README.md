@@ -13,7 +13,7 @@ alongside the four original TUS modes. The default remains TUS.
 
 ## Install
 
-Needs the TAM build of 19 November 2026 (SHA-256 `1583dbc8…f7c786`) and `EnableNewNet=True` in `[TAMv45_Alpha.ReTAM]`.
+Needs the TAM build TUS serves since 26 December 2026 (134,415,606 bytes, SHA-256 `d5826179…d550e3`) and `EnableNewNet=True` in `[TAMv45_Alpha.ReTAM]`.
 
 For normal enemy knockback, set `EnemyBoost=1.0` in that same section of the active server INI.
 ReTAM defaults to zero, which suppresses enemy weapon momentum across all netcode modes.
@@ -86,10 +86,9 @@ To remove it, take the mutator out of the URL and the voting and restart.
   `Netcode` and `LastPlayed` in TAM's `TAMv45PlayerSettings.ini` (`selector/NetRecord.uc`), and one log line per
   player and map, `TUSNET netcode id=... netcode=... name=...`. TAM's own sections are not touched. Both are written
   when the player leaves or the map changes, so a stopped server loses the players still on it. A player who only
-  watched has no record. "Enable Netcode" off is not visible to the server: such a player counts as the saved TAM mode.
+  watched has no record.
   A mode picked while dead does not count until the next spawn. `PROBE_RECORD=1 test/menu.sh` checks it.
-- `Netcodes=` is enforced by the server for TRUnet and HexedNET only. TAM handles its own modes, and turning "Enable
-  Netcode" off always gives TAM's weapons.
+- `Netcodes=` is enforced by the server for TRUnet and HexedNET only. TAM handles its own modes.
 - Shock beam statistics leave out a beam that hit the shooter's own core on the shooter's screen. One that hit somebody
   else's core there and nothing on the server counts as `MISS`.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
@@ -108,32 +107,21 @@ To remove it, take the mutator out of the URL and the voting and restart.
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
   copied, because it lives in TAM's weapons. The black Shield Gun is TAM's own weapon for every netcode.
   HexedNET weapons keep the stock look.
-- `selector/NetPage.uc` replaces TAM's list and text on F7 > NetCodeSettings. TAM's own controls keep working unseen:
-  its list saves TAM's modes, and its "Enable Netcode" switch leaves the Extra tab and is worked from our page.
-  Off means no lag compensation for anybody: TAM's switch acts on TAM's weapons only, so without it every player
-  gets those from the next spawn on, whatever netcode is chosen.
+- The F7 menu stays TAM's. `NetChoice` only adds `HexedNET` and `TRUnet` to the list on NetCodeSettings and four
+  lines to the text below it. A page of our own (`NetPage.uc`: line test, hit statistics, report) was built on
+  26 December 2026 and taken out again before release, because TUS did not want its menu changed. It is in the
+  history up to `944fb13`. TAM's "Enable Netcode" switch works on TAM's weapons only.
 - `Netcodes=` in `TUSHexedNET.ini` lists what players can choose, empty for everything. A saved choice that is
-  missing is kept: the player meanwhile gets the saved TAM mode, else Legacy, is told so in the chat and sees it on
-  the page. This also covers a netcode that a later package no longer knows, by its saved name (`Preferred`).
+  missing is kept: the player meanwhile gets the saved TAM mode, else Legacy, is told so in the chat. This also covers a netcode that a later package no longer knows, by its saved name (`Preferred`).
   Two switches (`bPreferTru`, `bPreferHex`) stay as they were, so older builds of this package read the same settings.
-- While the F7 menu is open, on any tab, the client sends about ten small unreliable messages a second to measure the line. The clocks of
-  client and server are not in step, so how a round trip splits into up and down cannot be measured. How much each
-  direction varies (jitter) and loses can, over the last 60 answers. The wait for the next server tick or frame is
-  taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.
-- "Copy NetBench link" puts https://therealunreal.net/netcode/ into the clipboard. It does not open the web browser:
-  on Linux the engine's `LaunchURL` quits the game first.
-- "Your hitscan" shows the verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`), those of the netcode in
-  use. "Copy report" puts the settings, the line, the verdicts of TRUnet and HexedNET and the latest unregs into the
-  clipboard. HexedNET's verdicts come from `MutTUSChoice.ReconTrace`. It does not tell a hit by tolerance or a lost
-  headshot apart, so those lines are missing.
+- The console command `trunet` opens the core's window with the player's own Lightning Gun and Shock beam verdicts
+  (`NewNet_PRI`). HexedNET's come from `MutTUSChoice.ReconTrace`. It does not tell a hit by tolerance or a lost
+  headshot apart, so those are missing.
 - "Stopped by a projectile" are Lightning Gun shots that ended on one on the shooter's screen and did not hit on the
   server. Next to a player the bolt looks like a hit that did not count. `CORE` is a shock core, `BLOCK` another one with
   `bProjTarget` and a size: bio goop on a surface, a translocator beacon, a Redeemer missile. Rockets, grenades, link
   plasma, flak chunks, flying bio and dropped weapons do not stop a shot, nor does a flak shell (its size is 0). For HexedNET a `BLOCK` that only the shooter saw counts as `MISS`: the
   client's reference to such a projectile does not reach the server.
-- FPS and net updates (the packets of moves the client sends) are measured in play, not in menus (`NetChoice.Meter`):
-  the average and the worst full second of the map. More can go out than TAM's setting says: `RePlayer` counts the pause in
-  game time, and a held back move that cannot be merged with the next one leaves with it at once. The server tick rate is the current one, the report adds average and worst.
 
 ## Defaults
 
@@ -150,7 +138,7 @@ Linux, Git, Python 3 and a clean UT2004 with the OldUnreal 3374 patch.
 export UT2004_HOME=/path/to/UT2004
 ./build.sh /path/to/TAMv45_Alpha.u        # also accepts the cache .uxx file
 ./test/menu.sh /path/to/TAMv45_Alpha.u
-./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # pictures of the netcode page, needs the image of tools/client-shots
+./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # pictures of the netcode tab and F3, needs the image of tools/client-shots
 PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_MOVEMENT=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
@@ -188,7 +176,11 @@ TAM's player class anyway).
 
 `selector/` uses TAM's menu (`Menu_Menu3SPN`, `Menu_TabNetcode`), pawn (`AMPawn`) and player (`AMPlayer`), so it is
 compiled against one exact TAM build. For a new build, check those classes still fit, change `tam_sha` in
-`build.sh`, rebuild and run the test.
+`build.sh` and `test/movement.sh`, rebuild and run the tests.
+
+The build of 26 December 2026 changed the look of F7 and F3 and the PPR history (`Menu_Menu3SPN`, `Menu_Interaction`,
+`ReTAM_Statistics`, `Misc_LocalStatsDB`, new `TAM_3SPNVisualStyle`). Weapons, player, pawn, `AwardPRI` and
+`Menu_TabNetcode` are the same script as on 19 November, so NetBench results of the older build still hold.
 
 ## Patches
 

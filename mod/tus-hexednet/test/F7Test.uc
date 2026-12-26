@@ -197,8 +197,6 @@ simulated function Timer()
     local GUIController GUI;
     local Menu_Menu3SPN Page;
     local Menu_TabNetcode Tab;
-    local NetPage Our;
-    local float Net[4];
     local int Mode;
     local NetChoice Choice;
     local int Count;
@@ -217,13 +215,6 @@ simulated function Timer()
                 RePRI(C.PlayerReplicationInfo).NetcodeMode = 0;
                 Log("F7RECORD dead" @ C.Pawn);
             }
-        // Far too many probes: only the burst is answered
-        foreach DynamicActors(class'NetChoice', Choice)
-            break;
-        Choice.ServerProbe(0, 0);
-        for (Count = 1; Count < 500; ++Count)
-            Choice.ServerProbe(Count, 0);
-        Log("F7RECORD probes" @ Choice.ProbeCount);
         StopWatch(false);
         Level.Game.BaseMutator.ServerTraveling("", false);
         StopWatch(true);
@@ -252,24 +243,14 @@ simulated function Timer()
         {
             Page = Menu_Menu3SPN(GUI.ActivePage);
             Tab = Menu_TabNetcode(Page.MenuTabNetcode);
-            for (Count = 0; Count < Tab.Controls.Length; ++Count)
-                if (NetPage(Tab.Controls[Count]) != None)
-                    Our = NetPage(Tab.Controls[Count]);
-            if (Our == None)
-            {
-                Log("F7PAGE missing");
-                return;
-            }
-            Choice = Our.Choice();
-            if (Choice.Connection(Net[0], Net[1], Net[2], Net[3]))
-                Log("F7NET jitter up" @ Net[0] @ "down" @ Net[1] @ "loss up" @ Net[2] @ "down" @ Net[3] @ "of" @ Choice.Pongs
-                    @ "tick" @ 1000 * Choice.ServerTick @ "frame" @ 1000 * Choice.TickTime);
-            Log("F7BOX" @ Choice.Offered @ Choice.Resolve() @ Choice.Active());
+            foreach PC.DynamicActors(class'NetChoice', Choice)
+                break;
+            Log("F7BOX" @ Tab.CB_NetcodeMode.ItemCount() @ Tab.CB_NetcodeMode.GetText());
             if (Steps==4)
-                Our.b_Row[Mode].OnClick(Our.b_Row[Mode]);
+                Tab.CB_NetcodeMode.SetIndex(Mode);
             if (Steps==27)
-                Our.b_Row[1].OnClick(Our.b_Row[1]);
-            Log("F7CHANGED" @ Choice.Resolve());
+                Tab.CB_NetcodeMode.SetIndex(1);
+            Log("F7CHANGED" @ Choice.Resolve() @ RePRI(PC.PlayerReplicationInfo).NetcodeMode);
             GUI.CloseAll(false);
         }
         if (Steps == 19)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pictures of our page on TAM's F7 > NetCodeSettings: test/shots/$SHOT_NAME/*.png. Also checks the "Enable Netcode"
-# switch, the fallback for a missing choice and the report.
+# Pictures of TAM's F7 > NetCodeSettings with our two entries and of F3: test/shots/$SHOT_NAME/*.png. Also checks
+# the list, the fallback for a missing choice and switching to a TAM mode.
 # Usage: UT2004_HOME=/path/to/UT2004 ./test/menu-shot.sh /path/to/TAMv45_Alpha.u
 #   NETCODES='TRUnet,Legacy'   what the server offers (default all)
 #   PREFER=tru|hex|<name>      the saved choice (default tru; <name>: one that no longer exists)
@@ -68,14 +68,12 @@ EOS
 docker run --rm --network none --user "$(id -u):$(id -g)" --cpus 3 --entrypoint bash \
     -v "$work:$work" -v "$ut:$ut:ro" -v "$shots:$shots" ut2004-client-shots "$work/System/shot-session.sh" "$work/System" "$shots" "$res" \
     2>&1 || true
-grep -a 'MENUSTATE\|MENUREPORT\|MENUCLIPBOARD\|MENUMODE\|not available on this server' Shot.log || true
-grep -aq "MENUSTATE first enabled=True .*${EXPECT:-}" Shot.log
-grep -aq 'MENUSTATE off enabled=False' Shot.log
-grep -aq 'MENULINK https://therealunreal.net/netcode/' Shot.log
-grep -aq 'MENUSTATE on enabled=True' Shot.log
-# No warning is shown, and none was needed, exactly when the choice is there
-if [[ -z ${NETCODES:-} && $prefer =~ ^(tru|hex)$ ]]; then grep -aq 'MENUSTATE first .*warning=.\?$' Shot.log; fi
-if [[ -z ${NETCODES:-} || ${NETCODES} == *Clamp* ]]; then grep -aq 'MENUMODE 2 ' Shot.log; fi
+grep -a 'MENUSTATE\|MENUMODE\|not available on this server' Shot.log || true
+grep -aq "MENUSTATE first .*${EXPECT:-}" Shot.log
+if [[ -z ${NETCODES:-} ]]; then
+    grep -aq 'MENUSTATE first .*list=.*Clamp Mode Ultra, HexedNET, TRUnet, ' Shot.log
+    grep -aq 'MENUMODE 2 Clamp' Shot.log
+fi
 if grep -aiE "Critical:|ScriptWarning: .*(TUSNetSelect|$core)" menuserver.log Shot.log | sort | uniq -c | head | grep .; then
     echo "Warnings above. Logs kept in $work/System"; exit 1
 fi

@@ -15,7 +15,7 @@ rev=$(cat upstream.rev)
 [[ $rev =~ ^[0-9a-f]{40}$ ]] || { echo 'upstream.rev must hold one full commit id' >&2; exit 1; }
 
 # The bridge reaches into TAM's menu and pawn classes: build only against the TAM it was tested with.
-tam_sha=1583dbc86d5255ed7813f3d0876cd792146840df2046acb68b2f6efe41f7c786
+tam_sha=d58261797eeb18befa94ba2f67ddb53783282951ddd4391512924ef4ead550e3
 [[ $(sha256sum "$tam" | cut -d' ' -f1) == "$tam_sha" ]] || {
     echo 'Another TAM build. Check selector/ against it, run test/menu.sh, then update tam_sha.' >&2
     exit 1

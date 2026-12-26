@@ -1,7 +1,7 @@
 // TUS career looks on TRUnet's weapons, as TAM shows them on its own: from the counters on RePRI
 // (TotalShockCombos, TotalHeadShots, TotalBioKills). TAM's attachments, tier effects and textures are used
 // as they are; the first person skins and the shock core are TAM's Apply* code, which lives in TAM's
-// weapons and cannot be called on ours. Thresholds and colours are TAM's (TAMv45_Alpha, 19 Nov 2026).
+// weapons and cannot be called on ours. Thresholds and colours are TAM's (TAMv45_Alpha, unchanged from 19 Nov to 26 Dec 2026).
 class TUSLook extends TruLook;
 
 static function RePRI Counters(Actor A)

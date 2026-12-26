@@ -89,7 +89,6 @@ assert len(records) == 2 and not lost
 assert records['0123456789abcdef0123456789abcdef NetRecord'].split() == ['Netcode=Legacy', 'LastPlayed=2026-01-02']
 PY
     grep -aq 'F7RECORD dead' f7server.log
-    grep -aEq 'F7RECORD probes (1?[0-9]|20)[[:space:]]*$' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=TRUnet name=TruTest' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=HexedNET name=HexTest' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=Clamp Ultra name=TusTest' f7server.log
@@ -107,8 +106,7 @@ for name in TruTest "$opponent"; do
 done
 wait "$server" || test $? = 124
 wait
-grep -a 'F7NET ' TruTest.log "$opponent.log"
-grep -aq 'F7BOX 63 5' TruTest.log
+grep -aq 'F7BOX 6 TRUnet' TruTest.log
 grep -am1 'F7CORE ' TruTest.log
 grep -aq 'F7CORE fresh preview' TruTest.log
 grep -aq "F7RESULT TruTest .* $core.NewNet_SniperRifle $core.NewNet_SniperFire" f7.out
@@ -127,17 +125,18 @@ if grep -a 'TUSNET spawn .*active=[01] shieldTest=0.05' f7server.log; then exit 
 grep -aq "TUSNET state .*selectors=1 .*active=2 .*$core.NewNet_SniperRifle" f7server.log
 grep -aq 'TUSNET tick .*hz=' f7server.log
 grep -aq 'TUSNET logout ' f7server.log
-grep -aq 'F7CHANGED 1' TruTest.log
+grep -aq 'F7CHANGED 1 ' TruTest.log
+grep -aq 'TUSNET choice .*requested=0 .*tusMode=1 ' f7server.log
 grep -am1 -E 'TRUCMD TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]' TruTest.log | cut -c1-700
 grep -am1 -oE 'TRUCMD TRUnet [0-9.]+ .*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
-    grep -aq 'F7BOX 63 4' HexTest.log
+    grep -aq 'F7BOX 6 HexedNET' HexTest.log
     grep -aq 'F7RESULT HexTest .* TUSHexedNET.HxNet_SniperRifle TUSHexedNET.HxNet_SniperFire' f7.out
     grep -aq 'HexedNET Shot: .*bas=True' f7.out
     grep -aq 'bPreferHex=False' HexTest.ini
 else
-    grep -aq 'F7BOX 63 3' TusTest.log
+    grep -aq 'F7BOX 6 Clamp Mode Ultra' TusTest.log
     grep -aq 'F7RESULT TusTest 3 TUSNetSelect.ChoicePawn TAMv45_Alpha.NewNet_SniperRifle TAMv45_Alpha.NewNet_SniperFire' f7.out
 fi
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then

@@ -1,5 +1,5 @@
-// Opens TAM's F7 menu on the netcode page and walks through its states for menu-shot.sh, which takes a picture
-// after each MENUSHOT line. The page is in TUSNetSelect: this package is compiled against it.
+// Opens TAM's F7 menu on its netcode tab, picks from the list and opens F3, for menu-shot.sh, which takes a
+// picture after each MENUSHOT line.
 class MenuProbe extends Mutator;
 
 var int Steps;
@@ -10,31 +10,33 @@ simulated event PostBeginPlay()
     SetTimer(1.0, true);
 }
 
-// Numbers for the pictures: the player never shoots here.
+// A pawn for everybody, and one shot of each weapon in the statistics.
 function FakeShots()
 {
-    local NewNet_PRI P;
-    local int i;
+    local Controller C;
+    local Inventory I;
 
-    foreach DynamicActors(class'TRUnet.NewNet_PRI', P)
-        for (i = 0; i < 4; ++i)
-        {
-            P.Shots[i] = 40 + 100 * i;
-            P.Hits[i] = 21 + 10 * i;
-            P.Fixed[i] = 3;
-            P.Unreg[i] = 1 + i;
-            P.Cores[i] = 2 + i;
-            P.Blocked[i] = 1;
-        }
+    for (C = Level.ControllerList; C != None; C = C.NextController)
+    {
+        if (AMPlayer(C) == None || C.PlayerReplicationInfo == None)
+            continue;
+        C.PlayerReplicationInfo.bReadyToPlay = true;
+        if (C.Pawn == None)
+            Level.Game.RestartPlayer(C);
+        if (C.Pawn == None)
+            continue;
+        for (I = C.Pawn.Inventory; I != None; I = I.Inventory)
+            if (Weapon(I) != None)
+                class'WeaponStats'.static.Record(Weapon(I), 0, 1);
+    }
 }
 
 simulated function Timer()
 {
     local PlayerController PC;
+    local GUIController GUI;
     local Menu_Menu3SPN Menu;
     local Menu_TabNetcode Tab;
-    local NetPage Page;
-    local NetChoice N;
     local int i;
 
     if (Level.NetMode != NM_Client)
@@ -45,93 +47,64 @@ simulated function Timer()
     PC = Level.GetLocalPlayerController();
     if (PC == None || PC.PlayerReplicationInfo == None)
         return;
+    GUI = GUIController(PC.Player.GUIController);
     ++Steps;
-    if (Steps == 2)   // FPS is measured with no menu open
-        GUIController(PC.Player.GUIController).CloseAll(true);
     if (Steps == 6)
     {
-        GUIController(PC.Player.GUIController).CloseAll(true);
+        GUI.CloseAll(true);
         RePlayer(PC).Menu3SPN();
     }
-    if (Steps == 31)
+    Menu = Menu_Menu3SPN(GUI.ActivePage);
+    if (Menu != None)
     {
-        GUIController(PC.Player.GUIController).CloseAll(false);
-        PC.ConsoleCommand("trunet");
+        Tab = Menu_TabNetcode(Menu.MenuTabNetcode);
+        if (Steps == 8)
+            for (i = 0; i < Menu.Controls.Length; ++i)
+                if (GUITabControl(Menu.Controls[i]) != None)
+                    GUITabControl(Menu.Controls[i]).ActivateTab(Tab.MyButton, true);
+        if (Steps == 10)
+            Say("first", Tab);
+        if (Steps == 13)
+            Tab.CB_NetcodeMode.MyComboBox.ShowListBox(Tab.CB_NetcodeMode.MyComboBox);
+        if (Steps == 14)
+            Say("list", Tab);
+        if (Steps == 17)
+        {
+            Tab.CB_NetcodeMode.MyComboBox.HideListBox();
+            Tab.CB_NetcodeMode.SetIndex(2);
+            Say("clamp", Tab);
+        }
+        if (Steps == 20)
+            GUI.CloseAll(false);
     }
-    if (Steps == 33)   // the core's own window
+    if (Steps == 21)
     {
-        Log("MENUSHOT trunet");
-        Flush();
+        Log("MENUMODE" @ RePRI(PC.PlayerReplicationInfo).NetcodeMode @ class'NetChoice'.static.WantedTitle());
+        RePlayer(PC).Statistics_ServerRequest_Update();
+        PC.MyHUD.bShowLocalStats = true;
     }
-    if (Steps == 36)
+    if (Steps > 21)   // TAM opens F7 by itself for a new player
+        GUI.CloseAll(true);
+    if (Steps == 24)
+        Say("f3", None);
+    if (Steps == 27)
     {
         Log("MENUDONE");
         Flush();
     }
-    Menu = Menu_Menu3SPN(GUIController(PC.Player.GUIController).ActivePage);
-    if (Menu == None)
-        return;
-    Tab = Menu_TabNetcode(Menu.MenuTabNetcode);
-    if (Steps == 8)
-        for (i = 0; i < Menu.Controls.Length; ++i)
-            if (GUITabControl(Menu.Controls[i]) != None)
-                GUITabControl(Menu.Controls[i]).ActivateTab(Tab.MyButton, true);
-    for (i = 0; i < Tab.Controls.Length; ++i)
-        if (NetPage(Tab.Controls[i]) != None)
-            Page = NetPage(Tab.Controls[i]);
-    if (Page == None)
-    {
-        Log("MENUPAGE missing");
-        return;
-    }
-    N = Page.Choice();
-    if (Steps == 16)
-    {
-        if (N.TickLow == 0)   // no pawn in this test, so nothing was measured
-        {
-            N.MeterSum = 100;
-            N.TickSum = 23960;
-            N.MoveSum = 11930;
-            N.TickLow = 181.6;
-        }
-        Say("first", N, Page);
-        for (i = 0; i < Len(Page.Report()); i += 800)   // the log cuts long lines
-            Log("MENUREPORT" @ Repl(Repl(Mid(Page.Report(), i, 800), Chr(13), ""), Chr(10), " | "));
-    }
-    // The switch must change TAM's own setting, both ways
-    if (Steps == 20)
-    {
-        Page.b_Enable.OnClick(Page.b_Enable);
-        Say("off", N, Page);
-    }
-    if (Steps == 24)
-    {
-        Page.b_Enable.OnClick(Page.b_Enable);
-        Say("on", N, Page);
-    }
-    if (Steps == 26)
-    {
-        Page.b_Row[2].OnClick(Page.b_Row[2]);
-        Page.b_Copy.OnClick(Page.b_Copy);
-        Log("MENUCLIPBOARD" @ Len(PC.PasteFromClipboard()) @ Len(Page.Report()));
-        Say("clamp", N, Page);
-    }
-    if (Steps == 28)
-    {
-        Page.b_Bench.OnClick(Page.b_Bench);
-        Log("MENULINK" @ PC.PasteFromClipboard());
-    }
-    if (Steps == 29)
-    {
-        Log("MENUMODE" @ RePRI(PC.PlayerReplicationInfo).NetcodeMode @ N.Active());
-        GUIController(PC.Player.GUIController).CloseAll(false);
-    }
 }
 
-simulated function Say(string Name, NetChoice N, NetPage Page)
+simulated function Say(string Name, Menu_TabNetcode Tab)
 {
-    Log("MENUSTATE" @ Name @ "enabled="$class'RePlayer'.default.bEnableEnhancedNetCode @ "offered="$N.Offered
-        @ "wanted="$N.WantedTitle() @ "gives="$N.Title(N.Resolve()) @ "active="$N.Active() @ "line="$Page.LineText @ "rates="$Page.RateText @ "warning="$Page.Warning);
+    local int i;
+    local string S;
+
+    if (Tab != None)
+    {
+        for (i = 0; i < Tab.CB_NetcodeMode.ItemCount(); ++i)
+            S = S $ Tab.CB_NetcodeMode.GetItem(i) $ ", ";
+        Log("MENUSTATE" @ Name @ "shown="$Tab.CB_NetcodeMode.GetText() @ "wanted="$class'NetChoice'.static.WantedTitle() @ "list="$S);
+    }
     Log("MENUSHOT" @ Name);
     Flush();
 }

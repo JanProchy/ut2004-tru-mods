@@ -3,7 +3,9 @@ TUS-TRUnet 1.11 | TRUnet core TRUnet_v21
 Version numbers follow the TRUnet core: core TRUnet_v21 is version 1.11.
 What is new since RC2: CHANGELOG.txt.
 
-Requires TAMv45_Alpha.ReTAM (19 Nov 2026). Keep TAMv45_Alpha.u unchanged.
+Requires the new TAMv45_Alpha.u (on TUS since 26 Dec 2026, 134415606 bytes, SHA-256
+d58261797eeb18befa94ba2f67ddb53783282951ddd4391512924ef4ead550e3).
+It is not included and stays unchanged.
 
 Update from RC2
 1. Stop the server. Back up TUSHexedNET.u, TUSNetSelect.u, TUSNetSelect.ucl,
@@ -35,8 +37,8 @@ are not changed. The server log has the same as "TUSNET netcode id=... ".
 TAM's own NetcodeMode knows only the four TUS modes, do not count that.
 
 Problems
-Players: F7 > NetCodeSettings has a button that copies a report. Send it with
-the time, map and what you saw.
+Players: type "trunet" in the console for the version and your own hit
+statistics. Send a screenshot with the time, map and what you saw.
 Admins: keep bLogReconciliation=False. Turn it on only for test matches, see
 TEST.txt. Save the server log before a restart. Remove IPs and private chat
 before sharing it.

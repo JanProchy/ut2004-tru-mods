@@ -44,7 +44,7 @@ if [[ ${MEASURE_NET:-0} == 1 ]]; then
     nft add table ip bench
     nft add chain ip bench measure '{ type filter hook output priority 0; }'
 fi
-[[ $(sha256sum "$tam" | cut -d' ' -f1) == 1583dbc86d5255ed7813f3d0876cd792146840df2046acb68b2f6efe41f7c786 ]]
+[[ $(sha256sum "$tam" | cut -d' ' -f1) == d58261797eeb18befa94ba2f67ddb53783282951ddd4391512924ef4ead550e3 ]]
 mkdir "$out"
 cd "$(dirname "$0")/.."
 nb=$(realpath ../../tools/netbench)

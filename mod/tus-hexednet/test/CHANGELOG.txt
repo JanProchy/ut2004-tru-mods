@@ -1,6 +1,7 @@
 TRUnet 1.11 (vs RC2)
 - One package working with UTComp/TAM servers
-- New F7 netcode page: LG and Shock beam hit stats, ping/jitter/loss, FPS, server tick, "copy report" button
+- Built for the new TAMv45 (26 Dec 2026)
+- Your F7 menu stays as it is: only HexedNET and TRUnet are added to the netcode list, as in RC2
 - HexedNET updated to latest version, with the MiA server's settings
 - Fix: rocket knockback on moving players
 - Fix: shock combo ammo cost changed from 5 to 4 (in total, same as with legacy netcodes)
