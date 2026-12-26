@@ -190,7 +190,13 @@ simulated function Tick(float DeltaTime)
             R.Pitch = counter & ~255; // (counter/256)*256
 
             if(countercontroller.Pawn != None)
+            {
+                // PlayerController's RoundEnded and GameEnded make every pawn a dumb proxy, whose Tick no client runs:
+                // the stamp would stand still for the rest of the map (TUS TAM, first round end)
+                if(countercontroller.Pawn.RemoteRole != ROLE_SimulatedProxy)
+                    countercontroller.Pawn.RemoteRole = ROLE_SimulatedProxy;
                 countercontroller.Pawn.SetRotation(R);
+            }
 
             if(ClientTimeStamp > LastReplicatedAverDT + AVERDT_SEND_PERIOD)
             {
