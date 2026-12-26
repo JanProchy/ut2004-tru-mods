@@ -16,6 +16,8 @@ var byte Family;
 var byte Offered;                 // server to owner: bit i = the netcode with index i can be chosen here (MutTUSChoice.Netcodes)
 var byte Played;                  // server to owner: the family of the current pawn
 var bool bChosen;                 // server: the client has sent its choice
+var string PlayerID;              // server: the player's id hash, set at the first spawn on this map
+var byte PlayedMode;              // server: the TAM mode last seen for the player
 var bool bSent;                   // client: the saved choice was sent
 var PlayerController PlayerOwner;
 var Menu_TabNetcode Tab;
@@ -124,6 +126,28 @@ function ServerChoose(byte NewFamily)
     bChosen = true;
     if (bTestLog)
         LogState("choice");
+}
+
+// Called at each spawn, and once more before the record is taken: TAM's mode can arrive after the first spawn.
+function NotePlayed()
+{
+    if (PlayerOwner == None)
+        return;
+    if (PlayerID == "")
+        PlayerID = PlayerOwner.GetPlayerIDHash();
+    if (RePRI(PlayerOwner.PlayerReplicationInfo) != None)
+        PlayedMode = Min(RePRI(PlayerOwner.PlayerReplicationInfo).NetcodeMode, 3);
+}
+
+// The netcode of the last pawn, "" for somebody who only watched.
+function string PlayedTitle()
+{
+    if (PlayerID == "")
+        return "";
+    NotePlayed();
+    if (Played > 0)
+        return Title(Played + 3);
+    return Title(PlayedMode);
 }
 
 simulated event PostNetBeginPlay()

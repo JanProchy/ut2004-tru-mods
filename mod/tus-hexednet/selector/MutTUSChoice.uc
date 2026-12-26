@@ -266,9 +266,35 @@ function NotifyLogout(Controller Exiting)
     {
         if (bLogReconciliation)
             Choice.LogState("logout");
+        TakeRecord(Choice);
         Choice.Destroy();
     }
     Super.NotifyLogout(Exiting);
+}
+
+// Once per player and map: when the player leaves or the map changes.
+function TakeRecord(NetChoice Choice)
+{
+    local string Netcode, PlayerName;
+
+    Netcode = Choice.PlayedTitle();
+    if (Netcode == "")
+        return;
+    if (Choice.PlayerOwner.PlayerReplicationInfo != None)
+        PlayerName = Choice.PlayerOwner.PlayerReplicationInfo.PlayerName;
+    Log("TUSNET netcode id="$Choice.PlayerID$" netcode="$Netcode$" name="$PlayerName);
+    class'NetRecord'.static.Write(Choice.PlayerID, Netcode,
+        Level.Year $ "-" $ Right("0" $ Level.Month, 2) $ "-" $ Right("0" $ Level.Day, 2));
+    Choice.PlayerID = "";
+}
+
+function ServerTraveling(string URL, bool bItems)
+{
+    local NetChoice Choice;
+
+    foreach DynamicActors(class'NetChoice', Choice)
+        TakeRecord(Choice);
+    Super.ServerTraveling(URL, bItems);
 }
 
 function NetChoice FindChoice(Controller C)

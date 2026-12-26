@@ -57,6 +57,43 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     rm -rf "$work"
     exit 0
 fi
+if [[ ${PROBE_RECORD:-0} == 1 ]]; then
+    # The netcode records in TAM's settings file. SETTINGS_INI: a real TAMv45PlayerSettings.ini to add them to.
+    printf '[F7Probe.F7Test]\nbProbeRecord=True\n' >F7Probe.ini
+    [[ -z ${SETTINGS_INI:-} ]] || cp "$SETTINGS_INI" TAMv45PlayerSettings.ini
+    cp TAMv45PlayerSettings.ini before.ini 2>/dev/null || : >before.ini
+    timeout 42 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=0?MaxPlayers=8' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
+    server=$!
+    sleep 2
+    for name in TruTest HexTest TusTest; do
+        # Own user and CD key hash each, or all three are one player
+        cp BenchUser.ini "$name.ini"
+        timeout 36 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini="$name.ini" -nohomedir log="$name.log" >"$name.out" 2>&1 &
+        sleep 1
+    done
+    wait "$server" || test $? = 124
+    wait
+    grep -aE 'TUSNET netcode|F7RECORD|Log: Time=' f7server.log || true
+    python3 -I - <<'PY'
+import re
+def read(p):
+    b = open(p, 'rb').read()
+    t = b.decode('utf-16' if b[:2] == b'\xff\xfe' else 'utf-8-sig').replace('\r\n', '\n')
+    return dict(re.findall(r'^\[([^\n]*)\]\n(.*?)(?=^\[|\Z)', t, re.M | re.S))
+old, new = read('before.ini'), read('TAMv45PlayerSettings.ini')
+records = {k: v for k, v in new.items() if k.endswith(' NetRecord')}
+print(records)
+lost = [k for k in old if new.get(k, '').strip() != old[k].strip()]
+print(len(old), 'sections before,', len(new), 'after,', len(lost), 'changed')
+assert len(records) == 2 and not lost
+assert records['0123456789abcdef0123456789abcdef NetRecord'].split() == ['Netcode=Legacy', 'LastPlayed=2026-01-02']
+PY
+    grep -aq 'TUSNET netcode id=.* netcode=TRUnet name=TruTest' f7server.log
+    grep -aq 'TUSNET netcode id=.* netcode=HexedNET name=HexTest' f7server.log
+    grep -aq 'TUSNET netcode id=.* netcode=Clamp Ultra name=TusTest' f7server.log
+    rm -rf "$work"
+    exit 0
+fi
 timeout 40 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=0?MaxPlayers=8' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
 server=$!
 sleep 2

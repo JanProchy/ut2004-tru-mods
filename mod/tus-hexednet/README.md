@@ -82,6 +82,12 @@ To remove it, take the mutator out of the URL and the voting and restart.
   the core. Client predictions do not count as shots.
 - The choice is saved on the client in `User.ini` under `[TUSNetSelect.NetChoice]`, not in TAM's own mode number:
   TAM resets a saved mode above 3. Existing `bPreferHex` preferences are retained; `bPreferTru` selects TRUnet.
+- What each player last played with is also written on the server, for counting: a section `[<id hash> NetRecord]` with
+  `Netcode` and `LastPlayed` in TAM's `TAMv45PlayerSettings.ini` (`selector/NetRecord.uc`), and one log line per
+  player and map, `TUSNET netcode id=... netcode=... name=...`. TAM's own sections are not touched. Both are written
+  when the player leaves or the map changes, so a stopped server loses the players still on it. A player who only
+  watched has no record. "Enable Netcode" off is not visible to the server: such a player counts as the saved TAM mode.
+  `PROBE_RECORD=1 test/menu.sh` checks it.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
   once when it arrives.
 - `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current

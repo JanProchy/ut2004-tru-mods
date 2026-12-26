@@ -170,6 +170,7 @@ function LoadChoice()
     {
         Family = Choice.Family;
         Choice.Played = Family;
+        Choice.NotePlayed();
     }
 }
 

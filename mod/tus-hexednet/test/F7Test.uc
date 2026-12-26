@@ -1,6 +1,7 @@
 class F7Test extends Mutator config(F7Probe);
 var config bool bProbeMovement;
 var config bool bProbeBeam;
+var config bool bProbeRecord;     // change the map once, for the netcode records of NetRecord
 var bool bBeamChecked, bVerdictsChecked;
 var int BeamStep;
 var int Steps;
@@ -203,6 +204,17 @@ simulated function Timer()
     local int Count;
     local Pawn Shooter;
 
+    if (Role == ROLE_Authority && default.bProbeRecord && Level.TimeSeconds > 24)
+    {
+        default.bProbeRecord = false;   // outlives the map change
+        Log("F7RECORD travel");
+        class'NetRecord'.static.Write("0123456789abcdef0123456789abcdef", "Legacy", "2026-01-02");
+        StopWatch(false);
+        Level.Game.BaseMutator.ServerTraveling("", false);
+        StopWatch(true);
+        Level.ServerTravel("DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test", false);
+        return;
+    }
     if(Level.NetMode==NM_Client)
     {
         PC = Level.GetLocalPlayerController();
