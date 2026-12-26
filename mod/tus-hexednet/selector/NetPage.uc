@@ -204,7 +204,7 @@ static function string About(int Index)
         case 2: return "Uses your measured delay without extra time. Each shot is checked once.";
         case 3: return "Meant to use a smaller buffer than Clamp. In this version both add none, so they behave the same.";
         case 4: return "The netcode of the MiA server. The rewind follows your average ping, and the server looks for the moment that matches the hit your client reports.";
-        case 5: return "The server rewinds to the moment of your shot and decides. If you reported a hit and it finds none, it also tries up to about 70 ms earlier and later, and counts a shot that misses the body by a hair.";
+        case 5: return "The server rewinds to the moment of your shot and decides. If your game reported a hit and it finds none, it also tries up to about 70 ms earlier and later, and counts a shot that misses the body by a hair.";
     }
     return "";
 }
@@ -379,7 +379,7 @@ function PaintPage(Canvas C, NetChoice N, float X, float Y, float W, float H)
 
     // The switch
     Place(b_Enable, X, Y, 0.25 * W, 1.2 * LH);
-    if (b_Enable.MenuState == MSAT_Watched || b_Enable.MenuState == MSAT_Focused)
+    if (b_Enable.IsInBounds())
         Fill(C, X - 3, Y - 3, 0.25 * W, 1.2 * LH + 6, HoverBack);
     Fill(C, X, Y, 1.1 * LH, 1.1 * LH, BoxBack);
     Frame(C, X, Y, 1.1 * LH, 1.1 * LH, SelEdge);
@@ -481,7 +481,7 @@ function PaintRow(Canvas C, NetChoice N, int Index, float X, out float Y, float 
         Frame(C, X, Y, W, RowH, SelEdge);
         Text = Bright;
     }
-    else if (b_Row[Index].MenuState == MSAT_Watched || b_Row[Index].MenuState == MSAT_Focused)
+    else if (b_Row[Index].IsInBounds())
         Fill(C, X, Y, W, RowH, HoverBack);
     D = 0.7 * LH;
     Frame(C, X + 0.5 * LH, Y + 0.5 * (RowH - D), D, D, SelEdge);

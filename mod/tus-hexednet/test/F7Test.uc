@@ -79,12 +79,12 @@ function CheckVerdicts(Pawn Shooter, Pawn Target, Weapon Rifle)
     Health = Target.Health;
     Target.Health = 1000;
     Away = Shooter.Location + vect(0,0,300);
-    for (i = 0; i < 4; ++i)
+    for (i = 0; i < 5; ++i)   // the last one: a hit seen on a body, the server gets no target
     {
         Beam.bUseEnhancedNetCode = true;
         Beam.PingDT = 0;
         Beam.bFirstGo = true;
-        Beam.bBelievesHit = i < 2;
+        Beam.bBelievesHit = i < 2 || i == 4;
         Beam.BelievedHitActor = None;
         if (i < 2)
             Beam.BelievedHitActor = Target;

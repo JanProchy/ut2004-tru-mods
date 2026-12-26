@@ -83,12 +83,13 @@ static function NewNet_PRI Find(PlayerReplicationInfo PRI)
 }
 
 // One Shock beam. First is what the first rewind hit, Final what counts after the search. A shot that hit a
-// shock core on either side was no shot at a player: left out.
+// shock core on either side was no shot at a player: left out. So is one at a player who was dead by then: a body
+// is the client's own copy, the server gets no target for it (Saw is None) and would count a lost hit.
 static function RecordBeam(Pawn Shooter, bool bSaw, Actor Saw, Actor First, Actor Final, bool bTolerated, bool bSawCombo)
 {
     local NewNet_PRI Stats;
     local string Res;
-    local bool bPlayer;
+    local bool bPlayer, bDead;
 
     if (Shooter == None || (!bSaw && (bSawCombo || ShockProjectile(Final) != None)))
         return;
@@ -110,7 +111,11 @@ static function RecordBeam(Pawn Shooter, bool bSaw, Actor Saw, Actor First, Acto
         Res = "REV";
     else
         Res = "MISS";
-    Stats.Record(GUN_SHOCK, Res, false, Shooter, Pawn(Saw));
+    bDead = bSaw && (Saw == None || (Pawn(Saw) != None && Pawn(Saw).Health <= 0));
+    Log("TRUNET beam t="$Shooter.Level.TimeSeconds$" pid="$Shooter.PlayerReplicationInfo.PlayerID$" ping="$(4 * Shooter.PlayerReplicationInfo.Ping)
+        $" res="$Res$" dead="$int(bDead)$" saw="$Saw$" first="$First$" final="$Final$" name="$Shooter.PlayerReplicationInfo.PlayerName);
+    if (!bDead)
+        Stats.Record(GUN_SHOCK, Res, false, Shooter, Pawn(Saw));
 }
 
 function Record(int Gun, string Res, bool bHeadLost, Pawn Shooter, Pawn Target)

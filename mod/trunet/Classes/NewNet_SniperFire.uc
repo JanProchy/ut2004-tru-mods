@@ -797,7 +797,7 @@ function TelLog(Actor Other, vector Start, vector HitLocation)
         Res = "MISS";
 
     Stats = class'NewNet_PRI'.static.Find(PRI);
-    if (Stats != None)
+    if (Stats != None && (Res != "UNREG" || BelievedHitActor != None)) // None: a body, see NewNet_PRI.RecordBeam
         Stats.Record(0, Res, bBelievesHead && !TelHead && Res != "UNREG", Instigator, Pawn(BelievedHitActor));
 
     if (bBelievesHit)
