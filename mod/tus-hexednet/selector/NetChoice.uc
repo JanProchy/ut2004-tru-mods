@@ -105,6 +105,7 @@ simulated function Timer()
     local GUIController GUI;
     local Menu_Menu3SPN Page;
     local moComboBox Box;
+    local string NL, Gap;
 
     if (Role == ROLE_Authority)
     {
@@ -141,6 +142,7 @@ simulated function Timer()
     Box = Tab.CB_NetcodeMode;
     if (Box.ItemCount() != HEX_INDEX)   // already added, or a TAM with another list
         return;
+    MoveEnableBox(Page.DamageTab, Box);
     Box.AddItem("TUSHexedNET");
     Box.AddItem("TRUnet");
     Box.OnChange = SelectionChanged;
@@ -148,12 +150,40 @@ simulated function Timer()
         Box.SilentSetIndex(TRU_INDEX);
     else if (default.bPreferHex)
         Box.SilentSetIndex(HEX_INDEX);
-    Tab.TextBox.SetContent("TUSHexedNET:" $ Tab.TextBox.Separator
-        $ "HexedNET lag compensation, the netcode of the MiA server." $ Tab.TextBox.Separator
-        $ "TRUnet: The Real Unreal lag compensation (" $ class'TruHistory'.static.VersionText() $ ")." $ Tab.TextBox.Separator
-        $ "Switching netcode families takes effect on your next spawn." $ Tab.TextBox.Separator
-        $ Tab.TextBox.Separator
-        $ Tab.JoinArray(Tab.InfoText, Tab.TextBox.Separator, true), Tab.TextBox.Separator);
+    // Like TAM's own text: a heading line, the text, then two empty lines before the next heading.
+    NL = Tab.TextBox.Separator;
+    Gap = NL $ NL $ NL;
+    Tab.TextBox.SetContent("TUSHexedNET:" $ NL
+        $ "HexedNET lag compensation, the netcode of the MiA server." $ Gap
+        $ "TRUnet:" $ NL
+        $ "The Real Unreal lag compensation (" $ class'TruHistory'.static.VersionText() $ ")." $ Gap
+        $ "Switching netcode families takes effect on your next spawn." $ Gap
+        $ Tab.JoinArray(Tab.InfoText, NL, true), NL);
+}
+
+// TAM has its "Enable Netcode" switch on the Extra tab. Show it above the mode list, as the TUS server does.
+// Extra keeps handling the click, so the saved setting and its effect (TAM's own modes only) stay the same.
+simulated function MoveEnableBox(Menu_TabDamage Extra, moComboBox Box)
+{
+    local moCheckBox Enable;
+    local float Top;
+
+    if (Extra == None || Extra.Netcodeenable == None || Extra.Netcodeenable.MenuOwner != Extra)
+        return;
+    Enable = Extra.Netcodeenable;
+    Top = Box.WinTop - Box.WinHeight - 0.012;
+    if (Top < 0)   // no free row above the list: leave it on Extra
+        return;
+    if (Extra.FocusedControl == Enable)
+        Enable.LoseFocus(None);
+    if (!Extra.RemoveComponent(Enable))
+        return;
+    Enable.MenuOwner = Tab;
+    Enable.bScaleToParent = Box.bScaleToParent;
+    Enable.bBoundToParent = Box.bBoundToParent;
+    Enable.SetPosition(Box.WinLeft, Top, Box.WinWidth, Box.WinHeight);
+    Tab.AppendComponent(Enable);
+    Enable.OnChange = Extra.InternalOnChange;
 }
 
 simulated function SelectionChanged(GUIComponent Sender)

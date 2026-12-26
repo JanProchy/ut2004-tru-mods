@@ -98,6 +98,8 @@ To remove it, take the mutator out of the URL and the voting and restart.
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
   copied, because it lives in TAM's weapons. The black Shield Gun is TAM's own weapon for every netcode.
   HexedNET weapons keep the stock look.
+- TAM's "Enable Netcode" switch moves from the Extra tab to the netcode page, above the mode list, as in the TUS build
+  `RC2-F7TEST`. It is the same control with TAM's own handler and acts on TAM's modes only, not on HexedNET or TRUnet.
 
 ## Defaults
 
@@ -112,6 +114,7 @@ Linux, Git, Python 3 and a clean UT2004 with the OldUnreal 3374 patch.
 export UT2004_HOME=/path/to/UT2004
 ./build.sh /path/to/TAMv45_Alpha.u        # also accepts the cache .uxx file
 ./test/menu.sh /path/to/TAMv45_Alpha.u
+./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # picture of the netcode page, needs the image of tools/client-shots
 PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_MOVEMENT=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
