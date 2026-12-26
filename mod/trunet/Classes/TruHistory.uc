@@ -11,7 +11,7 @@ var float GroundHeadDrop;
 var float WalkClaimZone;
 var bool bTestLog;
 // Shown to players. Release N (package TRUnet_vN) is version 1.N.
-const Version = "1.10";
+const Version = "1.11";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
