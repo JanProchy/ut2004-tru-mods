@@ -98,8 +98,20 @@ To remove it, take the mutator out of the URL and the voting and restart.
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
   copied, because it lives in TAM's weapons. The black Shield Gun is TAM's own weapon for every netcode.
   HexedNET weapons keep the stock look.
-- TAM's "Enable Netcode" switch moves from the Extra tab to the netcode page, above the mode list, as in the TUS build
-  `RC2-F7TEST`. It is the same control with TAM's own handler and acts on TAM's modes only, not on HexedNET or TRUnet.
+- `selector/NetPage.uc` replaces TAM's list and text on F7 > NetCodeSettings. TAM's own controls keep working unseen:
+  its list saves TAM's modes, and its "Enable Netcode" switch leaves the Extra tab and is worked from our page.
+  Off means no lag compensation for anybody: TAM's switch acts on TAM's weapons only, so without it every player
+  gets those from the next spawn on, whatever netcode is chosen.
+- `Netcodes=` in `TUSHexedNET.ini` lists what players can choose, empty for everything. A saved choice that is
+  missing is kept: the player meanwhile gets the saved TAM mode, else Legacy, is told so in the chat and sees it on
+  the page. This also covers a netcode that a later package no longer knows, by its saved name (`Preferred`).
+  Two switches (`bPreferTru`, `bPreferHex`) stay as they were, so older builds of this package read the same settings.
+- While the page is open it sends about ten small unreliable messages a second to measure the line. The clocks of
+  client and server are not in step, so how a round trip splits into up and down cannot be measured. How much each
+  direction varies (jitter) and loses can, over the last 60 answers. The wait for the next server tick or frame is
+  taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.
+- "Your hitscan" shows the core's verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`). "Copy report"
+  puts the settings, the line, the verdicts and the latest unregs into the clipboard.
 
 ## Defaults
 
@@ -114,7 +126,7 @@ Linux, Git, Python 3 and a clean UT2004 with the OldUnreal 3374 patch.
 export UT2004_HOME=/path/to/UT2004
 ./build.sh /path/to/TAMv45_Alpha.u        # also accepts the cache .uxx file
 ./test/menu.sh /path/to/TAMv45_Alpha.u
-./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # picture of the netcode page, needs the image of tools/client-shots
+./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # pictures of the netcode page, needs the image of tools/client-shots
 PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_MOVEMENT=1 ./test/menu.sh /path/to/TAMv45_Alpha.u

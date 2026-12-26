@@ -27,9 +27,15 @@ var TruServerInfo RepInfo;
 
 var float PingTweenTime;
 
-// Lightning Gun verdicts of this match, shown to the owner by the console command "trunet".
-var int Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost;
-var string LastVerdicts;
+// Hitscan verdicts of this match, shown to the owner by the console command "trunet".
+// The first index is the weapon: 0 Lightning Gun and Classic Sniper, 1 Shock beam.
+const GUN_LIGHTNING = 0;
+const GUN_SHOCK = 1;
+var int Shots[2], Hits[2], Fixed[2], Tolerated[2], Unreg[2], Ghosts[2], Revoked[2], HeadsLost;
+var string LastVerdicts[2];
+// The latest lost hits, a ring: the newest is at (UnregLines - 1) % 5. One entry changes per lost hit.
+var string UnregLine[5];
+var int UnregLines;
 
 replication
 {
@@ -38,7 +44,7 @@ replication
     reliable if(Role == Role_Authority && bNetOwner)
         Pong;
     reliable if (Role == ROLE_Authority && bNetOwner)
-        Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, LastVerdicts;
+        Shots, Hits, Fixed, Tolerated, Unreg, Ghosts, Revoked, HeadsLost, LastVerdicts, UnregLine, UnregLines;
 }
 
 simulated function PostBeginPlay()
@@ -76,22 +82,71 @@ static function NewNet_PRI Find(PlayerReplicationInfo PRI)
     return None;
 }
 
-function Record(string Res, bool bHeadLost)
+// One Shock beam. First is what the first rewind hit, Final what counts after the search. A shot that hit a
+// shock core on either side was no shot at a player: left out.
+static function RecordBeam(Pawn Shooter, bool bSaw, Actor Saw, Actor First, Actor Final, bool bTolerated, bool bSawCombo)
 {
-    ++Shots;
-    if (Res == "HIT") ++Hits;
-    else if (Res == "FIX") ++Fixed;
-    else if (Res == "TOL") ++Tolerated;
-    else if (Res == "UNREG") ++Unreg;
-    else if (Res == "GHOST") ++Ghosts;
-    else if (Res == "REV") ++Revoked;
+    local NewNet_PRI Stats;
+    local string Res;
+    local bool bPlayer;
+
+    if (Shooter == None || (!bSaw && (bSawCombo || ShockProjectile(Final) != None)))
+        return;
+    Stats = Find(Shooter.PlayerReplicationInfo);
+    if (Stats == None)
+        return;
+    bPlayer = xPawn(Final) != None || Vehicle(Final) != None;
+    if (bSaw && Final != Saw)
+        Res = "UNREG";
+    else if (bSaw && bTolerated)
+        Res = "TOL";
+    else if (bSaw && First != Saw)
+        Res = "FIX";
+    else if (bSaw)
+        Res = "HIT";
+    else if (bPlayer)
+        Res = "GHOST";
+    else if (xPawn(First) != None || Vehicle(First) != None)
+        Res = "REV";
+    else
+        Res = "MISS";
+    Stats.Record(GUN_SHOCK, Res, false, Shooter, Pawn(Saw));
+}
+
+function Record(int Gun, string Res, bool bHeadLost, Pawn Shooter, Pawn Target)
+{
+    local string S;
+
+    ++Shots[Gun];
+    if (Res == "HIT") ++Hits[Gun];
+    else if (Res == "FIX") ++Fixed[Gun];
+    else if (Res == "TOL") ++Tolerated[Gun];
+    else if (Res == "UNREG")
+    {
+        ++Unreg[Gun];
+        S = "t=" $ int(Level.TimeSeconds);
+        if (Gun == GUN_SHOCK)
+            S = S @ "shock";
+        else
+            S = S @ "lightning";
+        if (Shooter != None && Shooter.PlayerReplicationInfo != None)
+            S = S $ " ping=" $ (4 * Shooter.PlayerReplicationInfo.Ping);
+        if (Shooter != None && Target != None)
+            S = S $ " dist=" $ int(VSize(Target.Location - Shooter.Location)) $ " speed=" $ int(VSize(Target.Velocity));
+        else
+            S = S $ " target gone";
+        UnregLine[UnregLines % ArrayCount(UnregLine)] = S;
+        ++UnregLines;
+    }
+    else if (Res == "GHOST") ++Ghosts[Gun];
+    else if (Res == "REV") ++Revoked[Gun];
     if (bHeadLost)
     {
         ++HeadsLost;
         Res = Res $ "-HS";
     }
     // Newest first, the last twelve.
-    LastVerdicts = Left(Res @ LastVerdicts, 96);
+    LastVerdicts[Gun] = Left(Res @ LastVerdicts[Gun], 96);
     NetUpdateTime = Level.TimeSeconds - 1;
 }
 

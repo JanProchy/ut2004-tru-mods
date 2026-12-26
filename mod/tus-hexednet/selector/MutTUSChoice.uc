@@ -3,6 +3,9 @@
 class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
 
 var TruHistory History;
+// The netcodes players can choose, comma separated: TRUnet, HexedNET, Legacy, Softmax, Clamp, Clamp Ultra.
+// Empty: all. A player whose choice is missing plays with the TAM mode saved in the own settings, else Legacy.
+var config string Netcodes;
 var config bool bLimitGroundHeadHeight;
 var config float GroundHeadDrop;
 var config float WalkClaimZone;
@@ -130,6 +133,30 @@ function ModifyPlayer(Pawn Other)
     }
 }
 
+// Netcodes as the bits of NetChoice.Offered. An empty or useless list offers everything.
+function byte OfferedBits()
+{
+    local array<string> Names;
+    local int i, Index, Bits;
+
+    Split(Netcodes, ",", Names);
+    for (i = 0; i < Names.Length; ++i)
+    {
+        while (Left(Names[i], 1) == " ")
+            Names[i] = Mid(Names[i], 1);
+        while (Right(Names[i], 1) == " ")
+            Names[i] = Left(Names[i], Len(Names[i]) - 1);
+        Index = class'NetChoice'.static.IndexOf(Names[i]);
+        if (Index >= 0)
+            Bits = Bits | (1 << Index);
+        else if (Names[i] != "")
+            Log("Netcodes: unknown name" @ Names[i], 'TUSChoice');
+    }
+    if (Bits == 0)
+        Bits = 63;
+    return Bits;
+}
+
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
     local NetChoice Choice;
@@ -152,6 +179,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
         if (Choice != None)
         {
             Choice.PlayerOwner = PlayerController(Other);
+            Choice.Offered = OfferedBits();
             if (bLogReconciliation)
                 Choice.StartDiagnostics(++NextSession);
         }

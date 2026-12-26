@@ -1,7 +1,8 @@
 class F7Test extends Mutator config(F7Probe);
 var config bool bProbeMovement;
 var config bool bProbeBeam;
-var bool bBeamChecked;
+var bool bBeamChecked, bVerdictsChecked;
+var int BeamStep;
 var int Steps;
 
 // Simulate a predicted core whose server counterpart never reached the client.
@@ -62,6 +63,50 @@ simulated function CheckStats(PlayerController PC)
                     @ A.ClientWeaponRecord[i].WeaponDamageRecord[j].Accuracy);
 }
 
+// The Shock beam's share of the player's own statistics: a hit, a lost hit, a miss, and a core that does not count.
+function CheckVerdicts(Pawn Shooter, Pawn Target, Weapon Rifle)
+{
+    local NewNet_ShockBeamFire Beam;
+    local NewNet_PRI P;
+    local ShockProjectile Core;
+    local int i, Health;
+    local vector Away;
+
+    Beam = NewNet_ShockBeamFire(Rifle.GetFireMode(0));
+    P = class'TRUnet.NewNet_PRI'.static.Find(Shooter.PlayerReplicationInfo);
+    if (Beam == None || P == None)
+        return;
+    Health = Target.Health;
+    Target.Health = 1000;
+    Away = Shooter.Location + vect(0,0,300);
+    for (i = 0; i < 4; ++i)
+    {
+        Beam.bUseEnhancedNetCode = true;
+        Beam.PingDT = 0;
+        Beam.bFirstGo = true;
+        Beam.bBelievesHit = i < 2;
+        Beam.BelievedHitActor = None;
+        if (i < 2)
+            Beam.BelievedHitActor = Target;
+        if (i == 3)
+        {
+            Core = Shooter.Spawn(class'XWeapons.ShockProjectile', Shooter,, Target.Location - vect(90,0,0));
+            Core.Instigator = Shooter;
+            Core.SetPhysics(PHYS_None);
+            Core.ComboDamage = 0;
+            Beam.DoTrace(Core.Location - vect(40,0,0), rot(0,0,0));
+        }
+        else if (i == 0)
+            Beam.DoTrace(Target.Location - vect(60,0,0), rot(0,0,0));
+        else
+            Beam.DoTrace(Away, rot(16384,0,0));
+    }
+    Target.Health = Health;
+    Beam.bBelievesHit = false;
+    Log("F7VERDICT shots" @ P.Shots[1] @ "hits" @ P.Hits[1] @ "unreg" @ P.Unreg[1] @ "other" @ P.Fixed[1] + P.Tolerated[1] + P.Ghosts[1] + P.Revoked[1]
+        @ "lightning" @ P.Unreg[0] @ "line" @ P.UnregLine[0] @ "latest" @ P.LastVerdicts[1]);
+}
+
 function CheckBeam(Pawn Shooter)
 {
     local Controller C;
@@ -70,7 +115,22 @@ function CheckBeam(Pawn Shooter)
     local ShockBeamFire Beam;
     local ShockProjectile Core;
     local int Before;
+    local vector HitAt, HitNormal;
 
+    // Later: these beams would change the accuracy the client reads in between
+    if (bBeamChecked && !bVerdictsChecked && Steps >= BeamStep + 9 && ChoicePawn(Shooter).Family == 2)
+    {
+        Rifle = Weapon(Shooter.FindInventoryType(class'TRUnet.NewNet_ShockRifle'));
+        for (C=Level.ControllerList; C!=None && Rifle != None; C=C.NextController)
+            if (Bot(C) != None && C.Pawn != None && C.Pawn.Health > 0
+                && Shooter.PlayerReplicationInfo.Team != C.PlayerReplicationInfo.Team
+                && Rifle.Trace(HitAt, HitNormal, C.Pawn.Location, C.Pawn.Location - vect(130,0,0), true) == C.Pawn)
+            {
+                bVerdictsChecked = true;
+                CheckVerdicts(Shooter, C.Pawn, Rifle);
+                return;
+            }
+    }
     if (bBeamChecked || !AwardPRI(Shooter.PlayerReplicationInfo).Statistics_ShouldLog())
         return;
     if (ChoicePawn(Shooter).Family == 1)
@@ -99,6 +159,7 @@ function CheckBeam(Pawn Shooter)
         Beam.DoTrace(Target.Location - vect(60,0,0), rot(0,0,0));
         Log("F7BEAM" @ Target.Class @ Before @ Target.Health @ Target.Velocity @ Beam.Momentum);
         bBeamChecked = true;
+        BeamStep = Steps;
         if (Target.Health >= Before || Target.Velocity.X <= 0)
             return;
         Log("F7BEAM enemy pushed");
@@ -135,7 +196,8 @@ simulated function Timer()
     local GUIController GUI;
     local Menu_Menu3SPN Page;
     local Menu_TabNetcode Tab;
-    local moComboBox Box;
+    local NetPage Our;
+    local float Net[4];
     local int Mode;
     local NetChoice Choice;
     local int Count;
@@ -154,22 +216,33 @@ simulated function Timer()
             Mode = 4;
         if (PC.PlayerReplicationInfo.PlayerName == "TruTest")
             Mode = 5;
-        if (Steps==2 || Steps==8 || Steps==21)
+        if (Steps==2 || Steps==8 || Steps==22)
         {
             GUI.CloseAll(true);
             RePlayer(PC).Menu3SPN();
         }
-        if (Steps==4 || Steps==10 || Steps==23)
+        if (Steps==4 || Steps==12 || Steps==27)
         {
             Page = Menu_Menu3SPN(GUI.ActivePage);
             Tab = Menu_TabNetcode(Page.MenuTabNetcode);
-            Box = Tab.CB_NetcodeMode;
-            Log("F7BOX" @ Box.ItemCount() @ Box.GetIndex());
+            for (Count = 0; Count < Tab.Controls.Length; ++Count)
+                if (NetPage(Tab.Controls[Count]) != None)
+                    Our = NetPage(Tab.Controls[Count]);
+            if (Our == None)
+            {
+                Log("F7PAGE missing");
+                return;
+            }
+            Choice = Our.Choice();
+            if (Choice.Connection(Net[0], Net[1], Net[2], Net[3]))
+                Log("F7NET jitter up" @ Net[0] @ "down" @ Net[1] @ "loss up" @ Net[2] @ "down" @ Net[3] @ "of" @ Choice.Pongs
+                    @ "tick" @ 1000 * Choice.ServerTick @ "frame" @ 1000 * Choice.TickTime);
+            Log("F7BOX" @ Choice.Offered @ Choice.Resolve() @ Choice.Active());
             if (Steps==4)
-                Box.SetIndex(Mode);
-            if (Steps==23)
-                Box.SetIndex(1);
-            Log("F7CHANGED" @ Box.GetIndex());
+                Our.b_Row[Mode].OnClick(Our.b_Row[Mode]);
+            if (Steps==27)
+                Our.b_Row[1].OnClick(Our.b_Row[1]);
+            Log("F7CHANGED" @ Choice.Resolve());
             GUI.CloseAll(false);
         }
         if (Steps == 19)
@@ -179,7 +252,7 @@ simulated function Timer()
         }
         if (Steps == 20)
             CheckCommand(GUI);
-        if (Mode == 5 && PC.Pawn != None && Steps == 11)
+        if (Mode == 5 && PC.Pawn != None && Steps == 12)
             PC.SwitchWeapon(4);
         if (Mode == 5 && PC.Pawn != None && Steps == 13 && PC.Pawn.Weapon != None)
             CheckCorePreview(PC.Pawn.Weapon);

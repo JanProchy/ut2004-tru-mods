@@ -1,4 +1,5 @@
-// Opens TAM's F7 menu on the netcode page and leaves it open for a picture (menu-shot.sh).
+// Opens TAM's F7 menu on the netcode page and walks through its states for menu-shot.sh, which takes a picture
+// after each MENUSHOT line. The page is in TUSNetSelect: this package is compiled against it.
 class MenuProbe extends Mutator;
 
 var int Steps;
@@ -13,8 +14,10 @@ simulated event PostBeginPlay()
 simulated function Timer()
 {
     local PlayerController PC;
-    local Menu_Menu3SPN Page;
+    local Menu_Menu3SPN Menu;
     local Menu_TabNetcode Tab;
+    local NetPage Page;
+    local NetChoice N;
     local int i;
 
     PC = Level.GetLocalPlayerController();
@@ -26,27 +29,86 @@ simulated function Timer()
         GUIController(PC.Player.GUIController).CloseAll(true);
         RePlayer(PC).Menu3SPN();
     }
-    Page = Menu_Menu3SPN(GUIController(PC.Player.GUIController).ActivePage);
-    if (Page == None)
-        return;
-    Tab = Menu_TabNetcode(Page.MenuTabNetcode);
-    if (Steps == 8)
-        for (i = 0; i < Page.Controls.Length; ++i)
-            if (GUITabControl(Page.Controls[i]) != None)
-                GUITabControl(Page.Controls[i]).ActivateTab(Tab.MyButton, true);
-    if (Steps == 14)
+    if (Steps == 31)
     {
-        for (i = 0; i < Tab.Controls.Length; ++i)
-            Log("MENUCONTROL" @ Tab.Controls[i].Class @ Tab.Controls[i].WinLeft @ Tab.Controls[i].WinTop
-                @ Tab.Controls[i].WinWidth @ Tab.Controls[i].WinHeight);
-        // A click on the moved switch must still change TAM's own setting, both ways.
-        for (i = 0; i < 2; ++i)
-        {
-            Page.DamageTab.Netcodeenable.Checked(!Page.DamageTab.Netcodeenable.IsChecked());
-            Log("MENUSWITCH" @ Page.DamageTab.Netcodeenable.MenuOwner.Class @ Page.DamageTab.Netcodeenable.IsChecked()
-                @ class'RePlayer'.default.bEnableEnhancedNetCode);
-        }
+        GUIController(PC.Player.GUIController).CloseAll(false);
+        PC.ConsoleCommand("trunet");
     }
+    if (Steps == 33)   // the core's own window
+    {
+        Log("MENUSHOT trunet");
+        Flush();
+    }
+    if (Steps == 36)
+    {
+        Log("MENUDONE");
+        Flush();
+    }
+    Menu = Menu_Menu3SPN(GUIController(PC.Player.GUIController).ActivePage);
+    if (Menu == None)
+        return;
+    Tab = Menu_TabNetcode(Menu.MenuTabNetcode);
+    if (Steps == 8)
+        for (i = 0; i < Menu.Controls.Length; ++i)
+            if (GUITabControl(Menu.Controls[i]) != None)
+                GUITabControl(Menu.Controls[i]).ActivateTab(Tab.MyButton, true);
+    for (i = 0; i < Tab.Controls.Length; ++i)
+        if (NetPage(Tab.Controls[i]) != None)
+            Page = NetPage(Tab.Controls[i]);
+    if (Page == None)
+    {
+        Log("MENUPAGE missing");
+        return;
+    }
+    N = Page.Choice();
+    if (Steps == 16)
+    {
+        Say("first", N, Page);
+        Log("MENUREPORT" @ Repl(Repl(Page.Report(), Chr(13), ""), Chr(10), " | "));
+    }
+    // The switch must change TAM's own setting, both ways
+    if (Steps == 20)
+    {
+        Page.b_Enable.OnClick(Page.b_Enable);
+        Say("off", N, Page);
+    }
+    if (Steps == 24)
+    {
+        Page.b_Enable.OnClick(Page.b_Enable);
+        Say("on", N, Page);
+    }
+    if (Steps == 26)
+    {
+        Page.b_Row[2].OnClick(Page.b_Row[2]);
+        Page.b_Copy.OnClick(Page.b_Copy);
+        Log("MENUCLIPBOARD" @ Len(PC.PasteFromClipboard()) @ Len(Page.Report()));
+        Say("clamp", N, Page);
+    }
+    if (Steps == 29)
+    {
+        Log("MENUMODE" @ RePRI(PC.PlayerReplicationInfo).NetcodeMode @ N.Active());
+        GUIController(PC.Player.GUIController).CloseAll(false);
+    }
+}
+
+simulated function Say(string Name, NetChoice N, NetPage Page)
+{
+    Log("MENUSTATE" @ Name @ "enabled="$class'RePlayer'.default.bEnableEnhancedNetCode @ "offered="$N.Offered
+        @ "wanted="$N.WantedTitle() @ "gives="$N.Title(N.Resolve()) @ "active="$N.Active() @ "line="$Page.LineText @ "warning="$Page.Warning);
+    Log("MENUSHOT" @ Name);
+    Flush();
+}
+
+// The game writes its log in blocks: push the line out, menu-shot.sh waits for it.
+simulated function Flush()
+{
+    local string S;
+    local int i;
+
+    for (i = 0; i < 40; ++i)
+        S = S $ "....................";
+    for (i = 0; i < 16; ++i)
+        Log("MENUPAD" @ S);
 }
 
 defaultproperties

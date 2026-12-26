@@ -1,8 +1,9 @@
-// Opened with the console command "trunet": version, link and the owner's Lightning Gun verdicts.
+// Opened with the console command "trunet": version, link and the owner's hitscan verdicts.
 class TruMenuPage extends FloatingWindow;
 
 var automated GUISectionBackground sb_Main;
 var automated GUIScrollTextBox lb_Text;
+var automated GUIButton b_Copy;
 var string Text;
 
 function InitComponent(GUIController MyController, GUIComponent MyOwner)
@@ -19,7 +20,7 @@ event Timer()
 }
 
 // Only weapons of this package use TRUnet. A game type may give some players others.
-function bool UsesTRUnet(PlayerController PC)
+static function bool UsesTRUnet(PlayerController PC)
 {
     local Inventory I;
 
@@ -31,24 +32,37 @@ function bool UsesTRUnet(PlayerController PC)
     return false;
 }
 
-function string Share(int Part, int Whole)
+static function string Share(int Part, int Whole)
 {
     if (Whole == 0)
         return string(Part);
     return Part @ "(" $ Left(string(100.0 * Part / Whole), 4) $ " %)";
 }
 
-function Refresh()
+static function string GunText(NewNet_PRI P, int Gun, string Title, string N)
 {
-    local PlayerController PC;
-    local NewNet_PRI Mine;
-    local string S, N;
     local int Seen;
 
-    PC = PlayerOwner();
-    if (PC == None)
-        return;
-    N = lb_Text.Separator;
+    Seen = P.Hits[Gun] + P.Fixed[Gun] + P.Tolerated[Gun] + P.Unreg[Gun];
+    return Title $ ", this match" $ N
+        $ "Shots:" @ P.Shots[Gun] $ N
+        $ "Hits you saw:" @ Seen $ N
+        $ "  registered directly:" @ Share(P.Hits[Gun], Seen) $ N
+        $ "  registered after the time search:" @ Share(P.Fixed[Gun], Seen) $ N
+        $ "  registered by tolerance:" @ Share(P.Tolerated[Gun], Seen) $ N
+        $ "  not registered (unreg):" @ Share(P.Unreg[Gun], Seen) $ N
+        $ "Server hits removed because you missed:" @ P.Revoked[Gun] $ N
+        $ "Server hits you did not see:" @ P.Ghosts[Gun] $ N
+        $ "Latest shots, newest first:" @ P.LastVerdicts[Gun] $ N;
+}
+
+// The text of the window. A host puts it into its own report, with its own line separator N.
+static function string ReportText(PlayerController PC, string N)
+{
+    local NewNet_PRI Mine;
+    local string S;
+    local int i;
+
     S = "TRUnet" @ class'TruHistory'.static.VersionText() $ N $ "Package:" @ string(class'TruHistory'.Outer.Name);
     if (PC.GameReplicationInfo != None)
         S = S $ N $ "Game:" @ PC.GameReplicationInfo.GameClass;
@@ -62,26 +76,60 @@ function Refresh()
     // Not by Owner: a ReplicationInfo sends it once, often before the controller exists here.
     Mine = class'NewNet_PRI'.static.Find(PC.PlayerReplicationInfo);
     if (Mine == None)
-        S = S $ N $ N $ "No data from the server yet.";
-    else
-    {
-        if (PC.PlayerReplicationInfo != None)
-            S = S $ N $ "Ping:" @ int(1000 * Mine.PredictedPing) @ "ms measured," @ (4 * PC.PlayerReplicationInfo.Ping) @ "ms on the server";
-        Seen = Mine.Hits + Mine.Fixed + Mine.Tolerated + Mine.Unreg;
-        S = S $ N $ N $ "Lightning Gun, this match" $ N
-            $ "Shots:" @ Mine.Shots $ N
-            $ "Hits you saw:" @ Seen $ N
-            $ "  registered directly:" @ Share(Mine.Hits, Seen) $ N
-            $ "  registered after the time search:" @ Share(Mine.Fixed, Seen) $ N
-            $ "  registered by tolerance:" @ Share(Mine.Tolerated, Seen) $ N
-            $ "  not registered (unreg):" @ Share(Mine.Unreg, Seen) $ N
-            $ "Headshots you saw that counted as body:" @ Mine.HeadsLost $ N
-            $ "Server hits removed because you missed:" @ Mine.Revoked $ N
-            $ "Server hits you did not see:" @ Mine.Ghosts $ N $ N
-            $ "Latest shots, newest first:" $ N $ Mine.LastVerdicts;
-    }
+        return S $ N $ N $ "No data from the server yet.";
+    S = S $ N $ "Ping:" @ int(1000 * Mine.PredictedPing) @ "ms measured," @ (4 * PC.PlayerReplicationInfo.Ping) @ "ms on the server"
+        $ N $ N $ GunText(Mine, 0, "Lightning Gun", N) $ "Headshots you saw that counted as body:" @ Mine.HeadsLost
+        $ N $ N $ GunText(Mine, 1, "Shock beam", N) $ "Shots at shock cores are left out.";
+    if (Mine.UnregLines > 0)
+        S = S $ N $ N $ "Latest unregs, newest first:";
+    for (i = Mine.UnregLines - 1; i >= 0 && i >= Mine.UnregLines - ArrayCount(Mine.UnregLine); --i)
+        S = S $ N $ Mine.UnregLine[i % ArrayCount(Mine.UnregLine)];
+    return S;
+}
+
+// What a bug report needs to find the player and the moment in the server's log.
+static function string SessionText(PlayerController PC, string N)
+{
+    local string S;
+
+    S = "Time:" @ PC.Level.Year $ "-" $ Right("0" $ PC.Level.Month, 2) $ "-" $ Right("0" $ PC.Level.Day, 2)
+        @ Right("0" $ PC.Level.Hour, 2) $ ":" $ Right("0" $ PC.Level.Minute, 2) $ " (your clock), map time" @ int(PC.Level.TimeSeconds) @ "s" $ N
+        $ "Server:" @ PC.Level.GetAddressURL();
+    if (PC.GameReplicationInfo != None)
+        S = S @ PC.GameReplicationInfo.ServerName;
+    S = S $ N $ "Map:" @ PC.Level.Title;
+    if (PC.PlayerReplicationInfo != None)
+        S = S $ N $ "Player:" @ PC.PlayerReplicationInfo.PlayerName $ ", id" @ PC.PlayerReplicationInfo.PlayerID
+            $ ", packet loss" @ PC.PlayerReplicationInfo.PacketLoss;
+    if (PC.Player != None)
+        S = S $ N $ "Netspeed:" @ PC.Player.CurrentNetSpeed;
+    return S $ N $ "Engine:" @ PC.Level.EngineVersion;
+}
+
+function bool CopyClick(GUIComponent Sender)
+{
+    local PlayerController PC;
+    local string N;
+
+    PC = PlayerOwner();
+    N = Chr(13) $ Chr(10);
+    PC.CopyToClipboard(SessionText(PC, N) $ N $ N $ ReportText(PC, N) $ N);
+    b_Copy.Caption = "Copied";
+    return true;
+}
+
+function Refresh()
+{
+    local string S;
+
+    // New content starts at the top again: leave it alone while somebody reads further down
+    if (PlayerOwner() == None || (Text != "" && lb_Text.MyScrollText.Top > 0))
+        return;
+    S = ReportText(PlayerOwner(), lb_Text.Separator);
+    if (S == Text)
+        return;
     Text = S;
-    lb_Text.SetContent(S, N);
+    lb_Text.SetContent(Text, lb_Text.Separator);
 }
 
 defaultproperties
@@ -92,7 +140,7 @@ defaultproperties
         WinTop=0.08
         WinLeft=0.03
         WinWidth=0.94
-        WinHeight=0.88
+        WinHeight=0.80
         bBoundToParent=True
         bScaleToParent=True
         OnPreDraw=sbMain.InternalPreDraw
@@ -109,6 +157,19 @@ defaultproperties
         bNeverFocus=True
     End Object
     lb_Text=InfoText
+
+    Begin Object Class=GUIButton Name=CopyButton
+        Caption="Copy report"
+        WinTop=0.90
+        WinLeft=0.35
+        WinWidth=0.30
+        WinHeight=0.06
+        bBoundToParent=True
+        bScaleToParent=True
+        OnClick=CopyClick
+        OnKeyEvent=CopyButton.InternalOnKeyEvent
+    End Object
+    b_Copy=CopyButton
 
     WindowName="TRUnet"
     bAllowedAsLast=True

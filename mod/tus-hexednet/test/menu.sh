@@ -43,6 +43,10 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     wait "$server" || test $? = 124
     grep -a F7BEAM f7.out
     grep -aq 'F7BEAM enemy pushed' f7.out
+    if [[ $name == TruTest ]]; then
+        grep -a 'F7VERDICT ' f7.out
+        grep -aq 'F7VERDICT shots 3 hits 1 unreg 1 other 0 lightning 0 line t=[0-9]* shock ping=.* latest MISS UNREG HIT' f7.out
+    fi
     # TAM charges 2 cores per combo (stock 3): the other netcodes must match it, or ShockComboCost
     cost=$((10#${COMBO_COST:-0}))
     (( cost > 0 )) || cost=2
@@ -64,7 +68,8 @@ for name in TruTest "$opponent"; do
 done
 wait "$server" || test $? = 124
 wait
-grep -aq 'F7BOX 6 5' TruTest.log
+grep -a 'F7NET ' TruTest.log "$opponent.log"
+grep -aq 'F7BOX 63 5' TruTest.log
 grep -am1 'F7CORE ' TruTest.log
 grep -aq 'F7CORE fresh preview' TruTest.log
 grep -aq "F7RESULT TruTest .* $core.NewNet_SniperRifle $core.NewNet_SniperFire" f7.out
@@ -88,12 +93,12 @@ grep -am1 -E 'TRUCMD TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]' Tru
 grep -am1 -oE 'TRUCMD TRUnet [0-9.]+ .*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
-    grep -aq 'F7BOX 6 4' HexTest.log
+    grep -aq 'F7BOX 63 4' HexTest.log
     grep -aq 'F7RESULT HexTest .* TUSHexedNET.HxNet_SniperRifle TUSHexedNET.HxNet_SniperFire' f7.out
     grep -aq 'HexedNET Shot: .*bas=True' f7.out
     grep -aq 'bPreferHex=False' HexTest.ini
 else
-    grep -aq 'F7BOX 6 3' TusTest.log
+    grep -aq 'F7BOX 63 3' TusTest.log
     grep -aq 'F7RESULT TusTest 3 TUSNetSelect.ChoicePawn TAMv45_Alpha.NewNet_SniperRifle TAMv45_Alpha.NewNet_SniperFire' f7.out
 fi
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then
