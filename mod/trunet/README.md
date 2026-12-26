@@ -70,6 +70,11 @@ stood still from 262144 s (66 hours), where no shot is rewound any more. A map s
 clock now goes back by 1024 s whenever it reaches 2048 s, together with every time taken from it (`RebaseClock`, `Since`);
 the step is exact, so no difference between two times changes.
 
+The engine's own clock, `Level.TimeSeconds`, cannot be put back. From 131072 s it holds one value over several ticks (31 ms
+steps from 262144 s), and a shot that starts now is due only when it moves. The client's stop follows the start at once
+and ended such a shot first: the shooter saw the beam, the server never fired. `TruHistory.ShotDue` makes such a
+shot due one step earlier. On a clock that moves every tick it changes nothing.
+
 ## Players on a lift
 
 The engine sends the position of another player every tick, but only every 0.09 s of game time while the player stands

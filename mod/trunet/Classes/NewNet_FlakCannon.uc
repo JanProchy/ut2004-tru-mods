@@ -183,6 +183,20 @@ simulated function bool AltReadyToFire(int Mode)
 	return true;
 }
 
+simulated event WeaponTick(float dt)
+{
+    Super.WeaponTick(dt);
+    LastDT = dt;
+}
+
+simulated function bool StartFire(int Mode)
+{
+    if (!Super.StartFire(Mode))
+        return false;
+    FireMode[Mode].NextFireTime = class'TruHistory'.static.ShotDue(FireMode[Mode].NextFireTime, Level.TimeSeconds, LastDT);
+    return true;
+}
+
 function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V)
 {
     local float ClientLag; // PUSH-GRACE: uncapped PingDT, for IsReasonableFireStart

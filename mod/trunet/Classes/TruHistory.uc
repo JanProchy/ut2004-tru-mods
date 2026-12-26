@@ -227,6 +227,27 @@ final function float Since(float TakenAt)
     return ClientTimeStamp - TakenAt;
 }
 
+// COARSE-CLOCK: when a shot started now is due. The engine fires a mode once its NextFireTime has passed, and the
+// client's stop follows its start at once. Level.TimeSeconds is a float: after 36 hours on one map (131072 s) it holds
+// the same value over several ticks, so a shot due "now" was still waiting when the stop ended it, and never fired.
+// Such a shot gets the time one clock step back. While the clock moves every tick the result is Due, unchanged.
+static final function float ShotDue(float Due, float Now, float TickTime)
+{
+    local float Earlier;
+
+    if (Due != Now || TickTime <= 0)
+        return Due;
+    Earlier = Now - TickTime * 0.5;
+    if (Earlier != Now)
+        return Due;
+    while (Earlier == Now)
+    {
+        TickTime *= 2;
+        Earlier = Now - TickTime * 0.5;
+    }
+    return Earlier;
+}
+
 function UpdateRiders()
 {
     local Controller C;
