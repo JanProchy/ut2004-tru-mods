@@ -84,6 +84,11 @@ simulated function Timer()
         Log("MENUCLIPBOARD" @ Len(PC.PasteFromClipboard()) @ Len(Page.Report()));
         Say("clamp", N, Page);
     }
+    if (Steps == 28)
+    {
+        Page.b_Bench.OnClick(Page.b_Bench);
+        Log("MENULINK" @ PC.PasteFromClipboard());
+    }
     if (Steps == 29)
     {
         Log("MENUMODE" @ RePRI(PC.PlayerReplicationInfo).NetcodeMode @ N.Active());

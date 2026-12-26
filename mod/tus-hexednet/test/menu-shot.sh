@@ -71,6 +71,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" --cpus 3 --entrypoint 
 grep -a 'MENUSTATE\|MENUREPORT\|MENUCLIPBOARD\|MENUMODE\|not available on this server' Shot.log || true
 grep -aq "MENUSTATE first enabled=True .*${EXPECT:-}" Shot.log
 grep -aq 'MENUSTATE off enabled=False' Shot.log
+grep -aq 'MENULINK https://therealunreal.net/netcode/' Shot.log
 grep -aq 'MENUSTATE on enabled=True' Shot.log
 # No warning is shown, and none was needed, exactly when the choice is there
 if [[ -z ${NETCODES:-} && $prefer =~ ^(tru|hex)$ ]]; then grep -aq 'MENUSTATE first .*warning=.\?$' Shot.log; fi

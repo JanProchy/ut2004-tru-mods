@@ -34,9 +34,12 @@ static function bool UsesTRUnet(PlayerController PC)
 
 static function string Share(int Part, int Whole)
 {
+    local int Tenths;
+
     if (Whole == 0)
         return string(Part);
-    return Part @ "(" $ Left(string(100.0 * Part / Whole), 4) $ " %)";
+    Tenths = int(1000.0 * Part / Whole + 0.5);
+    return Part @ "(" $ (Tenths / 10) $ "." $ int(Tenths % 10) $ " %)";
 }
 
 static function string GunText(NewNet_PRI P, int Gun, string Title, string N)

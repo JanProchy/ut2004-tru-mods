@@ -3,18 +3,19 @@
 class NetPage extends GUIPanel;
 
 const ROWS = 6;
+const BENCH_URL = "https://therealunreal.net/netcode/";
 
 var automated GUIImage i_Paint;
-var GUIButton b_Enable, b_Copy, b_Row[ROWS];
+var GUIButton b_Enable, b_Copy, b_Bench, b_Row[ROWS];
 var Menu_TabNetcode Tab;
 var moCheckBox TamSwitch;                 // TAM's switch, taken off its Extra tab: ours works it
 var GUIScrollTextBox OldText;
-var float CopiedAt;
+var float CopiedAt, LinkCopiedAt;
 var string Warning, Note, LineText;    // what the page says now, also for the tests
 
 // While painting
 var float LH, FS, Lead;                // line height, font scale, space above the letters in a line
-var color Bright, Plain, Dim, Accent, Warm, SelBack, SelEdge, BoxBack, BoxEdge, WarnBack, HoverBack;
+var color Bright, Plain, Dim, Accent, Warm, SelBack, SelEdge, BoxBack, BoxEdge, WarnBack, WarnEdge, HoverBack;
 
 function InitComponent(GUIController MyController, GUIComponent MyOwner)
 {
@@ -33,6 +34,10 @@ function InitComponent(GUIController MyController, GUIComponent MyOwner)
     b_Copy.Caption = "Copy report";
     b_Copy.FontScale = FNS_Small;
     b_Copy.OnClick = CopyClick;
+    b_Bench = MakeButton("SquareButton");
+    b_Bench.Caption = "Copy NetBench link";
+    b_Bench.FontScale = FNS_Small;
+    b_Bench.OnClick = BenchClick;
 }
 
 // Placed in pixels while painting.
@@ -110,6 +115,15 @@ function bool CopyClick(GUIComponent Sender)
     PlayerOwner().CopyToClipboard(Report());
     b_Copy.Caption = "Copied";
     CopiedAt = PlayerOwner().Level.TimeSeconds;
+    return true;
+}
+
+// Our measurements of all netcodes. Only copied: on Linux the engine's LaunchURL quits the game first.
+function bool BenchClick(GUIComponent Sender)
+{
+    PlayerOwner().CopyToClipboard(BENCH_URL);
+    b_Bench.Caption = "Copied";
+    LinkCopiedAt = PlayerOwner().Level.TimeSeconds;
     return true;
 }
 
@@ -309,6 +323,11 @@ function bool Paint(Canvas C)
         CopiedAt = 0;
         b_Copy.Caption = "Copy report";
     }
+    if (LinkCopiedAt != 0 && Abs(PlayerOwner().Level.TimeSeconds - LinkCopiedAt) > 2)
+    {
+        LinkCopiedAt = 0;
+        b_Bench.Caption = "Copy NetBench link";
+    }
     OldX = C.OrgX; OldY = C.OrgY; OldCX = C.ClipX; OldCY = C.ClipY; OldSX = C.FontScaleX; OldSY = C.FontScaleY;
     C.SetOrigin(0, 0);
     C.SetClip(C.SizeX, C.SizeY);
@@ -403,7 +422,7 @@ function PaintPage(Canvas C, NetChoice N, float X, float Y, float W, float H)
             @ "instead. Your choice stays saved until you pick another one.";
         Lines = Wrap(C, X, Y, W - 2 * LH, Warning, Bright, true);
         Fill(C, X, Y, W, (Lines + 0.7) * LH, WarnBack);
-        Fill(C, X, Y, 4, (Lines + 0.7) * LH, Accent);
+        Frame(C, X, Y, W, (Lines + 0.7) * LH, WarnEdge);
         Wrap(C, X + LH, Y + 0.35 * LH, W - 2 * LH, Warning, Bright);
         Y += (Lines + 1.2) * LH;
     }
@@ -449,8 +468,12 @@ function PaintPage(Canvas C, NetChoice N, float X, float Y, float W, float H)
         else
             Note = "Lag compensation goes off on your next spawn.";
     }
-    Say(C, X, Y + 0.25 * LH, Note, Accent);
+    if (Note != "")
+        Say(C, X, Y + 0.25 * LH, Note, Accent);
+    else
+        Say(C, X, Y + 0.25 * LH, "All measured: therealunreal.net/netcode", Dim);
     Place(b_Copy, X + W - 9 * LH, Y, 9 * LH, 1.5 * LH);
+    Place(b_Bench, X + W - 21.5 * LH, Y, 12 * LH, 1.5 * LH);
 }
 
 function PaintRow(Canvas C, NetChoice N, int Index, float X, out float Y, float W, float RowH, bool bOn)
@@ -566,5 +589,6 @@ defaultproperties
     BoxBack=(R=8,G=22,B=52,A=190)
     BoxEdge=(R=42,G=79,B=143,A=255)
     WarnBack=(R=74,G=50,B=8,A=235)
+    WarnEdge=(R=122,G=88,B=24,A=255)
     HoverBack=(R=20,G=64,B=127,A=200)
 }

@@ -69,13 +69,13 @@ event PostBeginPlay()
     History.bTestLog = bLogReconciliation;
     MatchTAMWeapons();
     Log("TUSNET start build="$class'TruHistory'.static.VersionText()$" map="$Level.Title$" game="$Level.Game.Class
-        $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
+        $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" hexSearchMs="$CSCTemporalTolerance$" hexLimitMs="$LagCompensationLimit$" hexHeads="$bHistoricalHeadshots$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" lifts="$bLiftRiders$" exactStamp="$bExactStamp$" pushGrace="$bPushedFireStartGrace$" linkAim="$bClientLinkBeamHits
         $" localBeam="$bLocalLinkBeam$" comboHide="$bHideComboedCore$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
     Level.Game.PlayerControllerClass = class'ChoicePlayer';
-    Log("TUSHexedNET and TRUnet are selectable, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+    Log("TUSHexedNET and TRUnet are selectable, HexedNET time search" @ CSCTemporalTolerance @ "ms", 'TUSChoice');
 }
 
 // Gameplay values in which TAM's weapons differ from stock, copied to the other netcodes' weapons
@@ -278,7 +278,24 @@ defaultproperties
     bPreserveCoreLead=True
     bLiftRiders=True
     bExactStamp=True
-    // Values of the MiA server, the HexedNET setup measured in NetBench.
+    // The MiA server's settings, supplied with its build of 22 December 2026 and measured in NetBench as MiAHexedNET.
+    // The same values as tools/netbench/netcodes/HexedNET__mia.ini.
+    PingFrequency=4.0
+    LagCompensationLimit=200
+    ProjectileCompensationLimit=75
     MaxCollisionCheckRate=200
-    PingSpikeTolerance=45
+    bForceStartFireRPCs=True
+    ForceStartFireThreshold=0.2
+    BASLocationTolerance=32
+    BASAngleTolerance=-0.5
+    BASTemporalTolerance=40
+    bClientSideCollisions=True
+    CSCSpatialTolerance=3.0
+    CSCTemporalTolerance=20
+    bRubberbandingFix=False
+    bLinkMeshes=True
+    bCylinderRelativeHeadshots=True
+    bHistoricalHeadshots=True
+    bNotifyRejectedHits=False
+    RejectedHitNoticeInterval=3.0
 }

@@ -150,8 +150,16 @@ function Record(int Gun, string Res, bool bHeadLost, Pawn Shooter, Pawn Target)
         ++HeadsLost;
         Res = Res $ "-HS";
     }
-    // Newest first, the last twelve.
-    LastVerdicts[Gun] = Left(Res @ LastVerdicts[Gun], 96);
+    // Newest first, as many whole words as fit into 96 characters.
+    S = Res @ LastVerdicts[Gun];
+    if (Len(S) > 96)
+    {
+        S = Left(S, 97);
+        while (Right(S, 1) != " ")
+            S = Left(S, Len(S) - 1);
+        S = Left(S, Len(S) - 1);
+    }
+    LastVerdicts[Gun] = S;
     NetUpdateTime = Level.TimeSeconds - 1;
 }
 

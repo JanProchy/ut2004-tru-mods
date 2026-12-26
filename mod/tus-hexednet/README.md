@@ -21,7 +21,7 @@ ReTAM defaults to zero, which suppresses enemy weapon momentum across all netcod
 1. Copy `TUSHexedNET.u`, `TRUnet.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
 2. Copy all three `.u.uz2` files to the redirect.
 3. Add `?mutator=TUSNetSelect.MutTUSChoice` to the start URL, and the same mutator to map voting.
-4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, spike tolerance 45`.
+4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, HexedNET time search 20 ms`.
 
 `ServerPackages` needs no change. Settings are optional: see `TUSHexedNET.ini`.
 
@@ -110,13 +110,17 @@ To remove it, take the mutator out of the URL and the voting and restart.
   client and server are not in step, so how a round trip splits into up and down cannot be measured. How much each
   direction varies (jitter) and loses can, over the last 60 answers. The wait for the next server tick or frame is
   taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.
+- "Copy NetBench link" puts https://therealunreal.net/netcode/ into the clipboard. It does not open the web browser:
+  on Linux the engine's `LaunchURL` quits the game first.
 - "Your hitscan" shows the core's verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`). "Copy report"
   puts the settings, the line, the verdicts and the latest unregs into the clipboard.
 
 ## Defaults
 
-`PingSpikeTolerance=45` and `MaxCollisionCheckRate=200`, the values of the MiA server, because that is the HexedNET
-setup NetBench measured. Everything else is HexedNET's own default. [NETBENCH.md](NETBENCH.md) has the numbers.
+HexedNET is commit `15a1f2f` of 22 December 2026 with every setting of the MiA server, as supplied with their build of
+that day: NetBench runs the same pair as MiAHexedNET (`tools/netbench/netcodes/HexedNET__mia.ini`). The values are in
+`selector/MutTUSChoice.uc`. The numbers in [NETBENCH.md](NETBENCH.md) belong to the build before it (15 December,
+`PingSpikeTolerance=45`). HexedNET no longer reads `PingSpikeTolerance`: `CSCTemporalTolerance` replaced it.
 
 ## Build
 
@@ -157,7 +161,7 @@ F3 records for one hit, one miss and an own combo. It uses TRUnet unless `OPPONE
 3. Run `test/menu.sh`, then replace both packages on the server and the redirect.
 
 Compare HexedNET's defaults when updating, mainly `LagCompensationLimit` (300 ms), `ProjectileCompensationLimit`
-(75 ms), `bForceStartFireRPCs`, `bClientSideCollisions` and `bRubberbandingFix` (off, and it would not apply to
+(125 ms), `CSCTemporalTolerance` (50 ms), `bForceStartFireRPCs`, `bClientSideCollisions` and `bRubberbandingFix` (off, and it would not apply to
 TAM's player class anyway).
 
 ## Updating TAM
