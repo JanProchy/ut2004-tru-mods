@@ -143,7 +143,7 @@ simulated function Timer()
     if (Box.ItemCount() != HEX_INDEX)   // already added, or a TAM with another list
         return;
     MoveEnableBox(Page.DamageTab, Box);
-    Box.AddItem("TUSHexedNET");
+    Box.AddItem("HexedNET");
     Box.AddItem("TRUnet");
     Box.OnChange = SelectionChanged;
     if (default.bPreferTru)
@@ -153,7 +153,7 @@ simulated function Timer()
     // Like TAM's own text: a heading line, the text, then two empty lines before the next heading.
     NL = Tab.TextBox.Separator;
     Gap = NL $ NL $ NL;
-    Tab.TextBox.SetContent("TUSHexedNET:" $ NL
+    Tab.TextBox.SetContent("HexedNET:" $ NL
         $ "HexedNET lag compensation, the netcode of the MiA server." $ Gap
         $ "TRUnet:" $ NL
         $ "The Real Unreal lag compensation (" $ class'TruHistory'.static.VersionText() $ ")." $ Gap

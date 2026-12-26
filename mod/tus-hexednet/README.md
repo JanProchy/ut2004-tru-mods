@@ -1,6 +1,6 @@
 # TUS Netcode Selector: HexedNET and TRUnet
 
-Each player can choose **TUSHexedNET** or **TRUnet** in **F7 → NetCodeSettings → Netcode Mode**
+Each player can choose **HexedNET** or **TRUnet** in **F7 → NetCodeSettings → Netcode Mode**
 alongside the four original TUS modes. The default remains TUS.
 
 `TAMv45_Alpha.u` is not modified or rebuilt. Three extra packages do the work:
