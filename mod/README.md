@@ -70,6 +70,20 @@ Before the release `host.sh` passed on these files for deathmatch (default setti
 `menu.sh` in all four modes. `host.sh` for TAM passes in 2 of 4 runs; the other two stop at `Accessed None 'RelatedPRI_1'`
 in `Message_PlayerIsOut`, a message about a player the client does not know yet. That class is the same file as in 1.9.
 
+Built and tested, not deployed (26 December 2026): **TRUnet 1.11**, `TRUnet_v21` + `TRUTAM_v24` + `TRUUTComp_v24` in
+`/srv/ut-build-trunet21/System` and `TRUiTAM_v19` in `/srv/ut-build-itam19/System`, on V35; never build those names again.
+`TRUnet_v21.u` is the file of the 1.11 package for TUS (sources as in `944fb13`), sha256
+`49ce4ca80a5c8c35df0bd3235c57e6c02f943e84a8e2cf021d961835aa72a768`; that package is in `/srv/ut-netbench-tru21/System`. The fork's
+own patches are the same as in 1.10. `host.sh` passes on these files for deathmatch (default settings, and the four optional
+ones on) and for TAM (2 of 2 runs). iTAM started with two clients and no script error. NetBench against 1.10: sets
+`review-std2-v21` (our fork) and `review-std2-v21tus` (TUS TAM). To deploy, with all three servers empty:
+
+```bash
+BUILD_DIR=/srv/ut-build-trunet21 bash deploy-fork.sh TRUTAM_v24 TRUUTComp_v24
+BUILD_DIR=/srv/ut-build-itam19 bash itam/install.sh TRUiTAM_v19   # keep TRUiTAM_v18.* and TAMServer.ini for a rollback first
+# then Duel and TDM by hand, see below
+```
+
 Before it, since 22 December: **TRUnet 1.9** on V34, `TRUnet_v19` + `TRUTAM_v22` + `TRUUTComp_v22` and `TRUiTAM_v17`, built from
 `eed84cb` in `/srv/ut-build-trunet19/System`. To go back, run `deploy-fork.sh TRUTAM_v22 TRUUTComp_v22`, copy `TRUiTAM_v17.*`
 from `/srv/rollback-v22-*` to `/srv/ut-build-itam/System` and run `itam/install.sh TRUiTAM_v17`; Duel and TDM have `*.bak-v23-*` copies of their ini and env files, and the 1.9 packages are still in

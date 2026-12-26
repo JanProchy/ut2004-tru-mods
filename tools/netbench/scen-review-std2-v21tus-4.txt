@@ -1,0 +1,14 @@
+# review-std2-v21tus part 4/4: TAMv45_Alpha.ReTAM__tru20gs104 (toa-) vs TAMv45_Alpha.ReTAM__tru21gs104 (tob-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+toa-lag-head-bad-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  127  TAMv45_Alpha.ReTAM__tru20gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tob-lag-head-bad-s1  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  127  TAMv45_Alpha.ReTAM__tru21gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+toa-lag-head-jit-s2  game  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  TAMv45_Alpha.ReTAM__tru20gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+tob-lag-head-jit-s2  game  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  TAMv45_Alpha.ReTAM__tru21gs104  ""  'delay 25ms 8ms distribution normal loss 0.5%'  75  lg  ""  ""
+toa-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru20gs104  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+tob-lag-duel-bad-s1  game  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TAMv45_Alpha.ReTAM__tru21gs104  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  lg  ""  ""
+toa-w-sniper-head-bad  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  TAMv45_Alpha.ReTAM__tru20gs104  ""  bot  75  sniper  ""  ""
+tob-w-sniper-head-bad  game  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  TAMv45_Alpha.ReTAM__tru21gs104  ""  bot  75  sniper  ""  ""
+toa-w-rocket-knock-bad  game  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TAMv45_Alpha.ReTAM__tru20gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  rocket  ""  ""
+tob-w-rocket-knock-bad  game  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TAMv45_Alpha.ReTAM__tru21gs104  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  75  rocket  ""  ""
+toa-lie-body-jit  game  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TAMv45_Alpha.ReTAM__tru20gs104  ""  bot  75  lg  ""  ""
+tob-lie-body-jit  game  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TAMv45_Alpha.ReTAM__tru21gs104  ""  bot  75  lg  ""  ""

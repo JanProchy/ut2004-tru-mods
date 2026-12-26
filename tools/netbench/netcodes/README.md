@@ -78,6 +78,9 @@ bench mutator (`NBMut`) added. For package `<Package>`:
   `review-std2-v20rc` against 1.9; `__nmd11` with the stock `NetMoveDelta` 0.011, set `review-std2-v20rate`.
 - `TRUUTComp_v23`: TRUnet 1.10 as released, `/srv/ut-build-trunet20/System`. `TAMv45_Alpha__tru20gs104`: the same core in TUS
   TAM, otherwise as `tru18gs104`; sets `review-std2-v20tus` and `-v20tus2` against 1.8, pinned in `/srv/ut-netbench-tru20gs104/System`.
+- `TRUUTComp_v24`: TRUnet 1.11 as released, `/srv/ut-build-trunet21/System`; set `review-std2-v21` against 1.10.
+  `TAMv45_Alpha__tru21gs104`: the same core in TUS TAM, the files of the 1.11 package for TUS, otherwise as `tru20gs104`; set
+  `review-std2-v21tus` against 1.10, pinned in `/srv/ut-netbench-tru21gs104/System`.
 - The package is never put on the public redirect. Place it by hand in `/srv/ut-build-thirdparty/System/` on the bench
   host; run.sh copies it to the client once and skips the copy while its sha256 matches.
 

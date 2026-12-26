@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Adds iTAM to the live server map vote from /srv/ut-build-itam (see build.sh).
+# Adds iTAM to the live server map vote from /srv/ut-build-itam or BUILD_DIR (see build.sh).
 #   - <package>.{u,ucl,int} into /opt/ut2004/System, .u.uz2 to redirect (~12 KB client download)
 #   - TAMServer.ini:
 #       GameConfig iTAM in [xVoting.xVotingHandler] (prefix DM, alongside TAM and AM)
@@ -18,7 +18,7 @@ P="${1:?package name, e.g. TRUiTAM_v6, or --remove}"
 SYS=/opt/ut2004/System
 INI="$SYS/TAMServer.ini"
 ENV=/etc/ut2004/server.env
-B=/srv/ut-build-itam/System
+B="${BUILD_DIR:-/srv/ut-build-itam}/System"
 REDIRECT=/var/www/ut2004-redirect
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 if [[ "$P" != "--remove" ]]; then

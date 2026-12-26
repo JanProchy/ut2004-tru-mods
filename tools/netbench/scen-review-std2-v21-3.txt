@@ -1,0 +1,14 @@
+# review-std2-v21 part 3/4: TRUUTComp_v23.MutUTComp (tna-) vs TRUUTComp_v24.MutUTComp (tnb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tna-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_v23.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-head-jit-s1  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  126  TRUUTComp_v24.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_v23.MutUTComp  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tnb-lag-miss-bad-move-s1  newnet  miss  'delay 30ms 15ms distribution pareto loss 1% 25%'  132  TRUUTComp_v24.MutUTComp  632  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tna-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_v23.MutUTComp  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-duel-jit-s1  newnet  duel  'delay 25ms 8ms distribution normal loss 0.5%'  511  TRUUTComp_v24.MutUTComp  1511  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-w-mini-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  TRUUTComp_v23.MutUTComp  ""  bot  90  mini  ""  ""
+tnb-w-mini-body-jit  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  111  TRUUTComp_v24.MutUTComp  ""  bot  90  mini  ""  ""
+tna-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TRUUTComp_v23.MutUTComp  ""  bot  90  link  ""  ""
+tnb-w-link-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  155  TRUUTComp_v24.MutUTComp  ""  bot  90  link  ""  ""
+tna-lie-head-jit  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v23.MutUTComp  ""  bot  90  lg  ""  ""
+tnb-lie-head-jit  newnet  lie-head  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v24.MutUTComp  ""  bot  90  lg  ""  ""

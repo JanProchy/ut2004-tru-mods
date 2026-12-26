@@ -1,0 +1,14 @@
+# review-std2-v21 part 4/4: TRUUTComp_v23.MutUTComp (tna-) vs TRUUTComp_v24.MutUTComp (tnb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tna-lag-head-bad-s1  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  127  TRUUTComp_v23.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tnb-lag-head-bad-s1  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  127  TRUUTComp_v24.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tna-lag-head-jit-s2  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  TRUUTComp_v23.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-head-jit-s2  newnet  head  'delay 25ms 8ms distribution normal loss 0.5%'  146  TRUUTComp_v24.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_v23.MutUTComp  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tnb-lag-duel-bad-s1  newnet  duel  'delay 30ms 15ms distribution pareto loss 1% 25%'  512  TRUUTComp_v24.MutUTComp  1512  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tna-w-sniper-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  TRUUTComp_v23.MutUTComp  ""  bot  90  sniper  ""  ""
+tnb-w-sniper-head-bad  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  145  TRUUTComp_v24.MutUTComp  ""  bot  90  sniper  ""  ""
+tna-w-rocket-knock-bad  newnet  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TRUUTComp_v23.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket  ""  ""
+tnb-w-rocket-knock-bad  newnet  knock  'delay 30ms 15ms distribution pareto loss 1% 25%'  164  TRUUTComp_v24.MutUTComp  ""  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  rocket  ""  ""
+tna-lie-body-jit  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v23.MutUTComp  ""  bot  90  lg  ""  ""
+tnb-lie-body-jit  newnet  lie-body  'delay 25ms 8ms distribution normal loss 0.5%'  1  TRUUTComp_v24.MutUTComp  ""  bot  90  lg  ""  ""

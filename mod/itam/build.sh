@@ -4,12 +4,14 @@
 # each fork upgrade requires a rebuilt TRUiTAM package.
 # Run on the server as root:  bash build.sh <package> [<TAM package> <UTComp package>]
 #   e.g. bash build.sh TRUiTAM_v6           (uses live server fork)
-# Output: /srv/ut-build-itam/System/<package>.{u,u.uz2,ucl,int}
+#   Before the fork is deployed, against its build:
+#   FORK_SYSTEM=/srv/ut-build-trunet21/System BUILD_DIR=/srv/ut-build-itam19 bash build.sh TRUiTAM_v19 TRUTAM_v24 TRUUTComp_v24
+# Output: <BUILD_DIR, default /srv/ut-build-itam>/System/<package>.{u,u.uz2,ucl,int}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 P="${1:?package name, e.g. TRUiTAM_v6}"
-SYS=/opt/ut2004/System
-B=/srv/ut-build-itam
+SYS="${FORK_SYSTEM:-/opt/ut2004/System}"
+B="${BUILD_DIR:-/srv/ut-build-itam}"
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 [[ "$P" =~ ^TRUiTAM_[A-Za-z0-9]+$ ]] || { echo "Invalid package name (expected TRUiTAM_...)." >&2; exit 1; }
 P3="${2:-$(sed -n 's/^UT_GAME="\{0,1\}\([A-Za-z0-9_]*\)\..*/\1/p' /etc/ut2004/server.env)}"

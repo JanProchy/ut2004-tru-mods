@@ -1,0 +1,14 @@
+# review-std2-v21 part 1/4: TRUUTComp_v23.MutUTComp (tna-) vs TRUUTComp_v24.MutUTComp (tnb-) on std2 rows, map DM-NetBench, 240 s; both netcodes of a row on this instance
+# label  mode  aim  netem  seed  package  move  target  tick  weapon  netem_in  target_in
+tna-lag-body-jit-s1  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TRUUTComp_v23.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-body-jit-s1  newnet  body  'delay 25ms 8ms distribution normal loss 0.5%'  121  TRUUTComp_v24.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-lag-head-bad-move-s1  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TRUUTComp_v23.MutUTComp  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tnb-lag-head-bad-move-s1  newnet  head  'delay 30ms 15ms distribution pareto loss 1% 25%'  129  TRUUTComp_v24.MutUTComp  629  'delay 30ms 15ms distribution pareto loss 1% 25%'  90  lg  ""  ""
+tna-lag-miss-jit-s2  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TRUUTComp_v23.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-miss-jit-s2  newnet  miss  'delay 25ms 8ms distribution normal loss 0.5%'  151  TRUUTComp_v24.MutUTComp  ""  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-lag-wall-jit-s1  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TRUUTComp_v23.MutUTComp  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tnb-lag-wall-jit-s1  newnet  duel-wall  'delay 25ms 8ms distribution normal loss 0.5%'  611  TRUUTComp_v24.MutUTComp  1611  'delay 25ms 8ms distribution normal loss 0.5%'  90  lg  ""  ""
+tna-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TRUUTComp_v23.MutUTComp  ""  bot  90  shock  ""  ""
+tnb-w-shock-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  147  TRUUTComp_v24.MutUTComp  ""  bot  90  shock  ""  ""
+tna-w-shield-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TRUUTComp_v23.MutUTComp  ""  bot  90  shield  ""  ""
+tnb-w-shield-body-bad  newnet  body  'delay 30ms 15ms distribution pareto loss 1% 25%'  168  TRUUTComp_v24.MutUTComp  ""  bot  90  shield  ""  ""
