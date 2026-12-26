@@ -467,6 +467,15 @@ function Identify()
    }
 }
 
+// TruHistory moved its clock back by Step
+function ShiftHistory(float Step)
+{
+    local int i;
+
+    for(i = 0; i < PawnHistory.Length; i++)
+        PawnHistory[i].TimeStamp -= Step;
+}
+
 function tick(float DeltaTime)
 {
     local int i;

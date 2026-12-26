@@ -1,6 +1,6 @@
 # TUS Netcode Selector: HexedNET and TRUnet
 
-Each player can choose **TUSHexedNET** or **TRUnet** in **F7 → NetCodeSettings → Netcode Mode**
+Each player can choose **HexedNET** or **TRUnet** in **F7 → NetCodeSettings → Netcode Mode**
 alongside the four original TUS modes. The default remains TUS.
 
 `TAMv45_Alpha.u` is not modified or rebuilt. Three extra packages do the work:
@@ -21,7 +21,7 @@ ReTAM defaults to zero, which suppresses enemy weapon momentum across all netcod
 1. Copy `TUSHexedNET.u`, `TRUnet.u`, `TUSNetSelect.u` and `TUSNetSelect.ucl` to `System/`.
 2. Copy all three `.u.uz2` files to the redirect.
 3. Add `?mutator=TUSNetSelect.MutTUSChoice` to the start URL, and the same mutator to map voting.
-4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, spike tolerance 45`.
+4. Restart. The server log says `TUSHexedNET and TRUnet are selectable, HexedNET time search 20 ms`.
 
 `ServerPackages` needs no change. Settings are optional: see `TUSHexedNET.ini`.
 
@@ -82,6 +82,16 @@ To remove it, take the mutator out of the URL and the voting and restart.
   the core. Client predictions do not count as shots.
 - The choice is saved on the client in `User.ini` under `[TUSNetSelect.NetChoice]`, not in TAM's own mode number:
   TAM resets a saved mode above 3. Existing `bPreferHex` preferences are retained; `bPreferTru` selects TRUnet.
+- What each player last played with is also written on the server, for counting: a section `[<id hash> NetRecord]` with
+  `Netcode` and `LastPlayed` in TAM's `TAMv45PlayerSettings.ini` (`selector/NetRecord.uc`), and one log line per
+  player and map, `TUSNET netcode id=... netcode=... name=...`. TAM's own sections are not touched. Both are written
+  when the player leaves or the map changes, so a stopped server loses the players still on it. A player who only
+  watched has no record. "Enable Netcode" off is not visible to the server: such a player counts as the saved TAM mode.
+  A mode picked while dead does not count until the next spawn. `PROBE_RECORD=1 test/menu.sh` checks it.
+- `Netcodes=` is enforced by the server for TRUnet and HexedNET only. TAM handles its own modes, and turning "Enable
+  Netcode" off always gives TAM's weapons.
+- Shock beam statistics leave out a beam that hit the shooter's own core on the shooter's screen. One that hit somebody
+  else's core there and nothing on the server counts as `MISS`.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
   once when it arrives.
 - `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current
@@ -98,11 +108,39 @@ To remove it, take the mutator out of the URL and the voting and restart.
   attachments, `TierShockCombo`, `TierShockBall` and textures are used; only TAM's first person `Apply*` code is
   copied, because it lives in TAM's weapons. The black Shield Gun is TAM's own weapon for every netcode.
   HexedNET weapons keep the stock look.
+- `selector/NetPage.uc` replaces TAM's list and text on F7 > NetCodeSettings. TAM's own controls keep working unseen:
+  its list saves TAM's modes, and its "Enable Netcode" switch leaves the Extra tab and is worked from our page.
+  Off means no lag compensation for anybody: TAM's switch acts on TAM's weapons only, so without it every player
+  gets those from the next spawn on, whatever netcode is chosen.
+- `Netcodes=` in `TUSHexedNET.ini` lists what players can choose, empty for everything. A saved choice that is
+  missing is kept: the player meanwhile gets the saved TAM mode, else Legacy, is told so in the chat and sees it on
+  the page. This also covers a netcode that a later package no longer knows, by its saved name (`Preferred`).
+  Two switches (`bPreferTru`, `bPreferHex`) stay as they were, so older builds of this package read the same settings.
+- While the F7 menu is open, on any tab, the client sends about ten small unreliable messages a second to measure the line. The clocks of
+  client and server are not in step, so how a round trip splits into up and down cannot be measured. How much each
+  direction varies (jitter) and loses can, over the last 60 answers. The wait for the next server tick or frame is
+  taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.
+- "Copy NetBench link" puts https://therealunreal.net/netcode/ into the clipboard. It does not open the web browser:
+  on Linux the engine's `LaunchURL` quits the game first.
+- "Your hitscan" shows the verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`), those of the netcode in
+  use. "Copy report" puts the settings, the line, the verdicts of TRUnet and HexedNET and the latest unregs into the
+  clipboard. HexedNET's verdicts come from `MutTUSChoice.ReconTrace`. It does not tell a hit by tolerance or a lost
+  headshot apart, so those lines are missing.
+- "Stopped by a projectile" are Lightning Gun shots that ended on one on the shooter's screen and did not hit on the
+  server. Next to a player the bolt looks like a hit that did not count. `CORE` is a shock core, `BLOCK` another one with
+  `bProjTarget` and a size: bio goop on a surface, a translocator beacon, a Redeemer missile. Rockets, grenades, link
+  plasma, flak chunks, flying bio and dropped weapons do not stop a shot, nor does a flak shell (its size is 0). For HexedNET a `BLOCK` that only the shooter saw counts as `MISS`: the
+  client's reference to such a projectile does not reach the server.
+- FPS and net updates (the packets of moves the client sends) are measured in play, not in menus (`NetChoice.Meter`):
+  the average and the worst full second of the map. More can go out than TAM's setting says: `RePlayer` counts the pause in
+  game time, and a held back move that cannot be merged with the next one leaves with it at once. The server tick rate is the current one, the report adds average and worst.
 
 ## Defaults
 
-`PingSpikeTolerance=45` and `MaxCollisionCheckRate=200`, the values of the MiA server, because that is the HexedNET
-setup NetBench measured. Everything else is HexedNET's own default. [NETBENCH.md](NETBENCH.md) has the numbers.
+HexedNET is commit `15a1f2f` of 22 December 2026 with every setting of the MiA server, as supplied with their build of
+that day: NetBench runs the same pair as MiAHexedNET (`tools/netbench/netcodes/HexedNET__mia.ini`). The values are in
+`selector/MutTUSChoice.uc`. The numbers in [NETBENCH.md](NETBENCH.md) belong to the build before it (15 December,
+`PingSpikeTolerance=45`). HexedNET no longer reads `PingSpikeTolerance`: `CSCTemporalTolerance` replaced it.
 
 ## Build
 
@@ -112,6 +150,7 @@ Linux, Git, Python 3 and a clean UT2004 with the OldUnreal 3374 patch.
 export UT2004_HOME=/path/to/UT2004
 ./build.sh /path/to/TAMv45_Alpha.u        # also accepts the cache .uxx file
 ./test/menu.sh /path/to/TAMv45_Alpha.u
+./test/menu-shot.sh /path/to/TAMv45_Alpha.u   # pictures of the netcode page, needs the image of tools/client-shots
 PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_BEAM=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
 OPPONENT=HexTest PROBE_MOVEMENT=1 ./test/menu.sh /path/to/TAMv45_Alpha.u
@@ -142,7 +181,7 @@ F3 records for one hit, one miss and an own combo. It uses TRUnet unless `OPPONE
 3. Run `test/menu.sh`, then replace both packages on the server and the redirect.
 
 Compare HexedNET's defaults when updating, mainly `LagCompensationLimit` (300 ms), `ProjectileCompensationLimit`
-(75 ms), `bForceStartFireRPCs`, `bClientSideCollisions` and `bRubberbandingFix` (off, and it would not apply to
+(125 ms), `CSCTemporalTolerance` (50 ms), `bForceStartFireRPCs`, `bClientSideCollisions` and `bRubberbandingFix` (off, and it would not apply to
 TAM's player class anyway).
 
 ## Updating TAM

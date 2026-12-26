@@ -63,7 +63,8 @@ function DoTrace(Vector Start, Rotator Dir)
     local bool bDoReflect;
     local int ReflectNum;
     local vector PawnHitLocation;
-    local actor AltOther;
+    local actor AltOther, FirstOther;
+    local bool bTolerated;
 	local vector AltHitlocation,altHitNormal,altPawnHitLocation;
 	local float f;
     local PlayerController MismatchPC;
@@ -116,6 +117,7 @@ function DoTrace(Vector Start, Rotator Dir)
             PawnHitLocation = HitLocation;
         }
 
+        FirstOther = Other;
         if(bFirstGo && bBelievesHit && !(Other == BelievedHitActor))
         {
 
@@ -189,6 +191,8 @@ function DoTrace(Vector Start, Rotator Dir)
                 }
             }
         }
+        if(bFirstGo)
+            class'NewNet_PRI'.static.RecordBeam(Instigator, bBelievesHit, BelievedHitActor, FirstOther, Other, bTolerated, false);
         bFirstGo=false;
         UnTimeTravel();
 

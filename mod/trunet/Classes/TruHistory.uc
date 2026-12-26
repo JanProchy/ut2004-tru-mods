@@ -11,7 +11,7 @@ var float GroundHeadDrop;
 var float WalkClaimZone;
 var bool bTestLog;
 // Shown to players. Release N (package TRUnet_vN) is version 1.N.
-const Version = "1.10";
+const Version = "1.11";
 var bool bCommandAdded;
 var bool bPreserveCoreLead;
 var int SampleFrames;
@@ -26,6 +26,11 @@ var float StampArray[256], ClientTimeStamp, AverDT, LastReplicatedAverDT;
 var bool bLegacyTrig;
 var int ProjectileContacts;
 const AVERDT_SEND_PERIOD = 4.0;
+// A float cannot hold both days and milliseconds: at 262144 s a tick no longer changes it, the clock stands still and
+// nothing is rewound. So at CLOCK_LIMIT the clock and every time taken from it go back by CLOCK_STEP (RebaseClock).
+// A power of two and half the limit: the subtraction is exact, no difference between two times changes.
+const CLOCK_LIMIT = 2048.0;
+const CLOCK_STEP = 1024.0;
 // The slack covers the server's correction throttle (180/NetSpeed s), the tick before the correction is sent and a
 // client frame. The cap bounds how far from the server's eye a claimed fire start may be.
 const PUSH_GRACE_SLACK = 0.05;
@@ -164,6 +169,8 @@ simulated function Tick(float DeltaTime)
         return;
     if (bLiftRiders)
         UpdateRiders();
+    if (ClientTimeStamp >= CLOCK_LIMIT)
+        RebaseClock();
     ClientTimeStamp+=DeltaTime;
             counter+=1;
             StampArray[counter & 255] = ClientTimeStamp; // & is native int math; % is float-only
@@ -183,13 +190,62 @@ simulated function Tick(float DeltaTime)
             R.Pitch = counter & ~255; // (counter/256)*256
 
             if(countercontroller.Pawn != None)
+            {
+                // PlayerController's RoundEnded and GameEnded make every pawn a dumb proxy, whose Tick no client runs:
+                // the stamp would stand still for the rest of the map (TUS TAM, first round end)
+                if(countercontroller.Pawn.RemoteRole != ROLE_SimulatedProxy)
+                    countercontroller.Pawn.RemoteRole = ROLE_SimulatedProxy;
                 countercontroller.Pawn.SetRotation(R);
+            }
 
             if(ClientTimeStamp > LastReplicatedAverDT + AVERDT_SEND_PERIOD)
             {
                 StampInfo.ReplicatedAverDT(AverDT);
                 LastReplicatedAverDT = ClientTimeStamp;
             }
+}
+
+// Times kept outside this actor and its collision copies (a shot waiting for its refire) are read through Since.
+function RebaseClock()
+{
+    local PawnCollisionCopy C;
+    local int i;
+
+    ClientTimeStamp -= CLOCK_STEP;
+    LastReplicatedAverDT -= CLOCK_STEP;
+    for (i = 0; i < ArrayCount(StampArray); ++i)
+        StampArray[i] -= CLOCK_STEP;
+    for (C = PCC; C != None; C = C.Next)
+        C.ShiftHistory(CLOCK_STEP);
+}
+
+// Seconds since TakenAt, a ClientTimeStamp kept by a weapon. One from the future was taken before RebaseClock.
+final function float Since(float TakenAt)
+{
+    if (TakenAt > ClientTimeStamp)
+        TakenAt -= CLOCK_STEP;
+    return ClientTimeStamp - TakenAt;
+}
+
+// COARSE-CLOCK: when a shot started now is due. The engine fires a mode once its NextFireTime has passed, and the
+// client's stop follows its start at once. Level.TimeSeconds is a float: after 36 hours on one map (131072 s) it holds
+// the same value over several ticks, so a shot due "now" was still waiting when the stop ended it, and never fired.
+// Such a shot gets the time one clock step back. While the clock moves every tick the result is Due, unchanged.
+static final function float ShotDue(float Due, float Now, float TickTime)
+{
+    local float Earlier;
+
+    if (Due != Now || TickTime <= 0)
+        return Due;
+    Earlier = Now - TickTime * 0.5;
+    if (Earlier != Now)
+        return Due;
+    while (Earlier == Now)
+    {
+        TickTime *= 2;
+        Earlier = Now - TickTime * 0.5;
+    }
+    return Earlier;
 }
 
 function UpdateRiders()
@@ -446,9 +502,9 @@ final function float PushGraceTime(Pawn P, float ClientLag)
 final function float ShotWait(float TakenAt, bool bHeld)
 {
     if(bExactStamp)
-        return ClientTimeStamp - TakenAt;
+        return Since(TakenAt);
     if(bHeld)
-        return ClientTimeStamp - TakenAt + 0.5 * AverDT;
+        return Since(TakenAt) + 0.5 * AverDT;
     return 0.5 * AverDT;
 }
 

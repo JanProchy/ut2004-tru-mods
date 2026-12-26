@@ -167,7 +167,11 @@ function LoadChoice()
     if (Selector != None)
         Choice = Selector.FindChoice(Controller);
     if (Choice != None)
+    {
         Family = Choice.Family;
+        Choice.Played = Family;
+        Choice.NotePlayed();
+    }
 }
 
 // The first choice of a new player can arrive after the spawn: swap the weapons once, keeping their ammo.

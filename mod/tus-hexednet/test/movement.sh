@@ -30,9 +30,11 @@ esac
 [[ $scenario != move || $family == tru ]] || exit 1
 aim=$scenario
 weapon=lg
+cores=False
 case $scenario in
     move|head|lie-head|body) ;;
-    shock-alt|combo) aim=body; weapon=$scenario ;;
+    core) aim=body; cores=True ;;   # shock cores and other projectiles in the way of the Lightning Gun
+    shock|shock-alt|combo) aim=body; weapon=$scenario ;;
     *) echo "Unknown scenario: $scenario" >&2; exit 1 ;;
 esac
 [[ $scenario == move || $variant == A ]] || exit 1
@@ -57,12 +59,17 @@ cp "$nb/map/DM-NetBench.ut2" "$work/Maps/"
 for map in "$ut"/Maps/*.ut2; do
     [[ ${map##*/} == DM-NetBench.ut2 ]] || ln -s "$map" "$work/Maps/"
 done
-cp "$nb/TRUNetBenchTusProbe4/Classes/NBTusProbe.uc" test/NBChoice.uc "$work/NBChoiceProbe/Classes/"
+cp "$nb/TRUNetBenchTusProbe4/Classes/NBTusProbe.uc" test/{NBChoice,ProbeCore,ProbeShell}.uc "$work/NBChoiceProbe/Classes/"
 cp -r "$nb/TRUNetBench" "$work/LocalNetBench"
 if [[ $scenario == combo ]]; then
     # Sample before pressing the beam, not when the replicated core disappears.
     sed -i '/bComboAim = A == Core;/a\            Log("NBCOREAIM n="$Shots$" onCore="$bComboAim$" pos="$Core.Location);' \
         "$work/LocalNetBench/Classes/NBClient.uc"
+fi
+if [[ $scenario == core ]]; then
+    # The bench fires only with a free line to the body: here a projectile in it counts too.
+    sed -i 's/^\( *bOnBody = (A == T)\);/\1 || Projectile(A) != None;/' "$work/LocalNetBench/Classes/NBClient.uc"
+    grep -q 'bOnBody = (A == T) || Projectile' "$work/LocalNetBench/Classes/NBClient.uc"
 fi
 cp "$tam" "$work/System/TAMv45_Alpha.u"
 cp "${OUTPUT_DIR:-dist}"/{TUSHexedNET,TRUnet,TUSNetSelect}.u "$work/System/"
@@ -80,7 +87,7 @@ fi
 sha256sum TUS*.u TAMv45_Alpha.u UCC ../Maps/DM-NetBench.ut2 > "$out/packages"
 python3 -I "$nb/setup-client.py" "$PWD" 250 25000
 sed -e '/^ServerActors=/d' -e "s/^\(Lan\|Net\)ServerMaxTickRate=.*/\1ServerMaxTickRate=$tick/" \
-    -e '/^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha\nServerPackages=LocalNetBench' \
+    -e '/^ServerPackages=AssaultBP/aServerPackages=TAMv45_Alpha\nServerPackages=LocalNetBench\nServerPackages=NBChoiceProbe' \
     -e '/^EditPackages=AssaultBP/aEditPackages=TAMv45_Alpha\nEditPackages=TUSHexedNET\nEditPackages=TRUnet\nEditPackages=TUSNetSelect\nEditPackages=LocalNetBench\nEditPackages=NBChoiceProbe' \
     Default.ini > UT2004.ini
 cat "$nb/netcodes/TAMv45_Alpha.server.ini" >> UT2004.ini
@@ -109,7 +116,7 @@ if ((${#impair[@]})); then
         tc filter add dev lo parent 1: protocol ip prio 2 u32 match ip protocol 17 0xff match ip sport 28563 0xffff flowid 1:3
     fi
 fi
-printf '[NBChoiceProbe.NBChoice]\nVariant=%s\n' "$variant" > NBChoiceProbe.ini
+printf '[NBChoiceProbe.NBChoice]\nVariant=%s\nbCores=%s\n' "$variant" "$cores" > NBChoiceProbe.ini
 url="DM-NetBench?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,NBChoiceProbe.NBChoice,LocalNetBench.NBMut?TimeLimit=0?GoalScore=0?MinPlayers=0?NumBots=0?NBAim=$aim?NBWeapon=$weapon?NBSeed=$seed?NBHumanTarget=1"
 if [[ -n $move_seed ]]; then
     url+="?NBMove=$move_seed"
@@ -193,6 +200,19 @@ else
             done
         fi
     fi
+    # The counters behind "Your hitscan": index 0 and 1 are TRUnet's, 2 and 3 HexedNET's
+    if [[ $family != tus && $weapon =~ ^(lg|shock)$ ]]; then
+        gun=0
+        if [[ $family == hex ]]; then gun=2; fi
+        if [[ $weapon != lg ]]; then gun=$((gun+1)); fi
+        grep "NBVERDICTS name=Bench .*shots=[1-9]" "$out/server.log" | tail -1
+        grep -q "NBVERDICTS name=Bench gun=$gun shots=[1-9]" "$out/server.log"
+        if grep "NBVERDICTS name=Bench gun=[^$gun] shots=[1-9]" "$out/server.log"; then exit 1; fi
+        if [[ $scenario == core ]]; then
+            grep -q "NBVERDICTS name=Bench gun=$gun .*core=[1-9][0-9]* block=[1-9]" "$out/server.log"
+            grep -q "NBRATES name=Bench ticks=[1-9][0-9.]* low=[1-9][0-9.]* moves=[1-9]" "$out/client.log"
+        fi
+    fi
     if grep -q 'TUSNET start ' "$out/server.log"; then
         grep -q "TUSNET state .*requested=$active .*active=$active " "$out/server.log"
     fi
@@ -200,6 +220,8 @@ else
         grep -q 'HexedNET Shot: .*bas=True' "$out/server.log"
     elif [[ $weapon == lg && $family == tru ]]; then
         grep -q 'TRUNET shot .*new=1' "$out/server.log"
+    elif [[ $weapon == shock ]]; then
+        :   # beams only: the counters above say whether they arrived
     elif [[ $weapon != lg && $family == tru ]]; then
         grep -q 'NBPROJ .*cls=NewNet_ShockProjectile ' "$out/server.log"
         grep -q 'NBPROJ .*cls=NewNet_Fake_ShockProjectile ' "$out/client.log"

@@ -43,6 +43,10 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     wait "$server" || test $? = 124
     grep -a F7BEAM f7.out
     grep -aq 'F7BEAM enemy pushed' f7.out
+    if [[ $name == TruTest ]]; then
+        grep -a 'F7VERDICT ' f7.out
+        grep -aq 'F7VERDICT shots 3 hits 1 unreg 1 other 0 lightning 0 line t=[0-9]* shock ping=.* latest MISS UNREG HIT' f7.out
+    fi
     # TAM charges 2 cores per combo (stock 3): the other netcodes must match it, or ShockComboCost
     cost=$((10#${COMBO_COST:-0}))
     (( cost > 0 )) || cost=2
@@ -50,6 +54,45 @@ if [[ ${PROBE_BEAM:-0} == 1 ]]; then
     grep -am1 'F3STAT XWeapons.DamTypeShockBeam 2 50' beamclient.log
     grep -am1 'F3STAT XWeapons.DamTypeShockCombo 1 ' beamclient.log
     if grep -a 'F3STAT XWeapons.DamTypeShockBall ' beamclient.log; then exit 1; fi
+    rm -rf "$work"
+    exit 0
+fi
+if [[ ${PROBE_RECORD:-0} == 1 ]]; then
+    # The netcode records in TAM's settings file. SETTINGS_INI: a real TAMv45PlayerSettings.ini to add them to.
+    printf '[F7Probe.F7Test]\nbProbeRecord=True\n' >F7Probe.ini
+    [[ -z ${SETTINGS_INI:-} ]] || cp "$SETTINGS_INI" TAMv45PlayerSettings.ini
+    cp TAMv45PlayerSettings.ini before.ini 2>/dev/null || : >before.ini
+    timeout 42 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=0?MaxPlayers=8' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
+    server=$!
+    sleep 2
+    for name in TruTest HexTest TusTest; do
+        # Own user and CD key hash each, or all three are one player
+        cp BenchUser.ini "$name.ini"
+        timeout 36 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini="$name.ini" -nohomedir log="$name.log" >"$name.out" 2>&1 &
+        sleep 1
+    done
+    wait "$server" || test $? = 124
+    wait
+    grep -aE 'TUSNET netcode|F7RECORD|Log: Time=' f7server.log || true
+    python3 -I - <<'PY'
+import re
+def read(p):
+    b = open(p, 'rb').read()
+    t = b.decode('utf-16' if b[:2] == b'\xff\xfe' else 'utf-8-sig').replace('\r\n', '\n')
+    return dict(re.findall(r'^\[([^\n]*)\]\n(.*?)(?=^\[|\Z)', t, re.M | re.S))
+old, new = read('before.ini'), read('TAMv45PlayerSettings.ini')
+records = {k: v for k, v in new.items() if k.endswith(' NetRecord')}
+print(records)
+lost = [k for k in old if new.get(k, '').strip() != old[k].strip()]
+print(len(old), 'sections before,', len(new), 'after,', len(lost), 'changed')
+assert len(records) == 2 and not lost
+assert records['0123456789abcdef0123456789abcdef NetRecord'].split() == ['Netcode=Legacy', 'LastPlayed=2026-01-02']
+PY
+    grep -aq 'F7RECORD dead' f7server.log
+    grep -aEq 'F7RECORD probes (1?[0-9]|20)[[:space:]]*$' f7server.log
+    grep -aq 'TUSNET netcode id=.* netcode=TRUnet name=TruTest' f7server.log
+    grep -aq 'TUSNET netcode id=.* netcode=HexedNET name=HexTest' f7server.log
+    grep -aq 'TUSNET netcode id=.* netcode=Clamp Ultra name=TusTest' f7server.log
     rm -rf "$work"
     exit 0
 fi
@@ -64,7 +107,8 @@ for name in TruTest "$opponent"; do
 done
 wait "$server" || test $? = 124
 wait
-grep -aq 'F7BOX 6 5' TruTest.log
+grep -a 'F7NET ' TruTest.log "$opponent.log"
+grep -aq 'F7BOX 63 5' TruTest.log
 grep -am1 'F7CORE ' TruTest.log
 grep -aq 'F7CORE fresh preview' TruTest.log
 grep -aq "F7RESULT TruTest .* $core.NewNet_SniperRifle $core.NewNet_SniperFire" f7.out
@@ -88,12 +132,12 @@ grep -am1 -E 'TRUCMD TRUnet [0-9.]+ .*Your weapons use TRUnet.*Shots: [1-9]' Tru
 grep -am1 -oE 'TRUCMD TRUnet [0-9.]+ .*Your weapons use another netcode' "$opponent.log"
 grep -aq 'bPreferTru=False' TruTest.ini
 if [[ $opponent == HexTest ]]; then
-    grep -aq 'F7BOX 6 4' HexTest.log
+    grep -aq 'F7BOX 63 4' HexTest.log
     grep -aq 'F7RESULT HexTest .* TUSHexedNET.HxNet_SniperRifle TUSHexedNET.HxNet_SniperFire' f7.out
     grep -aq 'HexedNET Shot: .*bas=True' f7.out
     grep -aq 'bPreferHex=False' HexTest.ini
 else
-    grep -aq 'F7BOX 6 3' TusTest.log
+    grep -aq 'F7BOX 63 3' TusTest.log
     grep -aq 'F7RESULT TusTest 3 TUSNetSelect.ChoicePawn TAMv45_Alpha.NewNet_SniperRifle TAMv45_Alpha.NewNet_SniperFire' f7.out
 fi
 if [[ ${PROBE_MOVEMENT:-0} == 1 ]]; then

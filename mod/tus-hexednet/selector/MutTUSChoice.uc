@@ -3,6 +3,9 @@
 class MutTUSChoice extends MutHexedNET config(TUSHexedNET);
 
 var TruHistory History;
+// The netcodes players can choose, comma separated: TRUnet, HexedNET, Legacy, Softmax, Clamp, Clamp Ultra.
+// Empty: all. A player whose choice is missing plays with the TAM mode saved in the own settings, else Legacy.
+var config string Netcodes;
 var config bool bLimitGroundHeadHeight;
 var config float GroundHeadDrop;
 var config float WalkClaimZone;
@@ -17,6 +20,7 @@ var config int ShockComboCost;
 // TAM's own cost, kept before ShockComboCost overwrites it: class defaults outlive a map change.
 var int TAMComboCost;
 var int NextSession;
+var int Rewinds;   // moments the current HexedNET shot was tried at
 
 function bool MutatorIsAllowed()
 {
@@ -66,13 +70,13 @@ event PostBeginPlay()
     History.bTestLog = bLogReconciliation;
     MatchTAMWeapons();
     Log("TUSNET start build="$class'TruHistory'.static.VersionText()$" map="$Level.Title$" game="$Level.Game.Class
-        $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" spikeMs="$PingSpikeTolerance$" collisionHz="$MaxCollisionCheckRate
+        $" headLimit="$bLimitGroundHeadHeight$" headDrop="$GroundHeadDrop$" claimZone="$WalkClaimZone$" hexSearchMs="$CSCTemporalTolerance$" hexLimitMs="$LagCompensationLimit$" hexHeads="$bHistoricalHeadshots$" collisionHz="$MaxCollisionCheckRate
         $" coreLead="$bPreserveCoreLead$" lifts="$bLiftRiders$" exactStamp="$bExactStamp$" pushGrace="$bPushedFireStartGrace$" linkAim="$bClientLinkBeamHits
         $" localBeam="$bLocalLinkBeam$" comboHide="$bHideComboedCore$" shieldTest="$TruShieldAutoFireTestFreq$" diagnostics="$bLogReconciliation);
     Level.Game.DefaultPlayerClassName = string(class'ChoicePawn');
     Level.Game.PlayerControllerClassName = string(class'ChoicePlayer');
     Level.Game.PlayerControllerClass = class'ChoicePlayer';
-    Log("TUSHexedNET and TRUnet are selectable, spike tolerance" @ PingSpikeTolerance, 'TUSChoice');
+    Log("TUSHexedNET and TRUnet are selectable, HexedNET time search" @ CSCTemporalTolerance @ "ms", 'TUSChoice');
 }
 
 // Gameplay values in which TAM's weapons differ from stock, copied to the other netcodes' weapons
@@ -118,6 +122,72 @@ function RecordCombo(Pawn Shooter, Pawn CoreOwner)
     class'WeaponStats'.static.Combo(Shooter, CoreOwner);
 }
 
+function Rewind(float CompensationTime)
+{
+    ++Rewinds;
+    Super.Rewind(CompensationTime);
+}
+
+// Every HexedNET hitscan shot that comes with the client's own result passes here once.
+function Actor ReconTrace(Weapon Weapon, out Vector HitLocation, out Vector HitNormal, Vector End, Vector Start,
+    float CompensationTime, Actor Expected, optional out Vector PastLocation)
+{
+    local Actor Hit;
+
+    Rewinds = 0;
+    Hit = Super.ReconTrace(Weapon, HitLocation, HitNormal, End, Start, CompensationTime, Expected, PastLocation);
+    RecordHexShot(Weapon, Hit, Expected, Rewinds > 1);
+    return Hit;
+}
+
+// The verdicts of NewNet_PRI for a HexedNET shot. HexedNET searches other moments only when the two sides disagree
+// about a player or a core, so a shot with a search that ends in agreement was fixed or taken back by it.
+function RecordHexShot(Weapon W, Actor Hit, Actor Saw, bool bSearched)
+{
+    local NewNet_PRI Stats;
+    local string Res;
+    local int Gun;
+    local bool bSaw, bHit;
+
+    if (W == None || W.Instigator == None)
+        return;
+    if (ShockRifle(W) != None)
+        Gun = 3;
+    else if (SniperRifle(W) != None || ClassicSniperRifle(W) != None)
+        Gun = 2;
+    else
+        return;
+    Stats = class'TRUnet.NewNet_PRI'.static.Find(W.Instigator.PlayerReplicationInfo);
+    if (Stats == None)
+        return;
+    bSaw = xPawn(Saw) != None || Vehicle(Saw) != None;
+    bHit = xPawn(Hit) != None || Vehicle(Hit) != None;
+    // A beam at a core is no shot at a player, nor is one at a body (see NewNet_PRI.RecordBeam)
+    if ((Gun == 3 && !bSaw && (ShockProjectile(Saw) != None || ShockProjectile(Hit) != None))
+        || (bSaw && Pawn(Saw).Health <= 0))
+        return;
+    if (bSaw && Hit != Saw)
+        Res = "UNREG";
+    else if (bSaw && bSearched)
+        Res = "FIX";
+    else if (bSaw)
+        Res = "HIT";
+    else if (bHit)
+        Res = "GHOST";
+    else if (ShockProjectile(Saw) != None || ShockProjectile(Hit) != None)
+        Res = "CORE";
+    else if (Gun == 2 && (Projectile(Saw) != None || Projectile(Hit) != None))
+        Res = "BLOCK";
+    else if (bSearched)
+        Res = "REV";
+    else
+        Res = "MISS";
+    Stats.Record(Gun, Res, false, W.Instigator, Pawn(Saw));
+    if (bLogReconciliation)
+        Log("TUSNET hexshot t="$Level.TimeSeconds$" pid="$W.Instigator.PlayerReplicationInfo.PlayerID$" gun="$W.Class.Name
+            $" res="$Res$" saw="$Saw$" final="$Hit$" tries="$Rewinds);
+}
+
 function ModifyPlayer(Pawn Other)
 {
     Super.ModifyPlayer(Other);
@@ -128,6 +198,30 @@ function ModifyPlayer(Pawn Other)
         History.SpawnCollisionCopy(Other);
         History.RemoveOldPawns();
     }
+}
+
+// Netcodes as the bits of NetChoice.Offered. An empty or useless list offers everything.
+function byte OfferedBits()
+{
+    local array<string> Names;
+    local int i, Index, Bits;
+
+    Split(Netcodes, ",", Names);
+    for (i = 0; i < Names.Length; ++i)
+    {
+        while (Left(Names[i], 1) == " ")
+            Names[i] = Mid(Names[i], 1);
+        while (Right(Names[i], 1) == " ")
+            Names[i] = Left(Names[i], Len(Names[i]) - 1);
+        Index = class'NetChoice'.static.IndexOf(Names[i]);
+        if (Index >= 0)
+            Bits = Bits | (1 << Index);
+        else if (Names[i] != "")
+            Log("Netcodes: unknown name" @ Names[i], 'TUSChoice');
+    }
+    if (Bits == 0)
+        Bits = 63;
+    return Bits;
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
@@ -142,6 +236,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
         Ping = Spawn(class'TRUnet.NewNet_PRI', PRI.Owner);
         if (Ping != None)
         {
+            NewNet_PRI(Ping).HostNetcode = class'NetChoice'.static.Title(4);
             Ping.NextReplicationInfo = PRI.CustomReplicationInfo;
             PRI.CustomReplicationInfo = Ping;
         }
@@ -152,6 +247,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
         if (Choice != None)
         {
             Choice.PlayerOwner = PlayerController(Other);
+            Choice.Offered = OfferedBits();
             if (bLogReconciliation)
                 Choice.StartDiagnostics(++NextSession);
         }
@@ -170,9 +266,35 @@ function NotifyLogout(Controller Exiting)
     {
         if (bLogReconciliation)
             Choice.LogState("logout");
+        TakeRecord(Choice);
         Choice.Destroy();
     }
     Super.NotifyLogout(Exiting);
+}
+
+// Once per player and map: when the player leaves or the map changes.
+function TakeRecord(NetChoice Choice)
+{
+    local string Netcode, PlayerName;
+
+    Netcode = Choice.PlayedTitle();
+    if (Netcode == "")
+        return;
+    if (Choice.PlayerOwner.PlayerReplicationInfo != None)
+        PlayerName = Choice.PlayerOwner.PlayerReplicationInfo.PlayerName;
+    Log("TUSNET netcode id="$Choice.PlayerID$" netcode="$Netcode$" name="$PlayerName);
+    class'NetRecord'.static.Write(Choice.PlayerID, Netcode,
+        Level.Year $ "-" $ Right("0" $ Level.Month, 2) $ "-" $ Right("0" $ Level.Day, 2));
+    Choice.bPlayed = false;
+}
+
+function ServerTraveling(string URL, bool bItems)
+{
+    local NetChoice Choice;
+
+    foreach DynamicActors(class'NetChoice', Choice)
+        TakeRecord(Choice);
+    Super.ServerTraveling(URL, bItems);
 }
 
 function NetChoice FindChoice(Controller C)
@@ -250,7 +372,24 @@ defaultproperties
     bPreserveCoreLead=True
     bLiftRiders=True
     bExactStamp=True
-    // Values of the MiA server, the HexedNET setup measured in NetBench.
+    // The MiA server's settings, supplied with its build of 22 December 2026 and measured in NetBench as MiAHexedNET.
+    // The same values as tools/netbench/netcodes/HexedNET__mia.ini.
+    PingFrequency=4.0
+    LagCompensationLimit=200
+    ProjectileCompensationLimit=75
     MaxCollisionCheckRate=200
-    PingSpikeTolerance=45
+    bForceStartFireRPCs=True
+    ForceStartFireThreshold=0.2
+    BASLocationTolerance=32
+    BASAngleTolerance=-0.5
+    BASTemporalTolerance=40
+    bClientSideCollisions=True
+    CSCSpatialTolerance=3.0
+    CSCTemporalTolerance=20
+    bRubberbandingFix=False
+    bLinkMeshes=True
+    bCylinderRelativeHeadshots=True
+    bHistoricalHeadshots=True
+    bNotifyRejectedHits=False
+    RejectedHitNoticeInterval=3.0
 }

@@ -62,6 +62,19 @@ The core carries no UTComp assets. Team colours need the white materials from th
 from UTComp's `TeamColorTex.utx`); without them an effect keeps its stock look. The only texture of its own is
 UTComp's rocket flare (`Textures/RocketFlare.dds`), which every host's rockets show.
 
+## Age of the map
+
+The rewind clock (`TruHistory.ClientTimeStamp`) is a float. Up to 1.10 it ran for as long as the map did: at 120 ticks a
+second its rate was off by up to 15 % from 32768 s, it ran 70 % fast from 131072 s (33 hours at game speed 1.1) and it
+stood still from 262144 s (66 hours), where no shot is rewound any more. A map stays that long on an empty server. The
+clock now goes back by 1024 s whenever it reaches 2048 s, together with every time taken from it (`RebaseClock`, `Since`);
+the step is exact, so no difference between two times changes.
+
+The engine's own clock, `Level.TimeSeconds`, cannot be put back. From 131072 s it holds one value over several ticks (31 ms
+steps from 262144 s), and a shot that starts now is due only when it moves. The client's stop follows the start at once
+and ended such a shot first: the shooter saw the beam, the server never fired. `TruHistory.ShotDue` makes such a
+shot due one step earlier. On a clock that moves every tick it changes nothing.
+
 ## Players on a lift
 
 The engine sends the position of another player every tick, but only every 0.09 s of game time while the player stands

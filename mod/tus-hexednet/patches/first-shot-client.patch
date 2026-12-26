@@ -10,22 +10,22 @@ NetBench, TUS TAM, 30 ms +- 15 ms and 1 % loss on both players: shot 1 of 160 wa
 the only unregistered hit in both runs, and the only shot with this warning.
 
 diff --git i/Classes/Include/HxNTBaseInstantFire.uci w/Classes/Include/HxNTBaseInstantFire.uci
-index 16ef3b5..81a0069 100644
+index dccec18..885a6ba 100644
 --- i/Classes/Include/HxNTBaseInstantFire.uci
 +++ w/Classes/Include/HxNTBaseInstantFire.uci
-@@ -30,6 +30,7 @@ function bool PrepareBAS(out HxNTWeapon.HxBAS BAS, out int StopTime, optional ou
+@@ -31,6 +31,7 @@ function bool PrepareBAS(out HxNTWeapon.HxBAS BAS, optional out Actor Hit)
      local Vector HitNormal;
      local bool bUseCSC;
  
 +    class'HxNTWeapon'.static.ValidateClient(Level, Instigator, Client, HexedNET);
-     GetStartAndAim(BASStart, BASAim);
+     BASStart = Instigator.Location + Instigator.EyePosition();
+     BASAim = AdjustAim(BASStart, AimError);
      BAS.X = BASStart.X;
-     BAS.Y = BASStart.Y;
 diff --git i/Classes/Include/HxNTBaseProjectileFire.uci w/Classes/Include/HxNTBaseProjectileFire.uci
-index 717f829..e823da7 100644
+index 95fd41a..79edcf9 100644
 --- i/Classes/Include/HxNTBaseProjectileFire.uci
 +++ w/Classes/Include/HxNTBaseProjectileFire.uci
-@@ -27,6 +27,7 @@ function float PrepareTimestamp()
+@@ -28,6 +28,7 @@ function float PrepareTimestamp()
  {
      local float Timestamp;
  
@@ -33,9 +33,9 @@ index 717f829..e823da7 100644
      Timestamp = Client.GetReferenceTimestamp();
      WeaponInfo = Client.SynchronizeRandomness(WeaponClass, Timestamp);
      return Timestamp;
-@@ -42,6 +43,7 @@ function ApplyTimestamp(float Timestamp)
+@@ -43,6 +44,7 @@ function ApplyTimestamp(float Timestamp)
  
- function PrepareBAS(out HxNTWeapon.HxBAS BAS, optional out int StopTime, optional bool bSkipSync)
+ function PrepareBAS(out HxNTWeapon.HxBAS BAS)
  {
 +    class'HxNTWeapon'.static.ValidateClient(Level, Instigator, Client, HexedNET);
      BASStart = Instigator.Location + Instigator.EyePosition();

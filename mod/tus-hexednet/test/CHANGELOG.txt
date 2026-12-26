@@ -1,0 +1,10 @@
+TRUnet 1.11 (vs RC2)
+- One package working with UTComp/TAM servers
+- New F7 netcode page: LG and Shock beam hit stats, ping/jitter/loss, FPS, server tick, "copy report" button
+- HexedNET updated to latest version, with the MiA server's settings
+- Fix: rocket knockback on moving players
+- Fix: shock combo ammo cost changed from 5 to 4 (in total, same as with legacy netcodes)
+- Fix: players on lifts movement smoothness
+- Fix: server side speed of AR grenades, flak shells, bio and link plasma
+- Fix: TUS TAM career weapons skins
+- Admins: each player's netcode is saved in TAMv45PlayerSettings.ini

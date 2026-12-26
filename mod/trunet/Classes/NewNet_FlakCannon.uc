@@ -82,9 +82,9 @@ function ServerStartFire(byte Mode)
     {
         bNewNetDelayed = false;
         if(NewNet_FlakFire(FireMode[Mode])!=None)
-            NewNet_FlakFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakFire(FireMode[Mode]).PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE);
+            NewNet_FlakFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakFire(FireMode[Mode]).PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE);
         else if(NewNet_FlakAltFire(FireMode[Mode])!=None)
-            NewNet_FlakAltFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakAltFire(FireMode[Mode]).PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE_ALT);
+            NewNet_FlakAltFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakAltFire(FireMode[Mode]).PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE_ALT);
     }
 }
 
@@ -181,6 +181,20 @@ simulated function bool AltReadyToFire(int Mode)
     }
 
 	return true;
+}
+
+simulated event WeaponTick(float dt)
+{
+    Super.WeaponTick(dt);
+    LastDT = dt;
+}
+
+simulated function bool StartFire(int Mode)
+{
+    if (!Super.StartFire(Mode))
+        return false;
+    FireMode[Mode].NextFireTime = class'TruHistory'.static.ShotDue(FireMode[Mode].NextFireTime, Level.TimeSeconds, LastDT);
+    return true;
 }
 
 function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float dt, ReplicatedRotator R, ReplicatedVector V)

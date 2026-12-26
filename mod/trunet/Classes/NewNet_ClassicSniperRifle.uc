@@ -5,6 +5,7 @@ class NewNet_ClassicSniperRifle extends UTComp_ClassicSniperRifle
 var private TruHistory StatsListener;
 
 var TimeStamp_Pawn T;
+var float LastDT;
 var TruHistory M;
 
 struct ReplicatedRotator
@@ -49,6 +50,20 @@ simulated function BringUp(optional Weapon PrevWeapon)
     if(Role == ROLE_Authority)
         ClearClientAim();
     Super.BringUp(PrevWeapon);
+}
+
+simulated event WeaponTick(float dt)
+{
+    Super.WeaponTick(dt);
+    LastDT = dt;
+}
+
+simulated function bool StartFire(int Mode)
+{
+    if (!Super.StartFire(Mode))
+        return false;
+    FireMode[Mode].NextFireTime = class'TruHistory'.static.ShotDue(FireMode[Mode].NextFireTime, Level.TimeSeconds, LastDT);
+    return true;
 }
 
 simulated function ClientStartFire(int mode)

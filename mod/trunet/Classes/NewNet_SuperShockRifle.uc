@@ -211,6 +211,7 @@ simulated function bool StartFire(int Mode)
         // prevents rapidly alternating fire modes
         FireMode[Mode].NextFireTime = FMax(FireMode[Mode].NextFireTime, FireMode[alt].NextFireTime);
     }
+    FireMode[Mode].NextFireTime = class'TruHistory'.static.ShotDue(FireMode[Mode].NextFireTime, Level.TimeSeconds, LastDT);
 
     if (Instigator.IsLocallyControlled())
     {

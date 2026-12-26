@@ -76,7 +76,7 @@ function ServerStartFire(byte Mode)
     if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
     {
         bNewNetDelayed = false;
-        PingDT = FMin(PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE);
+        PingDT = FMin(PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE);
     }
 }
 
@@ -278,6 +278,7 @@ simulated function bool StartFire(int Mode)
         // prevents rapidly alternating fire modes
         FireMode[Mode].NextFireTime = FMax(FireMode[Mode].NextFireTime, FireMode[alt].NextFireTime);
     }
+    FireMode[Mode].NextFireTime = class'TruHistory'.static.ShotDue(FireMode[Mode].NextFireTime, Level.TimeSeconds, LastDT);
     if (Instigator.IsLocallyControlled())
     {
         if (FireMode[Mode].PreFireTime > 0.0 || FireMode[Mode].bFireOnRelease)
