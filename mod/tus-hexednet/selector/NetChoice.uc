@@ -16,8 +16,10 @@ var byte Family;
 var byte Offered;                 // server to owner: bit i = the netcode with index i can be chosen here (MutTUSChoice.Netcodes)
 var byte Played;                  // server to owner: the family of the current pawn
 var bool bChosen;                 // server: the client has sent its choice
-var string PlayerID;              // server: the player's id hash, set at the first spawn on this map
-var byte PlayedMode;              // server: the TAM mode last seen for the player
+var bool bPlayed;                 // server: has spawned on this map and is not recorded yet
+var string PlayerID;              // server: the player's id hash
+var byte PlayedMode;              // server: the TAM mode of the last living pawn
+var float NextNote, ProbeCredit;  // server
 var bool bSent;                   // client: the saved choice was sent
 var PlayerController PlayerOwner;
 var Menu_TabNetcode Tab;
@@ -30,6 +32,8 @@ var float NextModeFix;
 // not in step), but how much each direction varies and loses can.
 const PROBES = 60;
 const PROBE_GAP = 0.1;
+const PROBE_RATE = 20.0;             // the server answers no more a second, and this many at once after a stall
+const PROBE_BURST = 20.0;
 var float OwnClock;                  // own seconds: Level.TimeSeconds gets too coarse on a map that is up for days
 var float TickTime;               // smoothed length of a tick here
 var int ProbeSeq, ProbeCount;     // sent (client), received (server)
@@ -115,7 +119,8 @@ function ServerChoose(byte NewFamily)
 {
     if (NewFamily > 2 || (NewFamily > 0 && (Offered & (1 << (NewFamily + 3))) == 0))
     {
-        Log("Netcode family" @ NewFamily @ "is not offered", 'TUSChoice');
+        if (!bChosen || Family != 0)   // not for every repeat of it
+            Log("Netcode family" @ NewFamily @ "is not offered", 'TUSChoice');
         NewFamily = 0;
     }
     if (bChosen && Family == NewFamily)
@@ -128,23 +133,25 @@ function ServerChoose(byte NewFamily)
         LogState("choice");
 }
 
-// Called at each spawn, and once more before the record is taken: TAM's mode can arrive after the first spawn.
+// Called at each spawn and every second of a life: TAM's modes change at once, and the first one can arrive after the
+// first spawn. Not later than that: a mode picked while dead was not played.
 function NotePlayed()
 {
     if (PlayerOwner == None)
         return;
-    if (PlayerID == "")
-        PlayerID = PlayerOwner.GetPlayerIDHash();
+    bPlayed = true;
     if (RePRI(PlayerOwner.PlayerReplicationInfo) != None)
         PlayedMode = Min(RePRI(PlayerOwner.PlayerReplicationInfo).NetcodeMode, 3);
 }
 
-// The netcode of the last pawn, "" for somebody who only watched.
+// The netcode of the last pawn, "" for somebody who only watched or has no id.
 function string PlayedTitle()
 {
+    if (!bPlayed || PlayerOwner == None)
+        return "";
+    PlayerID = PlayerOwner.GetPlayerIDHash();
     if (PlayerID == "")
         return "";
-    NotePlayed();
     if (Played > 0)
         return Title(Played + 3);
     return Title(PlayedMode);
@@ -421,6 +428,13 @@ simulated function Tick(float DeltaTime)
     if (Role == ROLE_Authority)
     {
         Meter(DeltaTime, Level.TimeSeconds > 10, false);
+        ProbeCredit = FMin(PROBE_BURST, ProbeCredit + PROBE_RATE * DeltaTime);
+        if (bPlayed && Level.TimeSeconds >= NextNote && PlayerOwner != None && PlayerOwner.Pawn != None
+            && PlayerOwner.Pawn.Health > 0)
+        {
+            NextNote = Level.TimeSeconds + 1;
+            NotePlayed();
+        }
         return;
     }
     MeterClient(DeltaTime);
@@ -445,6 +459,9 @@ simulated function Tick(float DeltaTime)
 
 function ServerProbe(int Seq, float Sent)
 {
+    if (ProbeCredit < 1)
+        return;
+    ProbeCredit -= 1;
     // Number 0 starts a test. If it is lost the counts still work: only differences are used.
     if (Seq == 0)
     {

@@ -285,7 +285,7 @@ function TakeRecord(NetChoice Choice)
     Log("TUSNET netcode id="$Choice.PlayerID$" netcode="$Netcode$" name="$PlayerName);
     class'NetRecord'.static.Write(Choice.PlayerID, Netcode,
         Level.Year $ "-" $ Right("0" $ Level.Month, 2) $ "-" $ Right("0" $ Level.Day, 2));
-    Choice.PlayerID = "";
+    Choice.bPlayed = false;
 }
 
 function ServerTraveling(string URL, bool bItems)

@@ -209,6 +209,21 @@ simulated function Timer()
         default.bProbeRecord = false;   // outlives the map change
         Log("F7RECORD travel");
         class'NetRecord'.static.Write("0123456789abcdef0123456789abcdef", "Legacy", "2026-01-02");
+        // A mode picked while dead was not played
+        for (C = Level.ControllerList; C != None; C = C.NextController)
+            if (C.PlayerReplicationInfo != None && C.PlayerReplicationInfo.PlayerName == "TusTest" && C.Pawn != None)
+            {
+                C.Pawn.Died(None, class'Suicided', C.Pawn.Location);
+                RePRI(C.PlayerReplicationInfo).NetcodeMode = 0;
+                Log("F7RECORD dead" @ C.Pawn);
+            }
+        // Far too many probes: only the burst is answered
+        foreach DynamicActors(class'NetChoice', Choice)
+            break;
+        Choice.ServerProbe(0, 0);
+        for (Count = 1; Count < 500; ++Count)
+            Choice.ServerProbe(Count, 0);
+        Log("F7RECORD probes" @ Choice.ProbeCount);
         StopWatch(false);
         Level.Game.BaseMutator.ServerTraveling("", false);
         StopWatch(true);

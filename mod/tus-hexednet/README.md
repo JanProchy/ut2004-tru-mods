@@ -87,7 +87,11 @@ To remove it, take the mutator out of the URL and the voting and restart.
   player and map, `TUSNET netcode id=... netcode=... name=...`. TAM's own sections are not touched. Both are written
   when the player leaves or the map changes, so a stopped server loses the players still on it. A player who only
   watched has no record. "Enable Netcode" off is not visible to the server: such a player counts as the saved TAM mode.
-  `PROBE_RECORD=1 test/menu.sh` checks it.
+  A mode picked while dead does not count until the next spawn. `PROBE_RECORD=1 test/menu.sh` checks it.
+- `Netcodes=` is enforced by the server for TRUnet and HexedNET only. TAM handles its own modes, and turning "Enable
+  Netcode" off always gives TAM's weapons.
+- Shock beam statistics leave out a beam that hit the shooter's own core on the shooter's screen. One that hit somebody
+  else's core there and nothing on the server counts as `MISS`.
 - A new player's choice reaches the server a moment after joining. If they spawned first, their weapons are swapped
   once when it arrives.
 - `ChoicePlayer` uses the V34 server movement path with the stock correction threshold. Each recovered and current
@@ -112,7 +116,7 @@ To remove it, take the mutator out of the URL and the voting and restart.
   missing is kept: the player meanwhile gets the saved TAM mode, else Legacy, is told so in the chat and sees it on
   the page. This also covers a netcode that a later package no longer knows, by its saved name (`Preferred`).
   Two switches (`bPreferTru`, `bPreferHex`) stay as they were, so older builds of this package read the same settings.
-- While the page is open it sends about ten small unreliable messages a second to measure the line. The clocks of
+- While the F7 menu is open, on any tab, the client sends about ten small unreliable messages a second to measure the line. The clocks of
   client and server are not in step, so how a round trip splits into up and down cannot be measured. How much each
   direction varies (jitter) and loses can, over the last 60 answers. The wait for the next server tick or frame is
   taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.

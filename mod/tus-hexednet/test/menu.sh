@@ -88,6 +88,8 @@ print(len(old), 'sections before,', len(new), 'after,', len(lost), 'changed')
 assert len(records) == 2 and not lost
 assert records['0123456789abcdef0123456789abcdef NetRecord'].split() == ['Netcode=Legacy', 'LastPlayed=2026-01-02']
 PY
+    grep -aq 'F7RECORD dead' f7server.log
+    grep -aEq 'F7RECORD probes (1?[0-9]|20)[[:space:]]*$' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=TRUnet name=TruTest' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=HexedNET name=HexTest' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=Clamp Ultra name=TusTest' f7server.log
