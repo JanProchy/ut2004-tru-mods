@@ -26,6 +26,11 @@ var float StampArray[256], ClientTimeStamp, AverDT, LastReplicatedAverDT;
 var bool bLegacyTrig;
 var int ProjectileContacts;
 const AVERDT_SEND_PERIOD = 4.0;
+// A float cannot hold both days and milliseconds: at 262144 s a tick no longer changes it, the clock stands still and
+// nothing is rewound. So at CLOCK_LIMIT the clock and every time taken from it go back by CLOCK_STEP (RebaseClock).
+// A power of two and half the limit: the subtraction is exact, no difference between two times changes.
+const CLOCK_LIMIT = 2048.0;
+const CLOCK_STEP = 1024.0;
 // The slack covers the server's correction throttle (180/NetSpeed s), the tick before the correction is sent and a
 // client frame. The cap bounds how far from the server's eye a claimed fire start may be.
 const PUSH_GRACE_SLACK = 0.05;
@@ -164,6 +169,8 @@ simulated function Tick(float DeltaTime)
         return;
     if (bLiftRiders)
         UpdateRiders();
+    if (ClientTimeStamp >= CLOCK_LIMIT)
+        RebaseClock();
     ClientTimeStamp+=DeltaTime;
             counter+=1;
             StampArray[counter & 255] = ClientTimeStamp; // & is native int math; % is float-only
@@ -190,6 +197,28 @@ simulated function Tick(float DeltaTime)
                 StampInfo.ReplicatedAverDT(AverDT);
                 LastReplicatedAverDT = ClientTimeStamp;
             }
+}
+
+// Times kept outside this actor and its collision copies (a shot waiting for its refire) are read through Since.
+function RebaseClock()
+{
+    local PawnCollisionCopy C;
+    local int i;
+
+    ClientTimeStamp -= CLOCK_STEP;
+    LastReplicatedAverDT -= CLOCK_STEP;
+    for (i = 0; i < ArrayCount(StampArray); ++i)
+        StampArray[i] -= CLOCK_STEP;
+    for (C = PCC; C != None; C = C.Next)
+        C.ShiftHistory(CLOCK_STEP);
+}
+
+// Seconds since TakenAt, a ClientTimeStamp kept by a weapon. One from the future was taken before RebaseClock.
+final function float Since(float TakenAt)
+{
+    if (TakenAt > ClientTimeStamp)
+        TakenAt -= CLOCK_STEP;
+    return ClientTimeStamp - TakenAt;
 }
 
 function UpdateRiders()
@@ -446,9 +475,9 @@ final function float PushGraceTime(Pawn P, float ClientLag)
 final function float ShotWait(float TakenAt, bool bHeld)
 {
     if(bExactStamp)
-        return ClientTimeStamp - TakenAt;
+        return Since(TakenAt);
     if(bHeld)
-        return ClientTimeStamp - TakenAt + 0.5 * AverDT;
+        return Since(TakenAt) + 0.5 * AverDT;
     return 0.5 * AverDT;
 }
 

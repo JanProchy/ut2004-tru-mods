@@ -82,9 +82,9 @@ function ServerStartFire(byte Mode)
     {
         bNewNetDelayed = false;
         if(NewNet_FlakFire(FireMode[Mode])!=None)
-            NewNet_FlakFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakFire(FireMode[Mode]).PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE);
+            NewNet_FlakFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakFire(FireMode[Mode]).PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE);
         else if(NewNet_FlakAltFire(FireMode[Mode])!=None)
-            NewNet_FlakAltFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakAltFire(FireMode[Mode]).PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE_ALT);
+            NewNet_FlakAltFire(FireMode[Mode]).PingDT = FMin(NewNet_FlakAltFire(FireMode[Mode]).PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE_ALT);
     }
 }
 

@@ -76,7 +76,7 @@ function ServerStartFire(byte Mode)
     if(bNewNetDelayed && Mode == DelayedMode && !FireMode[Mode].bServerDelayStartFire)
     {
         bNewNetDelayed = false;
-        PingDT = FMin(PingDT + M.ClientTimeStamp - DelayStamp, MAX_PROJECTILE_FUDGE);
+        PingDT = FMin(PingDT + M.Since(DelayStamp), MAX_PROJECTILE_FUDGE);
     }
 }
 
