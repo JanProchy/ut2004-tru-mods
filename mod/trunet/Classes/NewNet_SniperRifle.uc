@@ -198,9 +198,12 @@ simulated function NewNet_ClientStartFire(int mode)
             {
                 b=true;
             }
-            // also tell the server whether this client saw a headshot (HN is the hit location here)
-            if(b && TRUClientHeadShot(Pawn(A), HN, Normal(HN - Start)))
-                bH=true;
+            // also tell the server whether this client saw a headshot (HN is the hit location here). Without a hit
+            // the same flag says that a shock core stopped the shot: the core itself may exist on this client only.
+            if(b)
+                bH=TRUClientHeadShot(Pawn(A), HN, Normal(HN - Start));
+            else
+                bH=ShockProjectile(A) != None;
 
             NewNet_ServerStartFire(Mode, stamp, T.dt, R, V,b,A,bH);
         }
@@ -299,6 +302,7 @@ function NewNet_ServerStartFire(byte Mode, byte ClientTimeStamp, float DT, Repli
         newNet_sniperFire(FireMode[Mode]).bBelievesHit=false;
     }
     NewNet_SniperFire(FireMode[Mode]).bBelievesHead = bBelievesHit && bBelievesHead;
+    NewNet_SniperFire(FireMode[Mode]).bSawCore = !bBelievesHit && bBelievesHead; // see NewNet_ClientStartFire
     NewNet_SniperFire(FireMode[Mode]).ShotClErr = -1;
     NewNet_SniperFire(FireMode[Mode]).bUseEnhancedNetCode = true;
     NewNet_SniperFire(FireMode[Mode]).bFirstGo = true;

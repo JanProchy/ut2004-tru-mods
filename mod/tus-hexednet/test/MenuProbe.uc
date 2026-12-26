@@ -7,8 +7,24 @@ var int Steps;
 simulated event PostBeginPlay()
 {
     Super.PostBeginPlay();
-    if (Level.NetMode == NM_Client)
-        SetTimer(1.0, true);
+    SetTimer(1.0, true);
+}
+
+// Numbers for the pictures: the player never shoots here.
+function FakeShots()
+{
+    local NewNet_PRI P;
+    local int i;
+
+    foreach DynamicActors(class'TRUnet.NewNet_PRI', P)
+        for (i = 0; i < 4; ++i)
+        {
+            P.Shots[i] = 40 + 100 * i;
+            P.Hits[i] = 21 + 10 * i;
+            P.Fixed[i] = 3;
+            P.Unreg[i] = 1 + i;
+            P.Cores[i] = 2 + i;
+        }
 }
 
 simulated function Timer()
@@ -20,6 +36,11 @@ simulated function Timer()
     local NetChoice N;
     local int i;
 
+    if (Level.NetMode != NM_Client)
+    {
+        FakeShots();
+        return;
+    }
     PC = Level.GetLocalPlayerController();
     if (PC == None || PC.PlayerReplicationInfo == None)
         return;
@@ -64,7 +85,8 @@ simulated function Timer()
     if (Steps == 16)
     {
         Say("first", N, Page);
-        Log("MENUREPORT" @ Repl(Repl(Page.Report(), Chr(13), ""), Chr(10), " | "));
+        for (i = 0; i < Len(Page.Report()); i += 800)   // the log cuts long lines
+            Log("MENUREPORT" @ Repl(Repl(Mid(Page.Report(), i, 800), Chr(13), ""), Chr(10), " | "));
     }
     // The switch must change TAM's own setting, both ways
     if (Steps == 20)

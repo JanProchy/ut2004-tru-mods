@@ -20,6 +20,7 @@ var config int ShockComboCost;
 // TAM's own cost, kept before ShockComboCost overwrites it: class defaults outlive a map change.
 var int TAMComboCost;
 var int NextSession;
+var int Rewinds;   // moments the current HexedNET shot was tried at
 
 function bool MutatorIsAllowed()
 {
@@ -121,6 +122,70 @@ function RecordCombo(Pawn Shooter, Pawn CoreOwner)
     class'WeaponStats'.static.Combo(Shooter, CoreOwner);
 }
 
+function Rewind(float CompensationTime)
+{
+    ++Rewinds;
+    Super.Rewind(CompensationTime);
+}
+
+// Every HexedNET hitscan shot that comes with the client's own result passes here once.
+function Actor ReconTrace(Weapon Weapon, out Vector HitLocation, out Vector HitNormal, Vector End, Vector Start,
+    float CompensationTime, Actor Expected, optional out Vector PastLocation)
+{
+    local Actor Hit;
+
+    Rewinds = 0;
+    Hit = Super.ReconTrace(Weapon, HitLocation, HitNormal, End, Start, CompensationTime, Expected, PastLocation);
+    RecordHexShot(Weapon, Hit, Expected, Rewinds > 1);
+    return Hit;
+}
+
+// The verdicts of NewNet_PRI for a HexedNET shot. HexedNET searches other moments only when the two sides disagree
+// about a player or a core, so a shot with a search that ends in agreement was fixed or taken back by it.
+function RecordHexShot(Weapon W, Actor Hit, Actor Saw, bool bSearched)
+{
+    local NewNet_PRI Stats;
+    local string Res;
+    local int Gun;
+    local bool bSaw, bHit;
+
+    if (W == None || W.Instigator == None)
+        return;
+    if (ShockRifle(W) != None)
+        Gun = 3;
+    else if (SniperRifle(W) != None || ClassicSniperRifle(W) != None)
+        Gun = 2;
+    else
+        return;
+    Stats = class'TRUnet.NewNet_PRI'.static.Find(W.Instigator.PlayerReplicationInfo);
+    if (Stats == None)
+        return;
+    bSaw = xPawn(Saw) != None || Vehicle(Saw) != None;
+    bHit = xPawn(Hit) != None || Vehicle(Hit) != None;
+    // A beam at a core is no shot at a player, nor is one at a body (see NewNet_PRI.RecordBeam)
+    if ((Gun == 3 && !bSaw && (ShockProjectile(Saw) != None || ShockProjectile(Hit) != None))
+        || (bSaw && Pawn(Saw).Health <= 0))
+        return;
+    if (bSaw && Hit != Saw)
+        Res = "UNREG";
+    else if (bSaw && bSearched)
+        Res = "FIX";
+    else if (bSaw)
+        Res = "HIT";
+    else if (bHit)
+        Res = "GHOST";
+    else if (ShockProjectile(Saw) != None || ShockProjectile(Hit) != None)
+        Res = "CORE";
+    else if (bSearched)
+        Res = "REV";
+    else
+        Res = "MISS";
+    Stats.Record(Gun, Res, false, W.Instigator, Pawn(Saw));
+    if (bLogReconciliation)
+        Log("TUSNET hexshot t="$Level.TimeSeconds$" pid="$W.Instigator.PlayerReplicationInfo.PlayerID$" gun="$W.Class.Name
+            $" res="$Res$" saw="$Saw$" final="$Hit$" tries="$Rewinds);
+}
+
 function ModifyPlayer(Pawn Other)
 {
     Super.ModifyPlayer(Other);
@@ -169,6 +234,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
         Ping = Spawn(class'TRUnet.NewNet_PRI', PRI.Owner);
         if (Ping != None)
         {
+            NewNet_PRI(Ping).HostNetcode = class'NetChoice'.static.Title(4);
             Ping.NextReplicationInfo = PRI.CustomReplicationInfo;
             PRI.CustomReplicationInfo = Ping;
         }

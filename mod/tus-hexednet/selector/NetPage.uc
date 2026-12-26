@@ -341,15 +341,15 @@ function bool Paint(Canvas C)
     // A small screen: shrink the text until everything fits
     FS = 1;
     C.TextSize("Wg", XL, YL);
-    if (YL * 26.5 > H)
-        FS = H / (YL * 26.5);
+    if (YL * 27.5 > H)
+        FS = H / (YL * 27.5);
     C.TextSize("The netcode of the MiA server. The rewind follows your average ping", XL, YL);
     if (XL * FS > W * 0.62)
         FS = W * 0.62 / XL;
     C.FontScaleX = FS;
     C.FontScaleY = FS;
     // Room left over goes between the lines
-    LH = YL * FS * FClamp(H / (YL * FS * 27.5), 1.0, 1.4);
+    LH = YL * FS * FClamp(H / (YL * FS * 28.5), 1.0, 1.4);
     Lead = 0.5 * (LH - YL * FS);
     PaintPage(C, N, X, Y, W, H);
     C.FontScaleX = OldSX;
@@ -450,14 +450,14 @@ function PaintPage(Canvas C, NetChoice N, float X, float Y, float W, float H)
 
     // The two boxes
     Half = 0.49 * W;
-    Fill(C, X, Y, Half, 7.6 * LH, BoxBack);
-    Frame(C, X, Y, Half, 7.6 * LH, BoxEdge);
+    Fill(C, X, Y, Half, 8.6 * LH, BoxBack);
+    Frame(C, X, Y, Half, 8.6 * LH, BoxEdge);
     Say(C, X + Pad, Y + 0.4 * LH, N.Title(N.Resolve()), Accent);
     Wrap(C, X + Pad, Y + 1.7 * LH, Half - 2 * Pad, About(N.Resolve()), Plain);
-    Fill(C, X + W - Half, Y, Half, 7.6 * LH, BoxBack);
-    Frame(C, X + W - Half, Y, Half, 7.6 * LH, BoxEdge);
+    Fill(C, X + W - Half, Y, Half, 8.6 * LH, BoxBack);
+    Frame(C, X + W - Half, Y, Half, 8.6 * LH, BoxEdge);
     PaintShots(C, N, X + W - Half + Pad, Y + 0.4 * LH, Half - 2 * Pad);
-    Y += 8.1 * LH;
+    Y += 9.1 * LH;
 
     // What the next spawn brings, and the report
     Note = "";
@@ -526,34 +526,40 @@ function PaintMissing(Canvas C, string Name, float X, out float Y, float W, floa
 function PaintShots(Canvas C, NetChoice N, float X, float Y, float W)
 {
     local NewNet_PRI P;
-    local int Seen0, Seen1;
+    local int L, S, SeenL, SeenS;   // the Lightning Gun and the Shock beam of the netcode shown
     local float A, B;
 
-    Say(C, X, Y, "Your hitscan, this match", Accent);
-    Y += 1.3 * LH;
     P = class'TRUnet.NewNet_PRI'.static.Find(PlayerOwner().PlayerReplicationInfo);
-    if (P == None || (N.Active() != 5 && P.Shots[0] + P.Shots[1] == 0))
+    // The netcode in use, else the one that has shots. The report has both.
+    if (P != None && (N.Active() == 4 || (N.Active() != 5 && P.Shots[0] + P.Shots[1] == 0)))
+        L = 2;
+    S = L + 1;
+    if (P == None || (N.Active() < 4 && P.Shots[L] + P.Shots[S] == 0))
     {
-        Wrap(C, X, Y, W, "Only TRUnet reports what the server did with your shots.", Plain);
+        Say(C, X, Y, "Your hitscan, this match", Accent);
+        Wrap(C, X, Y + 1.3 * LH, W, "Only TRUnet and HexedNET report what the server did with your shots.", Plain);
         return;
     }
+    Say(C, X, Y, "Your" @ N.Title(5 - L / 2) @ "hitscan, this match", Accent);
+    Y += 1.3 * LH;
     A = X + 0.74 * W;
     B = X + W;
-    Seen0 = P.Hits[0] + P.Fixed[0] + P.Tolerated[0] + P.Unreg[0];
-    Seen1 = P.Hits[1] + P.Fixed[1] + P.Tolerated[1] + P.Unreg[1];
+    SeenL = P.Hits[L] + P.Fixed[L] + P.Tolerated[L] + P.Unreg[L];
+    SeenS = P.Hits[S] + P.Fixed[S] + P.Tolerated[S] + P.Unreg[S];
     SayRight(C, A, Y, "Shock", Dim);
     SayRight(C, B, Y, "Lightning", Dim);
     Y += LH;
-    PaintCount(C, X, Y, A, B, "Shots", P.Shots[1], P.Shots[0], Bright);
-    PaintCount(C, X, Y, A, B, "Hits you saw", Seen1, Seen0, Bright);
-    PaintCount(C, X, Y, A, B, "Server counted", Seen1 - P.Unreg[1], Seen0 - P.Unreg[0], Bright);
-    PaintCount(C, X, Y, A, B, "Not counted (unreg)", P.Unreg[1], P.Unreg[0], Warm);
+    PaintCount(C, X, Y, A, B, "Shots", string(P.Shots[S]), P.Shots[L], Bright);
+    PaintCount(C, X, Y, A, B, "Hits you saw", string(SeenS), SeenL, Bright);
+    PaintCount(C, X, Y, A, B, "Server counted", string(SeenS - P.Unreg[S]), SeenL - P.Unreg[L], Bright);
+    PaintCount(C, X, Y, A, B, "Not counted (unreg)", string(P.Unreg[S]), P.Unreg[L], Warm);
+    PaintCount(C, X, Y, A, B, "Stopped by a core", "-", P.Cores[L], Bright);   // beams at cores are not counted
 }
 
-function PaintCount(Canvas C, float X, out float Y, float A, float B, string S, int V1, int V0, color Col)
+function PaintCount(Canvas C, float X, out float Y, float A, float B, string S, string V1, int V0, color Col)
 {
     Say(C, X, Y, S, Plain);
-    SayRight(C, A, Y, string(V1), Col);
+    SayRight(C, A, Y, V1, Col);
     SayRight(C, B, Y, string(V0), Col);
     Y += LH;
 }

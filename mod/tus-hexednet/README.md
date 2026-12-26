@@ -112,8 +112,12 @@ To remove it, take the mutator out of the URL and the voting and restart.
   taken off the jitter (`NetChoice.Spread`); at a low server tick rate the value is rough.
 - "Copy NetBench link" puts https://therealunreal.net/netcode/ into the clipboard. It does not open the web browser:
   on Linux the engine's `LaunchURL` quits the game first.
-- "Your hitscan" shows the core's verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`). "Copy report"
-  puts the settings, the line, the verdicts and the latest unregs into the clipboard.
+- "Your hitscan" shows the verdicts for the Shock beam and the Lightning Gun (`NewNet_PRI`), those of the netcode in
+  use. "Copy report" puts the settings, the line, the verdicts of TRUnet and HexedNET and the latest unregs into the
+  clipboard. HexedNET's verdicts come from `MutTUSChoice.ReconTrace`. It does not tell a hit by tolerance or a lost
+  headshot apart, so those lines are missing.
+- "Stopped by a core" (`CORE`) are Lightning Gun shots that ended on a shock core on the shooter's screen and did not
+  hit on the server. Next to a player the bolt looks like a hit that did not count.
 
 ## Defaults
 
