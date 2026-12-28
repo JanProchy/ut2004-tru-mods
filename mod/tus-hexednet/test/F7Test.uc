@@ -230,11 +230,22 @@ simulated function Timer()
         Level.ServerTravel("DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test", false);
         return;
     }
+    // The id a player has while connected: the record of one who leaves before the map change must have the same
+    if (Role == ROLE_Authority && default.bProbeRecord)
+        for (C = Level.ControllerList; C != None; C = C.NextController)
+            if (PlayerController(C) != None && C.PlayerReplicationInfo != None && C.PlayerReplicationInfo.PlayerName == "LeftTest")
+                Log("F7RECORD connected id=" $ PlayerController(C).GetPlayerIDHash() $ " pawn=" $ C.Pawn);
     if(Level.NetMode==NM_Client)
     {
         PC = Level.GetLocalPlayerController();
         if (PC == None || PC.PlayerReplicationInfo == None) return;
         ++Steps;
+        if (PC.PlayerReplicationInfo.PlayerName == "LeftTest")
+        {
+            if (Steps == 10)
+                PC.ConsoleCommand("disconnect");
+            return;
+        }
         if (Steps >= 17)
             CheckStats(PC);
         GUI = GUIController(PC.Player.GUIController);

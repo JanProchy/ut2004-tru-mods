@@ -65,7 +65,7 @@ if [[ ${PROBE_RECORD:-0} == 1 ]]; then
     timeout 42 ./ucc-bin server 'DM-Rankin?game=TAMv45_Alpha.ReTAM?mutator=TUSNetSelect.MutTUSChoice,F7Probe.F7Test?MinPlayers=0?MaxPlayers=8' -nohomedir multihome=127.0.0.1 port="$port" log=f7server.log >f7.out 2>&1 &
     server=$!
     sleep 2
-    for name in TruTest HexTest TusTest; do
+    for name in TruTest HexTest TusTest LeftTest; do
         # Own user and CD key hash each, or all three are one player
         cp BenchUser.ini "$name.ini"
         timeout 36 ./ut2004-bin "127.0.0.1:$port?Name=$name" ini=BenchClient.ini userini="$name.ini" -nohomedir log="$name.log" >"$name.out" 2>&1 &
@@ -89,6 +89,10 @@ assert len(records) == 2 and not lost
 assert records['0123456789abcdef0123456789abcdef NetRecord'].split() == ['Netcode=Legacy', 'LastPlayed=2026-01-02']
 PY
     grep -aq 'F7RECORD dead' f7server.log
+    # A player who leaves during the map is recorded under the id of the connection, before the map change
+    id=$(sed -n 's/.*F7RECORD connected id=\([0-9a-f]\{32\}\) pawn=.*ChoicePawn.*/\1/p' f7server.log | sort -u)
+    [[ $id =~ ^[0-9a-f]{32}$ ]]
+    sed '/F7RECORD travel/,$d' f7server.log | grep -aq "TUSNET netcode id=$id netcode=.* name=LeftTest"
     grep -aEq 'F7RECORD probes (1?[0-9]|20)[[:space:]]*$' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=TRUnet name=TruTest' f7server.log
     grep -aq 'TUSNET netcode id=.* netcode=HexedNET name=HexTest' f7server.log
