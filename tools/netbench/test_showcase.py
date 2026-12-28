@@ -399,6 +399,35 @@ class RunSelection(unittest.TestCase):
             js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
             html = lag["RAW_RE"].sub(lambda m: js, html, count=1)
 
+    def test_comparison_takes_only_real_predecessors_of_shown_current_versions(self):
+        v = script("showcase-versions")
+        entry = lambda k, **f: dict(key=k, name=k, package=k, slug=k, was=k + "_old", was_version="old " + k, **f)
+        lineup = [entry("a"), entry("rebuild", compare=False), entry("waiting"), entry("study"), dict(key="first", name="first"),
+                  entry("split", suites={"std1": {"was": "split_other", "was_version": "other"}})]
+        src = {k: {"suite": "std1"} for k in ("a", "rebuild", "waiting", "first", "split")}
+        src["waiting"]["previous"] = "old waiting"   # the page still shows the old version: nothing to compare with
+        src["study"] = {"suite": "older"}
+        html = "const RAW = " + json.dumps({"src": src}) + ";"
+        with patch.object(suite, "load_lineup", lambda: lineup):
+            got = v["predecessors"](html, {"name": "std1"})
+        self.assertEqual([(n["current"], n["key"], n["version"]) for n in got],
+                         [("a", "a_old", "old a"), ("split", "split_other", "other")])
+        self.assertFalse(any("was" in n or "suites" in n for n in got))
+
+    def test_comparison_block_is_rebuilt_without_leftovers_and_restores_the_builders(self):
+        # no archive: the block holds nothing, whatever the page code or an older page had in it
+        v = script("showcase-versions")
+        page = HERE.parents[1] / "docs/netbench-showcase.html"
+        self.assertEqual(len(v["BLOCK_RE"].findall(page.read_text())), 1)
+        before = suite.load_lineup, suite.load_suite, suite.published_index
+        html = page.read_text()
+        raw = json.loads(v["RAW_RE"].search(html).group(1))
+        raw["src"] = {n["key"]: {"suite": "std1"} for n in suite.load_lineup()}
+        html = v["RAW_RE"].sub(lambda _: "const RAW = " + json.dumps(raw) + ";", html, count=1)
+        self.assertTrue(v["predecessors"](html, suite.load_suite("std1")))
+        self.assertEqual(v["build"](html, "std1", self.root), {"suite": "std1", "netcodes": {}})
+        self.assertEqual(before, (suite.load_lineup, suite.load_suite, suite.published_index))
+
     def test_page_coverage_adds_up_to_the_suite(self):
         # the page shows the high-ping rows under Network and the rest of lag under Hitreg: both come from the suite's own
         # counts, so the four parts add up to what suite.py status and ut-admin show

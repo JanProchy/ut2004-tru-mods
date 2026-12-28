@@ -84,7 +84,7 @@ def block(html: str, name: str) -> dict:
 
 def load(html: str) -> tuple[dict, dict, dict]:
     raw = json.loads(re.search(r"^const RAW = (\{.*\});$", html, re.M).group(1))
-    return raw, block(html, "WEAPONS"), {k: block(html, k) for k in ("LIE", "INGRESS", "HIGHPING", "SCORING")}
+    return raw, block(html, "WEAPONS"), {k: block(html, k) for k in ("LIE", "INGRESS", "HIGHPING", "SCORING", "VERSIONS")}
 
 
 # ---------- lag test (page: countsOf, byScenario, computeOverview, metricPts) ----------
@@ -768,6 +768,24 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
                     if cal7 and key in extra["INGRESS"]["netcodes"].get(r["netcode"], {}).get("cal7", {}).get("presets", {}) else {}),
                  "points": {m: (per[r["netcode"]][m] or {}).get("points") for m in scoring.METRICS}} for r in ranks[key]]
 
+    # what the version before the current one measured on this suite ("Compare with previous version" on the page)
+    versions = extra.get("VERSIONS") or {}
+    previous = {k: v for k, v in (versions.get("netcodes") or {}).items()
+                if versions.get("suite") == suite_name and k in per and not src.get(k, {}).get("previous")}
+    if previous:
+        def pv(x, unit="", key="value", rk="range95"):
+            if not x or x.get(key) is None:
+                return "not measured"
+            r = x.get(rk)
+            return f"{x[key]:.2f}{unit}" + (f" [{r[0]:.2f}, {r[1]:.2f}]" if r else "")
+        def pairs(k, v):
+            for m, unit, key, rk in (("dmg", "%", "value", "range95"), ("net", "%", "value", "range95"), ("ghost", "%", "value", "range95"),
+                                     ("snaps", "/min", "value", "range95"), ("trust", " pts", "points", "points_range")):
+                yield [nm(k), v["version"] or v["was"], spec["metrics"][m]["label"], pv(v["metrics"].get(m), unit, key, rk), pv(per[k][m], unit, key, rk)]
+        md += ["", "## Compared with the previous version", "",
+               "The version before the current one, same suite and scoring. Ranges that overlap mean no clear difference.", "",
+               md_table(["Netcode", "Previous version", "Metric", "Previous", "Current"], [row for k, v in previous.items() for row in pairs(k, v)]), ""]
+
     ed_key = spec["default_preset"]
     ed_by = {r["netcode"]: r for r in ranks[ed_key]}
     data = {
@@ -781,6 +799,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
         "schema_changelog": {"1": "lag_test.ranking with score/place from (4·dmg+ghost+snaps)/6, lag_test.weights",
                              "2": "adds scoring, rankings, metrics_by_netcode, client_trust, bench, provenance; lag_test.ranking place/score/tier = the default preset's composite; "
                                   "lag_test.weights kept = the default preset's weights; score may be null (incomplete)",
+                             "2.7": "Adds previous_versions: per netcode the version before the current one on the same suite (showcase-versions.py).",
                              "2.6": "Adds network_study with matched differences and provenance, network_resampling per preset, "
                                     "and per-connection counts in scored network_inputs. Historical exports omit these fields.",
                              "2.5": "std1-120 netcodes[key].paired.pilot and .core include matched/required counts. Complete samples have 90 and 120 metrics. n is shots or observed minutes for snaps.",
@@ -803,6 +822,7 @@ def build(raw: dict, w: dict, extra: dict | None = None, spec: dict | None = Non
             for k, row in extra["INGRESS"]["netcodes"].items() if k in lineup and "cal7" in row
         }}} if cal7 else {}),
         "metrics_by_netcode": per,
+        **({"previous_versions": previous} if previous else {}),
         "network_inputs": {name: {k: {p: v for p, v in row.items() if p != "cal7"} for k, row in ((extra.get(block) or {}).get("netcodes") or {}).items() if k in lineup}
                            for name, block in (("inbound", "INGRESS"), ("highping", "HIGHPING"))},
         "client_trust": {"tests": spec["metrics"]["trust"]["tests"], "formula": spec["metrics"]["trust"]["formula"],

@@ -93,6 +93,8 @@ if (raw.get("suite") or {}).get("name") != suite or weapons.get("suite") != suit
     sys.exit(f"publish: the {suite} page still holds another suite's data, not published")
 EOF
 fi
+# the version before each current one, for "Compare with previous version" (rebuilt every time, never carried over)
+python3 -I "$HERE/showcase-versions.py" --suite "$suite" --html "$NEW"
 }
 if [[ "${1:-}" == --stage ]]; then stage "$2" "$3" "$4"; exit 0; fi
 
