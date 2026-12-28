@@ -81,7 +81,8 @@ def read(p):
     t = b.decode('utf-16' if b[:2] == b'\xff\xfe' else 'utf-8-sig').replace('\r\n', '\n')
     return dict(re.findall(r'^\[([^\n]*)\]\n(.*?)(?=^\[|\Z)', t, re.M | re.S))
 old, new = read('before.ini'), read('TAMv45PlayerSettings.ini')
-records = {k: v for k, v in new.items() if k.endswith(' NetRecord')}
+# A real file can have records already: the two of this test are the player's and the one F7Test writes
+records = {k: v for k, v in new.items() if k.endswith(' NetRecord') and k not in old}
 print(records)
 lost = [k for k in old if new.get(k, '').strip() != old[k].strip()]
 print(len(old), 'sections before,', len(new), 'after,', len(lost), 'changed')
