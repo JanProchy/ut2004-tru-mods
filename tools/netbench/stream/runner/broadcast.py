@@ -11,6 +11,7 @@ NAMES = {
     "TRUUTComp_v19": "TRUnet v15",
     "TRUUTComp_v20": "TRUnet v17",
     "TRUUTComp_v23": "TRUnet 1.10",
+    "TRUUTComp_v24": "TRUnet 1.11",
     "TRUUTComp_t23": "WSUTComp+",
     "WSUTComp_V34": "WSUTComp V34",
     "WSUTComp_V35": "WSUTComp",

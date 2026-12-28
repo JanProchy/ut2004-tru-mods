@@ -24,8 +24,8 @@
       ]
     },
     {
-      "key": "TRUUTComp_v23",
-      "package": "TRUUTComp_v23",
+      "key": "TRUUTComp_v24",
+      "package": "TRUUTComp_v24",
       "mode": "newnet",
       "slug": "trunet",
       "name": "TRUnet",
@@ -33,13 +33,12 @@
       "principle": "Server rewind + tolerance",
       "color": "#ef4444",
       "author": "morte^",
-      "version": "1.10 (TRUUTComp_v23, on WSUTComp V35)",
+      "version": "1.11 (TRUUTComp_v24, on WSUTComp V35)",
       "source": "https://github.com/JanProchy/ut2004-tru-mods",
       "tag": "The Real Unreal’s netcode core in our WSUTComp V35 fork. The goal is to make headshots match what you saw.",
-      "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air. The netcode is one package, TRUnet_v20, that every host game type loads; here the host is our UTComp fork, TRUUTComp_v23. 1.10 takes over WSUTComp V35's netcode fixes: Lightning Gun, Classic Sniper and Shock beam shots go back to exactly what the shooter saw. Players on lifts are sent as often as on the floor.",
-      "was": "TRUUTComp_v18",
-      "was_version": "v14",
-      "suites": {"std2": {"was": "TRUUTComp_v20", "was_version": "v17"}},
+      "desc": "Your game and the server can put a dodging player’s head in different places. With the Lightning Gun, TRUnet can keep a body hit from becoming a headshot, or restore a headshot WSUTComp would count as a body hit. The server checks your shot against its own estimate, with more room for error in the air. The netcode is one package, TRUnet_v21, that every host game type loads; here the host is our UTComp fork, TRUUTComp_v24. Since 1.10 it has WSUTComp V35's netcode fixes: Lightning Gun, Classic Sniper and Shock beam shots go back to exactly what the shooter saw. Players on lifts are sent as often as on the floor. 1.11 keeps shot rewinding exact on a map that has been running for days.",
+      "was": "TRUUTComp_v23",
+      "was_version": "1.10",
       "pros": [
         "Head and body tolerances recover hits and headshots that server-pose netcodes drop, subject to server checks",
         "Rewound projectile ProcessTouch improves Link, Bio, Flak alt and Rocket consistency"
@@ -372,7 +371,7 @@
     },
     {
       "key": "TRUUTComp_v20",
-      "base": "TRUUTComp_v23",
+      "base": "TRUUTComp_v24",
       "package": "TRUUTComp_v20",
       "mode": "newnet",
       "slug": "trunet17",
