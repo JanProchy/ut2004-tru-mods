@@ -15,9 +15,9 @@ import sys
 from pathlib import Path
 
 PCT = re.compile(r"\d+(\.\d+)?\s*%")
-FIELDS = ("tag", "desc", "pros", "cons", "outdated")
+FIELDS = ("tag", "desc", "pros", "cons")
 # ut-admin's SuiteNetcode limits (ut2004-server admin/web/backend/ut_admin/app.py): import-scenarios.py gets HTTP 422 past these
-MAX_LEN = {"name": 60, "short": 30, "principle": 60, "color": 20, "author": 100, "version": 80, "source": 200, "tag": 300, "desc": 1000, "outdated": 60}
+MAX_LEN = {"name": 60, "short": 30, "principle": 60, "color": 20, "author": 100, "version": 80, "source": 200, "tag": 300, "desc": 1000}
 PATTERNS = {"key": r"^[A-Za-z0-9_.]{1,60}$", "package": r"^[A-Za-z0-9_.]{0,60}$", "mode": r"^(newnet|stock|game)$",
             "slug": r"^[a-z0-9][a-z0-9-]{0,18}$", "source": r"^(https://[^\s]*)?$", "since": r"^(\d{8}(-\d{0,6})?)?$"}
 
@@ -43,6 +43,10 @@ def main() -> int:
         print(f"{path}: cannot read netcodes: {e}", file=sys.stderr)
         return 2
     bad = 0
+    for n in netcodes:
+        if "outdated" in n:   # one place decides: the switch in ut-admin, which reaches the page with the metadata
+            print(f"{path}: {n.get('key', '?')}.outdated: set it in ut-admin (Netcode benchmark, Netcodes)")
+            bad += 1
     for n in netcodes:
         for field, limit in MAX_LEN.items():
             val = n.get(field)

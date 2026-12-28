@@ -244,8 +244,8 @@
       ]
     },
     {
-      "key": "HexedNET__mia",
-      "package": "HexedNET.MutHexedNET__mia",
+      "key": "HexedNET__mia1228",
+      "package": "HexedNET.MutHexedNET__mia1228",
       "mode": "newnet",
       "slug": "miahexed",
       "name": "MiAHexedNET",
@@ -253,18 +253,18 @@
       "principle": "Client-assisted rewind",
       "color": "#eab308",
       "author": "hexengraf / MariosK145 (run by MiA)",
-      "version": "22 Dec 2026 (15a1f2fe)",
-      "was": "MiAHexedNET",
-      "was_version": "v2_final.v1.1(1)",
+      "version": "28 Dec 2026 (1588a76, MiA's new settings)",
+      "was": "HexedNET__mia",
+      "was_version": "v3",
       "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing",
       "tag": "MiA's standalone HexedNET (MariosK145/HexedNET hit-registration-timing) with MiA's server settings",
-      "desc": "Standalone HexedNET as MiA runs it: MiA's own package of 22 December 2026 (source identical to MariosK145/HexedNET hit-registration-timing, commit 15a1f2fe) with MiA's server settings. New since the last measured build: the client's position and aim are checked against past snapshots, client-reported hits get their own distance and time tolerance, headshots are checked against a recorded estimate of the past head pose, and rocket salvos stay separate. Settings: PingFrequency=4.0, LagCompensationLimit=200 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, ForceStartFireThreshold=0.2 s, BASLocationTolerance=32, BASTemporalTolerance=40 ms, CSCSpatialTolerance=3, CSCTemporalTolerance=20 ms, CylinderRelativeHeadshots=True, HistoricalHeadshots=True.",
+      "desc": "Standalone HexedNET as MiA Freon runs it since 28 December 2026: source of MariosK145/HexedNET hit-registration-timing, commit 1588a76, with MiA's server settings and the mutator MiA_MoveRate, which sends client movement on a fixed schedule and right after a fire press. The client's position and aim are checked against past snapshots, client-reported hits get their own distance and time tolerance. New since v3: CSCSpatialTolerance 3 to 8, CSCTemporalTolerance 20 to 10 ms, notices for rejected hits, a Link Gun fix. Settings: PingFrequency=4.0, LagCompensationLimit=200 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, ForceStartFireThreshold=0.2 s, BASLocationTolerance=32, BASTemporalTolerance=40 ms, CylinderRelativeHeadshots=False, HistoricalHeadshots=True.",
       "pros": [
         "Standalone HexedNET build (no HexedUT dependency) with 200 Hz max collision check rate",
         "Smoothed-RTT rewind + per-shot client aim/position (BAS) and client-side collision check"
       ],
       "cons": [
-        "Client-reported hits are accepted within a 20 ms time tolerance, wider than a strict server rewind",
+        "Client-reported hits are accepted within a 10 ms time tolerance, wider than a strict server rewind",
         "Rewind capped at 200 ms, projectiles at 75 ms (stock HexedNET v10: 300 and 125 ms)"
       ]
     },

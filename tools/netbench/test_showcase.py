@@ -427,6 +427,12 @@ class RunSelection(unittest.TestCase):
         self.assertTrue(v["predecessors"](html, suite.load_suite("std1")))
         self.assertEqual(v["build"](html, "std1", self.root), {"suite": "std1", "netcodes": {}})
         self.assertEqual(before, (suite.load_lineup, suite.load_suite, suite.published_index))
+    def test_outdated_mark_comes_from_ut_admin(self):
+        f = self.root / "meta.json"
+        for mark, want in (("new settings", "new settings"), (True, True), ("", None)):
+            f.write_text(json.dumps({"stock": {"outdated": mark}}))
+            with patch.dict(os.environ, NETCODE_META_FILE=str(f)):
+                self.assertEqual({n["key"]: n["outdated"] for n in suite.load_lineup() if "outdated" in n}, {"stock": want} if want else {})
 
     def test_page_coverage_adds_up_to_the_suite(self):
         # the page shows the high-ping rows under Network and the rest of lag under Hitreg: both come from the suite's own

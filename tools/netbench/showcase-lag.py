@@ -79,7 +79,7 @@ def build(html: str, suite_name: str, results: Path) -> tuple[dict, list[str]]:
             if which == "previous":
                 src[k]["previous"] = n.get("was_version") or True
             if n.get("outdated"):
-                src[k]["outdated"] = n["outdated"]   # lineup "outdated": these results are marked outdated as they are
+                src[k]["outdated"] = n["outdated"]   # ut-admin's Outdated switch: these results are marked outdated as they are
             if n.get("slug", "").startswith("trunet"):
                 tel_runs = [r["result"].get("tel") or {} for r in mine]
                 tru_key = k
