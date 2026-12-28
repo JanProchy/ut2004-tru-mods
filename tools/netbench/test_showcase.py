@@ -399,6 +399,13 @@ class RunSelection(unittest.TestCase):
             js = "const RAW = " + json.dumps(raw, separators=(",", ":"), ensure_ascii=False) + ";"
             html = lag["RAW_RE"].sub(lambda m: js, html, count=1)
 
+    def test_outdated_mark_comes_from_ut_admin(self):
+        f = self.root / "meta.json"
+        for mark, want in (("new settings", "new settings"), (True, True), ("", None)):
+            f.write_text(json.dumps({"stock": {"outdated": mark}}))
+            with patch.dict(os.environ, NETCODE_META_FILE=str(f)):
+                self.assertEqual({n["key"]: n["outdated"] for n in suite.load_lineup() if "outdated" in n}, {"stock": want} if want else {})
+
     def test_page_coverage_adds_up_to_the_suite(self):
         # the page shows the high-ping rows under Network and the rest of lag under Hitreg: both come from the suite's own
         # counts, so the four parts add up to what suite.py status and ut-admin show

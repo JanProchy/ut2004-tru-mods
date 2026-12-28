@@ -256,7 +256,6 @@
       "version": "22 Dec 2026 (15a1f2fe)",
       "was": "MiAHexedNET",
       "was_version": "v2_final.v1.1(1)",
-      "outdated": "MiA changed its settings on 28 Dec 2026",
       "source": "https://github.com/MariosK145/HexedNET/tree/hit-registration-timing",
       "tag": "MiA's standalone HexedNET (MariosK145/HexedNET hit-registration-timing) with MiA's server settings",
       "desc": "Standalone HexedNET as MiA runs it: MiA's own package of 22 December 2026 (source identical to MariosK145/HexedNET hit-registration-timing, commit 15a1f2fe) with MiA's server settings. New since the last measured build: the client's position and aim are checked against past snapshots, client-reported hits get their own distance and time tolerance, headshots are checked against a recorded estimate of the past head pose, and rocket salvos stay separate. Settings: PingFrequency=4.0, LagCompensationLimit=200 ms, ProjectileCompensationLimit=75 ms, MaxCollisionCheckRate=200, ForceStartFireThreshold=0.2 s, BASLocationTolerance=32, BASTemporalTolerance=40 ms, CSCSpatialTolerance=3, CSCTemporalTolerance=20 ms, CylinderRelativeHeadshots=True, HistoricalHeadshots=True.",

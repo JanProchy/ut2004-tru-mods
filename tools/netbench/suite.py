@@ -129,6 +129,8 @@ def load_lineup() -> list[dict]:
                             val = patch.get(f)
                             if isinstance(val, str) and val.strip():
                                 n[f] = val.strip()
+                        if patch.get("outdated"):   # the switch in ut-admin (Netcodes): the reason, or True without one
+                            n["outdated"] = patch["outdated"]
         except (OSError, ValueError):
             pass
     return items

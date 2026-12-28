@@ -4122,7 +4122,7 @@ function renderResults() {
         </td></tr>` : '';
       return `<tr data-show-nc="${r.nk}" class="${open ? 'rk-open' : ''}" aria-expanded="${open}" title="${esc(rowTip)}">
         <td class="rank-num"${r.complete ? (r.dispRange ? ` title="Score ${fmtScore(r.dispScore)}, sensitivity range ${fmtScore(r.dispRange[0])}–${fmtScore(r.dispRange[1])}${r.dispTier.startsWith('=') ? ': tied with the tier leader, the ranges overlap' : ''}"` : '') : ` title="${esc(unrankedWhy(r))}"`}>${r.dispTier === '1' ? TROPHY_SVG : r.complete ? r.dispTier : '<small class="na">unranked</small>'}</td>
-        <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${PRIV_SET.has(r.nk) ? `<small class="priv-badge" title="Hidden on public /netcode/ — visible in Admin preview only">Admin only</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}: the new runs are not complete yet">${srcMark(r.nk)}</small>` : ''}</span></td>
+        <td><span class="nc-cell"><span class="rk-chev">▸</span><span class="nc-dot" style="background:${r.color};color:${r.color}"></span><span class="nm-long">${esc(r.name)}</span><span class="nm-short">${esc(r.short || r.name)}</span>${sVer ? `<small class="rk-ver">${esc(sVer)}</small>` : ''}${PRIV_SET.has(r.nk) ? `<small class="priv-badge" title="Hidden on public /netcode/ — visible in Admin preview only">Admin only</small>` : ''}${srcMark(r.nk) ? `<small class="old-data" title="${esc(srcText(r.nk))}${SRC[r.nk]?.previous ? ': the new runs are not complete yet' : ''}">${srcMark(r.nk)}</small>` : ''}</span></td>
         <td class="col-prin rk-prin">${esc((NETCODE_META[r.nk] || {}).principle || '–')}</td>
         <td>${r.dispScore != null ? `<div class="rk-bar"><span class="rk-score${Math.abs(r.dispScore - bScore) < 1e-9 ? ' best' : ''}">${fmtScore(r.dispScore)}</span><div class="track"><div class="fill" style="width:${Math.max(1, r.dispScore).toFixed(1)}%;background:${r.color}"></div></div></div>` : '<span class="na">–</span>'}</td>
         ${rw.dmg > 0 ? `<td>${val(st.dmg, fmtPct(st.dmg?.v))}</td>` : ''}
@@ -4328,7 +4328,7 @@ function ncStatusBase(n) {
   const old = SRC[n.key]?.previous;
   const where = !(n.key in NETCODE_META) ? 'not in the results yet'
     : old ? `results shown: ${esc(typeof old === 'string' ? old : 'previous version')} (outdated)`
-    : SRC[n.key]?.outdated ? `results shown: outdated (${esc(SRC[n.key].outdated)})` : 'in the results';
+    : SRC[n.key]?.outdated ? `results shown: outdated${typeof SRC[n.key].outdated === 'string' ? ` (${esc(SRC[n.key].outdated)})` : ''}` : 'in the results';
   return `${pill}<small>${where}${last ? ' · last run ' + ncDay(last) : ''}</small>`;
 }
 function renderNetcodes() {
