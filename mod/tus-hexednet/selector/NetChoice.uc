@@ -111,6 +111,9 @@ function NotePlayed()
     if (PlayerOwner == None)
         return;
     bPlayed = true;
+    // Asked here, not when the player leaves: without the connection the engine gives everybody the same wrong id.
+    if (PlayerID == "")
+        PlayerID = PlayerOwner.GetPlayerIDHash();
     if (RePRI(PlayerOwner.PlayerReplicationInfo) != None)
         PlayedMode = Min(RePRI(PlayerOwner.PlayerReplicationInfo).NetcodeMode, 3);
 }
@@ -118,10 +121,7 @@ function NotePlayed()
 // The netcode of the last pawn, "" for somebody who only watched or has no id.
 function string PlayedTitle()
 {
-    if (!bPlayed || PlayerOwner == None)
-        return "";
-    PlayerID = PlayerOwner.GetPlayerIDHash();
-    if (PlayerID == "")
+    if (!bPlayed || PlayerOwner == None || PlayerID == "")
         return "";
     if (Played > 0)
         return Title(Played + 3);
