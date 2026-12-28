@@ -103,6 +103,18 @@ netcode out (it says which runs of *different* netcodes compare); it includes be
 runs also never share a `cond_fp` with the 90 Hz suite. The fleet file's labels end in `-t100`, so `suite.py` (label + tick)
 and `showcase-highping.py` (label suffix `-lag-*-100-s1`) never take them for the published 90 Hz suite.
 
+## Compare with the previous version (`showcase-versions.py`)
+
+`publish.sh` fills the page's `VERSIONS` block last: for every lineup netcode with a predecessor (`"was"`, per suite in
+`"suites"`) the metrics and main weapon values that predecessor measured on the same suite. The page's own builders and
+`scoring.py` compute them, so both versions follow the same rules. The page shows them behind "Compare with previous
+version" (Netcodes tab, opened row in Results; direct link `#compare=<lineup key>`), `netbench.json` as
+`previous_versions`. The block is rebuilt on every publish and never carried over.
+
+A netcode has no comparison while the page still shows its previous version, when the predecessor lacks part of the
+suite's lag rows, or with `"compare": false` in `lineup.json` (`"was"` is not an earlier version of the same netcode:
+the TAMv45 modes, whose predecessors are rebuilds on WSUTComp). Parts the predecessor never ran show as not measured.
+
 ## Ghost hits against miss distance (`ghost-curve.py`)
 
 The miss aim shoots a uniform 2–30 uu past the collision cylinder, so the published ghost % is an average over that ramp.
