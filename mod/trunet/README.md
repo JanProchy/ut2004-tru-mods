@@ -35,6 +35,9 @@ unshare -Urn bash -c 'ip link set lo up; test/host.sh <System dir with the packa
 the host's statistics and the console command. `SERVER_PACKAGES=0` leaves the packages out of `ServerPackages`,
 to prove that the host puts itself and the core in the package map.
 
+`test/lg-arcs.sh <dir with TRUnet.u>` needs no client: it forces Lightning Gun near misses and checks what the side arcs do
+(see [below](#side-arcs-of-the-lightning-gun)).
+
 Players type `trunet` in the console for the version and their own hit registration.
 
 Versions: release N is the package `TRUnet_vN` and is shown to players as 1.N (`TruHistory.Version`), from
@@ -99,6 +102,32 @@ jumps on the lift: V34 without `TruLiftRider` 353, V35 without 420, V34 with it 
 NetBench confirms it (set `review-ride2-v20lift`, 28 runs on 22 December 2026, 1.10 test build with `bLiftRiders` off
 against on): position jumps on the lift x0.27 [0.20, 0.36], better in each of the 6 pairs. Lost body hits -0.3 pp
 [-3.4, +2.8] and lost headshots -0.3 pp [-3.5, +2.9]: no difference seen.
+
+## Side arcs of the Lightning Gun
+
+A bolt sends out three side arcs from where it ends, in random directions, each 35 damage to the player it hits. The player
+the bolt itself hit is left out. In stock UT2004 nothing stops all three from hitting one player: a bolt that ends beside
+someone's feet can do 105, more than a direct hit (70). Up to 1.11 TRUnet had the same rule, and could also
+turn a hit into such a near miss itself: when the shooter saw a miss and the server a hit, the time search goes to the nearest
+moment where the bolt passes the player, often by less than 4 uu.
+
+Since 1.12, with enhanced netcode:
+
+- the arcs of one shot damage each player at most once (35),
+- a player whose hit the time search took back gets no arc damage from that shot, since the shooter saw a miss.
+
+Arcs still hit other players. With enhanced netcode off (and for bots) the stock rule stays.
+
+`test/lg-arcs.sh` forces such shots on a server without clients, 4000 per case at 90 Hz (29 December 2026). Shots by damage to the
+player aimed at:
+
+| Case | 1.11: 0 / 35 / 70 / 105 | 1.12: 0 / 35 / 70 / 105 |
+|---|---|---|
+| server hit taken back by the time search | 2803 / 1055 / 136 / 6 | 4000 / 0 / 0 / 0 |
+| both see a miss, 0.2 to 4 uu beside the body | 1891 / 1549 / 511 / 49 | 1841 / 2159 / 0 / 0 |
+| shooter saw a hit, server refuses it | 2025 / 1549 / 395 / 31 | 2026 / 1974 / 0 / 0 |
+| direct hit | 0 / 0 / 4000 / 0 | 0 / 0 / 4000 / 0 |
+| enhanced netcode off (stock rule) | 1895 / 1562 / 487 / 56 | 1854 / 1606 / 492 / 48 |
 
 ## From UTComp V35
 
