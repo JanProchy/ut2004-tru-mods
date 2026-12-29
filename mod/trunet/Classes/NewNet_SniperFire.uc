@@ -43,6 +43,7 @@ var bool TelBodyTol;          // the hit was accepted by the body tolerance
 var bool bFreshReport;        // this shot has its own report from the client (NewNet_ServerStartFire), not a held/refire shot
 var bool TelHeadGate;         // the stock head check said headshot, but the client reported a body hit, so it counts as body
 var bool TelZoneCut;          // TruHistory.WalkClaimZone refused a hit the time search or the tolerance found
+var array<Pawn> ArcSpared;    // pawns the side arcs of this shot do not damage (any more), see TRUArcDamages
 
 // a server refire without its own client report goes through the stop guard first; a reported
 // shot records when it fired, which the guard counts from
@@ -334,6 +335,7 @@ function DoTrace(Vector Start, Rotator Dir)
     TelBodyTol = false;
     TelHeadGate = false;
     TelZoneCut = false;
+    ArcSpared.Length = 0;
 
     TimeTravel(pingDT);
 
@@ -434,6 +436,9 @@ function DoTrace(Vector Start, Rotator Dir)
 
                     if(altOther == None || !(altOther.IsA('xpawn') || altOther.IsA('Vehicle')))
                     {
+                       // the shooter saw a miss, so the arcs must not hit this player either: the search
+                       // stops where the bolt just passes them, and that is where arcs hit most often
+                       ArcSpared[0] = Pawn(Other);
                        Other=altOther;
                        PawnHitLocation=AltPawnHitLocation;
                        HitLocation=AltHitLocation;
@@ -455,7 +460,7 @@ function DoTrace(Vector Start, Rotator Dir)
             {
                 bDoReflect = true;
             }
-            else if ( Other != mainArcHitTarget )
+            else if ( Other != mainArcHitTarget && (arcsRemaining == NumArcs || TRUArcDamages(Pawn(Other))) )
             {
                 if ( !Other.bWorldGeometry )
                 {
@@ -552,6 +557,21 @@ function DoTrace(Vector Start, Rotator Dir)
     }
     UnTimeTravel();
     TRUEndShot();
+}
+
+// Whether a side arc damages what it hit. One shot's arcs damage each player once: a bolt that ends beside a player
+// has all its arcs start there, and three of them would do 105, more than the bolt itself. Stock lets them add up.
+function bool TRUArcDamages(Pawn P)
+{
+    local int i;
+
+    if (P == None)
+        return true;
+    for (i = 0; i < ArcSpared.Length; i++)
+        if (ArcSpared[i] == P)
+            return false;
+    ArcSpared[ArcSpared.Length] = P;
+    return true;
 }
 
 // the client's claim belongs to this one shot. A refire the server makes on its own
